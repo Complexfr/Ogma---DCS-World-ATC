@@ -333,6 +333,10 @@ func (e *Engine) direct(p *Pilot) {
 			to = e.F.Parking
 		}
 		v := to.Sub(o.Pos)
+		if v.Len() < 75 {
+			e.say(p, "", "", "you are at the %s", goal)
+			return
+		}
 		e.say(p, "", "", "%s is %d metres away, heading %s", goal, round(v.Len(), 50), e.mag(v.Hdg()))
 		return
 	}

@@ -18,7 +18,11 @@ func spellDigits(s string) string {
 		if r >= '0' && r <= '9' {
 			o = append(o, digitWords[r-'0'])
 		} else if r == '.' {
-			o = append(o, "decimal")
+			if usPoint.Load() {
+				o = append(o, "point")
+			} else {
+				o = append(o, "decimal")
+			}
 		}
 	}
 	return strings.Join(o, " ")
@@ -55,8 +59,9 @@ func altWords(n int) string {
 
 var (
 	reAlt      = regexp.MustCompile(`\b(\d{2,5}) (feet|meters)`)
-	reCount    = regexp.MustCompile(`\b(\d{1,2}) (miles?|o'clock|minutes?|seconds?)`)
+	reCount    = regexp.MustCompile(`\b(\d{1,2}) (miles?|o'clock|minutes?|seconds?|aircraft)`)
 	reThousand = regexp.MustCompile(`\b\d{1,2} thousand`)
+	reInHg     = regexp.MustCompile(`\b(altimeter|QFE|Q F E) (\d\d)\.(\d\d)\b`)
 	reNumber   = regexp.MustCompile(`\d+(?:\.\d+)?`)
 	reReg      = regexp.MustCompile(`\b[A-Z]{1,2}-[A-Z]{3,4}\b|\b[A-Z]{2,5}\b`)
 	reSide     = regexp.MustCompile(`\b\d\d[LRC]\b`)
@@ -78,6 +83,8 @@ func spoken(s string) string {
 		return m[:2] + map[byte]string{'L': " left", 'R': " right", 'C': " center"}[m[2]]
 	})
 	s = strings.ReplaceAll(s, "QNH", "Q N H")
+	s = strings.ReplaceAll(s, "QFE", "Q F E")
+	s = reInHg.ReplaceAllString(s, "$1 $2$3") // « altimeter two niner niner two »
 	s = strings.ReplaceAll(s, "BRAA", "bra")
 	s = strings.ReplaceAll(s, "BRC", "B R C")
 	s = strings.ReplaceAll(s, "CV-1", "C V one")

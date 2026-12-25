@@ -461,13 +461,24 @@ func (e *Engine) ops(p *Pilot, in, norm string) bool {
 
 // parrot dit ce que le radar reçoit de ton transpondeur, s'il est lisible.
 func (e *Engine) parrot() string {
+	if o := e.Tr.Own; o != nil {
+		if m, _ := modesOf(o.Type); m == "" {
+			return "negative transponder, identified by position"
+		}
+	}
 	switch {
 	case !e.XPOn():
 		return "unable to check your transponder, confirm squawking"
 	case e.XPCode < 0:
 		return "parrot sour, check transponder on"
 	}
-	return fmt.Sprintf("parrot sweet, mode 3 %04d", e.XPCode)
+	s := fmt.Sprintf("parrot sweet, mode 3 %04d", e.XPCode)
+	if o := e.Tr.Own; o != nil { // India : mode 4
+		if m, read := modesOf(o.Type); read && strings.Contains(m, "4") {
+			s += map[bool]string{true: ", india sweet", false: ", india sour, check mode 4"}[e.XPM4]
+		}
+	}
+	return s
 }
 
 // ---- Équipages éjectés -----------------------------------------------------------

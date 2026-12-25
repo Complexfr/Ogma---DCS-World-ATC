@@ -20,7 +20,7 @@ import (
 )
 
 const (
-	version = "0.20.0"
+	version = "0.21.0"
 	uiAddr  = "127.0.0.1:47810"
 )
 
@@ -191,7 +191,7 @@ func (a *App) load() {
 
 // apply transmet les réglages au moteur (verrou tenu).
 func (a *App) apply() {
-	a.cfg.Callsign = strings.TrimSpace(a.cfg.Callsign)
+	a.cfg.Callsign = strings.Join(strings.Fields(strings.ReplaceAll(a.cfg.Callsign, "|", " ")), " ")
 	if a.cfg.Callsign == "" {
 		a.cfg.Callsign = "Colt 1-1"
 	}
@@ -226,6 +226,7 @@ func (a *App) apply() {
 	}
 	a.e.NoFly, a.e.Moods = a.cfg.Zones, a.cfg.Moods
 	a.e.French = a.frenchOn()
+	usPoint.Store(a.e.us())
 	a.cfg.PlanLevel = int(clamp(float64(a.cfg.PlanLevel), 0, 60000))
 	a.e.Plan = FlightPlan{Level: a.cfg.PlanLevel}
 	if m, n, ok := strings.Cut(a.cfg.PlanDest, "|"); ok {
@@ -1078,6 +1079,7 @@ func (a *App) voices(download bool) {
 	}
 	a.mu.Lock()
 	a.e.French = a.frenchOn()
+	usPoint.Store(a.e.us())
 	a.mu.Unlock()
 	set("prête")
 }
@@ -1368,7 +1370,7 @@ func (a *App) command(body []byte) error {
 	switch c.Cmd {
 	case "say":
 		if t := strings.TrimSpace(c.Arg); t != "" {
-			a.hear(t[:min(len(t), 400)], "écrit")
+			a.hear(strings.ToValidUTF8(t[:min(len(t), 400)], ""), "écrit")
 		}
 	case "config":
 		a.mu.Lock()

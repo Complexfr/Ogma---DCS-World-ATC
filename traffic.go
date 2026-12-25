@@ -21,6 +21,7 @@ type Track struct {
 	Land            bool // véhicule
 	Seen            time.Time
 	hist            []sample
+	airAt           time.Time // dernière fois en vol
 }
 
 type sample struct {
@@ -80,7 +81,29 @@ func (t *Track) update(a *Airfield, o Obs, now time.Time) {
 		}
 	}
 	// L'origine d'un avion au sol se trouve à quelques mètres de hauteur.
-	t.Ground = agl < 18
+	if t.Ground = agl < 18; !t.Ground {
+		t.airAt = now
+	}
+}
+
+// touching : au-dessus de la piste sans être posé, ou posé juste avant le seuil.
+func (t *Track) touching(a *Airfield, rwy string) bool {
+	d, c := a.Rel(rwy, t.Pos)
+	if math.Abs(c) > 200 || math.Abs(angDiff(t.Trk, a.RwyHdg(rwy))) > 30 {
+		return false
+	}
+	if t.Ground {
+		return t.GS > 50 && d > 0 && d < 400
+	}
+	return d <= 0 && -d < a.Length && t.agl(a) < 400 && t.VS < 300
+}
+
+// moving décrit un avion qui roule vite sur la piste.
+func (t *Track) moving() string {
+	if t.Ground && t.Seen.Sub(t.airAt) < time.Minute {
+		return spokenType(t.Type) + " landing"
+	}
+	return spokenType(t.Type) + " departing"
 }
 
 func (t *Track) onRunway(a *Airfield) bool {
@@ -179,6 +202,10 @@ func (tr *Traffic) List() []*Track {
 				continue
 			}
 			lag := math.Abs(o.Seen.Sub(t.Seen).Seconds()) + 0.7
+			if t.Pilot != "" && o.Pilot != "" && !strings.EqualFold(t.Pilot, o.Pilot) {
+				l = append(l, t) // autre joueur, même en patrouille serrée
+				continue
+			}
 			if t.Type == o.Type && o.Type != "" && t.Pos.Sub(o.Pos).Len() < 12+o.GS*kt*lag*0.6 && math.Abs(t.AltFt-o.AltFt) < 60 && math.Abs(t.GS-o.GS) < 15 {
 				continue
 			}

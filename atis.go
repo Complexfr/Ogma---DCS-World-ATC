@@ -44,7 +44,7 @@ func (e *Engine) atis() (letter, text string) {
 	moved := a.windOK != e.WindOK || e.WindOK && (math.Abs(a.kt-e.WindKt) > 5 || math.Max(a.kt, e.WindKt) > 6 && math.Abs(angDiff(a.dir, e.WindDir)) > 30)
 	switch {
 	case a.f != e.F:
-		a.f, a.letter = e.F, int(e.F.Lat*100)%26 // chaque terrain a sa lettre de départ
+		a.f, a.letter = e.F, int(math.Abs(e.F.Lat)*100)%26 // chaque terrain a sa lettre de départ
 	case a.key != key || moved:
 		a.letter = (a.letter + 1) % 26
 	default:

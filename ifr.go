@@ -169,6 +169,9 @@ func (e *Engine) clearance(p *Pilot, q Parsed) {
 	sq := ""
 	if p.Code != "" {
 		sq = ", squawk " + p.Code
+		if p.Reg == regCAM {
+			sq += e.milModes(p, true)
+		}
 	}
 	expect := ""
 	if i.Level > first {

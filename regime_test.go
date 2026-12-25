@@ -95,8 +95,9 @@ func TestCivilToMilitary(t *testing.T) {
 	r.run(8)
 	r.route(svcCivil, "Tbilisi Radar, Colt 1-1, VFR")
 	r.want("civil V F R, maintain V M C")
-	if c := r.p.Code; len(c) != 4 || c < "0060" || c > "0077" {
-		t.Error("code géorgien :", c)
+	civ := r.p.Code
+	if len(civ) != 4 || r.p.CodeV {
+		t.Error("code individuel attendu :", civ)
 	}
 	r.run(10)
 	r.route(svcCivil, "Colt 1-1, request military control, tactical")
@@ -104,7 +105,9 @@ func TestCivilToMilitary(t *testing.T) {
 	r.run(8)
 	r.route(svcMilitary, "Georgia Military, Colt 1-1, with you")
 	r.want("military tactical, operate at own discretion")
-	if r.p.CodeV || len(r.p.Code) != 4 {
+	r.want("squawk " + r.p.Code + ", mode 1 code ")
+	r.want("mode 4 on")
+	if r.p.CodeV || len(r.p.Code) != 4 || r.p.Code == civ {
 		t.Error("code individuel attendu :", r.p.Code)
 	}
 	r.run(10)
@@ -221,6 +224,8 @@ func TestTheatres(t *testing.T) {
 	r.p = r.e.Pilot("own", "Colt 1-1")
 	r.run(3)
 	r.route(svcCivil, "Los Angeles Center, Colt 1-1, VFR")
+	r.run(10)
+	r.route(svcCivil, "Colt 1-1, leaving frequency")
 	r.want("squawk 1200")
 	for _, f := range fields {
 		if f.Map == "Normandie" {

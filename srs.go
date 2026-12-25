@@ -363,7 +363,9 @@ type srsState struct {
 		IFF *struct {
 			Control int // 2 : transpondeur absent
 			Status  int // 0 éteint, 1 marche, 2 ident
+			Mode1   int
 			Mode3   int
+			Mode4   bool
 		}
 		Unit   string
 		Radios []struct {
@@ -431,6 +433,7 @@ func (a *App) watchSRSState() {
 						code = -1
 					}
 					a.e.SetXP(code, x.Status == 2)
+					a.e.SetModes(x.Mode1, x.Mode4)
 				}
 				a.mu.Unlock()
 			}

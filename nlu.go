@@ -79,6 +79,15 @@ var rewrites = []struct {
 	{regexp.MustCompile(`\bcross ?(wind|win)\b`), "crosswind"},
 	// Relevé dans un vrai vol.
 	{regexp.MustCompile(`\btake a go(ff|f|of)\b`), "takeoff"},
+	{regexp.MustCompile(`\b(hombaz+|hom ?baz+|(on|or|own|home) baz+)\b`), "on base"},
+	{regexp.MustCompile(`\bkissing (off|of)\b`), "breaking"},
+	{regexp.MustCompile(`\bshut(ting)? ?(down|off|f)\b|\brequests? shutting\b`), "shutdown"},
+	{regexp.MustCompile(`\bfrequency approach\b`), "approach frequency"},
+	{regexp.MustCompile(`\b(\d+|\w+) seconds (before|to|from) (the )?break\b`), "initial"},
+	{regexp.MustCompile(`\bmod(e|es)? (one|won)\b`), "mode 1"},
+	{regexp.MustCompile(`\bmod(e|es)? (two|to|too)\b`), "mode 2"},
+	{regexp.MustCompile(`\bmod(e|es)? (three|free|tree)\b`), "mode 3"},
+	{regexp.MustCompile(`\bmod(e|es)? (four|for)\b`), "mode 4"},
 	{regexp.MustCompile(`\b(in|the) (patel|patent|patton|paton|battle)\b`), "$1 pattern"},
 	{regexp.MustCompile(`\bunrestricted (clam\w*|clim\w*|claim\w*|clan\w*|crime)\b`), "unrestricted climb"},
 	{regexp.MustCompile(`\b(bye ?bye|goodbye|bye)\b`), "good bye"},
@@ -94,6 +103,7 @@ var rewrites = []struct {
 	{regexp.MustCompile(`\b(batoumi|batoomi|patumi|batum|but to me|bathumi|vatumi|batu me|batsumi)\b`), "batumi"},
 	{regexp.MustCompile(`\b(say it again|come again|repeat|please repeat)\b`), "say again"},
 	{regexp.MustCompile(`\b(will comply|wilko|will co|willco|we'll co)\b`), "wilco"},
+	{regexp.MustCompile(`\b(q f e|qfe|queue f e|q fe)\b`), "qfe altimeter"},
 	{regexp.MustCompile(`\b(q n h|qnh|queue n h|altimeter setting|altimeter)\b`), "altimeter"},
 	{regexp.MustCompile(`\b(finals)\b`), "final"},
 	{regexp.MustCompile(`\bfinal (honor|honour|runner|on a|winter)\b`), "final runway"},
@@ -123,7 +133,8 @@ var rewrites = []struct {
 
 var vocab = strings.Fields(`runway takeoff touchandgo goaround downwind crosswind inbound outbound taxi startup straightin lowpass lineup cleared tower
  ground approach departure landing departing request ready holding position final initial overhead break breaking vectors heading traffic contact sight negative affirm affirmative
- vacated information weather altimeter airborne circuit pattern closed emergency mayday frequency parking confirm unable standby cancel abort aborting visual unrestricted crossing transit north south
+ shutdown shutting parked apron ramp breaking kissing unrestricted transponder mode altitude
+ vacated information weather qfe altimeter airborne circuit pattern closed emergency mayday frequency parking confirm unable standby cancel abort aborting visual unrestricted crossing transit north south
  east west northeast northwest southeast southwest miles feet right left short permission leaving vacating engines hornet correction disregard gear green entry bridge lake point tower wilco roger stop base turning precision localizer established instrument descent climb level squawk thousand hundred talkdown radar orbit angels military civil control squawk ident transponder tactical operations complete`)
 
 var vocabSet = func() map[string]bool {
@@ -705,6 +716,10 @@ var rules = []rule{
 	rl("circuits", 0.97, `\b(closed (traffic|pattern)|(remain|remaining|stay|staying) in the (pattern|circuit)|(request|for|some|do) (some |the |left |right )?(circuits?|patterns?|traffic pattern|pattern work))\b`),
 	rl("circuits", 1.05, `\bclosed (traffic|pattern)\b`),
 	rl("circuits", 1.04, `\b(runway|landing|circuit|pattern) training\b|\btraining (in the )?(pattern|circuit)\b`),
+	rl("altq", 1.09, `\b(confirm|say|request|requesting|what|whats|which) (is )?(the )?(altitude|height) (of|for|at|over|to)\b`),
+	rl("shutdown", 1.12, `\bshutdown\b|\b(on|at) (the )?(apron|ramp)\b|\bparked\b`),
+	rl("inbound", 1.06, `\brequest\w* .*\bapproach frequency\b`),
+	rl("noxp", 1.13, `\b(negative|no|without|unable|not equipped|dont have|do not have|i have no) (a |an |the |any |with )?(transponder|mode [1-4])\b|\btransponder (is )?(inoperative|broken|failed|unserviceable|out)\b|\b(only (have |got )?mode [1-4]|mode [1-4] only)\b`),
 	rl("climb", 1.05, `\bunrestricted (climb|departure|takeoff)\b`),
 	rl("hello", 0.6, `\b(hello|good (morning|evening|afternoon)|with you|checking in|hi)\b`),
 	rl("position", 0.7, `\b\d+ miles\b`),

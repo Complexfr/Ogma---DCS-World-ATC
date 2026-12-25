@@ -87,7 +87,7 @@ Batumi Approach, squawk 2103, identified, vectors for I L S approach runway 13, 
 turn right heading 090, descend 2000 feet, cleared I L S approach runway 13, report established.
 contact Batumi Tower on 131.0.
 Batumi Tower, roger, continue approach runway 13, report 3 mile final.
-vacate left via Charlie or Delta, contact Batumi Ground on 131.2.
+vacate left via Charlie or Delta, when vacated contact Batumi Ground on 131.2.
 Batumi Approach, squawk 5156, identified, vectors for precision radar approach runway 13, QNH 1015, turn left heading 030, altitude 3000 feet.
 turn right heading 090, descend 2000 feet, precision radar approach runway 13, check gear, do not acknowledge further instructions.
 11 miles from touchdown, turn right heading 106, well right of course.

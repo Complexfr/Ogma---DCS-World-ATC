@@ -127,3 +127,30 @@ func TestRealFlight(t *testing.T) {
 		t.Error(r.last)
 	}
 }
+
+// Suite du même vol, à Soukhoumi.
+func TestRealFlight2(t *testing.T) {
+	r := newRig(t, "inbound")
+	r.hear("Batumi Tower, Colt one one, request landing.")
+	r.hear("Batumi Tower, confirm altitude of point east.")
+	r.want("feet or below")
+	for s, want := range map[string]string{
+		"Colt twenty one hombazz.":                                  "base",
+		"Colt one one or Baz.":                                      "base",
+		"Control one, kissing off.":                                 "break",
+		"Call twenty one, already thirty seconds before the break.": "initial",
+		"Court one one requests shutting":                           "shutdown",
+		"Shutting F called one one":                                 "shutdown",
+		"Control one on Apron Alpha.":                               "shutdown",
+		"Georgia military, called one one, requests Sukumi Airport Frequency Approach.": "inbound",
+		"Colt one one, negative mode four":                                              "noxp",
+		"Colt one one, only mode three":                                                 "noxp",
+	} {
+		if q := parse(s, "Colt 1-1", nil, batumi); q.Intent != want || q.Score < sureScore {
+			t.Errorf("%q : %s %.2f au lieu de %s (%s)", s, q.Intent, q.Score, want, q.Norm)
+		}
+	}
+	r = newRig(t, "parking")
+	r.hear("Batumi Ground, Colt one one requests shutting down")
+	r.want("shutdown approved")
+}

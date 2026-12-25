@@ -140,7 +140,14 @@ func (e *Engine) regime(p *Pilot, q Parsed) {
 		}
 		p.IFR.On = false
 		e.codeFor(p)
-		e.say(p, "clearance", "", "%s approved, squawk %s, when airborne and clear of the zone contact %s", z.regimeText(reg, rule), p.Code, z.on(regimeSvc(reg)))
+		sq := ""
+		if p.Code != "" {
+			sq = ", squawk " + p.Code
+			if reg == regCAM {
+				sq += e.milModes(p, true)
+			}
+		}
+		e.say(p, "clearance", "", "%s approved%s, when airborne and clear of the zone contact %s", z.regimeText(reg, rule), sq, z.on(regimeSvc(reg)))
 		return
 	}
 	if o != nil && rule == "V" && o.AltFt > float64(z.VFRMax)+300 {
@@ -174,7 +181,7 @@ func (e *Engine) regime(p *Pilot, q Parsed) {
 	code := p.Code
 	e.codeFor(p)
 	sq := ""
-	if code != p.Code {
+	if code != p.Code && p.Code != "" {
 		sq = "squawk " + p.Code + ", "
 	}
 	if v := levelOf(q.Norm); v > 0 {
@@ -282,9 +289,7 @@ func (e *Engine) enroute(p *Pilot, q Parsed) bool {
 		p.Reg, p.Rule = "", ""
 		p.Phase = phLeft
 		p.stopIFR(false)
-		code := e.zone(p).vfrCode(e.alt(p))
-		e.say(p, "", "", "radar service terminated, squawk %s, frequency change approved, good day", code)
-		p.Code, p.CodeV = code, true
+		e.say(p, "", "", "radar service terminated, %sfrequency change approved, good day", e.squawkVFR(p))
 		return true
 	case "cancelifr":
 		q.Norm = strings.ToLower(reg) + " vfr"
@@ -368,18 +373,30 @@ func (e *Engine) alt(p *Pilot) float64 {
 	return 0
 }
 
+// squawkVFR rend le code commun à un vol qui quitte le service radar.
+func (e *Engine) squawkVFR(p *Pilot) string {
+	p.CodeBy = ""
+	if e.noXP(p) {
+		p.Code = ""
+		return ""
+	}
+	p.Code, p.CodeV = e.zone(p).vfrCode(e.alt(p)), true
+	return "squawk " + p.Code + ", "
+}
+
 // codeFor donne le code du régime : commun à vue, individuel sinon.
 func (e *Engine) codeFor(p *Pilot) {
 	z := e.zone(p)
 	switch {
-	case z.Old:
+	case e.noXP(p):
 		p.Code = ""
+	case routeSvc(p.Svc) && p.CodeBy == e.org(p) && p.Code != "" && !p.CodeV: // donné au premier contact
 	case p.Rule == "V":
 		if !p.CodeV {
-			p.Code, p.CodeV = z.vfrCode(e.alt(p)), true
+			p.Code, p.CodeV, p.CodeBy = z.vfrCode(e.alt(p)), true, e.org(p)
 		}
 	case p.CodeV || p.Code == "":
-		p.Code, p.CodeV = newSquawk(), false
+		p.Code, p.CodeV, p.CodeBy = newSquawk(), false, e.org(p)
 	}
 }
 
@@ -428,7 +445,7 @@ type XPDR struct {
 // identify : vrai si l'ATC doit d'abord identifier le pilote par son transpondeur.
 func (e *Engine) identify(p *Pilot, q Parsed) bool {
 	o := e.track(p)
-	if o == nil || e.zone(p).Old || o.Ground || p.XP.Ided || !(p.Svc == svcApproach || routeSvc(p.Svc)) {
+	if o == nil || e.zone(p).Old || o.Ground || !(p.Svc == svcApproach || routeSvc(p.Svc)) {
 		return false
 	}
 	switch q.Intent {
@@ -440,24 +457,33 @@ func (e *Engine) identify(p *Pilot, q Parsed) bool {
 	default:
 		return false
 	}
+	// Nouvel organisme : nouveau code et nouvelle identification.
+	org := e.org(p)
+	if p.CodeBy != org {
+		p.XP, p.Code, p.CodeV = XPDR{}, "", false
+	}
+	if e.noXP(p) {
+		if p.CodeBy != org {
+			p.CodeBy, p.pre = org, "identified by position, "
+		}
+		return false
+	}
+	if p.XP.Ided {
+		return false
+	}
 	now := e.Now()
-	sq := ""
+	sq, mil := "", ""
 	if p.Code == "" {
-		if q.Intent == "regime" {
-			_, r := regimeOf(q.Norm)
-			if r == "V" || r == "" && p.Rule != "I" && p.Rule != "T" {
-				p.Code, p.CodeV = e.zone(p).vfrCode(e.alt(p)), true
-			}
-		}
-		if p.Code == "" {
-			p.Code = newSquawk()
-		}
+		p.Code, p.CodeV, p.CodeBy = newSquawk(), false, org
 		sq = "squawk " + p.Code
+		if p.Svc == svcMilitary {
+			mil = e.milModes(p, false)
+		}
 	}
 	if e.density(p, o) == denLight {
 		p.XP = XPDR{Ided: true, Check: now.Add(25 * time.Second)}
 		if sq != "" {
-			p.pre = sq + ", "
+			p.pre = sq + mil + ", "
 		}
 		return false
 	}
@@ -466,7 +492,7 @@ func (e *Engine) identify(p *Pilot, q Parsed) bool {
 	}
 	n := q
 	p.XP = XPDR{Wait: true, Next: &n, At: now}
-	e.say(p, "squawk", "", "%s ident", sq)
+	e.say(p, "squawk", "", "%s ident%s", sq, mil)
 	return true
 }
 
@@ -489,6 +515,11 @@ func (e *Engine) squawking(p *Pilot, q Parsed) {
 		e.say(p, "", "", "negative transponder in this area")
 		return
 	}
+	if e.noXP(p) {
+		e.say(p, "", "", "roger, negative transponder, identified by position")
+		return
+	}
+	q.Norm = reModeSaid.ReplaceAllString(strings.ReplaceAll(q.Norm, "mode 3 ", ""), "") // seul le mode 3 est comparé ici
 	if q.Request && !strings.Contains(q.Norm, "ident") || p.Code == "" {
 		o := e.track(p)
 		if p.Code == "" {
@@ -545,7 +576,7 @@ func (e *Engine) WantXP() bool {
 // xpWatch attend l'ident, vérifie le code et redemande l'ident en trafic dense.
 func (e *Engine) xpWatch(p *Pilot, o *Track, quiet bool) {
 	now, x := e.Now(), &p.XP
-	if o.Ground || p.Phase == phLeft || e.zone(p).Old {
+	if o.Ground || p.Phase == phLeft || e.noXP(p) {
 		p.XP = XPDR{}
 		return
 	}
@@ -589,6 +620,8 @@ func (e *Engine) xpWatch(p *Pilot, o *Track, quiet bool) {
 			case e.XPCode != want:
 				x.Tries, x.Check = x.Tries+1, now.Add(40*time.Second)
 				e.say(p, "squawk", "", "confirm squawking %s, I read %04d", p.Code, e.XPCode)
+			default:
+				e.checkModes(p, o)
 			}
 		}
 		return

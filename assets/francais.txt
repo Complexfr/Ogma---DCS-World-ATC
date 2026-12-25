@@ -6,7 +6,10 @@ wind calm | vent calme
 wind not available | vent non disponible
 wind information not available | vent non disponible
 pressure information not available | pression non disponible
+qnh # hectopascals | QNH #
 qnh # | QNH #
+qfe # hectopascals | QFE #
+qfe # | QFE #
 expect visual approach | prévoyez approche à vue
 expect I L S approach | prévoyez approche I L S
 expect radar approach | prévoyez approche radar
@@ -109,6 +112,9 @@ continue straight on @ | continuez tout droit sur @
 continue straight ahead | continuez tout droit
 in # metres $ | dans # mètres $
 you are off your taxi route | vous n'êtes pas sur votre cheminement
+holding point runway # is # metres away | le point d'arrêt piste # est à # mètres
+you are on the runway | vous êtes sur la piste
+you are at the parking | vous êtes au parking
 @ is # metres away | @ est à # mètres
 holding point $ | point d'attente $
 backtrack approved | remontée de piste approuvée
@@ -230,6 +236,7 @@ i do not have you on the ground | je ne vous vois pas au sol
 proceed visually | poursuivez à vue
 contact $ on # when ready | contactez $ sur # quand vous serez prêt
 contact $ on # | contactez $ sur #
+when vacated contact $ on # | une fois la piste dégagée contactez $ sur #
 when airborne contact $ on # | après le décollage contactez $ sur #
 when airborne and clear of the zone contact $ on # | en vol et hors de la zone contactez $ sur #
 when airborne | après le décollage
@@ -327,6 +334,7 @@ follow $ | suivez $
 follow $ on # mile final | suivez $ en finale à # milles
 number # behind $ | numéro # derrière $
 caution wake turbulence | attention turbulence de sillage
+$ landing | $ à l'atterrissage
 departing $ | $ au décollage
 heavy transport | avion gros porteur
 too close to preceding traffic | trop près de l'avion précédent
@@ -443,6 +451,17 @@ tactical | tactique
 military assumes responsibility for separation | les militaires assurent la séparation
 no civil or military radar control in this area | pas de contrôle radar civil ou militaire dans cette zone
 negative transponder in this area | pas de transpondeur dans cette zone
+mode # code # | mode # code #
+mode # on | mode # en marche
+mode # only | mode # seulement
+mode # not observed | mode # non reçu
+check mode # | vérifiez le mode #
+confirm mode # code # | confirmez mode # code #
+negative mode # | pas de mode #
+negative transponder | pas de transpondeur
+point @ | point @
+control zone # feet or below | zone de contrôle à # pieds maximum
+shutdown approved | arrêt moteurs approuvé
 squawk # when airborne | transpondez # après le décollage
 squawk # ident | transpondez # ident
 squawk ident | transpondez ident
@@ -452,6 +471,57 @@ confirm squawk | confirmez le code
 i read # | je lis #
 approved | approuvé
 confirm ready for departure | confirmez prêt au départ
+confirm taxi | confirmez que vous voulez rouler
+confirm start-up | confirmez la mise en route
+confirm takeoff | confirmez le décollage
+confirm to land | confirmez que vous venez vous poser
+confirm going around | confirmez la remise de gaz
+confirm a frequency change | confirmez que vous quittez la fréquence
+confirm a heading to the field | confirmez que vous demandez un cap vers le terrain
+confirm traffic information | confirmez que vous demandez l'information trafic
+confirm airfield information | confirmez que vous demandez les informations du terrain
+confirm taxi to parking | confirmez le retour au parking
+confirm to line up | confirmez que vous voulez vous aligner
+confirm on final | confirmez en finale
+confirm circuits | confirmez des tours de piste
+confirm vectors | confirmez que vous demandez un guidage radar
+confirm downwind | confirmez vent arrière
+confirm base | confirmez étape de base
+confirm airborne | confirmez en vol
+confirm overhead break | confirmez l'arrivée au break
+confirm initial | confirmez à l'initiale
+confirm in the break | confirmez au break
+confirm landing | confirmez l'atterrissage
+confirm you are cancelling the approach | confirmez que vous annulez l'approche
+confirm to cross the zone | confirmez que vous voulez traverser la zone
+confirm not ready | confirmez que vous n'êtes pas prêt
+confirm minimum fuel | confirmez carburant minimum
+confirm a diversion | confirmez un déroutement
+confirm to split the flight | confirmez que vous séparez la patrouille
+confirm a technical problem | confirmez un problème technique
+confirm you request the wind | confirmez que vous demandez le vent
+confirm you request the altimeter | confirmez que vous demandez le QNH
+confirm change of flight rules | confirmez le changement de régime de vol
+confirm operations complete | confirmez mission terminée
+confirm unrestricted climb | confirmez une montée libre
+confirm the altitude | confirmez que vous demandez l'altitude
+confirm shutdown | confirmez l'arrêt des moteurs
+confirm cancel I F R | confirmez que vous annulez l'IFR
+confirm level change | confirmez un changement de niveau
+confirm holding | confirmez l'attente
+confirm orbit | confirmez une orbite
+confirm simulated flameout | confirmez une panne moteur simulée
+confirm traffic service | confirmez que vous demandez un suivi radar
+confirm traffic in sight | confirmez trafic en vue
+confirm negative contact | confirmez que vous ne voyez pas le trafic
+confirm instrument approach | confirmez une approche aux instruments
+confirm radio check | confirmez un essai radio
+confirm unable | confirmez que c'est impossible
+$ on downwind | $ en vent arrière
+$ on base | $ en étape de base
+there is no runway # at @ | il n'y a pas de piste # à @
+taxi heading # on $ | roulez au cap # sur $
+taxi heading # | roulez au cap #
 confirm $ | confirmez $
 operations complete | fin des évolutions
 affirm | affirmatif
@@ -529,6 +599,10 @@ orbit right approved | orbite à droite approuvée
 orbit approved | orbite approuvée
 report # miles final | rappelez finale à # milles
 # miles $ of the field | # milles $ du terrain
+# mile $ of the field | # mille $ du terrain
+you are at the holding point runway # | vous êtes au point d'arrêt piste #
+when airborne report passing # feet | en vol rappelez en passant # pieds
+expect radar talkdown from there | prévoyez un guidage radar à partir de là
 # miles $ | # milles $
 # mile $ | # mille $
 # miles | # milles
@@ -556,6 +630,8 @@ downwind runway # | vent arrière piste #
 base | base
 gear down | train sorti
 # mile final runway # | finale à # milles piste #
+a # mile final heading # | une finale à # milles, cap #
+a # mile final | une finale à # milles
 # miles final runway # | finale à # milles piste #
 # mile initial runway # | # milles initiale piste #
 final runway # | finale piste #
@@ -565,3 +641,9 @@ low key runway # | travers piste #
 established runway # | établi piste #
 turn left heading # | virez à gauche cap #
 $ on # | $ sur #
+@ airfield heading # | @, cap #
+information @ | information @
+@ # miles $ of the field | @ à # milles $ du terrain
+@ # mile $ of the field | @ à # mille $ du terrain
+@ I L S runway # # | @ I L S piste # #
+@ and @ | @ et @

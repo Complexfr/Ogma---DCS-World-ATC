@@ -1,5 +1,28 @@
 # Ogma, journal des modifications
 
+## 0.21.0 — 25/12/2026
+
+Transpondeur
+- Nouveau code à chaque changement d'organisme : terrain, contrôle civil, contrôle militaire, pays voisin. Sol, tour et approche d'un même terrain partagent le même.
+- Modes selon l'avion. Les militaires demandent les modes 1, 2 et 4 aux avions qui les ont. Aucun code demandé aux avions sans transpondeur occidental.
+- « Negative mode 4 », « only mode 3 », « transponder inoperative » sont compris.
+- La liste des modes n'est pas vérifiée dans DCS pour tous les avions.
+
+Phraséologie
+- Après l'atterrissage : « when vacated contact Ground ». Avant, la tour te transférait encore sur la piste.
+- Nevada : phraséologie américaine (« wind 270 at 10 », « radar contact », « climb and maintain », « point »).
+- « Request QFE » donne la pression au niveau du terrain. L'unité est dite sous 1000 hectopascals.
+- « Landing » et « departing » ne sont plus confondus pour l'avion qui roule vite sur la piste.
+- Nouvelles demandes : altitude d'un point, arrêt des moteurs.
+
+Défauts trouvés par les essais poussés, corrigés
+- Plantage de l'ATIS sur les terrains de l'hémisphère sud (Malouines).
+- « Go around » répété chaque seconde quand la piste restait occupée.
+- Mode Partagé : deux joueurs proches en finale pouvaient être autorisés à atterrir ensemble, ou pris pour une patrouille.
+- Décollage autorisé devant un avion en train de se poser, au-dessus de la piste.
+- Réponses en français : mots anglais restants traduits.
+- Essais au simulateur : 346 terrains au départ et à l'arrivée, environ 5 000 atterrissages à plusieurs joueurs, 20 000 messages abîmés. Rien de cela n'a encore volé dans DCS.
+
 ## 0.20.0 — 25/12/2026
 
 Météo (nouveau)

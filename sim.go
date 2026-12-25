@@ -291,7 +291,7 @@ func (s *Sim) Step(dt float64, p *Pilot) {
 		case "stop":
 			hp := f.HoldPos(f.Other(s.R))
 			al, c := f.Rel(s.R, hp)
-			o.q = []wp{{f.From(s.R, -500, 0), 0, 120, "touche"}, {f.From(s.R, -1300, 0), 0, 30, ""}, {f.From(s.R, al, 0), 0, 25, ""}, {hp, 0, 12, ""}, {f.From(s.R, al, math.Copysign(220, c)), 0, 15, "libre"}}
+			o.q = []wp{{f.From(s.R, -math.Min(500, f.Length*0.3), 0), 0, 120, "touche"}, {f.From(s.R, -math.Min(1300, f.Length-80), 0), 0, 30, ""}, {f.From(s.R, al, 0), 0, 25, ""}, {hp, 0, 12, ""}, {f.From(s.R, al, math.Copysign(220, c)), 0, 15, "libre"}}
 		case "tg":
 			o.q = []wp{{f.From(s.R, -500, 0), 0, 130, "touche"}, {f.From(s.R, -1500, 0), 0, 145, "rotation"}}
 			s.pattern(o)

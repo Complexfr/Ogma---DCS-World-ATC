@@ -37,6 +37,8 @@ func TestFrenchFormats(t *testing.T) {
 	for _, x := range strings.Split("turn right heading|turn left heading|continue heading|vacate via|vacate|when ready|information|I L S not available runway|I L S|frequency|you are at the|departing|-hand circuit runway|runway|enter the control zone via|the field is at your|after departure turn  heading|turn  heading|wingm31n 2 miles in trail|zone%d|cleared to|contact", "|") {
 		partial[x] = true
 	}
+	partial["squawk"] = true // suivi du code
+	partial["%d hectopascals"], partial["when vacated"] = true, true
 	seen := map[string]bool{}
 	for _, f := range files {
 		switch f {
@@ -131,5 +133,14 @@ func TestFrenchReadback(t *testing.T) {
 	t.Log(bad, "écarts sur", n)
 	if bad*20 > n {
 		t.Error("trop d'écarts")
+	}
+}
+
+// Chaque demande de confirmation se dit entièrement en français.
+func TestFrenchConfirm(t *testing.T) {
+	for in, s := range requestText {
+		if y, _ := frPart("confirm " + s); leftover.MatchString(y) || strings.Contains(y, s) && len(s) > 7 {
+			t.Errorf("%s : %s", in, y)
+		}
 	}
 }
