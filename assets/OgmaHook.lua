@@ -1,6 +1,6 @@
 -- Ogma : affiche dans DCS les sous-titres de l'ATC et transmet à Ogma les
 -- messages du chat qui commencent par « atc ». Échange en UDP sur ce PC
--- seulement (127.0.0.1). Ne modifie rien dans le jeu ni dans la mission.
+-- seulement (127.0.0.1). Lit aussi la météo de la mission. Ne modifie rien dans le jeu ni dans la mission.
 local function load()
   package.path = package.path .. ";.\\LuaSocket\\?.lua;.\\Scripts\\?.lua;.\\Scripts\\UI\\?.lua"
   package.cpath = package.cpath .. ";.\\LuaSocket\\?.dll"
@@ -86,6 +86,58 @@ local function load()
 
   local function esc(s) return (tostring(s or ""):gsub('[%c"\\]', " ")) end
 
+  -- Météo de la mission chargée, lue une fois puis renvoyée toutes les 3 s.
+  local wx, fogs
+  local function readWeather()
+    wx, fogs = "", nil
+    local w = DCS.getCurrentMission().mission.weather
+    local p = { '"dyn":' .. tostring(w.atmosphere_type == 1) }
+    local function num(k, v)
+      v = tonumber(v)
+      if v and v == v and math.abs(v) < 1e9 then p[#p + 1] = string.format('"%s":%.3f', k, v) end
+    end
+    num("t", w.season and w.season.temperature)
+    num("mmhg", w.qnh)
+    num("vis", w.visibility and w.visibility.distance)
+    local g = w.wind and w.wind.atGround
+    if g and tonumber(g.speed) and tonumber(g.dir) then -- dir : vers où souffle le vent
+      num("wn", g.speed * math.cos(math.rad(g.dir)))
+      num("we", g.speed * math.sin(math.rad(g.dir)))
+    end
+    local c = w.clouds
+    if c then
+      num("base", c.base)
+      num("dens", c.density)
+      p[#p + 1] = '"prec":' .. math.floor(tonumber(c.iprecptns) or 0)
+      p[#p + 1] = '"preset":"' .. esc(c.preset) .. '"'
+    end
+    if w.enable_dust then num("dust", w.dust_density) end
+    if w.enable_fog and w.fog then
+      fogs = { { time = 0, visibility = w.fog.visibility, thickness = w.fog.thickness } }
+    elseif type(w.fog2) == "table" and type(w.fog2.manual) == "table" then
+      fogs = w.fog2.manual
+    end
+    wx = table.concat(p, ",")
+  end
+  local function sendWeather()
+    if not wx then
+      local ok, err = pcall(readWeather)
+      if not ok then net.log("[Ogma] météo de la mission illisible : " .. tostring(err)) end
+    end
+    if wx == "" then return end
+    local s, best = wx, nil
+    pcall(function()
+      local t = DCS.getModelTime()
+      for _, f in pairs(fogs or {}) do
+        if (tonumber(f.time) or 0) <= t and (not best or f.time >= best.time) then best = f end
+      end
+      if best and tonumber(best.visibility) and tonumber(best.thickness) and best.thickness > 0 then
+        s = s .. string.format(',"fog":%.0f,"fogtop":%.0f', best.visibility, best.thickness)
+      end
+    end)
+    send('{"k":"m",' .. s .. "}")
+  end
+
   local h = {}
   function h.onSimulationFrame()
     if not window and not failed then
@@ -99,6 +151,7 @@ local function load()
     if now - beat > 3 or now < beat then
       beat = now
       send('{"k":"h","v":1,"ok":' .. tostring(not failed) .. "}")
+      sendWeather()
     end
     for _ = 1, 5 do
       local s = rx:receive()
@@ -108,7 +161,8 @@ local function load()
     end
     if shown and now > untilT then pcall(hide) end
   end
-  function h.onSimulationStop() pcall(hide) end
+  function h.onSimulationStop() pcall(hide) wx = nil end
+  function h.onMissionLoadEnd() wx = nil end
 
   -- Seulement les messages adressés à l'ATC : « atc request taxi ».
   function h.onChatMessage(message, from)

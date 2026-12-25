@@ -54,7 +54,7 @@ func altWords(n int) string {
 }
 
 var (
-	reAlt      = regexp.MustCompile(`\b(\d{2,5}) feet`)
+	reAlt      = regexp.MustCompile(`\b(\d{2,5}) (feet|meters)`)
 	reCount    = regexp.MustCompile(`\b(\d{1,2}) (miles?|o'clock|minutes?|seconds?)`)
 	reThousand = regexp.MustCompile(`\b\d{1,2} thousand`)
 	reNumber   = regexp.MustCompile(`\d+(?:\.\d+)?`)
@@ -98,7 +98,7 @@ func spoken(s string) string {
 	s = reAlt.ReplaceAllStringFunc(s, func(m string) string {
 		n := 0
 		fmt.Sscan(m, &n)
-		return altWords(n) + " feet"
+		return altWords(n) + m[strings.IndexByte(m, ' '):]
 	})
 	s = reCount.ReplaceAllStringFunc(s, func(m string) string {
 		n := 0

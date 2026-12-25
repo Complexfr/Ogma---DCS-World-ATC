@@ -1,5 +1,23 @@
 # Ogma, journal des modifications
 
+## 0.20.0 — 25/12/2026
+
+Météo (nouveau)
+- Piste en service face au vent dès 3 nœuds. Avant, Ogma gardait la piste habituelle jusqu'à 10 nœuds de vent arrière.
+- Batoumi, Gelendzhik, Naltchik, Novorossiisk et Sotchi : sens d'arrivée et de départ imposés par le relief, gardés jusqu'à 6 nœuds de vent arrière.
+- Ogma lit la météo de la mission : vent au sol, visibilité, brouillard, poussière, nuages, pluie, température.
+- L'ATIS les annonce, avec l'approche à prévoir : à vue, ILS ou radar. Aussi sur demande : « request airfield information ».
+- Mauvais temps : pilote à vue prévenu, VFR spécial ou IFR conseillé. Porte-avions : Case I, II ou III selon le plafond et la visibilité.
+- Terrains à plusieurs pistes : changement dès 10 nœuds de vent de travers, au lieu de 15.
+- Le script de DCS change : ferme et relance DCS une fois.
+- Pas encore essayé dans DCS. Météo dynamique : nuages et visibilité inconnus.
+
+Corrections, d'après un vrai vol
+- Au sol, une demande de tours de piste (« runway training », « re-enter the pattern ») est comprise, même après l'autorisation de décoller.
+- « Unrestricted climb » est approuvé, au lieu d'envoyer en vent arrière.
+- « Take a goff » est compris comme « taking off ». Pas de réponse à un « bye-bye » après avoir quitté la fréquence.
+- Le journal n'écrit plus l'échec de Tacview toutes les 3 secondes.
+
 ## 0.19.0 — 25/12/2026
 
 Mise à jour en un clic (nouveau)

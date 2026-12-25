@@ -148,6 +148,10 @@ func (a *App) onOverlay(m exportMsg) bool {
 		a.chatAt, a.chatID = time.Now(), m.ID
 		a.mu.Unlock()
 		a.hear(strings.Join(strings.Fields(m.Text), " "), "chat du jeu")
+	case "m":
+		a.mu.Lock()
+		a.onWeather(m)
+		a.mu.Unlock()
 	default:
 		return false
 	}

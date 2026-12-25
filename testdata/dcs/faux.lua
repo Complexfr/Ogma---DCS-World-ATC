@@ -17,7 +17,11 @@ package.preload.DialogLoader = function() return { spawnDialogFromFile = functio
   for k in pairs(dialog.children) do win[k] = widget() end
   return win end } end
 local cb, log = nil, {}
-DCS = { setUserCallbacks = function(h) cb = h end, isServer = function() return false end }
+DCS = { setUserCallbacks = function(h) cb = h end, isServer = function() return false end, getModelTime = function() return 100 end,
+  getCurrentMission = function() return { mission = { weather = { atmosphere_type = 0, qnh = 760, season = { temperature = 12 },
+    wind = { atGround = { speed = 4.1, dir = 90 } }, visibility = { distance = 80000 }, enable_fog = false,
+    fog2 = { mode = 4, manual = { { time = 0, visibility = 800, thickness = 200 }, { time = 3600, visibility = 6000, thickness = 100 } } },
+    clouds = { base = 762, density = 0, thickness = 200, iprecptns = 0, preset = "Preset13" } } } } end }
 net = { log = function(s) log[#log + 1] = s end, get_my_player_id = function() return 3 end, get_name = function() return "Bob" end,
   recv_chat = function(t, f) log[#log + 1] = "chat " .. t end }
 dofile(dir .. "/OgmaHook.lua")

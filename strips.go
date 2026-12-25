@@ -54,7 +54,7 @@ func (e *Engine) setStrip(f *Airfield) {
 }
 
 // pickStrip choisit la piste selon le vent tant qu'aucune opération n'est en
-// cours : la principale, sauf si le travers y dépasse 15 noeuds.
+// cours : la principale, sauf si le travers y dépasse 10 noeuds.
 func (e *Engine) pickStrip() {
 	if len(e.F.Strips) < 2 || e.Force != "" {
 		return
@@ -69,7 +69,7 @@ func (e *Engine) pickStrip() {
 		cross := func(f *Airfield) float64 {
 			return e.WindKt * math.Abs(math.Sin((e.WindDir+f.MagVar-f.Course)*rad))
 		}
-		if cross(best) > 15 {
+		if cross(best) > 10 {
 			for _, s := range e.F.Strips[1:] {
 				if s.Length > 1500 && cross(s) < cross(best)-5 {
 					best = s

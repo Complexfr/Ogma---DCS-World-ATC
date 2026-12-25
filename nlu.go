@@ -77,6 +77,11 @@ var rewrites = []struct {
 	{regexp.MustCompile(`\b(going|go|goin) ?(around|a round|round)\b`), "goaround"},
 	{regexp.MustCompile(`\b(down|don|town) ?(wind|win|when|went|wins|winds)\b`), "downwind"},
 	{regexp.MustCompile(`\bcross ?(wind|win)\b`), "crosswind"},
+	// Relevé dans un vrai vol.
+	{regexp.MustCompile(`\btake a go(ff|f|of)\b`), "takeoff"},
+	{regexp.MustCompile(`\b(in|the) (patel|patent|patton|paton|battle)\b`), "$1 pattern"},
+	{regexp.MustCompile(`\bunrestricted (clam\w*|clim\w*|claim\w*|clan\w*|crime)\b`), "unrestricted climb"},
+	{regexp.MustCompile(`\b(bye ?bye|goodbye|bye)\b`), "good bye"},
 	{regexp.MustCompile(`\b(in ?bound|in bond|unbound)\b`), "inbound"},
 	{regexp.MustCompile(`\b(out ?bound)\b`), "outbound"},
 	{regexp.MustCompile(`\b(taxy|taxying|taxiing|taxing|tax he|tack see|taxes|taxis|taxied)\b`), "taxi"},
@@ -699,12 +704,16 @@ var rules = []rule{
 	rl("ack", 1.2, `\bextend\w* (the |my )?downwind\b`),
 	rl("circuits", 0.97, `\b(closed (traffic|pattern)|(remain|remaining|stay|staying) in the (pattern|circuit)|(request|for|some|do) (some |the |left |right )?(circuits?|patterns?|traffic pattern|pattern work))\b`),
 	rl("circuits", 1.05, `\bclosed (traffic|pattern)\b`),
+	rl("circuits", 1.04, `\b(runway|landing|circuit|pattern) training\b|\btraining (in the )?(pattern|circuit)\b`),
+	rl("climb", 1.05, `\bunrestricted (climb|departure|takeoff)\b`),
 	rl("hello", 0.6, `\b(hello|good (morning|evening|afternoon)|with you|checking in|hi)\b`),
 	rl("position", 0.7, `\b\d+ miles\b`),
 	rl("position", 0.75, `\bturning (left|right)\b`),
 	rl("position", 0.98, `\bpoint_\w+`),
 	rl("ack", 0.94, `\bgear (is )?down\b|\b3 green\b|\bgear check\w*\b`),
 }
+
+var reRePattern = regexp.MustCompile(`\b(re ?enter\w*|enter\w*|join\w*|return\w*) (in )?(to )?(the )?(pattern|circuit)\b`)
 
 // Phrases types pour rattraper les tournures que les motifs ne voient pas.
 var examples = map[string][]string{

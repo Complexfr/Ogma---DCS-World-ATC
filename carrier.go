@@ -274,9 +274,7 @@ func (e *Engine) recover(p *Pilot, ship *Track, dist float64) {
 		return
 	}
 	if b.Case == 0 {
-		if b.Case = 1; e.night() {
-			b.Case = 3
-		}
+		b.Case = e.boatCase()
 	}
 	brc := shipHdg(ship)
 	mother := fmt.Sprintf("mother bears %s, %s", e.mag(ship.Pos.Sub(o.Pos).Hdg()), miles(dist))

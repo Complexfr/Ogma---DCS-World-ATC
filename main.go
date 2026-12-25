@@ -20,7 +20,7 @@ import (
 )
 
 const (
-	version = "0.19.0"
+	version = "0.20.0"
 	uiAddr  = "127.0.0.1:47810"
 )
 
@@ -163,6 +163,8 @@ type App struct {
 	tacLive                     bool // position reçue du Tacview de ce PC
 	lastTacSeen                 time.Time
 	tacStatus                   string
+	tacLogged                   string
+	groundWind                  bool // vent au sol donné par la mission
 	tacStop                     chan struct{}
 	lastTac                     time.Time
 	epoch                       int
@@ -586,9 +588,9 @@ func (a *App) onExport(m exportMsg) {
 			a.sh.put(me, now, false)
 		}
 		// Le vent exporté est celui à l'avion : on ne le retient qu'à basse altitude.
-		if m.WN != nil && m.WE != nil && (m.AGL < 150 || !a.e.WindOK) {
-			d, k := windFrom(*m.WN, *m.WE)
-			a.e.WindDir, a.e.WindKt, a.e.WindOK = norm360(d-a.e.F.GridVar), k, true
+		a.staleWeather(now)
+		if m.WN != nil && m.WE != nil && !a.groundWind && (m.AGL < 150 || !a.e.WindOK) {
+			a.setWind(*m.WN, *m.WE)
 		}
 		if q := m.MmHg * 1.33322; q > 900 && q < 1085 {
 			a.e.QNH = q
@@ -656,7 +658,10 @@ func (a *App) startTacview() {
 		defer a.mu.Unlock()
 		if a.tacStop == stop && a.tacStatus != s {
 			a.tacStatus = s
-			log.Print("Tacview : ", s)
+			if s != "connexion…" && s != a.tacLogged { // un échec répété toutes les 3 s ne s'écrit qu'une fois
+				a.tacLogged = s
+				log.Print("Tacview : ", s)
+			}
 		}
 	})
 }
@@ -1127,7 +1132,7 @@ func (a *App) state(since int) map[string]any {
 	}
 	return map[string]any{"version": version, "log": l, "last": a.n, "traffic": tr, "ships": ships, "own": own, "dcs": dcs, "dcsColor": color, "dcsHelp": help, "hooked": a.hooked, "sees": a.e.Tr.SeesOthers, "tacview": a.tacStatus,
 		"online": a.onlineView(), "subs": a.overlayText(), "hint": a.hint, "zones": a.zoneView(), "ex": a.exerciseView(), "path": a.pathView(), "shared": a.sharedView(), "voice": a.voiceOK, "dl": a.dl, "mic": a.micErr, "level": lvl, "talking": a.talking, "ptt": a.pttName, "joy": a.joyName, "joys": joys.names(), "capture": a.capture, "phase": p.Phase, "rwy": p.Rwy,
-		"arr": arr, "dep": dep, "wind": trim(a.e.windText()), "qnh": trim(a.e.qnhText()), "source": a.cfg.Source, "field": fieldView(a.e.F, p), "radio": a.radioView()}
+		"arr": arr, "dep": dep, "wind": trim(a.e.windText()), "qnh": trim(a.e.qnhText()), "wx": trim(a.e.wxText()), "source": a.cfg.Source, "field": fieldView(a.e.F, p), "radio": a.radioView()}
 }
 
 // radioView décrit ce qu'entend et ce qu'émet ta radio, pour l'interface.

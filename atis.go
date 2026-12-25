@@ -30,7 +30,7 @@ type Atis struct {
 	f      *Airfield
 	letter int
 	at     time.Time // heure de l'enregistrement
-	key    string    // piste et pression
+	key    string    // piste, pression et temps
 	dir    float64
 	kt     float64
 	windOK bool
@@ -40,7 +40,7 @@ type Atis struct {
 func (e *Engine) atis() (letter, text string) {
 	a, now := &e.Atis, e.Now()
 	arr, dep := e.Runways()
-	key := arr + dep + e.qnhText()
+	key := arr + dep + e.qnhText() + e.wxText()
 	moved := a.windOK != e.WindOK || e.WindOK && (math.Abs(a.kt-e.WindKt) > 5 || math.Max(a.kt, e.WindKt) > 6 && math.Abs(angDiff(a.dir, e.WindDir)) > 30)
 	switch {
 	case a.f != e.F:
@@ -71,10 +71,16 @@ func (e *Engine) atisText() string {
 		s += ", time " + e.clock(a.at).Format("1504")
 	}
 	s += ". " + strings.ToUpper(rwy[:1]) + rwy[1:]
+	if x := e.expected(arr); x != "" {
+		s += ". " + strings.ToUpper(x[:1]) + x[1:]
+	}
 	if w := trim(e.windText()); w != "" {
 		s += ". " + strings.ToUpper(w[:1]) + w[1:]
 	} else {
 		s += ". Wind not available"
+	}
+	if w := trim(e.wxText()); w != "" {
+		s += ". " + strings.ToUpper(w[:1]) + w[1:]
 	}
 	if q := trim(e.qnhText()); q != "" {
 		s += ". " + strings.ToUpper(q[:1]) + q[1:]

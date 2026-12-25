@@ -22,6 +22,7 @@ func TestOverlayLua(t *testing.T) {
 		t.Skip("lua5.1 ou LuaSocket absent")
 	}
 	a := newApp(t.TempDir())
+	a.cfg.Source = "dcs"
 	a.cfg.RealFreq = false
 	port := make(chan exportMsg, 20)
 	c, err := listenExport(func(m exportMsg) { port <- m })
@@ -49,10 +50,13 @@ func TestOverlayLua(t *testing.T) {
 		}
 		break
 	}
-	if strings.Join(got, ",") != "h:,c:request  taxi " {
+	if strings.Join(got, ",") != "h:,m:,c:request  taxi " {
 		t.Fatalf("%q", got)
 	}
 	a.mu.Lock()
+	if w := trim(a.e.windText() + a.e.wxText()); !strings.HasPrefix(w, "wind 26") || !strings.HasSuffix(w, "8 knots, visibility 800 meters, fog, broken clouds 2500 feet, temperature 12") {
+		t.Error(w)
+	}
 	a.subtitle("Batumi Tower", "essai", 'a', 300*time.Millisecond)
 	a.mu.Unlock()
 	if err := cmd.Wait(); err != nil {

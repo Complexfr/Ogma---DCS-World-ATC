@@ -285,6 +285,23 @@ func (e *Engine) approachFor(p *Pilot, q Parsed, o *Track) string {
 	return appRadar
 }
 
+// tailMax : vent arrière accepté pour une approche guidée vers la piste opposée
+// à celle en service. Plus large quand le temps empêche de finir à vue.
+func (e *Engine) tailMax() float64 {
+	if e.imc() {
+		return 10
+	}
+	return 5
+}
+
+// guidable passe à la piste opposée si elle seule permet le guidage radar.
+func (e *Engine) guidable(p *Pilot, q Parsed) {
+	other := e.F.Other(p.Rwy)
+	if q.Runway == "" && !e.F.CanVector(p.Rwy) && e.F.CanVector(other) && e.tail(other) <= e.tailMax() {
+		p.Rwy = other
+	}
+}
+
 func (e *Engine) wantIFR(p *Pilot, q Parsed) {
 	o := e.track(p)
 	if o == nil {
@@ -314,13 +331,16 @@ func (e *Engine) wantIFR(p *Pilot, q Parsed) {
 	app := e.approachFor(p, q, o)
 	e.setArr(p, q)
 	other := e.F.Other(p.Rwy)
-	if app == appILS && e.F.ILS(p.Rwy) == "" && e.F.ILS(other) != "" && q.Runway == "" && e.tail(other) <= 10 {
+	if app == appILS && e.F.ILS(p.Rwy) == "" && e.F.ILS(other) != "" && q.Runway == "" && e.tail(other) <= e.tailMax() {
 		p.Rwy = other
 	}
 	pre := ""
 	if app == appILS && e.F.ILS(p.Rwy) == "" {
 		app = appRadar
 		pre = "I L S not available runway " + p.Rwy + ", "
+	}
+	if app == appRadar && e.F.ILS(p.Rwy) == "" {
+		e.guidable(p, q)
 	}
 	if app == appRadar && !e.F.CanVector(p.Rwy) && e.F.ILS(p.Rwy) == "" {
 		e.wantVectors(p, Parsed{Intent: "vectors", Request: true, Runway: p.Rwy}) // explique le refus et propose l'entrée à vue

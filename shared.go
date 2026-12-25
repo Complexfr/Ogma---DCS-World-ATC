@@ -202,6 +202,7 @@ func (s *Shared) put(o Obs, now time.Time, ship bool) {
 func (s *Shared) weather(e *Engine) {
 	m := s.a.e
 	e.French = m.French
+	e.Wx = m.Wx
 	e.WindOK, e.WindKt, e.QNH, e.TOD, e.TODAt = m.WindOK, m.WindKt, m.QNH, m.TOD, m.TODAt
 	e.WindDir = norm360(m.WindDir + m.F.GridVar - e.F.GridVar)
 }

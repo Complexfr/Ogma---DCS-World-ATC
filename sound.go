@@ -174,6 +174,7 @@ var sayings = sync.OnceValue(func() []saying {
 		"minfuel":    "minimum fuel;low fuel;bingo fuel",
 		"pan":        "pan pan",
 		"circuits":   "closed traffic;request circuits;in the circuit",
+		"climb":      "unrestricted climb",
 		"squawking":  "squawk;squawk ident;ident;squawking;request squawk",
 		"regime":     "request military control;request civil control;military;civil control;tactical;c a m;c a g;o a t;g a t",
 		"opsdone":    "operations complete;mission complete",

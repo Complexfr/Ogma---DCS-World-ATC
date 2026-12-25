@@ -7,6 +7,38 @@ wind not available | vent non disponible
 wind information not available | vent non disponible
 pressure information not available | pression non disponible
 qnh # | QNH #
+expect visual approach | prévoyez approche à vue
+expect I L S approach | prévoyez approche I L S
+expect radar approach | prévoyez approche radar
+visibility # kilometers or more | visibilité # kilomètres ou plus
+visibility # kilometers | visibilité # kilomètres
+visibility # meters | visibilité # mètres
+visibility # miles or more | visibilité # milles ou plus
+visibility # miles | visibilité # milles
+visibility # mile | visibilité # mille
+visibility less than 1 mile | visibilité inférieure à 1 mille
+unrestricted climb approved after departure | montée libre approuvée après le décollage
+unrestricted climb approved | montée libre approuvée
+closed traffic approved | tours de piste approuvés
+sky clear | ciel clair
+few clouds # feet | quelques nuages à # pieds
+scattered clouds # feet | nuages épars à # pieds
+broken clouds # feet | nuages fragmentés à # pieds
+overcast # feet | ciel couvert à # pieds
+rain | pluie
+thunderstorm | orage
+snow | neige
+snowstorm | tempête de neige
+fog | brouillard
+mist | brume
+dust | poussière
+temperature minus # | température moins #
+temperature # | température #
+field below V F R minima | terrain sous les minimums VFR
+special V F R approved | VFR spécial approuvé
+remain clear of cloud | restez hors des nuages
+recommend instrument approach | approche aux instruments conseillée
+recommend I F R departure | départ IFR conseillé
 altimeter # | QNH #
 time # | heure #
 runway # | piste #

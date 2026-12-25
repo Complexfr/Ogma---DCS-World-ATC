@@ -176,6 +176,14 @@ type exportMsg struct {
 	R                  *[][]float64 // radios du cockpit : appareil, fréquence en Hz, allumée ou non
 	V                  int          // version de la liaison
 	RN                 int          // appareils radio sans fréquence exploitable
+
+	// Météo de la mission (OgmaHook.lua).
+	Dyn               bool     // météo dynamique : nuages, visibilité et vent au sol inconnus
+	T, Dens           *float64 // température, densité des nuages de 0 à 10
+	Vis, Base         float64  // mètres
+	Preset            string
+	Prec              int
+	Fog, FogTop, Dust float64
 }
 
 func listenExport(handle func(exportMsg)) (io.Closer, error) {

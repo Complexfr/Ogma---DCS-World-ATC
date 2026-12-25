@@ -89,6 +89,7 @@ type Pilot struct {
 	Code    string // code transpondeur attribué
 	XP      XPDR
 	pre     string // à dire en tête du prochain message
+	svfr    bool   // prévenu que le temps est sous les minimums à vue
 	hail    string // position appelée par le pilote, sans contrôle des fréquences
 }
 
@@ -102,6 +103,10 @@ type Engine struct {
 	QNH     float64 // hPa, 0 si inconnu
 	InHg    bool
 	Force   string // piste imposée par l'utilisateur
+	Wx      Weather
+	useF    *Airfield // terrain et pistes en service retenus
+	useArr  string
+	useDep  string
 	Pilots  map[string]*Pilot
 	Out     func(p *Pilot, text string)
 	Miss    func(p *Pilot, heard, norm string)
@@ -184,18 +189,29 @@ func (e *Engine) tail(rwy string) float64 {
 	return -e.WindKt * math.Cos((e.WindDir+e.F.MagVar-e.F.RwyHdg(rwy))*rad)
 }
 
+// Runways donne les pistes en service. Hors relief, la piste ne change que si
+// le vent passe vraiment de l'autre côté : elle n'oscille pas par vent de travers.
 func (e *Engine) Runways() (arr, dep string) {
 	if e.Force != "" {
 		return e.Force, e.Force
 	}
-	arr, dep = e.F.ArrCalm, e.F.DepCalm
-	if e.tail(arr) > 10 {
-		arr = e.F.Other(arr)
+	if e.useF != e.F {
+		e.useF, e.useArr, e.useDep = e.F, e.F.ArrCalm, e.F.DepCalm
 	}
-	if e.tail(dep) > 10 {
-		dep = e.F.Other(dep)
+	// Terrains où le relief impose un sens d'arrivée et un sens de départ : on
+	// les garde jusqu'à 6 nœuds de vent arrière. Ailleurs, face au vent.
+	calm, limit := !e.WindOK || e.WindKt < 3, 1.5
+	if e.F.ArrCalm != e.F.DepCalm {
+		limit = 6
+		e.useArr, e.useDep = e.F.ArrCalm, e.F.DepCalm
 	}
-	return
+	if !calm && e.tail(e.useArr) > limit {
+		e.useArr = e.F.Other(e.useArr)
+	}
+	if !calm && e.tail(e.useDep) > limit {
+		e.useDep = e.F.Other(e.useDep)
+	}
+	return e.useArr, e.useDep
 }
 
 func (e *Engine) windText() string {
@@ -411,7 +427,7 @@ var requestText = map[string]string{
 	"downwind": "downwind", "base": "base", "airborne": "airborne", "ready": "ready for departure", "overhead": "overhead break", "initial": "initial", "break": "in the break", "landing": "landing",
 	"abortapp": "you are cancelling the approach", "crossing": "to cross the zone", "notready": "not ready", "mayday": "mayday", "pan": "pan pan", "minfuel": "minimum fuel", "divert": "a diversion", "split": "to split the flight", "fault": "a technical problem", "wind": "you request the wind", "altimeter": "you request the altimeter",
 	"regime": "change of flight rules", "squawking": "squawk", "opsdone": "operations complete",
-	"cancelifr": "cancel I F R", "level": "level change", "holding": "holding", "orbit": "orbit", "sfo": "simulated flameout", "follow": "traffic service",
+	"climb": "unrestricted climb", "cancelifr": "cancel I F R", "level": "level change", "holding": "holding", "orbit": "orbit", "sfo": "simulated flameout", "follow": "traffic service",
 	"sight": "traffic in sight", "nocontact": "negative contact", "ifr": "instrument approach", "radiocheck": "radio check", "unable": "unable",
 }
 
@@ -779,6 +795,10 @@ func (e *Engine) act(p *Pilot, q Parsed) {
 	if q.Kind != "" && q.Intent != "takeoff" {
 		p.Kind = q.Kind
 	}
+	// Au sol, « when airborne, request to re-enter the pattern » demande des tours de piste.
+	if ground && reRePattern.MatchString(q.Norm) && (q.Intent == "inbound" || q.Intent == "airborne") {
+		q.Intent = "circuits"
+	}
 	switch q.Intent {
 	case "radiocheck":
 		e.say(p, "", "", "read you five by five")
@@ -856,8 +876,24 @@ func (e *Engine) act(p *Pilot, q Parsed) {
 		} else {
 			e.say(p, "", "", "roger, resume own navigation, report leaving the frequency")
 		}
+	case "climb":
+		if ground {
+			e.say(p, "", "", "unrestricted climb approved after departure")
+			return
+		}
+		p.Phase = phDep
+		e.say(p, "", "", "unrestricted climb approved, remain V F R, report leaving the frequency%s", e.trafficTail(p))
 	case "circuits":
 		p.Circuits, p.Kind = true, "tg"
+		if ground && p.Phase == phTakeoff { // déjà autorisé à décoller
+			e.say(p, "", "", "closed traffic approved, report downwind")
+			return
+		}
+		if ground && p.Rwy != "" && (o.onRunway(e.F) || o.Pos.Sub(e.holdPos(p, p.Rwy)).Len() < 120) && q.Runway == "" {
+			p.Phase = phHold // déjà au point d'arrêt : ne pas le refaire rouler
+			e.say(p, "", "", "closed traffic approved, report ready for departure")
+			return
+		}
 		if ground || o == nil && (p.Phase == phNew || p.Phase == phStart || p.Phase == phTaxi) {
 			if p.Phase == phTaxi || p.Phase == phHold {
 				e.pickDep(p, q)
@@ -1048,6 +1084,10 @@ func (e *Engine) act(p *Pilot, q Parsed) {
 		}
 		e.taxiBack(p)
 	case "leave":
+		if p.Phase == phLeft && !q.Request { // dernier au revoir : pas de réponse
+			p.pre = ""
+			return
+		}
 		if ground {
 			e.say(p, "", "", "frequency change approved, good day")
 			return
@@ -1073,7 +1113,7 @@ func (e *Engine) act(p *Pilot, q Parsed) {
 			r = "landing runway " + arr + ", departure runway " + dep
 		}
 		name, _ := e.atis()
-		e.say(p, "", "", "%s", trim("information "+name+", "+r+", "+e.windText()+e.qnhText()))
+		e.say(p, "", "", "%s", trim("information "+name+", "+r+", "+e.windText()+e.wxText()+e.qnhText()))
 	case "trafficq":
 		e.say(p, "", "", "%s", e.trafficReport(p))
 	case "sight":
@@ -1169,6 +1209,7 @@ func (e *Engine) taxi(p *Pilot, q Parsed) {
 			return
 		}
 	}
+	e.vfrNotice(p, false)
 	e.say(p, "taxi", p.Rwy, "taxi to %s, %s%s%s", e.taxiRoute(p), e.qnhText(), e.departQueue(p), e.handoff(p, svcTower, "report ready for departure")+e.whenReady(p))
 }
 
@@ -1279,6 +1320,7 @@ func (e *Engine) inbound(p *Pilot, q Parsed) {
 		p.Circuits, p.Kind = true, "tg"
 	}
 	p.Phase, p.Pending, p.Vector = phInbound, "", false
+	e.vfrNotice(p, true)
 	info := e.windText() + e.qnhText()
 	dist := q.Dist * nm
 	if o != nil {
@@ -1483,6 +1525,7 @@ func (e *Engine) wantVectors(p *Pilot, q Parsed) {
 		return
 	}
 	e.setArr(p, q)
+	e.guidable(p, q)
 	if !e.F.CanVector(p.Rwy) {
 		to := "the field heading " + e.mag(e.F.Center().Sub(o.Pos).Hdg())
 		p.Phase = phInbound
