@@ -1,0 +1,318 @@
+# Ogma, journal des modifications
+
+## 0.19.0 — 25/12/2026
+
+Mise à jour en un clic (nouveau)
+- Ogma cherche une nouvelle version chaque jour sur sa page GitHub. Un clic l'installe et relance Ogma. Le fichier est vérifié avant.
+- La recherche se coupe dans les réglages.
+
+## 0.18.0 — 25/12/2026
+
+Français en option (nouveau)
+- Réglage « Langue de l'ATC ». Sol, tour, approche, en-route et ATIS parlent français et comprennent le français et l'anglais.
+- AWACS, JTAC, porte-avions, champ de tir et garde restent en anglais.
+- À télécharger une fois : reconnaissance de 25 langues (488 Mo) et voix française (80 Mo). Rien à télécharger si tu restes en anglais.
+- Mode école et conseils en français. Nouveau chapitre « Parler français » dans le guide.
+- Essai avec une voix de synthèse et du bruit : environ 8 phrases sur 10 comprises. Pas encore essayé avec une vraie voix.
+
+## 0.17.0 — 25/12/2026
+
+Apprendre (nouveau)
+- Neuf exercices notés, du départ à vue à l'appontage. Étapes cochées en direct, note gardée dans le débriefing.
+
+Interface (nouveau)
+- Carte : route donnée par l'ATC, autres terrains, option « Centrer sur mon avion ».
+- Planche kneeboard écrite dans Parties enregistrées, à charger avec la mission. DCS ne la rafraîchit pas en vol.
+- Sous-titres au centre de l'image, pour la VR. Pas encore essayé avec un casque.
+
+Contrôleurs
+- Caractères variés : débit, salut, exigence. Se coupe dans les réglages.
+
+Corrections
+- Simulateur : après un changement de terrain, l'avion pouvait être placé trop loin.
+
+## 0.16.0 — 25/12/2026
+
+Terrains (nouveau)
+- 79 terrains de plus, dont Nellis, Creech, Dubai et Ramat David : 346 au total. 47 ont plusieurs pistes. Choix de la piste par le vent ou par ta demande, « runway 21 left » compris.
+- L'ATC signale un alignement sur la mauvaise piste et tient compte des pistes qui se coupent.
+- ILS hors du Caucase, là où DCS en a un. « request TACAN channel » donne les balises du terrain.
+- Position réelle des parkings hors du Caucase.
+
+Aussi
+- Plan de vol : destination et niveau choisis dans la fenêtre, repris par la clairance IFR.
+- Rang et attente au départ quand d'autres avions roulent.
+- Porte-avions : note de chaque appontage.
+
+Non réalisable
+- Départs et arrivées publiés (SID, STAR) : DCS ne les contient pas.
+
+## 0.15.0 — 25/12/2026
+
+Opérations (nouveau)
+- Warrior, contrôleur aérien avancé : 9-line, « cleared hot » ou « abort », bilan des véhicules restants. Seulement si le serveur laisse voir les véhicules.
+- Champ de tir : trace-le sur la carte, Range Control autorise chaque passe.
+- Magic : alerte au sol et décollage immédiat, couloir de retour, vérification du transpondeur, bilan de mission.
+- Équipage éjecté : position marquée, cap et coordonnées pour la recherche, partagés entre joueurs.
+- Hélicoptères : départ sur place et pose directe sur le parking.
+- Simulateur : bouton « Cibles au sol ».
+
+Non réalisable
+- Mécanicien au sol à la voix : DCS n'offre pas de commande documentée pour cela sans toucher à son installation.
+
+## 0.14.0 — 25/12/2026
+
+Patrouille et ravitaillement (nouveau)
+- Un seul contact pour la patrouille. Les ailiers ne sont plus annoncés comme trafic. « request flight split » sépare les avions à l'arrivée.
+- « vector to tanker » guide jusqu'à la jonction : cap, distance, vitesse de rapprochement.
+
+Zones interdites (nouveau)
+- Clic droit sur la carte pour tracer une zone. L'ATC prévient avant l'entrée, donne un cap de sortie, puis passe sur la fréquence de détresse.
+
+Urgences (nouveau)
+- Fréquence de détresse 121.5 et 243.0, écoutée partout.
+- « request divert » donne le terrain adapté le plus proche.
+- Pannes de train, hydraulique et autres. Codes 7700, 7600 et 7500 reconnus par SRS.
+- Alerte si le train semble rentré en finale. À vérifier dans DCS.
+
+## 0.13.0 — 25/12/2026
+
+Au sol (nouveau)
+- Roulage détaillé sur les 21 terrains du Caucase : « taxi to holding point Alpha, runway 13, via Whiskey ». Le chemin part de ta place et va aussi jusqu'au parking au retour.
+- « request progressive taxi » donne la prochaine manoeuvre. Ogma prévient si tu quittes l'itinéraire.
+
+Ambiance radio (nouveau)
+- En Solo, l'ATC parle aux autres avions selon ce qu'ils font. Se coupe dans les réglages.
+- Une voix par contrôleur.
+
+Relief (nouveau)
+- Points hauts de 12 théâtres. Le guidage radar existe maintenant hors du Caucase, là où le relief le permet.
+- Altitudes de guidage 1000 pieds au-dessus du relief, refus des descentes trop basses, alerte « low altitude ».
+- « request minimum safe altitude ».
+
+Aussi
+- Turbulence de sillage annoncée derrière un gros porteur.
+- « minimum fuel » et « bingo fuel » ont leur propre réponse. « emergency fuel » est une urgence.
+
+Corrections
+- Guidage radar vers une piste orientée entre 000 et 090 : le même cap était répété sans fin quand l'avion arrivait par la droite.
+
+## 0.12.0 — 25/12/2026
+
+Mode Partagé (nouveau)
+- Ogma se connecte à ton serveur SRS et contrôle tous les joueurs. Ils lui parlent et l'entendent avec leur SRS, sans rien installer. Une seule personne lance Ogma.
+- Chaque joueur a son propre suivi. L'ATC les espace entre eux et ne donne pas une piste déjà promise à un autre.
+- Solo ou Partagé se choisit dans la fenêtre, avec la liste des joueurs et des fréquences qu'ils écoutent.
+- Seul ce qui est dit sur les fréquences de l'ATC est transcrit.
+- ATIS, AWACS et porte-avions marchent aussi en Partagé. Les autres joueurs peuvent écrire « atc … » dans le chat du jeu.
+
+## 0.11.0 — 25/12/2026
+
+Dans DCS (nouveau)
+- Sous-titres : les messages de l'ATC et ce qu'Ogma a compris s'affichent dans le jeu. Position, taille et arrêt dans les réglages.
+- Chat du jeu : « atc request taxi » parle à Ogma. La réponse s'affiche chez toi seul.
+- La liaison ajoute deux fichiers dans Parties enregistrées (Scripts\Hooks\OgmaHook.lua et Scripts\Ogma\OgmaSubtitles.dlg). Fermer et relancer DCS une fois. « Désinstaller la liaison » les retire.
+
+Apprendre (nouveau)
+- Mode école : Ogma souffle la prochaine phrase à dire, dans sa fenêtre et dans le jeu.
+- Note sur 10 de chaque message, avec le conseil qui va avec.
+- Débriefing : transcription, fautes fréquentes, atterrissages et comparaison avec tes vols précédents.
+
+ATIS (nouveau)
+- Chaque terrain a sa fréquence ATIS (tour + 0,6 MHz), lue en boucle quand une radio est réglée dessus. « information Bravo » au premier appel est vérifié.
+
+Corrections
+- Répéter la pression ou le vent avec une consigne n'est plus pris pour une demande.
+- Simulateur : l'avion autorisé à décoller pendant le roulage ne reste plus bloqué.
+
+## 0.10.0 — 25/12/2026
+
+Guide (nouveau)
+- Bouton « Guide » en haut de la fenêtre : ce qu'Ogma sait faire, six leçons, toutes les phrases avec leur sens en français. Le triangle fait entendre la phrase. Recherche par mot.
+
+AWACS (nouveau)
+- « Magic » a sa fréquence. Tu lui parles sur une radio, l'ATC reste sur l'autre.
+- « bogey dope », « picture », « declare », « vector to home plate », « vector to mother », « vector to tanker », « alpha check ». Après le premier contact, il annonce de lui-même une menace proche.
+- Il ne voit que les avions que le serveur laisse voir. Sinon : « no picture available ».
+
+Porte-avions (nouveau)
+- Marshal, Carrier Tower et Carrier Approach, chacun sur sa fréquence. Case I, II et III, de l'attente jusqu'à la balle, bolter et catapultage compris.
+- Case I de jour, Case III de nuit. DCS ne donne pas la météo : pour changer, « request case two » ou « request case three ».
+- Le bateau est lu dans DCS : cap, vitesse, position.
+
+Tester ma voix (nouveau)
+- 26 phrases à lire : Ogma montre ce qu'il entend et ce qu'il comprend. Les enregistrements restent sur ce PC et serviront à régler Ogma sur ta voix.
+
+Simulateur
+- Départ « Porte-avions » et trafic « Chasse ennemie ».
+
+Compréhension
+- « request closed traffic » n'est plus pris pour une demande d'information de trafic.
+
+## 0.9.0 — 25/12/2026
+
+Contrôle civil et militaire en route (nouveau)
+- Deux organismes de plus par région, chacun avec sa fréquence, affichée dans Ogma. Tu passes de l'un à l'autre à la voix : « request military control, tactical », « request civil control, IFR to Kutaisi », « operations complete ». L'organisme quitté clôt ton vol et donne la fréquence ; le suivant connaît déjà ta demande.
+- Trois régimes : VFR, IFR, et « tactical » chez les militaires (séparation à ta charge). « CAM », « CAG », « OAT » et « GAT » sont compris partout.
+- Au sol : « request military VFR departure ». En IFR, transfert automatique à l'approche du terrain d'arrivée vers 35 milles.
+- Changement de région en vol : transfert à l'organisme voisin.
+
+Selon le théâtre
+- Caucase : Tbilisi Radar, Rostov Control. Nevada : Los Angeles Center, Nellis Control. Irak : Baghdad Control, Kingpin. Allemagne : Rhein Radar. Kola : Polaris, Sweden, Helsinki, Murmansk Control. Syrie, Sinaï, golfe Persique, Afghanistan, Atlantique Sud : le contrôle de chaque pays.
+- « Operational / general air traffic » (OAT, GAT) seulement en Allemagne de l'Ouest, Norvège, Suède, Israël et aux Malouines. Au Nevada, vocabulaire américain. Ailleurs, « civil » et « military ».
+- Code VFR : 7000 ; 1200 au Nevada ; 0060 à 0077 en Géorgie ; 0021 ou 0022 en Allemagne de l'Ouest. Code individuel en IFR et en tactique.
+- Normandie et La Manche : ni contrôle en route, ni transpondeur.
+
+Transpondeur
+- Trafic faible : un code, pas d'ident. À partir de 3 avions à moins de 40 milles, ou d'un seul à moins de 5 : « squawk … ident » au premier contact. Trafic dense (8 avions) : ident à chaque changement d'organisme, puis de temps en temps (5 minutes au moins).
+- SRS connecté : Ogma lit le code et l'ident du cockpit si SRS les transmet pour ton avion, et signale un code faux ou un ident absent. Sinon, dis « squawking ident ».
+
+Limites
+- Les fréquences en route sont choisies par Ogma. Les noms militaires sont neutres (« Georgia Military »), sauf Nellis Control et Kingpin. « Murmansk Control » et « East Germany Control » sont aussi des choix d'Ogma.
+- Si les positions des autres avions manquent, le trafic est considéré comme faible.
+
+## 0.8.0 — 24/12/2026
+
+IFR (nouveau). Phraséologie OACI (EASA et CAP 413 britannique) ; guidage radar jusqu'au seuil selon l'usage militaire (FAA 7110.65).
+- Clairance au sol : « request IFR clearance to Kutaisi, flight level 160 ». Le sol donne piste, montée, altitude et code transpondeur, puis vérifie que tu répètes le code.
+- Départ : la tour passe la main à l'approche, qui t'identifie, te fait monter et te donne la route. À 15 milles, elle te transfère à l'approche du terrain d'arrivée.
+- En vol : « request descent to 5000 feet », « request flight level 200 », « request holding », « cancel IFR ».
+- Approche ILS : « request ILS approach ». Vecteurs, clairance, « report established », puis tour. ILS du Caucase : Batumi 13, Kobuleti 07, Senaki 09, Kutaisi 07, Vaziani 13 et 31, Tbilisi 13R et 31L, Mineralnye Vody 12 et 30, Nalchik 24, Beslan 10, Sochi 06.
+- Approche au radar : « request radar approach » (ou « PAR », « talkdown »). Ogma parle en continu : cap, axe, plan de descente, distance, atterrissage autorisé. Aucune réponse à donner. C'est le choix par défaut pour les appareils sans ILS civil, comme le F/A-18C.
+- Approche interrompue : « going around » ou « going missed ». Montée, cap, puis nouvelle présentation.
+
+VFR
+- Nouvelles demandes : traverser la piste, orbite, service d'information de trafic, panne moteur simulée (« request simulated flameout », « high key », « low key »).
+
+Limites
+- Ogma ne connaît pas le relief. Il ne guide au radar que vers les pistes où c'est sûr ; ailleurs il annonce « own terrain separation ».
+- Hors Caucase, les fréquences ILS ne sont pas connues : l'approche se fait au radar.
+
+## 0.7.0 — 24/12/2026
+
+Compréhension
+- Réglage de la reconnaissance vocale corrigé : l'ancien rendait vides une partie des messages prononcés avec un accent français.
+- Deuxième lecture par le son : quand le texte ne suffit pas, chaque groupe de mots est comparé à la prononciation des expressions radio, en tenant compte de l'accent français et de la phase de vol.
+- Moins de « say again » : Ogma demande seulement ce qui manque (« say your position », « confirm ready for departure », « say your request, start-up or taxi »). Répondre « affirm » suffit.
+- En cas de doute, Ogma propose ce qu'il a compris (« confirm downwind ») au lieu d'agir.
+- Un appui sur la touche radio sans parler n'est plus pris pour un « yeah » ou un « okay ».
+
+## 0.6.0 (24/12/2026)
+
+**Transferts entre positions**
+- La tour ne renvoie plus à l'approche un avion que l'approche vient de lui passer. Elle le prend en charge : « continue visual approach runway 07, number 1, report 5 mile final ».
+- Même règle entre le sol et la tour au départ.
+- Un retour à l'approche reste possible après une remise de gaz, une annulation, ou si tu redemandes un guidage ensuite.
+- Ta demande te suit : si la tour t'envoie à l'approche pour un guidage, un simple bonjour à l'approche suffit, elle connaît déjà ta demande.
+- Le rappel « contact Tower » attend une minute au lieu de quelques secondes.
+
+**Compréhension, d'après le vol du 24/12**
+- « Good day » au premier contact est un bonjour, plus un au revoir.
+- « Abort » et « cancel last request » annulent l'approche en cours.
+- Cap et altitude collationnés seuls (« two six five, three thousand feet ») sont acceptés.
+- « In base », « Dunwin », « for touching », « over a break » et « agree » sont compris.
+
+## 0.5.0 (24/12/2026)
+
+- Page des radios, en haut de la fenêtre : type d'appareil, puis chaque radio avec sa fréquence en grand, en direct. Elle montre la radio en émission, celle qui reçoit, celles qui sont éteintes et la position ATC présente sur chaque fréquence.
+- La même page s'ouvre dans une petite fenêtre qui reste au-dessus des autres : bouton « Ouvrir dans une petite fenêtre », ou clic droit sur l'icône d'Ogma puis « Radios de l'avion ». DCS doit être en fenêtre ou en plein écran fenêtré pour la voir par-dessus.
+- Si les fréquences ne sont pas lues, la page dit pourquoi.
+
+## 0.4.0 (24/12/2026)
+
+- Plus aucun choix manuel : les boutons sol, tour, approche et « toutes » sont retirés. Ce sont les fréquences affichées dans l'avion qui décident.
+- Bouton « Rapport des radios » : avion, chaque radio, numéro d'appareil DCS, fréquence, allumée ou éteinte, touche SRS, position ATC à l'écoute et heure de la dernière lecture, en direct. Le rapport se copie en un clic et dit pourquoi une donnée manque.
+- Si l'avion ne donne pas ses radios (F-15C, Su-27...), Ogma prend celles de SRS quand SRS est connecté à un serveur. Sinon, toutes les positions t'entendent.
+- La liaison DCS se met à jour toute seule en vol à partir de cette version. Il faut relancer la mission une dernière fois après l'installation de la 0.4.0.
+- « Batumi Tower » et « request landing » mieux reconnus quand la voix est mal transcrite (« but meter work », « batch meter war », « request any »...).
+- La position est reconnue aussi quand l'indicatif est dit en premier : « Colt 1-1, Batumi Tower, ... ».
+
+## 0.3.0 (24/12/2026)
+
+- Les touches radio de SRS sont reprises automatiquement. Ogma lit tes réglages SRS sans les modifier et choisit le profil qui porte le nom de l'avion, sinon « default ».
+- Chaque touche émet sur sa radio : dans le F/A-18, radio 1 = COMM 1 et radio 2 = COMM 2. L'ordre des radios est connu pour les avions pris en charge par SRS dont le cockpit est lisible.
+- La fenêtre montre l'avion, ses radios, leur fréquence, leur touche et la position à qui tu peux parler. Rien à choisir.
+- Si personne n'écoute la fréquence, ou si la radio est éteinte, le message n'est ni enregistré ni transcrit, et Ogma dit pourquoi.
+- Avions simplifiés (F-15C, Su-27...) : leurs radios ne sont pas lisibles, la position se choisit encore dans la fenêtre.
+- Limite : les touches SRS placées sur un chapeau de joystick ne sont pas lues.
+
+## 0.2.0 (24/12/2026)
+
+**Aéroports**
+- 21 aéroports du Caucase d'après leurs cartes : pistes, points d'arrêt, circuits, altitudes, points de report. 246 terrains à une piste des autres cartes DCS, avec pistes et fréquences seulement. Les terrains à plusieurs pistes de ces cartes manquent encore.
+- Points de report utilisables à la radio dans les deux sens : « Kobuleti Tower, Colt 1-1, inbound via point South », « Colt 1-1, point South », « where is point South ». L'ATC te fait entrer par le bon point selon la piste.
+- Terrain choisi tout seul (le plus proche), en l'appelant à la radio, par sa fréquence, ou à la main dans Réglages.
+- Les caps donnés par l'ATC étaient faux d'environ 6 degrés à Batoumi : corrigé.
+
+**Radio**
+- Sol, tour et approche ont chacun leur fréquence et n'entendent que la leur. Sur une mauvaise fréquence, personne ne répond ; la fenêtre affiche discrètement « Non reçu » et la raison.
+- La fréquence est lue dans le cockpit. Si l'avion ne le permet pas, la position se choisit dans la fenêtre. Le contrôle peut être désactivé.
+- La tour garde la fréquence de DCS. Le sol est à +0,2 MHz et l'approche à +0,4 MHz, car DCS n'en prévoit pas.
+- L'indicatif de l'avion et le pseudo du joueur sont acceptés tous les deux. L'ATC répond avec celui que tu emploies.
+
+**Compréhension**
+- Indicatif reconnu même mal entendu (« Cult », « Call it », « twenty one » pour « Colt one one »).
+- Noms de terrains et de points reconnus même déformés. « Gear down » et « will report... » ne déclenchent plus de réponse inutile.
+- Clairance d'atterrissage déjà donnée : réponse courte au lieu du message complet.
+- Option pour garder tes 60 derniers messages au micro, sur ce PC seulement, afin de corriger Ogma. Désactivée au départ.
+
+**Divers**
+- « DCS en pause » au lieu de « déconnecté » quand la mission est en pause.
+- Le script de la liaison se met à jour au lancement d'Ogma. Relancer la mission ensuite.
+
+## 0.1.5 (24/12/2026)
+
+- Connexion automatique à DCS par Tacview quand il est actif dans DCS avec sa télémétrie temps réel : rien à installer, pas de mission à relancer. Le vent et la pression demandent toujours la liaison Ogma.
+- En multijoueur, Tacview retarde ses positions de 10 minutes par défaut. Ogma les ignore alors, et il faut la liaison.
+- Bouton « Installer la liaison » affiché en haut de la fenêtre tant qu'elle manque.
+- Correction : un porte-avions pouvait être pris pour un avion dans les données Tacview.
+
+## 0.1.4 (24/12/2026)
+
+- Correction : l'icône près de l'horloge était transparente.
+
+## 0.1.3 (24/12/2026)
+
+- Bouton de joystick pour parler à l'ATC, dans Réglages, « Bouton du joystick ». Il s'ajoute à la touche du clavier.
+- Tous les boutons sont acceptés, y compris au-delà du 32e. Les interrupteurs déjà enclenchés ne gênent plus l'affectation.
+- Le bouton reste reconnu si le joystick change de prise USB.
+
+## 0.1.2 (24/12/2026)
+
+- Fermer la fenêtre n'arrête plus Ogma : il reste près de l'horloge, avec un message qui le rappelle.
+- Icône : clic pour rouvrir la fenêtre, clic droit pour voir l'état de DCS ou quitter définitivement.
+- Mises à jour possibles sans fermer Ogma : un fichier `Ogma-maj.exe` posé à côté de `Ogma.exe` est proposé dans le menu de l'icône, ou installé au lancement suivant.
+
+## 0.1.1 (24/12/2026)
+
+- Connexion automatique : dès que DCS envoie ses données, Ogma quitte le simulateur et passe sur DCS.
+- Voyant en haut de la fenêtre : vert (connecté), orange (DCS lancé mais pas en mission, ou position indisponible), rouge (non connecté), avec l'explication.
+- Message à chaque connexion et déconnexion. Ogma peut être fermé puis relancé pendant que DCS tourne.
+- Logo : un torque celte ouvert comme une bouche, d'où part une lance gravée du nom « OGMA » en écriture oghamique.
+
+## 0.1.0 (24/12/2026)
+
+Première version : mode Solo, VFR, Batoumi (Caucase), en anglais.
+
+**ATC**
+- Mise en route, roulage, alignement, décollage, tour de piste, toucher, passage bas, remise de gaz, atterrissage, dégagement et retour au parking.
+- Arrivées inspirées de Falcon BMS : break (overhead), directe, vent arrière ou base, guidage radar vers une approche à vue piste 13.
+- Piste choisie selon le vent : atterrissage en 13 et décollage en 31 par vent faible, comme à Batoumi. Réglable à la main.
+- Collationnement vérifié : une mauvaise piste est corrigée.
+- Formulations libres comprises (« taking off », « rolling », « ready to go »). En cas de doute, l'ATC demande de répéter ou de confirmer.
+
+**Déconfliction**
+- Décollage retenu si un avion est en finale ou sur la piste, puis autorisé tout seul quand la voie est libre.
+- Numéro dans le circuit, vent arrière prolongée, remise de gaz si la piste reste occupée.
+- Information de trafic et alerte anticollision avec manœuvre conseillée.
+- Sans position des autres avions, l'ATC te guide comme si tu étais seul.
+
+**Application**
+- Voix et reconnaissance locales, sans compte ni abonnement. Téléchargement unique de 598 Mo (220 Mo avec la reconnaissance légère).
+- Simulateur intégré, pour tester sans DCS.
+- Liaison DCS dans Parties enregistrées, avec sauvegarde de ton `Export.lua` et désinstallation. Rien dans le dossier d'installation de DCS.
+- Tacview temps réel en option.
+- Phrases mal comprises enregistrées sur ton PC, dans `%LOCALAPPDATA%\Ogma\phrases-incomprises.jsonl`.
+
+**Pas encore disponible**
+- Mode Partagé par SRS, chat du jeu, IFR, autres terrains, français.

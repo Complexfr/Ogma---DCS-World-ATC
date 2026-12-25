@@ -1,0 +1,381 @@
+package main
+
+import (
+	"errors"
+	"fmt"
+	"math"
+	"os"
+	"path/filepath"
+	"runtime"
+	"sort"
+	"strings"
+	"sync"
+	"unsafe"
+
+	"github.com/ebitengine/purego"
+)
+
+// Liaison directe avec l'API C de sherpa-onnx v2.0.4 (sans cgo).
+// Les structures suivent c-api.h de cette version exacte : toute mise à jour
+// de la bibliothèque impose de les revérifier (voir sherpa_test.go).
+
+type cstr = *byte
+
+type cTransducer struct{ encoder, decoder, joiner cstr }
+type cWhisper struct {
+	encoder, decoder, language, task cstr
+	tail, tokTs, segTs               int32
+}
+type cCanary struct {
+	encoder, decoder, src, tgt cstr
+	pnc                        int32
+}
+type cCohere struct {
+	encoder, decoder, language cstr
+	punct, itn                 int32
+}
+type cMoonshine struct{ pre, enc, uncached, cached, merged cstr }
+type cLM struct {
+	model cstr
+	scale float32
+}
+type cSense struct {
+	model, language cstr
+	itn             int32
+}
+type cFunASR struct {
+	encoder, llm, embedding, tokenizer, system, user cstr
+	maxNew                                           int32
+	temperature, topP                                float32
+	seed                                             int32
+	language                                         cstr
+	itn                                              int32
+	hotwords                                         cstr
+}
+type cQwen struct {
+	conv, encoder, decoder, tokenizer cstr
+	maxTotal, maxNew                  int32
+	temperature, topP                 float32
+	seed                              int32
+	hotwords                          cstr
+}
+type cOfflineModel struct {
+	transducer         cTransducer
+	paraformer         cstr
+	nemoCTC            cstr
+	whisper            cWhisper
+	tdnn               cstr
+	tokens             cstr
+	numThreads, debug  int32
+	provider           cstr
+	modelType          cstr
+	modelingUnit       cstr
+	bpeVocab           cstr
+	telespeech         cstr
+	sense              cSense
+	moonshine          cMoonshine
+	fireRed            [2]cstr
+	dolphin, zipformer cstr
+	canary             cCanary
+	wenet, omni, medas cstr
+	funasr             cFunASR
+	fireRedCTC         cstr
+	qwen               cQwen
+	cohere             cCohere
+	w2v, kaldi         cstr
+}
+type cRecognizerConfig struct {
+	sampleRate, featureDim int32
+	model                  cOfflineModel
+	lm                     cLM
+	decoding               cstr
+	maxActive              int32
+	hotwordsFile           cstr
+	hotwordsScore          float32
+	ruleFsts, ruleFars     cstr
+	blankPenalty           float32
+	hr                     [3]cstr
+	ctcGraph               cstr
+	ctcMaxActive           int32
+}
+type cResult struct {
+	text cstr
+	rest [15]uintptr
+}
+type cVits struct {
+	model, lexicon, tokens, dataDir cstr
+	noise, noiseW, length           float32
+	dictDir                         cstr
+}
+type cTTSModel struct {
+	vits              cVits
+	numThreads, debug int32
+	provider          cstr
+	// Autres familles de modèles, inutilisées : remplies de zéros.
+	others [352]byte
+}
+type cTTSConfig struct {
+	model        cTTSModel
+	ruleFsts     cstr
+	maxSentences int32
+	ruleFars     cstr
+	silence      float32
+}
+type cGenConfig struct {
+	silence, speed float32
+	sid            int32
+	refAudio       *float32
+	refLen, refSR  int32
+	refText        cstr
+	steps          int32
+	extra          cstr
+	codepoints     *int32
+	lens           *int32
+	sentences      int32
+	tokens         uintptr
+	tokensLens     *int32
+	tokensN        int32
+}
+type cAudio struct {
+	samples *float32
+	n, rate int32
+}
+
+var sh struct {
+	once          sync.Once
+	err           error
+	createRec     func(*cRecognizerConfig) uintptr
+	destroyRec    func(uintptr)
+	createStream  func(uintptr) uintptr
+	hotStream     func(uintptr, cstr) uintptr
+	destroyStream func(uintptr)
+	accept        func(uintptr, int32, *float32, int32)
+	decode        func(uintptr, uintptr)
+	result        func(uintptr) *cResult
+	destroyResult func(*cResult)
+	createTTS     func(*cTTSConfig) uintptr
+	destroyTTS    func(uintptr)
+	generate      func(uintptr, cstr, *cGenConfig, uintptr, uintptr) *cAudio
+	destroyAudio  func(*cAudio)
+}
+
+func loadSherpa(dir string) error {
+	sh.once.Do(func() {
+		names := []string{"onnxruntime.dll", "sherpa-onnx-c-api.dll"}
+		if runtime.GOOS != "windows" {
+			names = []string{"libonnxruntime.so", "libsherpa-onnx-c-api.so"}
+		}
+		var h uintptr
+		for _, n := range names {
+			// Chemin complet : Windows fournit parfois un onnxruntime.dll
+			// plus ancien dans System32, qu'il ne faut pas charger.
+			if h, sh.err = openLib(filepath.Join(dir, n)); sh.err != nil {
+				return
+			}
+		}
+		reg := func(p any, n string) { purego.RegisterLibFunc(p, h, n) }
+		reg(&sh.createRec, "SherpaOnnxCreateOfflineRecognizer")
+		reg(&sh.destroyRec, "SherpaOnnxDestroyOfflineRecognizer")
+		reg(&sh.createStream, "SherpaOnnxCreateOfflineStream")
+		reg(&sh.hotStream, "SherpaOnnxCreateOfflineStreamWithHotwords")
+		reg(&sh.destroyStream, "SherpaOnnxDestroyOfflineStream")
+		reg(&sh.accept, "SherpaOnnxAcceptWaveformOffline")
+		reg(&sh.decode, "SherpaOnnxDecodeOfflineStream")
+		reg(&sh.result, "SherpaOnnxGetOfflineStreamResult")
+		reg(&sh.destroyResult, "SherpaOnnxDestroyOfflineRecognizerResult")
+		reg(&sh.createTTS, "SherpaOnnxCreateOfflineTts")
+		reg(&sh.destroyTTS, "SherpaOnnxDestroyOfflineTts")
+		reg(&sh.generate, "SherpaOnnxOfflineTtsGenerateWithConfig")
+		reg(&sh.destroyAudio, "SherpaOnnxDestroyOfflineTtsGeneratedAudio")
+	})
+	return sh.err
+}
+
+func cs(s string) cstr { b := append([]byte(s), 0); return &b[0] }
+
+func goStr(p cstr) string {
+	if p == nil {
+		return ""
+	}
+	n := 0
+	for *(*byte)(unsafe.Add(unsafe.Pointer(p), n)) != 0 {
+		n++
+	}
+	return string(unsafe.Slice(p, n))
+}
+
+// Recognizer transcrit une phrase entière.
+type Recognizer struct {
+	h     uintptr
+	mu    sync.Mutex
+	hot   bool
+	words string // mots attendus, séparés par des barres obliques
+}
+
+// Expect donne les mots à favoriser : indicatif, terrains, points, phraséologie.
+func (r *Recognizer) Expect(l []string) {
+	r.mu.Lock()
+	r.words = strings.Join(l, "/")
+	r.mu.Unlock()
+}
+
+// bpeVocab écrit le vocabulaire au format attendu par la bibliothèque, à partir
+// de tokens.txt : chaque morceau et son rang.
+func bpeVocab(dir string) (string, error) {
+	f := filepath.Join(dir, "bpe.vocab")
+	if _, err := os.Stat(f); err == nil {
+		return f, nil
+	}
+	b, err := os.ReadFile(filepath.Join(dir, "tokens.txt"))
+	if err != nil {
+		return "", err
+	}
+	var o strings.Builder
+	for i, l := range strings.Split(strings.TrimSpace(string(b)), "\n") {
+		if k := strings.LastIndexByte(l, ' '); k > 0 {
+			fmt.Fprintf(&o, "%s\t%d\n", l[:k], -i)
+		}
+	}
+	return f, replaceFile(f, []byte(o.String()))
+}
+
+func newRecognizer(dir string, threads int) (*Recognizer, error) {
+	c := &cRecognizerConfig{sampleRate: 16000, featureDim: 80, decoding: cs("greedy_search"), maxActive: 4}
+	m, hot := &c.model, false
+	m.numThreads, m.provider = int32(threads), cs("cpu")
+	m.tokens = cs(filepath.Join(dir, "tokens.txt"))
+	if _, err := os.Stat(filepath.Join(dir, "encoder.int8.onnx")); err == nil {
+		m.transducer = cTransducer{cs(filepath.Join(dir, "encoder.int8.onnx")), cs(filepath.Join(dir, "decoder.int8.onnx")), cs(filepath.Join(dir, "joiner.int8.onnx"))}
+		m.modelType = cs("nemo_transducer")
+		// Recherche élargie : elle permet de favoriser les mots attendus.
+		if v, err := bpeVocab(dir); err == nil {
+			c.decoding, c.hotwordsScore = cs(benchDecoding), 1.5
+			c.maxActive, c.blankPenalty = benchActive, benchBlank
+			m.modelingUnit, m.bpeVocab = cs("bpe"), cs(v)
+			hot = true
+		}
+	} else {
+		m.nemoCTC = cs(filepath.Join(dir, "model.int8.onnx"))
+	}
+	h := sh.createRec(c)
+	runtime.KeepAlive(c)
+	if h == 0 {
+		return nil, errors.New("le modèle de reconnaissance vocale n'a pas pu être chargé")
+	}
+	return &Recognizer{h: h, hot: hot}, nil
+}
+
+func (r *Recognizer) Transcribe(pcm []float32, rate int) string {
+	if len(pcm) == 0 {
+		return ""
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	var s uintptr
+	if r.hot && r.words != "" {
+		s = sh.hotStream(r.h, cs(r.words))
+	}
+	if s == 0 {
+		s = sh.createStream(r.h)
+	}
+	defer sh.destroyStream(s)
+	sh.accept(s, int32(rate), &pcm[0], int32(len(pcm)))
+	sh.decode(r.h, s)
+	res := sh.result(s)
+	if res == nil {
+		return ""
+	}
+	defer sh.destroyResult(res)
+	x := goStr(res.text)
+	if len(x) < 8 && fillers[strings.Trim(strings.ToLower(x), " .,!?")] && steady(pcm) {
+		return "" // souffle du micro pris pour un mot
+	}
+	return x
+}
+
+// Synth est la voix de synthèse.
+type Synth struct {
+	h  uintptr
+	fr *Synth // voix française, si elle est chargée
+	mu sync.Mutex
+}
+
+func newSynth(dir string, threads int) (*Synth, error) {
+	l, _ := filepath.Glob(filepath.Join(dir, "*.onnx"))
+	if len(l) == 0 {
+		return nil, errors.New("la voix de synthèse est absente")
+	}
+	return newSynthFile(dir, filepath.Base(l[0]), threads)
+}
+
+func newSynthFile(dir, file string, threads int) (*Synth, error) {
+	c := &cTTSConfig{maxSentences: 1, silence: 0.25}
+	v := &c.model.vits
+	v.model, v.tokens = cs(filepath.Join(dir, file)), cs(filepath.Join(dir, "tokens.txt"))
+	v.noise, v.noiseW, v.length = 0.4, 0.6, 1
+	c.model.numThreads, c.model.provider = int32(threads), cs("cpu")
+	h := sh.createTTS(c)
+	runtime.KeepAlive(c)
+	if h == 0 {
+		return nil, errors.New("la voix de synthèse n'a pas pu être chargée")
+	}
+	return &Synth{h: h}, nil
+}
+
+// Speak dit un message affiché ; une voix négative est française.
+func (s *Synth) Speak(text string, voice int, speed float32) ([]float32, int) {
+	if voice < 0 && s.fr != nil {
+		return s.fr.sayFr(text, -voice-1, speed)
+	}
+	return s.Say(spoken(text), max(voice, 0), speed)
+}
+
+func (s *Synth) Say(text string, voice int, speed float32) ([]float32, int) {
+	var cps, lens []int32
+	for _, sen := range phonemize(text) {
+		cps = append(cps, sen...)
+		lens = append(lens, int32(len(sen)))
+	}
+	return s.sayPhonemes(cps, lens, voice, speed)
+}
+
+func (s *Synth) sayPhonemes(cps, lens []int32, voice int, speed float32) ([]float32, int) {
+	if len(cps) == 0 {
+		return nil, 0
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	g := &cGenConfig{silence: 0.25, speed: speed, sid: int32(voice), codepoints: &cps[0], lens: &lens[0], sentences: int32(len(lens))}
+	a := sh.generate(s.h, cs(""), g, 0, 0)
+	runtime.KeepAlive(g)
+	if a == nil {
+		return nil, 0
+	}
+	defer sh.destroyAudio(a)
+	if a.n <= 0 {
+		return nil, 0
+	}
+	return append([]float32(nil), unsafe.Slice(a.samples, a.n)...), int(a.rate)
+}
+
+var benchDecoding, benchActive, benchBlank = "greedy_search", int32(4), float32(1)
+
+var fillers = map[string]bool{"yeah": true, "uh": true, "um": true, "okay": true, "ok": true, "mm": true, "mhm": true, "hmm": true, "yes": true, "no": true, "oh": true, "so": true, "right": true, "i": true, "you": true, "thank you": true, "bye": true, "hey": true}
+
+// steady dit si le niveau sonore ne varie pas : personne n'a parlé.
+func steady(a []float32) bool {
+	n := max(1, len(a)/20)
+	var l []float64
+	for i := 0; i+n <= len(a); i += n {
+		e := 0.0
+		for _, v := range a[i : i+n] {
+			e += float64(v) * float64(v)
+		}
+		l = append(l, math.Sqrt(e/float64(n)))
+	}
+	if len(l) == 0 {
+		return true
+	}
+	sort.Float64s(l)
+	return l[len(l)-1] < 0.0015 || l[len(l)-1] < 3*l[len(l)/4]
+}

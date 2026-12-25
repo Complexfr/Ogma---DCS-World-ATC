@@ -1,0 +1,301 @@
+dialog = {
+    ["type"] = "Window",
+    ["params"] = {
+        ["bounds"] = { ["x"] = 0, ["y"] = 0, ["w"] = 800, ["h"] = 180 },
+        ["draggable"] = false,
+        ["enabled"] = true,
+        ["hasCursor"] = false,
+        ["lockFlow"] = false,
+        ["modal"] = false,
+        ["offscreen"] = false,
+        ["resizable"] = false,
+        ["zOrder"] = 110,
+        ["text"] = "",
+    },
+    ["skin"] = {
+        ["params"] = { ["headerHeight"] = 0, ["name"] = "windowSkin" },
+        ["states"] = { ["released"] = { [1] = { ["bkg"] = { ["center_center"] = "0x00000000" } } } },
+    },
+    ["children"] = {
+        ["Line1"] = {
+            ["type"] = "Static",
+            ["params"] = {
+                ["bounds"] = { ["x"] = 0, ["y"] = 0, ["w"] = 800, ["h"] = 30 },
+                ["enabled"] = true,
+                ["text"] = "",
+                ["tooltip"] = "",
+                ["visible"] = true,
+                ["zindex"] = 0,
+            },
+            ["skin"] = {
+                ["params"] = { ["name"] = "staticSkin", ["textWrapping"] = false },
+                ["states"] = {
+                    ["released"] = {
+                        [1] = {
+                            ["bkg"] = { ["center_center"] = "0x000000a0" },
+                            ["text"] = {
+                                ["color"] = "0xffffffff",
+                                ["font"] = "DejaVuLGCSansCondensed-Bold.ttf",
+                                ["fontSize"] = 20,
+                                ["horzAlign"] = { ["type"] = "middle" },
+                                ["vertAlign"] = { ["type"] = "middle" },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+        ["Line2"] = {
+            ["type"] = "Static",
+            ["params"] = {
+                ["bounds"] = { ["x"] = 0, ["y"] = 30, ["w"] = 800, ["h"] = 30 },
+                ["enabled"] = true,
+                ["text"] = "",
+                ["tooltip"] = "",
+                ["visible"] = true,
+                ["zindex"] = 0,
+            },
+            ["skin"] = {
+                ["params"] = { ["name"] = "staticSkin", ["textWrapping"] = false },
+                ["states"] = {
+                    ["released"] = {
+                        [1] = {
+                            ["bkg"] = { ["center_center"] = "0x000000a0" },
+                            ["text"] = {
+                                ["color"] = "0xffffffff",
+                                ["font"] = "DejaVuLGCSansCondensed-Bold.ttf",
+                                ["fontSize"] = 20,
+                                ["horzAlign"] = { ["type"] = "middle" },
+                                ["vertAlign"] = { ["type"] = "middle" },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+        ["Line3"] = {
+            ["type"] = "Static",
+            ["params"] = {
+                ["bounds"] = { ["x"] = 0, ["y"] = 60, ["w"] = 800, ["h"] = 30 },
+                ["enabled"] = true,
+                ["text"] = "",
+                ["tooltip"] = "",
+                ["visible"] = true,
+                ["zindex"] = 0,
+            },
+            ["skin"] = {
+                ["params"] = { ["name"] = "staticSkin", ["textWrapping"] = false },
+                ["states"] = {
+                    ["released"] = {
+                        [1] = {
+                            ["bkg"] = { ["center_center"] = "0x000000a0" },
+                            ["text"] = {
+                                ["color"] = "0xffffffff",
+                                ["font"] = "DejaVuLGCSansCondensed-Bold.ttf",
+                                ["fontSize"] = 20,
+                                ["horzAlign"] = { ["type"] = "middle" },
+                                ["vertAlign"] = { ["type"] = "middle" },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+        ["Line4"] = {
+            ["type"] = "Static",
+            ["params"] = {
+                ["bounds"] = { ["x"] = 0, ["y"] = 90, ["w"] = 800, ["h"] = 30 },
+                ["enabled"] = true,
+                ["text"] = "",
+                ["tooltip"] = "",
+                ["visible"] = true,
+                ["zindex"] = 0,
+            },
+            ["skin"] = {
+                ["params"] = { ["name"] = "staticSkin", ["textWrapping"] = false },
+                ["states"] = {
+                    ["released"] = {
+                        [1] = {
+                            ["bkg"] = { ["center_center"] = "0x000000a0" },
+                            ["text"] = {
+                                ["color"] = "0xffffffff",
+                                ["font"] = "DejaVuLGCSansCondensed-Bold.ttf",
+                                ["fontSize"] = 20,
+                                ["horzAlign"] = { ["type"] = "middle" },
+                                ["vertAlign"] = { ["type"] = "middle" },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+        ["Line5"] = {
+            ["type"] = "Static",
+            ["params"] = {
+                ["bounds"] = { ["x"] = 0, ["y"] = 120, ["w"] = 800, ["h"] = 30 },
+                ["enabled"] = true,
+                ["text"] = "",
+                ["tooltip"] = "",
+                ["visible"] = true,
+                ["zindex"] = 0,
+            },
+            ["skin"] = {
+                ["params"] = { ["name"] = "staticSkin", ["textWrapping"] = false },
+                ["states"] = {
+                    ["released"] = {
+                        [1] = {
+                            ["bkg"] = { ["center_center"] = "0x000000a0" },
+                            ["text"] = {
+                                ["color"] = "0xffffffff",
+                                ["font"] = "DejaVuLGCSansCondensed-Bold.ttf",
+                                ["fontSize"] = 20,
+                                ["horzAlign"] = { ["type"] = "middle" },
+                                ["vertAlign"] = { ["type"] = "middle" },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+        ["Line6"] = {
+            ["type"] = "Static",
+            ["params"] = {
+                ["bounds"] = { ["x"] = 0, ["y"] = 150, ["w"] = 800, ["h"] = 30 },
+                ["enabled"] = true,
+                ["text"] = "",
+                ["tooltip"] = "",
+                ["visible"] = true,
+                ["zindex"] = 0,
+            },
+            ["skin"] = {
+                ["params"] = { ["name"] = "staticSkin", ["textWrapping"] = false },
+                ["states"] = {
+                    ["released"] = {
+                        [1] = {
+                            ["bkg"] = { ["center_center"] = "0x000000a0" },
+                            ["text"] = {
+                                ["color"] = "0xffffffff",
+                                ["font"] = "DejaVuLGCSansCondensed-Bold.ttf",
+                                ["fontSize"] = 20,
+                                ["horzAlign"] = { ["type"] = "middle" },
+                                ["vertAlign"] = { ["type"] = "middle" },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+        ["Amber"] = {
+            ["type"] = "Static",
+            ["params"] = {
+                ["bounds"] = { ["x"] = 0, ["y"] = 0, ["w"] = 800, ["h"] = 30 },
+                ["enabled"] = true,
+                ["text"] = "",
+                ["tooltip"] = "",
+                ["visible"] = true,
+                ["zindex"] = 0,
+            },
+            ["skin"] = {
+                ["params"] = { ["name"] = "staticSkin", ["textWrapping"] = false },
+                ["states"] = {
+                    ["released"] = {
+                        [1] = {
+                            ["bkg"] = { ["center_center"] = "0x000000a0" },
+                            ["text"] = {
+                                ["color"] = "0xf0b24aff",
+                                ["font"] = "DejaVuLGCSansCondensed-Bold.ttf",
+                                ["fontSize"] = 20,
+                                ["horzAlign"] = { ["type"] = "middle" },
+                                ["vertAlign"] = { ["type"] = "middle" },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+        ["White"] = {
+            ["type"] = "Static",
+            ["params"] = {
+                ["bounds"] = { ["x"] = 0, ["y"] = 0, ["w"] = 800, ["h"] = 30 },
+                ["enabled"] = true,
+                ["text"] = "",
+                ["tooltip"] = "",
+                ["visible"] = true,
+                ["zindex"] = 0,
+            },
+            ["skin"] = {
+                ["params"] = { ["name"] = "staticSkin", ["textWrapping"] = false },
+                ["states"] = {
+                    ["released"] = {
+                        [1] = {
+                            ["bkg"] = { ["center_center"] = "0x000000a0" },
+                            ["text"] = {
+                                ["color"] = "0xffffffff",
+                                ["font"] = "DejaVuLGCSansCondensed-Bold.ttf",
+                                ["fontSize"] = 20,
+                                ["horzAlign"] = { ["type"] = "middle" },
+                                ["vertAlign"] = { ["type"] = "middle" },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+        ["Red"] = {
+            ["type"] = "Static",
+            ["params"] = {
+                ["bounds"] = { ["x"] = 0, ["y"] = 0, ["w"] = 800, ["h"] = 30 },
+                ["enabled"] = true,
+                ["text"] = "",
+                ["tooltip"] = "",
+                ["visible"] = true,
+                ["zindex"] = 0,
+            },
+            ["skin"] = {
+                ["params"] = { ["name"] = "staticSkin", ["textWrapping"] = false },
+                ["states"] = {
+                    ["released"] = {
+                        [1] = {
+                            ["bkg"] = { ["center_center"] = "0x000000a0" },
+                            ["text"] = {
+                                ["color"] = "0xe8796bff",
+                                ["font"] = "DejaVuLGCSansCondensed-Bold.ttf",
+                                ["fontSize"] = 20,
+                                ["horzAlign"] = { ["type"] = "middle" },
+                                ["vertAlign"] = { ["type"] = "middle" },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+        ["Green"] = {
+            ["type"] = "Static",
+            ["params"] = {
+                ["bounds"] = { ["x"] = 0, ["y"] = 0, ["w"] = 800, ["h"] = 30 },
+                ["enabled"] = true,
+                ["text"] = "",
+                ["tooltip"] = "",
+                ["visible"] = true,
+                ["zindex"] = 0,
+            },
+            ["skin"] = {
+                ["params"] = { ["name"] = "staticSkin", ["textWrapping"] = false },
+                ["states"] = {
+                    ["released"] = {
+                        [1] = {
+                            ["bkg"] = { ["center_center"] = "0x000000a0" },
+                            ["text"] = {
+                                ["color"] = "0x69c29aff",
+                                ["font"] = "DejaVuLGCSansCondensed-Bold.ttf",
+                                ["fontSize"] = 20,
+                                ["horzAlign"] = { ["type"] = "middle" },
+                                ["vertAlign"] = { ["type"] = "middle" },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+    },
+}

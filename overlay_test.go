@@ -1,0 +1,69 @@
+package main
+
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+func TestWrap(t *testing.T) {
+	l := wrap("Colt 1-1, Batumi Tower, wind 250 degrees 5 knots, runway 13, cleared for take-off", 30)
+	if len(l) != 3 || len(l[0]) > 30 || strings.Join(l, " ") != "Colt 1-1, Batumi Tower, wind 250 degrees 5 knots, runway 13, cleared for take-off" {
+		t.Fatalf("%q", l)
+	}
+}
+
+// Le script d'affichage tourne dans un faux DCS et parle au vrai programme.
+func TestOverlayLua(t *testing.T) {
+	if exec.Command("lua5.1", "-e", "require 'socket'").Run() != nil {
+		t.Skip("lua5.1 ou LuaSocket absent")
+	}
+	a := newApp(t.TempDir())
+	a.cfg.RealFreq = false
+	port := make(chan exportMsg, 20)
+	c, err := listenExport(func(m exportMsg) { port <- m })
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	out := filepath.Join(t.TempDir(), "vu")
+	cmd := exec.Command("lua5.1", "testdata/dcs/faux.lua", out, "assets")
+	var errs strings.Builder
+	cmd.Stderr = &errs
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for end := time.After(700 * time.Millisecond); ; {
+		select {
+		case m := <-port:
+			got = append(got, m.K+":"+m.Text)
+			if !a.onOverlay(m) {
+				t.Fatal(m.K)
+			}
+			continue
+		case <-end:
+		}
+		break
+	}
+	if strings.Join(got, ",") != "h:,c:request  taxi " {
+		t.Fatalf("%q", got)
+	}
+	a.mu.Lock()
+	a.subtitle("Batumi Tower", "essai", 'a', 300*time.Millisecond)
+	a.mu.Unlock()
+	if err := cmd.Wait(); err != nil {
+		t.Fatal(err, errs.String())
+	}
+	b, _ := os.ReadFile(out)
+	s := string(b)
+	t.Log(s)
+	for _, w := range []string{"Batumi Tower|Colt 1-1", "Batumi Tower|essai|\n\n", "chat Colt 1-1"} {
+		if !strings.Contains(s, w) {
+			t.Errorf("%q absent", w)
+		}
+	}
+}

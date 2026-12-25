@@ -1,0 +1,535 @@
+# Messages de l'ATC, anglais | français. # : nombre ou piste ; $ : texte, traduit à son tour ; @ : nom, gardé tel quel.
+# La première ligne qui correspond gagne.
+$ and $ knots | $ et $ nœuds
+wind # degrees # knots | vent # degrés, # nœuds
+wind calm | vent calme
+wind not available | vent non disponible
+wind information not available | vent non disponible
+pressure information not available | pression non disponible
+qnh # | QNH #
+altimeter # | QNH #
+time # | heure #
+runway # | piste #
+runway # # | piste # #
+runway in use # | piste en service #
+landing runway # | atterrissage piste #
+departure runway # | décollage piste #
+circuit altitude # feet | altitude du circuit # pieds
+on first contact advise you have information @ | au premier contact, annoncez l'information @
+information @ correct | information @ exacte
+information @ is now current | information @ en vigueur
+good day | bonjour
+welcome | bonjour et bienvenue
+use standard phraseology | employez la phraséologie standard
+identified | identifié
+radar contact | contact radar
+no radar contact | pas de contact radar
+identified by position | identifié par la position
+ident observed | ident reçu
+ident not observed | ident non reçu
+negative ident | pas d'ident
+transponder not observed | transpondeur non reçu
+read you five by five | je vous reçois cinq sur cinq
+if you lose contact squawk # | en cas de panne radio, transpondez #
+i read you on guard | je vous reçois sur la fréquence de détresse
+you are on guard | vous êtes sur la fréquence de détresse
+use another frequency for radio checks | utilisez une autre fréquence pour les essais radio
+pass your message | transmettez
+say again | répétez
+i say again | je répète
+readback correct | collationnement exact
+read back squawk code | collationnez le code transpondeur
+negative | négatif
+continue | continuez
+roger | reçu
+correction | correction
+unable | impossible
+hold position | maintenez position
+hold short runway # | maintenez avant piste #
+hold short | maintenez position
+cross runway # | traversez la piste #
+line up and wait | alignez-vous et attendez
+line up | alignez-vous
+start-up approved | mise en route approuvée
+report ready to taxi | rappelez prêt au roulage
+report ready for start-up | rappelez prêt à la mise en route
+report ready for departure | rappelez prêt au départ
+report ready for approach | rappelez prêt pour l'approche
+report ready to proceed | rappelez prêt à poursuivre
+report ready | rappelez prêt
+request taxi first | demandez d'abord le roulage
+taxi to holding point runway # | roulez point d'attente piste #
+taxi to holding point # | roulez point d'attente #
+taxi to holding point @ | roulez point d'attente @
+taxi to parking | roulez au parking
+taxi to $ | roulez vers $
+taxi heading # | roulez au cap #
+taxi individually | roulez individuellement
+wingmen follow the leader | les équipiers suivent le leader
+via $ | via $
+turn left on @ | à gauche sur @
+turn right on @ | à droite sur @
+turn left | à gauche
+turn right | à droite
+turn around | demi-tour
+continue on @ | continuez sur @
+continue straight on @ | continuez tout droit sur @
+continue straight ahead | continuez tout droit
+in # metres $ | dans # mètres $
+you are off your taxi route | vous n'êtes pas sur votre cheminement
+@ is # metres away | @ est à # mètres
+holding point $ | point d'attente $
+backtrack approved | remontée de piste approuvée
+expect backtrack | prévoyez une remontée de piste
+vacate immediately | dégagez immédiatement
+vacate when able | dégagez dès que possible
+vacate the runway when able and report vacated | dégagez la piste dès que possible et rappelez piste dégagée
+vacate left via $ | dégagez à gauche par $
+vacate right via $ | dégagez à droite par $
+vacate via $ | dégagez par $
+report runway vacated | rappelez piste dégagée
+report vacated | rappelez piste dégagée
+report when vacated | rappelez piste dégagée
+confirm runway vacated | confirmez piste dégagée
+you appear to be still on the runway | vous semblez encore sur la piste
+cleared for takeoff | autorisé décollage
+cleared for takeoff from present position | autorisé décollage depuis votre position
+remain clear of runway # | restez à l'écart de la piste #
+number # for departure | numéro # au départ
+number # | numéro #
+expect # minutes delay | attente prévue # minutes
+expect # minute delay | attente prévue # minute
+after departure climb runway heading | après le décollage montez dans l'axe
+after departure left-hand circuit | après le décollage circuit main gauche
+after departure right-hand circuit | après le décollage circuit main droite
+after departure proceed to point $ | après le décollage rejoignez le point $
+after departure turn left heading # | après le décollage virez à gauche cap #
+after departure turn right heading # | après le décollage virez à droite cap #
+cleared to land | autorisé atterrissage
+you are cleared to land runway # | vous êtes autorisé atterrissage piste #
+cleared touch and go | autorisé toucher
+cleared low approach | autorisé passage bas
+cleared for the option | autorisé toucher ou atterrissage
+cleared to the training area | autorisé vers la zone d'entraînement
+cleared to operate in the range | autorisé à évoluer dans la zone de travail
+cleared direct $ | autorisé direct $
+then cleared $ approach runway # | puis autorisé approche $ piste #
+cleared visual approach runway # | autorisé approche à vue piste #
+cleared visual approach | autorisé approche à vue
+cleared $ approach | autorisé approche $
+cleared $ approach runway # | autorisé approche $ piste #
+cleared to $ | autorisé vers $
+go around | remettez les gaz
+check gear down | vérifiez train sorti
+check gear | vérifiez le train
+gear appears up | le train semble rentré
+gear appears down | le train semble sorti
+gear appears partially down | le train semble sorti en partie
+gear not down | train non sorti
+low approach available for a gear check | passage bas possible pour vérifier le train
+take off | décollez
+climb runway heading | montez dans l'axe
+climb # feet | montez # pieds
+climb flight level # | montez niveau de vol #
+climb immediately | montez immédiatement
+climb $ | montez $
+descend # feet | descendez # pieds
+descend flight level # | descendez niveau de vol #
+descend own terrain separation $ | descendez à votre discrétion hors relief $
+descend or request i f r | descendez ou demandez IFR
+descend $ | descendez $
+maintain # feet | maintenez # pieds
+maintain flight level # | maintenez niveau de vol #
+maintain v m c | maintenez VMC
+maintain visual separation | maintenez la séparation à vue
+maintain own lookout | assurez votre surveillance
+maintain own terrain separation | assurez votre marge au relief
+maintain $ | maintenez $
+own terrain separation | séparation au relief à votre charge
+own separation | séparation à votre charge
+operate at own discretion | évoluez à votre discrétion
+expect flight level # with departure | prévoyez niveau de vol # avec le départ
+expect # feet with departure | prévoyez # pieds avec le départ
+expect further climb with departure | la suite de la montée avec le départ
+expect vectors for another approach | prévoyez un guidage pour une nouvelle approche
+altitude # feet | altitude # pieds
+flight level # | niveau de vol #
+# feet or below | # pieds ou moins
+# feet | # pieds
+# feet and # feet | # pieds et # pieds
+maximum # feet for v f r | maximum # pieds en VFR
+maximum flight level # for v f r | maximum niveau de vol # en VFR
+maximum # feet | maximum # pieds
+maximum flight level # | maximum niveau de vol #
+heading # | cap #
+turn left heading # | virez à gauche cap #
+turn right heading # | virez à droite cap #
+turn left immediately heading # | virez immédiatement à gauche cap #
+turn right immediately heading # | virez immédiatement à droite cap #
+turn immediately heading # or you will be intercepted | virez immédiatement au cap # ou vous serez intercepté
+continue heading # | continuez au cap #
+steer # | prenez le cap #
+resume own navigation | reprenez votre navigation
+continue own navigation | poursuivez votre navigation
+own navigation to $ | rejoignez par vos moyens $
+own navigation direct $ | navigation à votre charge directe $
+own navigation and terrain separation to # mile final | rejoignez par vos moyens la finale à # milles hors relief
+own navigation | navigation à votre charge
+say destination and v f r or i f r | indiquez votre destination et VFR ou IFR
+say destination | indiquez votre destination
+say v f r or i f r and destination | indiquez VFR ou IFR et la destination
+say v f r | indiquez VFR
+i f r or tactical | IFR ou tactique
+say number in flight | indiquez le nombre d'avions
+say your intentions | indiquez vos intentions
+say intentions | indiquez vos intentions
+say your request | indiquez votre demande
+say your position | indiquez votre position
+say your position and intentions | indiquez votre position et vos intentions
+say requested level | indiquez le niveau demandé
+say if you need assistance or taxi back | dites si vous avez besoin d'aide ou d'un retour au parking
+say nature of emergency and intentions | indiquez la nature de l'urgence et vos intentions
+start-up or taxi | mise en route ou roulage
+i have you as a single ship | je vous vois seul
+i did not understand your request | je n'ai pas compris votre demande
+use short phrases and say again | faites des phrases courtes et répétez
+i do not have your position | je n'ai pas votre position
+i do not have you on the ground | je ne vous vois pas au sol
+proceed visually | poursuivez à vue
+contact $ on # when ready | contactez $ sur # quand vous serez prêt
+contact $ on # | contactez $ sur #
+when airborne contact $ on # | après le décollage contactez $ sur #
+when airborne and clear of the zone contact $ on # | en vol et hors de la zone contactez $ sur #
+when airborne | après le décollage
+contact $ | contactez $
+you are on the ground | vous êtes au sol
+you appear to be on the ground | vous semblez être au sol
+you appear to be airborne | vous semblez être en vol
+frequency # | fréquence #
+frequency change approved | vous pouvez quitter la fréquence
+leaving $ control zone | vous quittez la zone de contrôle de $
+report leaving the control zone | rappelez sortie de zone
+report leaving the zone | rappelez sortie de zone
+report leaving the frequency | rappelez en quittant la fréquence
+remain on this frequency if unable to change | restez sur cette fréquence si vous ne pouvez pas changer
+radar service terminated | fin du service radar
+traffic service | information de trafic
+standing by | j'écoute
+enter the control zone via point $ heading # | entrez dans la zone de contrôle par le point $ cap #
+enter the control zone via point $ | entrez dans la zone de contrôle par le point $
+enter the control zone # feet or below | entrez dans la zone de contrôle # pieds ou moins
+transit approved | transit approuvé
+report passing # feet | rappelez en passant # pieds
+report point $ | rappelez point $
+proceed to point $ heading # | rejoignez le point $ cap #
+proceed to point $ | rejoignez le point $
+proceed to the field heading # | rejoignez le terrain cap #
+proceed to $ | rejoignez $
+proceed heading # | suivez le cap #
+proceed direct to the apron | rejoignez directement l'aire de trafic
+point $ heading # | point $ cap #
+point $ | point $
+join left downwind runway # | rejoignez vent arrière main gauche piste #
+join right downwind runway # | rejoignez vent arrière main droite piste #
+join left downwind | rejoignez vent arrière main gauche
+join right downwind | rejoignez vent arrière main droite
+join left base runway # | rejoignez base main gauche piste #
+join right base runway # | rejoignez base main droite piste #
+join v f r and report downwind | rejoignez en VFR et rappelez vent arrière
+cross overhead | passez à la verticale
+cross the runway midfield at # feet | traversez la piste par le milieu à # pieds
+straight-in approach runway # | approche directe piste #
+left-hand circuit runway # | circuit main gauche piste #
+right-hand circuit runway # | circuit main droite piste #
+circuits approved | tours de piste approuvés
+report downwind | rappelez vent arrière
+report base | rappelez base
+report final | rappelez finale
+report # mile final | rappelez finale à # milles
+report # mile initial | rappelez # milles initiale
+report # miles | rappelez à # milles
+report initial | rappelez initiale
+report high key | rappelez verticale
+report low key | rappelez travers
+report established | rappelez établi
+report in sight | rappelez en vue
+report visual | rappelez en vue
+report runway in sight | rappelez piste en vue
+report complete | rappelez terminé
+report operations complete | rappelez fin des évolutions
+report on the ground | rappelez au sol
+report short final for the apron | rappelez courte finale vers l'aire de trafic
+report short final | rappelez courte finale
+report souls on board | indiquez le nombre de personnes à bord
+extend downwind | allongez la vent arrière
+i will call your base | je vous rappellerai pour la base
+turn base now | virez en base maintenant
+turn base | virez en base
+continue approach runway # | continuez l'approche piste #
+continue approach | continuez l'approche
+continue visual approach runway # | continuez l'approche à vue piste #
+continue to the apron | continuez vers l'aire de trafic
+continue visually | continuez à vue
+land on the apron at your own discretion | posez-vous sur l'aire de trafic à votre discrétion
+# feet above the field or below | # pieds au-dessus du terrain ou moins
+overhead approach approved runway # | arrivée au break approuvée piste #
+left break approved runway # | break à gauche approuvé piste #
+right break approved runway # | break à droite approuvé piste #
+simulated flameout approved runway # | encadrement moteur coupé approuvé piste #
+# seconds break interval | # secondes entre chaque break
+flight of # | formation de #
+flight of $ | formation de $
+# seconds in trail | à # secondes d'intervalle
+lead continue | leader continuez
+flight split approved | séparation de la formation approuvée
+lead number # | leader numéro #
+wingman # miles in trail | équipier # milles derrière
+wingmen # miles in trail | équipiers # milles derrière
+# feet above until established | # pieds au-dessus jusqu'à l'axe
+# individual landings | # atterrissages séparés
+reduce to minimum approach speed | réduisez à la vitesse minimale d'approche
+reduce speed | réduisez la vitesse
+closure # knots | rapprochement # nœuds
+preceding $ # knots slower | $ devant vous plus lent de # nœuds
+follow $ | suivez $
+follow $ on # mile final | suivez $ en finale à # milles
+number # behind $ | numéro # derrière $
+caution wake turbulence | attention turbulence de sillage
+departing $ | $ au décollage
+heavy transport | avion gros porteur
+too close to preceding traffic | trop près de l'avion précédent
+traffic on the runway | avion sur la piste
+$ on the runway | $ sur la piste
+$ landing on crossing runway # | $ à l'atterrissage sur la piste sécante #
+$ on crossing runway # | $ sur la piste sécante #
+traffic information not available | information de trafic non disponible
+no reported traffic | pas de trafic connu
+traffic information | information de trafic
+traffic alert | alerte trafic
+traffic $ | trafic $
+$ on # mile final runway # | $ en finale à # milles piste #
+$ on # mile final | $ en finale à # milles
+$ on final runway # | $ en finale piste #
+$ on final | $ en finale
+$ departing | $ au décollage
+$ opposite direction | $ en sens inverse
+opposite direction | sens inverse
+same direction | même direction
+crossing | trajectoire sécante
+crossing $ | trajectoire sécante $
+same altitude | même altitude
+# feet above | # pieds au-dessus
+# feet below | # pieds au-dessous
+# o'clock | # heures
+altitude unknown | altitude inconnue
+one aircraft in the zone | un avion dans la zone
+# aircraft in the zone | # avions dans la zone
+vectors for $ approach runway # | guidage radar approche $ piste #
+vectors for another approach | guidage pour une nouvelle approche
+vectors available | guidage radar disponible
+precision radar approach runway # | approche radar de précision piste #
+do not acknowledge further instructions | n'accusez plus réception
+on course | sur l'axe
+on glide path | sur le plan
+slightly left of course | légèrement à gauche de l'axe
+slightly right of course | légèrement à droite de l'axe
+well left of course | nettement à gauche de l'axe
+well right of course | nettement à droite de l'axe
+left of course | à gauche de l'axe
+right of course | à droite de l'axe
+slightly above glide path | légèrement au-dessus du plan
+slightly below glide path | légèrement au-dessous du plan
+well above glide path | nettement au-dessus du plan
+well below glide path | nettement au-dessous du plan
+above glide path | au-dessus du plan
+below glide path | au-dessous du plan
+increase rate of descent | augmentez le taux de descente
+reduce rate of descent | réduisez le taux de descente
+approaching glide path | vous approchez du plan
+begin descent now | débutez la descente maintenant
+begin descent | débutez la descente
+# miles from touchdown | # milles du toucher
+# mile from touchdown | # mille du toucher
+at decision height | hauteur de décision
+approaching threshold | vous approchez du seuil
+too far off course | trop loin de l'axe
+too high | trop haut
+too low | trop bas
+you have missed the final approach course | vous avez dépassé l'axe d'approche
+you are # miles $ of the localiser | vous êtes à # milles $ de l'axe
+no delay expected | pas d'attente prévue
+hold at # mile final runway # | attendez à # milles en finale piste #
+hold at present position | attendez à votre position
+inbound track # | route de rapprochement #
+left turns | virages à gauche
+right turns | virages à droite
+# minute legs | branches de # minute
+approach cancelled | approche annulée
+unable vectors runway # | guidage radar impossible piste #
+unable vectors in your sector due to terrain | guidage radar impossible dans votre secteur à cause du relief
+unable vectors due to terrain | guidage radar impossible à cause du relief
+unable vectors | guidage radar impossible
+unable v f r above $ | VFR impossible au-dessus de $
+then request the approach again | puis redemandez l'approche
+then request vectors again | puis redemandez le guidage
+i l s not available runway # | ILS non disponible piste #
+i l s runway # # | ILS piste # #
+i l s runway # | ILS piste #
+n d b # | NDB #
+v o r # | VOR #
+tacan channel # $ | TACAN canal # $
+@ tacan channel # $ | @ TACAN canal # $
+@ v o r # | @ VOR #
+@ n d b # | @ NDB #
+identifier $ | indicatif $
+no navigation aid at $ | pas de moyen de radionavigation à $
+minimum # feet due to terrain | minimum # pieds à cause du relief
+minimum safe altitude # feet within # miles $ | altitude minimale de sécurité # pieds dans un rayon de # milles $
+highest ground # feet | point culminant # pieds
+terrain information not available | relief non disponible
+low altitude alert | alerte altitude
+check your altitude immediately | vérifiez votre altitude immédiatement
+remain v f r | restez en VFR
+i f r cancelled | IFR annulé
+i f r clearance cancelled | clairance IFR annulée
+civil $ terminated | fin du $ civil
+military $ terminated | fin du $ militaire
+tactical phase terminated | fin de la phase tactique
+civil $ approved | $ civil approuvé
+military $ approved | $ militaire approuvé
+military tactical approved | vol tactique militaire approuvé
+civil v f r | VFR civil
+civil i f r | IFR civil
+military v f r | VFR militaire
+military i f r | IFR militaire
+military tactical | vol tactique militaire
+operational air traffic $ | circulation opérationnelle militaire $
+general air traffic $ | circulation aérienne générale $
+v f r | VFR
+i f r | IFR
+tactical | tactique
+military assumes responsibility for separation | les militaires assurent la séparation
+no civil or military radar control in this area | pas de contrôle radar civil ou militaire dans cette zone
+negative transponder in this area | pas de transpondeur dans cette zone
+squawk # when airborne | transpondez # après le décollage
+squawk # ident | transpondez # ident
+squawk ident | transpondez ident
+squawk # | transpondez #
+confirm squawking # | confirmez transpondeur #
+confirm squawk | confirmez le code
+i read # | je lis #
+approved | approuvé
+confirm ready for departure | confirmez prêt au départ
+confirm $ | confirmez $
+operations complete | fin des évolutions
+affirm | affirmatif
+nearest suitable airfield $ | terrain adapté le plus proche $
+diversion approved | déroutement approuvé
+# feet long | longueur # pieds
+$ is available | $ disponible
+i observe your emergency squawk | je reçois votre code de détresse
+roger landing gear problem | reçu problème de train
+roger hydraulic failure | reçu panne hydraulique
+roger bird strike | reçu collision aviaire
+roger brake failure | reçu panne de freins
+roger canopy problem | reçu problème de verrière
+roger electrical failure | reçu panne électrique
+roger flap problem | reçu problème de volets
+roger flight control problem | reçu problème de commandes de vol
+roger navigation failure | reçu panne de navigation
+roger nose wheel problem | reçu problème de roulette avant
+roger radar failure | reçu panne radar
+roger radio problem | reçu problème radio
+roger technical problem | reçu problème technique
+roger a technical problem | reçu problème technique
+roger minimum fuel | reçu carburant minimum
+roger mayday | reçu mayday
+roger pan pan | reçu pan pan
+declare emergency if unable to accept the delay | déclarez une urgence si vous ne pouvez pas attendre
+do you declare an emergency | déclarez-vous une urgence
+priority landing | atterrissage prioritaire
+priority landing runway # | atterrissage prioritaire piste #
+emergency services standing by | les secours sont en place
+emergency services on the way | les secours arrivent
+hold position and report souls on board | maintenez position et indiquez le nombre de personnes à bord
+rescue services alerted | les secours sont prévenus
+transmitting in the blind | je transmets en l'air
+radio failure observed | panne radio constatée
+field heading # | terrain au cap #
+the field heading # | terrain au cap #
+if you read | si vous recevez
+ident | ident
+takeoff cancelled | décollage annulé
+no takeoff clearance was issued | vous n'aviez pas d'autorisation de décollage
+runway is clear | la piste est libre
+stop immediately | arrêtez immédiatement
+you are not cleared for takeoff | vous n'êtes pas autorisé au décollage
+you have entered the runway without clearance | vous êtes entré sur la piste sans autorisation
+you are on the runway | vous êtes sur la piste
+you have passed the runway | vous avez dépassé la piste
+you are lined up with runway # | vous êtes aligné avec la piste #
+your runway is # | votre piste est la #
+correct or request runway # | corrigez ou demandez la piste #
+request runway # if required | demandez la piste # si nécessaire
+there is no runway # at $ | il n'y a pas de piste # à $
+runway in use is # | la piste en service est la #
+you are # miles $ of $ | vous êtes à # milles $ de $
+the field is at your # o'clock | le terrain est à vos # heures
+you are at the field | vous êtes au terrain
+you are clear of the restricted area | vous êtes sorti de la zone interdite
+you have entered restricted area $ | vous êtes entré dans la zone interdite $
+you are inside restricted area $ | vous êtes dans la zone interdite $
+restricted area $ ahead | zone interdite $ devant vous
+leave immediately heading # | sortez immédiatement au cap #
+this is guard | ici fréquence de détresse
+you have been intercepted by $ | vous êtes intercepté par $
+rock your wings to acknowledge and follow | battez des ailes pour accuser réception et suivez
+no tanker on station | pas de ravitailleur en vol
+tanker contact lost | contact perdu avec le ravitailleur
+tanker $ | ravitailleur $
+approach # feet below | approchez # pieds au-dessous
+join on the left side | rejoignez du côté gauche
+you are with the tanker | vous êtes avec le ravitailleur
+call the tanker on its own frequency | appelez le ravitailleur sur sa fréquence
+report refuel complete | rappelez ravitaillement terminé
+orbit left approved | orbite à gauche approuvée
+orbit right approved | orbite à droite approuvée
+orbit approved | orbite approuvée
+report # miles final | rappelez finale à # milles
+# miles $ of the field | # milles $ du terrain
+# miles $ | # milles $
+# mile $ | # mille $
+# miles | # milles
+# mile | # mille
+# knots | # nœuds
+tracking # | route #
+bears # | au cap #
+precision radar | radar de précision
+visual | à vue
+when airborne and clear of the zone contact $ | en vol et hors de la zone contactez $
+@ information @ | @ information @
+of your position | autour de votre position
+#, | #
+# | #
+request start-up | demande mise en route
+request taxi | demande roulage
+request $ | demande $
+with you | avec vous
+ready for departure | prêt au départ
+runway vacated | piste dégagée
+airborne | en l'air
+leaving your frequency | je quitte la fréquence
+inbound for landing | pour atterrissage
+downwind runway # | vent arrière piste #
+base | base
+gear down | train sorti
+# mile final runway # | finale à # milles piste #
+# miles final runway # | finale à # milles piste #
+# mile initial runway # | # milles initiale piste #
+final runway # | finale piste #
+initial runway # | initiale piste #
+high key runway # | verticale piste #
+low key runway # | travers piste #
+established runway # | établi piste #
+turn left heading # | virez à gauche cap #
+$ on # | $ sur #

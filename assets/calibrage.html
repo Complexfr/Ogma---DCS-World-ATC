@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Tester ma voix, Ogma</title><link rel="icon" href="/logo.svg" type="image/svg+xml">
+<style>
+:root{--bg:#0f1518;--p:#172024;--l:#2a373d;--t:#e3ebec;--m:#92a4a9;--a:#f0b24a;--g:#69c29a;--r:#e8796b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:28px 20px 60px}h1{font-size:24px;margin:0 0 10px}p{color:var(--m);margin:0 0 12px}
+button{font:inherit;color:var(--t);background:var(--p);border:1px solid var(--l);border-radius:5px;padding:9px 16px;cursor:pointer}button:hover{border-color:var(--m)}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+#now{border:1px solid var(--l);border-radius:8px;padding:20px;margin:20px 0}#say{font-size:22px;line-height:1.35;margin:0 0 16px;color:var(--t)}
+#go{border-color:var(--a);color:var(--a);min-width:210px}#go.on{background:var(--r);border-color:var(--r);color:#1a0d0b}
+.b{display:flex;flex-wrap:wrap;gap:8px;align-items:center}meter{width:100%;margin-top:14px}#err{color:var(--r);min-height:1.5em;margin:10px 0 0}
+ol{padding:0;margin:0;list-style:none}li{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:9px 0;border-top:1px solid var(--l);cursor:pointer}li small{grid-column:1/3;color:var(--m)}li i{font-style:normal;color:var(--m)}li.ok i{color:var(--g)}li.no i{color:var(--a)}li.cur{color:var(--a)}
+#z{margin-top:24px;font-size:14px}
+</style></head><body><main>
+<h1>Tester ma voix</h1>
+<p>Lis chaque phrase comme en vol, avec ton accent et ton micro habituels. Ogma montre ce qu'il a entendu et s'il a compris la demande.</p>
+<p>Les enregistrements restent sur ce PC. Ils servent à régler Ogma sur ta voix dans une prochaine version ; ils ne changent rien tout seuls.</p>
+<div id="now"><p id="say"></p><div class="b"><button id="go">Commencer à parler</button><button id="next">Phrase suivante</button></div><meter id="lvl" max="0.3" value="0" aria-label="Niveau du micro"></meter><p id="err" role="alert"></p></div>
+<p id="sum" role="status"></p><ol id="l"></ol>
+<p id="z"><span id="dir"></span><br><br><button id="clr">Effacer mes enregistrements</button></p>
+</main><script>
+const $=i=>document.getElementById(i);let v=null,cur=-1,busy=false,armed=0;
+async function cmd(c,arg=''){return await(await fetch('/api/cmd',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cmd:c,arg:String(arg)})})).json()}
+async function load(){try{v=await(await fetch('/api/calib')).json()}catch(e){$('err').textContent='Ogma ne répond plus.';return}
+ if(cur<0){cur=v.rows.findIndex(r=>!r.heard);if(cur<0)cur=0;list()}draw()}
+function list(){$('l').replaceChildren(...v.rows.map((r,i)=>{const e=document.createElement('li'),s=document.createElement('i');e.className=(i===cur?'cur ':'')+(r.heard?r.ok?'ok':'no':'');s.textContent=r.heard?r.ok?'comprise':'mal comprise':'à lire';e.append(r.text,s);if(r.heard){const h=document.createElement('small');h.textContent='Entendu : '+r.heard;e.append(h)}e.tabIndex=0;e.onclick=()=>{if(!v.rec){cur=i;list();draw();scrollTo({top:0})}};e.onkeydown=k=>{if(k.key==='Enter')e.onclick()};return e}))}
+function draw(){$('say').textContent=v.rows[cur].text;$('go').textContent=v.rec?'J\'ai fini':'Commencer à parler';$('go').className=v.rec?'on':'';$('go').disabled=!v.ready||busy;$('next').disabled=!!v.rec;$('lvl').value=v.level;
+ $('sum').textContent=!v.ready?'Le micro ou les voix ne sont pas prêts. Regarde la fenêtre principale d\'Ogma.':v.done?v.good+' comprise'+(v.good>1?'s':'')+' sur '+v.done+' lue'+(v.done>1?'s':'')+'.':'Aucune phrase lue.';$('dir').textContent=v.done?'Dossier : '+v.dir:''}
+$('go').onclick=async()=>{const end=v.rec;busy=true;$('err').textContent='';draw();const r=await cmd('calibrer',cur);busy=false;if(r.error)$('err').textContent=r.error.charAt(0).toUpperCase()+r.error.slice(1)+'.';await load();if(end)list()};
+$('next').onclick=()=>{cur=(cur+1)%v.rows.length;list();draw()};
+$('clr').onclick=async()=>{if(Date.now()-armed>5000){armed=Date.now();$('clr').textContent='Cliquer encore pour effacer';setTimeout(()=>$('clr').textContent='Effacer mes enregistrements',5000);return}armed=0;await cmd('calibrer-zero');cur=-1;load()};
+load();setInterval(load,250);
+</script></body></html>

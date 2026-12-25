@@ -1,0 +1,85 @@
+# phase|intentions acceptées|piste|point|phrase
+# REGLAGE : phrases qui servent au réglage
+new|radiocheck|||Batumi Ground, Colt one one, radio check.
+new|startup|||Batumi Ground, Colt one one, request startup.
+new|taxi|||Colt one one, two ship F eighteen, request taxi to the active runway.
+taxi|ready|||Colt one one, holding short runway one three, ready for departure.
+hold|takeoff/ready|||Colt one one, request takeoff.
+takeoff|airborne|||Colt one one, airborne.
+departed|leave|||Colt one one, leaving your frequency, good day.
+inbound|inbound/landing|||Batumi Tower, Colt one one, ten miles north, inbound for landing.
+inbound|landing/inbound|||Colt one one, request landing.
+inbound|vectors|||Colt one one, request vectors for visual approach.
+inbound|overhead|||Colt one one, request overhead break.
+inbound|initial|||Colt one one, five miles initial.
+pattern|downwind|13||Colt one one, downwind runway one three.
+pattern|base|||Colt one one, turning base.
+pattern|final|||Colt one one, on final.
+pattern|final|13||Colt one one, established on final runway one three, gear down.
+pattern|landing|||Colt one one, for touch and go.
+cleared|goaround|||Colt one one, going around.
+inbound|abortapp|||Colt one one, abort approach.
+rollout|vacated|||Colt one one, runway vacated.
+rollout|taxiback|||Colt one one, request taxi to parking.
+inbound|sight|||Colt one one, traffic in sight.
+inbound|nocontact|||Colt one one, negative contact.
+pattern|ack|||Colt one one, will report base.
+pattern|ack|||Colt one one, wilco.
+inbound|wind|||Colt one one, say wind.
+inbound|altimeter|||Colt one one, request altimeter.
+inbound|sayagain|||Colt one one, say again.
+inbound|heading|||Colt one one, request heading to the field.
+inbound|mayday|||Mayday mayday mayday, Colt one one, engine failure.
+new|circuits/taxi|||Colt one one, request taxi for closed traffic.
+hold|lineup|||Colt one one, lining up and wait.
+inbound|position|||Colt one one, over point south.
+inbound|ifr|||Colt one one, request I L S approach.
+inbound|unable|||Colt one one, unable.
+cleared|landing|13||Colt one one, cleared to land runway one three.
+# CONTROLE : phrases écrites avant le réglage, jamais regardées pendant
+new|taxi|||Batumi Ground, good morning, Colt one one, F eighteen on the parking, request taxi.
+new|startup|||Colt one one, ready to start engines.
+new|radiocheck|||Ground, Colt one one, how do you read.
+taxi|ready|||Colt one one, number one at the holding point, ready.
+hold|takeoff/ready|31||Tower, Colt one one, ready for takeoff runway three one.
+hold|notready|||Colt one one, not ready, need two minutes.
+takeoff|airborne|||Batumi Tower, Colt one one is airborne, passing one thousand feet.
+departed|leave|||Colt one one, request frequency change.
+departed|crossing|||Colt one one, request to cross the control zone.
+inbound|inbound/landing|||Colt one one, returning to base, fifteen miles south.
+inbound|landing/inbound|||Batumi Approach, Colt one one, request full stop landing.
+inbound|vectors|||Colt one one, request radar vectors to final.
+inbound|overhead/initial|||Colt one one, for the overhead, runway one three.
+inbound|inbound|||Colt one one, request straight in approach.
+pattern|downwind|||Colt one one, turning downwind.
+pattern|downwind|13||Colt one one is established right downwind for runway one three.
+pattern|base|||Tower, Colt one one, on base, three greens.
+pattern|base|||Colt one one, right base.
+pattern|final|||Colt one one, short final.
+pattern|final|||Colt one one, final, full stop.
+pattern|landing|||Colt one one, request low approach.
+cleared|goaround|||Going around, Colt one one.
+inbound|abortapp|||Colt one one, cancel my approach.
+rollout|vacated|||Tower, Colt one one, clear of the runway.
+rollout|taxiback|||Colt one one, vacated, request parking.
+inbound|sight|||Colt one one, visual with the traffic.
+inbound|nocontact|||Colt one one, looking for traffic.
+pattern|ack|||Copied, will report final, Colt one one.
+pattern|ack|||Roger, Colt one one.
+pattern|ack|||Colt one one, number two, following the traffic.
+inbound|wind|||Colt one one, confirm the wind please.
+inbound|altimeter|||Colt one one, what is the altimeter setting.
+inbound|sayagain|||Colt one one, please repeat.
+inbound|heading|||Colt one one, where is the airfield.
+inbound|mayday|||Mayday, Colt one one, declaring emergency, low fuel.
+new|circuits/taxi|||Colt one one, request circuits.
+hold|lineup|||Colt one one, entering the runway.
+inbound|position|||Colt one one, at point north.
+inbound|ifr|||Colt one one, request instrument approach.
+inbound|unable|||Colt one one, unable to comply.
+cleared|landing|13||Runway one three, cleared for touch and go, Colt one one.
+inbound|info|||Colt one one, request airfield information.
+inbound|trafficq|||Colt one one, any traffic around the field.
+inbound|standby|||Colt one one, standby.
+departed|affirm|||Affirm, Colt one one.
+inbound|pan|||Pan pan, Colt one one, minimum fuel.

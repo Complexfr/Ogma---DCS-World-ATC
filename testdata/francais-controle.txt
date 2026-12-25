@@ -1,0 +1,26 @@
+# Phrases de contrôle : écrites après les règles, ne pas régler dessus.
+new|startup|||Batoumi Sol de Colt 1-1, prêts à démarrer.
+start|taxi|||Colt 1-1, deux avions, demandons le roulage pour la piste en service.
+taxi|ready|||Colt 1-1, on est en bout de piste, prêt au décollage.
+takeoff|airborne|||Colt 1-1, décollé, train rentré.
+departed|leave|||Colt 1-1, on passe en tactique, bonne soirée.
+new|inbound/landing|||Batoumi Tour, Colt 1-1, vingt nautiques au sud-ouest, 5000 pieds, pour intégration.
+inbound|landing/inbound|||Batoumi Tour, Colt 1-1, on rentre à la base.
+inbound|ifr|||Colt 1-1, je voudrais faire l'ILS.
+inbound|vectors|||Colt 1-1, demande des caps pour la finale.
+pattern|downwind|||Colt 1-1, début de vent arrière.
+pattern|final|13||Colt 1-1 en finale la 13.
+cleared|landing|||Autorisé à atterrir, Colt 1-1.
+cleared|goaround|||Colt 1-1, trop haut, remise des gaz.
+rollout|vacated|||Colt 1-1, piste libérée à gauche.
+inbound|sight|||Colt 1-1, visuel sur le trafic.
+inbound|nocontact|||Colt 1-1, je cherche.
+inbound|wind|||Colt 1-1, donnez-moi le vent.
+inbound|sayagain|||Colt 1-1, j'ai rien compris.
+inbound|mayday|||Colt 1-1, moteur coupé, je me pose en urgence.
+inbound|minfuel|||Colt 1-1, il me reste peu de carburant.
+inbound|squawking|||Colt 1-1, j'affiche 4321.
+inbound|crossing|||Colt 1-1, on voudrait passer à travers votre zone.
+inbound|level|||Colt 1-1, demande une descente à 2000 pieds.
+taxi|cancel|||Colt 1-1, on annule, pas de décollage.
+pattern|ack|||Colt 1-1, on rappellera en finale.

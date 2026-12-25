@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Ogma radios</title><link rel="icon" href="/logo.svg" type="image/svg+xml">
+<style>
+:root{--bg:#0f1518;--p:#172024;--l:#2a373d;--t:#e3ebec;--m:#92a4a9;--a:#f0b24a;--g:#69c29a;--r:#e8796b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:15px/1.35 "Segoe UI",system-ui,sans-serif;padding:12px 14px}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px}h1{font-size:22px;margin:0;font-weight:600}
+header span{font-size:13px;color:var(--m)}#l{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.r{background:var(--p);border:1px solid var(--l);border-radius:7px;padding:9px 12px;display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:baseline}
+.r b{font-weight:600;font-size:14px}.r i{font-style:normal;font-size:12px;color:var(--m);text-align:right}
+.f{grid-column:1/3;font-size:34px;line-height:1.2;font-weight:600;font-variant-numeric:tabular-nums}.w{grid-column:1/3;font-size:13px;color:var(--m)}
+.r.ok{border-color:var(--g)}.r.ok .w{color:var(--g)}.r.off .f{color:var(--m)}.r.no{opacity:.6}.r.no .f{font-size:18px;color:var(--m);font-weight:400;line-height:1.6}
+.r.rx{border-color:var(--a);box-shadow:inset 0 0 0 1px var(--a)}.r.rx i{color:var(--a)}
+.r.tx{border-color:var(--r);background:#3a2320;box-shadow:inset 0 0 0 2px var(--r)}.r.tx i{color:var(--r);font-weight:600}
+#why{font-size:15px;margin:0;padding:12px 14px;border:1px solid var(--a);border-radius:7px}
+</style></head><body><header><h1 id="p"></h1><span id="s"></span></header><p id="why" hidden></p><div id="l"></div>
+<script>
+const $=i=>document.getElementById(i);let was='';
+async function poll(){let r;try{r=await(await fetch('/api/radios')).json()}catch(e){r={plane:'',src:'',why:'Ogma est arrêté.',radios:[]}}
+ const k=JSON.stringify({...r,age:0});if(k!==was){was=k;
+ $('p').textContent=r.planeName||'Aucun avion';$('s').textContent=r.src?'Fréquences lues dans '+(r.src==='SRS'?'SRS':'le cockpit'):'';
+ $('why').hidden=!!r.src;$('why').textContent=r.why;
+ $('l').replaceChildren(...(r.src?r.radios:[]).map((q,i)=>{const d=document.createElement('div'),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;e.textContent=x;d.append(e)},
+  no=q.state==='non lue',off=q.state==='éteinte',tx=!no&&!off&&(r.tx===i+1||r.tx===0),rx=q.rx&&!tx;
+  d.className='r'+(no?' no':off?' off':q.heard?' ok':'')+(tx?' tx':rx?' rx':'');
+  el('b','',(i+1)+'. '+q.name);el('i','',tx?'ÉMISSION':rx?'RÉCEPTION':off?'éteinte':no?'':'allumée');
+  el('div','f',no?'hors ATC':off&&!(parseFloat(q.freq)>1)?'---.---':q.freq);
+  el('div','w',no?'':off?'Personne ne peut t\'entendre':q.heard||'Aucun ATC sur cette fréquence');return d}))}
+ if(parent!==window)parent.postMessage({h:document.body.scrollHeight},location.origin);setTimeout(poll,200)}
+poll();
+</script></body></html>

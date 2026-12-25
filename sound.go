@@ -1,0 +1,326 @@
+package main
+
+import (
+	"math"
+	"strings"
+	"sync"
+)
+
+// Rattrapage par le son. Quand une phrase n'est pas comprise, chaque groupe de
+// mots est comparé, phonème par phonème, aux expressions de la radio. Les sons
+// qu'un francophone confond (th et z, h muet, r et w, voyelles longues et
+// brèves) coûtent peu.
+
+type sound byte
+
+// Classes de sons : même classe, écart faible.
+var soundClass = map[string]struct {
+	id    byte
+	vowel bool
+}{
+	"AA": {1, true}, "AO": {1, true}, "OW": {1, true}, "OY": {1, true}, "AH": {2, true}, "ER": {2, true}, "UH": {3, true}, "UW": {3, true}, "AE": {4, true}, "AW": {4, true}, "AY": {4, true},
+	"EH": {5, true}, "EY": {5, true}, "IH": {6, true}, "IY": {6, true}, "Y": {6, true},
+	"B": {20, false}, "P": {20, false}, "V": {21, false}, "F": {21, false}, "D": {22, false}, "T": {22, false}, "DH": {23, false}, "TH": {23, false}, "Z": {24, false}, "S": {24, false},
+	"ZH": {25, false}, "SH": {25, false}, "CH": {25, false}, "JH": {25, false}, "G": {26, false}, "K": {26, false}, "L": {27, false}, "R": {28, false}, "W": {29, false}, "M": {30, false}, "N": {31, false}, "NG": {31, false}, "HH": {32, false},
+}
+
+var soundIDs = func() map[string]sound {
+	m := map[string]sound{}
+	for i, x := range soundNames {
+		m[x] = sound(i)
+	}
+	return m
+}()
+
+var soundNames = []string{"AA", "AO", "OW", "OY", "AH", "ER", "UH", "UW", "AE", "AW", "AY", "EH", "EY", "IH", "IY", "Y", "B", "P", "V", "F", "D", "T", "DH", "TH", "Z", "S", "ZH", "SH", "CH", "JH", "G", "K", "L", "R", "W", "M", "N", "NG", "HH", "AH0"}
+
+const nSounds = 40
+
+var subCost, gapCost = func() (s [nSounds][nSounds]float64, g [nSounds]float64) {
+	near := map[string]float64{"DH D": 0.2, "DH Z": 0.2, "TH S": 0.2, "TH T": 0.25, "TH F": 0.35, "DH V": 0.4, "DH T": 0.4, "R W": 0.35, "V W": 0.35, "V B": 0.5, "M N": 0.5, "M NG": 0.5, "IY Y": 0.2, "UW W": 0.4, "OW W": 0.5, "AY IY": 0.45, "AW OW": 0.35, "L R": 0.6, "CH T": 0.5, "JH D": 0.5, "S SH": 0.4, "ER R": 0.4}
+	cls := func(x string) (byte, bool) { c := soundClass[strings.TrimSuffix(x, "0")]; return c.id, c.vowel }
+	for i, a := range soundNames {
+		ca, va := cls(a)
+		switch {
+		case a == "HH":
+			g[i] = 0.15
+		case a == "AH0":
+			g[i] = 0.25
+		case va:
+			g[i] = 0.6
+		case a == "R" || a == "W" || a == "Y":
+			g[i] = 0.55
+		case a == "T" || a == "D" || a == "N":
+			g[i] = 0.7
+		default:
+			g[i] = 0.9
+		}
+		for j, b := range soundNames {
+			cb, vb := cls(b)
+			c := 1.0
+			switch {
+			case i == j:
+				c = 0
+			case ca == cb:
+				c = 0.2
+			case va && vb:
+				c = 0.45
+			case !va && !vb:
+				c = 0.9
+			}
+			if v, ok := near[a+" "+b]; ok {
+				c = v
+			} else if v, ok := near[b+" "+a]; ok {
+				c = v
+			}
+			s[i][j] = c
+		}
+	}
+	return
+}()
+
+func soundsOf(w string) []sound {
+	if d, ok := sayDigit[w]; ok {
+		w = d
+	}
+	var o []sound
+	for _, x := range strings.Fields(w) {
+		p, ok := cmu()[x]
+		if !ok {
+			p = guessPron(strings.ReplaceAll(x, "'", ""))
+		}
+		for _, y := range strings.Fields(p) {
+			if y != "AH0" {
+				y = strings.TrimRight(y, "012")
+			}
+			o = append(o, soundIDs[y])
+		}
+	}
+	return o
+}
+
+var sayDigit = map[string]string{"0": "zero", "1": "one", "2": "two", "3": "three", "4": "four", "5": "five", "6": "six", "7": "seven", "8": "eight", "9": "nine", "10": "ten", "18": "eighteen"}
+
+// soundGap renvoie l'écart entre deux suites de sons, rapporté à la longueur.
+func soundGap(a, b []sound) float64 {
+	if len(a) == 0 || len(b) == 0 {
+		return 1
+	}
+	var r [64]float64
+	if len(b)+1 > len(r) {
+		return 1
+	}
+	for j, x := range b {
+		r[j+1] = r[j] + gapCost[x]
+	}
+	for _, x := range a {
+		diag := r[0]
+		r[0] += gapCost[x]
+		for j, y := range b {
+			v := math.Min(diag+subCost[x][y], math.Min(r[j]+gapCost[y], r[j+1]+gapCost[x]))
+			diag, r[j+1] = r[j+1], v
+		}
+	}
+	return r[len(b)] / float64(len(b))
+}
+
+type saying struct {
+	text   string
+	intent string // pour tenir compte de la phase
+	s      []sound
+}
+
+// sayings réunit les expressions attendues à la radio, écrites comme parse les lit.
+var sayings = sync.OnceValue(func() []saying {
+	var l []saying
+	for in, t := range map[string]string{
+		"":           "runway;request;tower;ground;approach;to the;for the;with;the;point;north;south;east;west;miles;feet;heading;thousand;hundred;left;right;turning;established;zero;one;two;three;four;five;six;seven;eight;nine;ten;good morning;f eighteen;parking;active runway",
+		"radiocheck": "radio check;how do you read",
+		"startup":    "request startup;startup;start engines;ready to start",
+		"taxi":       "request taxi;taxi;ready to taxi",
+		"taxiback":   "taxi to parking;request parking",
+		"ready":      "ready for departure;holding short;holding point;ready",
+		"notready":   "not ready;need two minutes",
+		"takeoff":    "request takeoff;takeoff;cleared for takeoff;ready for takeoff",
+		"lineup":     "lining up;line up and wait;entering the runway",
+		"airborne":   "airborne;is airborne;passing one thousand",
+		"leave":      "leaving your frequency;leaving the frequency;leaving frequency;frequency change;good day;switching frequency",
+		"crossing":   "cross the control zone;request transit;crossing",
+		"inbound":    "inbound;inbound for landing;returning to base;straight in approach",
+		"landing":    "landing;request landing;full stop;touch and go;for touch and go;low approach;cleared to land;cleared touch and go",
+		"vectors":    "vectors;request vectors;radar vectors;visual approach;vectors for visual approach;vectors to final",
+		"ifr":        "instrument approach;i l s approach;i f r;i l s;request i l s;precision approach;radar approach;radar talkdown;i f r clearance;request i f r clearance",
+		"overhead":   "overhead break;overhead;request overhead break",
+		"initial":    "initial;miles initial",
+		"break":      "in the break;on the break",
+		"downwind":   "downwind;right downwind;left downwind;turning downwind",
+		"base":       "on base;turning base;left base;right base;base",
+		"final":      "final;on final;short final;established on final;established on the localizer;established i l s",
+		"goaround":   "going around;go around",
+		"abortapp":   "abort approach;abort;cancel approach;cancel my approach",
+		"vacated":    "runway vacated;vacated;clear of the runway",
+		"sight":      "traffic in sight;in sight;visual with the traffic",
+		"nocontact":  "negative contact;looking for traffic;no contact",
+		"ack":        "roger;wilco;copied;copy;will report;will report base;will report final;will report downwind;gear down;three greens;number two;following",
+		"wind":       "say wind;wind",
+		"altimeter":  "altimeter;request altimeter;altimeter setting;say altimeter",
+		"sayagain":   "say again;repeat",
+		"heading":    "heading to the field;where is the airfield",
+		"trafficq":   "any traffic;traffic information",
+		"info":       "airfield information;request information",
+		"mayday":     "mayday;declaring emergency;engine failure",
+		"divert":     "request diversion;nearest airfield;divert",
+		"split":      "split the flight;individual approaches",
+		"minfuel":    "minimum fuel;low fuel;bingo fuel",
+		"pan":        "pan pan",
+		"circuits":   "closed traffic;request circuits;in the circuit",
+		"squawking":  "squawk;squawk ident;ident;squawking;request squawk",
+		"regime":     "request military control;request civil control;military;civil control;tactical;c a m;c a g;o a t;g a t",
+		"opsdone":    "operations complete;mission complete",
+		"holding":    "request holding;request to hold",
+		"level":      "request descent;request climb;request flight level",
+		"cancelifr":  "cancel i f r",
+		"unable":     "unable;unable to comply",
+		"standby":    "standby",
+		"affirm":     "affirm;affirmative",
+		"negative":   "negative",
+	} {
+		for _, x := range strings.Split(t, ";") {
+			l = append(l, saying{x, in, soundsOf(x)})
+		}
+	}
+	return l
+})
+
+// repair réécrit une phrase avec les expressions les plus proches par le son.
+// Renvoie aussi l'écart de son de la meilleure expression retenue.
+func repair(words []string, prior map[string]float64, extra []saying) (string, float64) {
+	n := len(words)
+	if n == 0 || n > 40 {
+		return "", 1
+	}
+	ws := make([][]sound, n)
+	for i, w := range words {
+		ws[i] = soundsOf(w)
+	}
+	type step struct {
+		cost   float64
+		from   int
+		text   string
+		fix    float64
+		intent string
+	}
+	best := make([]step, n+1)
+	for i := 1; i <= n; i++ {
+		// Garder le mot : gratuit s'il appartient à la radio, sinon coûteux.
+		w := words[i-1]
+		keep := 0.42 * float64(len(ws[i-1]))
+		if vocabSet[w] || w[0] >= '0' && w[0] <= '9' {
+			keep = 0.12
+		} else if len(ws[i-1]) <= 2 {
+			keep = 0.3 * float64(len(ws[i-1]))
+		}
+		best[i] = step{best[i-1].cost + keep, i - 1, w, 0, ""}
+		var span []sound
+		for j := i - 1; j >= 0 && j >= i-5; j-- {
+			span = append(append([]sound{}, ws[j]...), span...)
+			for k, x := range [][]saying{sayings(), extra} {
+				for _, y := range x {
+					if d := len(y.s) - len(span); d > 4+len(y.s)/3 || -d > 4+len(y.s)/3 {
+						continue
+					}
+					g := soundGap(span, y.s)
+					limit := 0.34
+					if len(y.s) < 6 {
+						limit = 0.22
+					}
+					if len(y.s) < 3 {
+						limit = 0.12
+					}
+					if len(y.s) >= 8 {
+						limit = 0.4
+					}
+					if y.intent != "" {
+						g = g*(1-prior["~"+y.intent]) + 0.02
+					}
+					if g > limit {
+						continue
+					}
+					c := best[j].cost + g*float64(len(y.s)) + 0.25
+					if k == 1 {
+						c += 0.2
+					}
+					if c < best[i].cost {
+						best[i] = step{c, j, y.text, math.Max(g, short(len(y.s), g)), y.intent}
+					}
+				}
+			}
+		}
+	}
+	var out []string
+	gap := 1.0
+	for i := n; i > 0; i = best[i].from {
+		out = append([]string{best[i].text}, out...)
+		if best[i].intent != "" && best[i].fix < gap {
+			gap = best[i].fix
+		}
+	}
+	if gap == 1 {
+		gap = 0
+	}
+	return strings.Join(out, " "), gap
+}
+
+const sureScore = 0.72
+
+var nameCache sync.Map
+
+// namesFor donne l'indicatif du pilote et les noms du terrain et de ses points.
+func namesFor(callsign string, f *Airfield) []saying {
+	key := callsign
+	if f != nil {
+		key += "/" + f.Map + "/" + f.Name
+	}
+	if v, ok := nameCache.Load(key); ok {
+		return v.([]saying)
+	}
+	var l []saying
+	add := func(x string) {
+		if s := soundsOf(x); len(s) >= 4 {
+			l = append(l, saying{x, "", s})
+		}
+	}
+	for _, c := range strings.Split(strings.ToLower(callsign), "|") {
+		c = strings.TrimSpace(reClean.ReplaceAllString(c, " "))
+		var o []string
+		for _, w := range strings.Fields(c) {
+			if w[0] >= '0' && w[0] <= '9' {
+				o = append(o, strings.Split(w, "")...)
+			} else {
+				o = append(o, w)
+			}
+		}
+		add(strings.Join(o, " "))
+	}
+	if f != nil {
+		n := strings.ToLower(f.Name)
+		for _, x := range []string{"", " tower", " ground", " approach"} {
+			add(n + x)
+		}
+		add(strings.ToLower(zoneOf[f].Civ))
+		add(strings.ToLower(zoneOf[f].Mil))
+		for _, x := range f.Points {
+			add("point " + strings.ToLower(x.Name))
+		}
+	}
+	nameCache.Store(key, l)
+	return l
+}
+
+// short pénalise les expressions brèves : elles ressemblent à trop de mots.
+func short(n int, g float64) float64 {
+	if n < 7 && g > 0.05 {
+		return g + 0.12
+	}
+	return g
+}

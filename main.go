@@ -1,0 +1,1690 @@
+package main
+
+import (
+	_ "embed"
+	"encoding/binary"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"io"
+	"log"
+	"net"
+	"net/http"
+	"os"
+	"path/filepath"
+	"runtime"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+)
+
+const (
+	version = "0.19.0"
+	uiAddr  = "127.0.0.1:47810"
+)
+
+//go:embed assets/ui.html
+var uiHTML []byte
+
+//go:embed assets/radios.html
+var radiosHTML []byte
+
+//go:embed assets/guide.html
+var guideHTML []byte
+
+//go:embed assets/calibrage.html
+var calibHTML []byte
+
+//go:embed assets/logo.svg
+var logoSVG []byte
+
+//go:embed assets/debrief.html
+var debriefHTML []byte
+
+//go:embed assets/licences.txt
+var licences []byte
+
+// Config est enregistrée dans le dossier de données d'Ogma.
+type Config struct {
+	Callsign  string  `json:"callsign"`
+	Pilot     string  `json:"pilot"`
+	Source    string  `json:"source"` // "dcs" ou "sim"
+	PTT       PTT     `json:"ptt"`
+	JoyPTT    PTT     `json:"joyPtt"`
+	Mic       string  `json:"mic"`
+	Out       string  `json:"out"`
+	Volume    float64 `json:"volume"`
+	Radio     bool    `json:"radio"`
+	Model     string  `json:"model"` // "precis" ou "leger"
+	Threads   int     `json:"threads"`
+	Speed     float64 `json:"speed"`
+	Runway    string  `json:"runway"`
+	InHg      bool    `json:"inhg"`
+	TacviewOn bool    `json:"tacviewOn"`
+	Tacview   string  `json:"tacview"`
+	TacviewPw string  `json:"tacviewPw"`
+	Field     string  `json:"field"`     // "Carte|Terrain", ou "" : le plus proche
+	RealFreq  bool    `json:"realFreq"`  // chaque position n'entend que sa fréquence
+	SrsKeys   bool    `json:"srsKeys"`   // reprendre les touches radio de SRS
+	KeepVoice bool    `json:"keepVoice"` // garder les derniers messages dits au micro
+	Lang      string  `json:"lang"`      // langue des positions civiles : "en" ou "fr"
+	Moods     bool    `json:"moods"`     // contrôleurs au caractère varié
+	Subs      string  `json:"subs"`      // sous-titres dans DCS : "haut", "centre", "bas" ou "non"
+	SubsSize  string  `json:"subsSize"`  // "petit", "moyen" ou "grand"
+	SubsMe    bool    `json:"subsMe"`    // montrer aussi ce qu'Ogma a compris
+	Shared    bool    `json:"shared"`    // ATC pour tout le serveur SRS
+	SrsAddr   string  `json:"srsAddr"`   // serveur SRS du mode Partagé
+	Chatter   bool    `json:"chatter"`   // entendre l'ATC parler aux autres avions
+	PlanDest  string  `json:"planDest"`  // plan de vol : terrain de destination
+	PlanLevel int     `json:"planLevel"` // niveau demandé, en pieds
+	Zones     []NoFly `json:"zones"`     // zones interdites
+	Updates   bool    `json:"updates"`   // chercher une nouvelle version chaque jour
+	School    bool    `json:"school"`    // souffler la prochaine phrase
+}
+
+type entry struct {
+	N    int    `json:"n"`
+	Who  string `json:"who"` // "atc", "moi", "info"
+	Text string `json:"text"`
+	Time string `json:"time"`
+	Note string `json:"note,omitempty"`
+	Lost string `json:"lost,omitempty"` // message que personne n'a entendu
+
+	Score int      `json:"score,omitempty"` // note de phraséologie sur 10
+	Tips  []string `json:"tips,omitempty"`
+}
+
+type App struct {
+	mu     sync.Mutex
+	dir    string
+	cfg    Config
+	e      *Engine
+	sim    *Sim
+	log    []entry
+	n      int
+	speech chan speech
+
+	mic              *Mic
+	micErr           string
+	voiceOK          string // "absente", "téléchargement", "chargement", "prête", ou erreur
+	busy             bool
+	dl               map[string]any
+	rec              *Recognizer
+	syn              *Synth
+	recName          string
+	online           *release // version plus récente publiée
+	looked           bool     // recherche faite au moins une fois
+	upPart           float64  // part téléchargée de la mise à jour, 0 au repos
+	talking          bool
+	calib            map[int]calibResult
+	calibRec         int    // phrase du calibrage en cours de lecture, à partir de 1
+	txRadio          int    // radio en émission, 0 : toutes, -1 : aucune
+	rxSvc            string // position ATC en train de parler
+	capture          string // "key", "joy" ou ""
+	pttName, joyName string
+
+	overlayAt, chatAt time.Time // dernier signe du script d'affichage, dernier message du chat
+	overlayOK         bool
+	sh                *Shared  // nil en mode Solo
+	ownID             string   // identifiant de l'avion du joueur dans DCS
+	run               *Run     // exercice noté
+	fl                *Flight  // séance en cours, pour le débriefing
+	tips              []string // conseils sur le dernier message
+	tipsAt            time.Time
+	atisAsk           bool // ATIS demandé d'un clic
+	atisSaid          string
+	hint              Hint
+	hintAt            time.Time
+	chatID            string // joueur à qui répondre dans le chat
+
+	lastOwn, lastDCS, lastWorld time.Time
+	worldOK, ownDenied          bool
+	paused                      bool // DCS tourne mais n'envoie plus rien
+	called                      bool // terrain choisi à la radio, prioritaire sur le réglage
+	shown                       *Airfield
+	player                      string // pseudo lu dans DCS ou Tacview
+	radios                      []cockpitRadio
+	radiosAt                    time.Time // dernière lecture des radios du cockpit
+	plane                       string    // type d'avion annoncé par DCS
+	radioLog                    string
+	radioLogAt                  time.Time
+	radioSrc                    string    // "DCS" ou "SRS"
+	luaRadios                   time.Time // dernières radios reçues du cockpit
+	raw                         [][]float64
+	linkV, devices              int // version de la liaison, appareils radio muets
+	srsPort                     int
+	srs                         []srsProfile
+	srsDir                      string
+	missed                      time.Time
+	heardNote                   string // pourquoi le dernier message n'a pas été reçu
+	heardAt                     time.Time
+	dcsLive, dcsRunning, hooked bool
+	tacLive                     bool // position reçue du Tacview de ce PC
+	lastTacSeen                 time.Time
+	tacStatus                   string
+	tacStop                     chan struct{}
+	lastTac                     time.Time
+	epoch                       int
+}
+
+type speech struct {
+	p     *Pilot
+	who   string // station qui parle, pour les sous-titres
+	text  string
+	epoch int
+}
+
+func defaults() Config {
+	return Config{Callsign: "Colt 1-1", RealFreq: true, SrsKeys: true, Source: "sim", PTT: PTT{Key: 0x13}, Volume: 0.8, Radio: true, Chatter: true, Moods: true, Updates: true, Model: "precis", Speed: 1.1, Subs: "haut", SrsAddr: "127.0.0.1:5002", SubsSize: "moyen", SubsMe: true, Threads: min(4, max(2, runtime.NumCPU()/3))}
+}
+
+func (a *App) load() {
+	a.cfg = defaults()
+	if b, err := os.ReadFile(filepath.Join(a.dir, "config.json")); err == nil {
+		json.Unmarshal(b, &a.cfg)
+	}
+	a.apply()
+}
+
+// apply transmet les réglages au moteur (verrou tenu).
+func (a *App) apply() {
+	a.cfg.Callsign = strings.TrimSpace(a.cfg.Callsign)
+	if a.cfg.Callsign == "" {
+		a.cfg.Callsign = "Colt 1-1"
+	}
+	if packs[a.cfg.Model].URL == "" || a.cfg.Model != "leger" {
+		a.cfg.Model = "precis"
+	}
+	if a.cfg.Lang != "fr" {
+		a.cfg.Lang = "en"
+	}
+	if a.cfg.Subs != "bas" && a.cfg.Subs != "centre" && a.cfg.Subs != "non" {
+		a.cfg.Subs = "haut"
+	}
+	if subSizes[a.cfg.SubsSize] == 0 {
+		a.cfg.SubsSize = "moyen"
+	}
+	if a.cfg.SrsAddr = strings.TrimSpace(a.cfg.SrsAddr); a.cfg.SrsAddr == "" {
+		a.cfg.SrsAddr = "127.0.0.1:5002"
+	}
+	a.cfg.Volume, a.cfg.Speed = clamp(a.cfg.Volume, 0, 1.5), clamp(a.cfg.Speed, 0.7, 1.6)
+	a.cfg.Threads = int(clamp(float64(a.cfg.Threads), 1, 16))
+	if m, n, ok := strings.Cut(a.cfg.Field, "|"); ok && fieldNamed(m, n) != nil {
+		if f := fieldNamed(m, n); f != a.e.F.main() && !a.called {
+			a.e.SetField(f)
+		}
+	} else {
+		a.cfg.Field = ""
+	}
+	if s := a.e.F.stripOf(a.cfg.Runway); s == nil {
+		a.cfg.Runway = ""
+	} else if s != a.e.F {
+		a.e.setStrip(s)
+	}
+	a.e.NoFly, a.e.Moods = a.cfg.Zones, a.cfg.Moods
+	a.e.French = a.frenchOn()
+	a.cfg.PlanLevel = int(clamp(float64(a.cfg.PlanLevel), 0, 60000))
+	a.e.Plan = FlightPlan{Level: a.cfg.PlanLevel}
+	if m, n, ok := strings.Cut(a.cfg.PlanDest, "|"); ok {
+		a.e.Plan.Dest = fieldNamed(m, n)
+	}
+	a.e.Force, a.e.InHg, a.e.Tr.OwnPilot = a.cfg.Runway, a.cfg.InHg, a.cfg.Pilot
+	p := a.e.Pilot("own", a.cfg.Callsign)
+	p.Names = []string{a.cfg.Callsign}
+	name := a.cfg.Pilot
+	if name == "" {
+		name = a.player
+	}
+	if n := radioName(name); len(n) > 2 {
+		p.Names = append(p.Names, n)
+	}
+	if a.cfg.PTT.Joy > 0 { // réglage des versions précédentes
+		a.cfg.JoyPTT, a.cfg.PTT = a.cfg.PTT, PTT{}
+	}
+	a.pttName, a.joyName = keyName(a.cfg.PTT), keyName(a.cfg.JoyPTT)
+}
+
+func (a *App) save() {
+	b, _ := json.MarshalIndent(a.cfg, "", "  ")
+	if err := replaceFile(filepath.Join(a.dir, "config.json"), b); err != nil {
+		log.Print("config : ", err)
+	}
+}
+
+func (a *App) add(who, text, note string) {
+	if who == "atc" || who == "moi" {
+		a.note(who, text, nil)
+	}
+	a.logLine(who, text, note)
+}
+
+func (a *App) logLine(who, text, note string) {
+	a.n++
+	a.log = append(a.log, entry{N: a.n, Who: who, Text: text, Time: time.Now().Format("15:04:05"), Note: note})
+	if len(a.log) > 300 {
+		a.log = a.log[len(a.log)-300:]
+	}
+	log.Printf("%s : %s %s", who, text, note)
+}
+
+// reset recommence une séance (changement de source ou bouton).
+func (a *App) reset() {
+	old := a.e
+	a.epoch++
+	a.called = false
+	a.saveFlight()
+	a.fl = nil
+	a.e = newEngine(old.F)
+	a.e.Tr.Own = nil
+	a.e.Out, a.e.Miss, a.e.Grade = old.Out, old.Miss, old.Grade
+	a.lastWorld, a.worldOK = time.Time{}, false
+	a.apply()
+}
+
+func newApp(dir string) *App {
+	a := &App{dir: dir, e: newEngine(batumi), sim: newSim(batumi), srsPort: 7082, txRadio: -1, speech: make(chan speech, 20), voiceOK: "absente", tacStatus: "désactivé"}
+	a.e.Out = func(p *Pilot, text string) {
+		if a.sh != nil { // l'hôte entend l'ATC par SRS, comme les autres
+			svc := p.Svc
+			if svc == "" {
+				svc = svcTower
+			}
+			a.add("atc", text, "")
+			a.subtitle(a.e.shown(p, svc), text, 'a', readTime(text))
+			a.sh.say(a.sh.hostSeat(), p, text)
+			return
+		}
+		if !a.reaches(p) {
+			if now := time.Now(); now.Sub(a.missed) > 20*time.Second {
+				a.missed = now
+				a.add("info", fmt.Sprintf("%s%s émet sur %s, tu n'es pas sur cette fréquence.", a.e.station(p, p.Svc), "", svcFreq(a.e, p)), "")
+			}
+			return
+		}
+		a.add("atc", text, "")
+		if a.chatID != "" && time.Since(a.chatAt) < 30*time.Second {
+			chatBack(a.chatID, text)
+		}
+		svc := p.Svc
+		if svc == "" {
+			svc = svcTower
+		}
+		who := a.e.shown(p, svc)
+		if a.syn == nil { // sans les voix, le sous-titre suffit
+			a.subtitle(who, text, 'a', readTime(text))
+		}
+		select {
+		case a.speech <- speech{p, who, text, a.epoch}:
+		default:
+		}
+	}
+	a.e.Grade = func(p *Pilot, g Grade) {
+		a.graded(g)
+		if r := a.run; r != nil && !r.over {
+			r.n, r.sum = r.n+1, r.sum+g.Score
+		}
+	}
+	a.e.Miss = func(p *Pilot, heard, norm string) {
+		f, err := os.OpenFile(filepath.Join(a.dir, "phrases-incomprises.jsonl"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
+		if err != nil {
+			return
+		}
+		defer f.Close()
+		b, _ := json.Marshal(map[string]string{"date": time.Now().Format(time.RFC3339), "phase": p.Phase, "entendu": heard, "normalise": norm})
+		f.Write(append(b, '\n'))
+	}
+	a.load()
+	a.loadCalib()
+	a.sim = newSim(a.e.F)
+	a.shown = a.e.F
+	return a
+}
+
+func (a *App) hear(text, note string) {
+	a.mu.Lock()
+	l, on := a.tuned()
+	a.mu.Unlock()
+	a.hearOn(text, note, l, on)
+}
+
+// hearOn traite un message émis sur ces fréquences ; on est faux quand elles ne
+// comptent pas.
+func (a *App) hearOn(text, note string, tuned []float64, on bool) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.add("moi", text, note)
+	a.subtitle("", "« "+text+" »", 'w', 5*time.Second)
+	before := a.e.F
+	defer func() {
+		if a.e.F != before {
+			a.called = true
+		}
+	}()
+	p := a.own()
+	a.heardNote = ""
+	text = a.e.english(text)
+	if !on {
+		if svc := a.e.addressed(text); svc != "" {
+			if why := a.e.HearSide(svc, text); why != "" {
+				a.log[len(a.log)-1].Lost = why
+				a.subtitle("", "Non reçu : "+why, 'r', 6*time.Second)
+			}
+			return
+		}
+		p.Svc = ""
+		a.e.Hear(p, text)
+		return
+	}
+	why := "radio du cockpit éteinte"
+	if len(tuned) > 0 {
+		why = a.e.Receive(p, text, tuned)
+	}
+	if len(tuned) > 0 && why != "" && a.onAtis(tuned) {
+		why = "l'ATIS est un enregistrement, il n'écoute pas"
+	}
+	if why != "" { // silence radio, comme en vrai : seule la fenêtre le dit
+		a.log[len(a.log)-1].Lost = why
+		a.heardNote, a.heardAt = why, time.Now()
+		a.subtitle("", "Non reçu : "+why, 'r', 6*time.Second)
+		log.Print("non reçu : ", why)
+	}
+}
+
+// own renvoie le pilote sans changer l'indicatif qu'il emploie.
+func (a *App) own() *Pilot {
+	if p := a.e.Pilots["own"]; p != nil {
+		return p
+	}
+	return a.e.Pilot("own", a.cfg.Callsign)
+}
+
+// cockpit dit si les radios de l'avion sont lisibles en ce moment.
+func (a *App) cockpit() bool {
+	return a.cfg.Source == "dcs" && len(a.radios) > 0 && time.Since(a.radiosAt) < 5*time.Second
+}
+
+// tuned donne les fréquences sur lesquelles tu émets. on est faux quand le
+// contrôle des fréquences est inactif ou impossible (verrou tenu).
+func (a *App) tuned() (l []float64, on bool) {
+	if !a.cfg.RealFreq {
+		return nil, false
+	}
+	if a.cockpit() {
+		for _, r := range a.radios {
+			if r.On && r.MHz > 1 {
+				l = append(l, r.MHz)
+			}
+		}
+		return l, true
+	}
+	return nil, false // radios inconnues : toutes les positions entendent
+}
+
+// keyRadio donne les fréquences d'une touche. radio est le rang de la radio,
+// ou 0 pour les touches d'Ogma, qui émettent sur toutes. why explique pourquoi
+// personne ne peut entendre (verrou tenu).
+func (a *App) keyRadio(radio int) (l []float64, on bool, why string) {
+	if l, on = a.tuned(); !on {
+		return
+	}
+	if radio > 0 && a.cockpit() {
+		if radio > len(a.radios) {
+			return nil, true, fmt.Sprintf("pas de radio %d dans cet avion", radio)
+		}
+		r := a.radios[radio-1]
+		switch {
+		case r.None:
+			return nil, true, r.Name + " ne joint pas l'ATC"
+		case !r.On || r.MHz <= 1:
+			return nil, true, r.Name + " est éteinte"
+		}
+		l = []float64{r.MHz}
+	}
+	if len(l) == 0 {
+		return nil, true, "radio du cockpit éteinte"
+	}
+	if len(a.e.listeners(l)) == 0 {
+		why = "aucune station sur " + mhz(l)
+	}
+	return
+}
+
+// logRadios note les radios dans le journal quand elles changent.
+func (a *App) logRadios() {
+	src, why := a.radioState()
+	s := fmt.Sprintf("%s ; liaison %d ; %s%s", a.plane, a.linkV, src, why)
+	if src != "" {
+		for _, r := range a.radios {
+			s += fmt.Sprintf(" ; %s %.3f lue %t marche %t", r.Name, r.MHz, !r.None, r.On)
+		}
+		s += fmt.Sprintf(" ; reçu %v", a.raw)
+	}
+	if s != a.radioLog && time.Since(a.radioLogAt) > 5*time.Second {
+		a.radioLog, a.radioLogAt = s, time.Now()
+		log.Print("radios : ", s)
+	}
+}
+
+// srsProfile donne le profil SRS valable pour l'avion (verrou tenu).
+func (a *App) srsProfile() *srsProfile {
+	if !a.cfg.SrsKeys {
+		return nil
+	}
+	plane := a.plane
+	if a.cfg.Source != "dcs" {
+		plane = ""
+	}
+	return profileFor(a.srs, plane)
+}
+
+// watchSRS relit les réglages de SRS quand ils changent.
+func (a *App) watchSRS() {
+	var seen time.Time
+	was := ""
+	for ; ; time.Sleep(3 * time.Second) {
+		for _, d := range srsDirs() {
+			t := srsStamp(d)
+			if t.IsZero() {
+				continue
+			}
+			if d != was || !t.Equal(seen) {
+				if l := loadSRS(d); l != nil {
+					was, seen = d, t
+					a.mu.Lock()
+					a.srs, a.srsDir, a.srsPort = l, d, srsPortIn(d)
+					a.mu.Unlock()
+					for _, p := range l {
+						for _, b := range p.Binds {
+							log.Printf("SRS, profil %s, radio %d : %s", p.Name, b.Radio, b.label())
+						}
+					}
+				}
+			}
+			break
+		}
+	}
+}
+
+// reaches dit si un message d'une position arrive dans ton casque.
+func (a *App) reaches(p *Pilot) bool {
+	tuned, on := a.tuned()
+	if !on || p.Svc == "" {
+		return true
+	}
+	for _, h := range a.e.listeners(tuned) {
+		if h.F == a.e.F && h.Svc == p.Svc && (h.Zone == nil || h.Zone == a.e.zone(p)) {
+			return true
+		}
+	}
+	return false
+}
+
+// ---- Boucles ----------------------------------------------------------------
+
+// put range la position d'un avion ou d'un navire (verrou tenu).
+func (a *App) put(o Obs, now time.Time, ship bool) {
+	if ship {
+		a.e.Tr.PutShip(o, now)
+	} else {
+		a.e.Tr.Put(o, now)
+	}
+	if a.sh != nil {
+		a.sh.put(o, now, ship)
+	}
+}
+
+func (a *App) onExport(m exportMsg) {
+	if a.onOverlay(m) {
+		return
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	now := time.Now()
+	a.lastDCS = now
+	if !a.dcsLive {
+		// Première donnée depuis le lancement ou une coupure : DCS prend la main
+		// sur le simulateur. Un retour manuel au simulateur reste possible ensuite.
+		a.dcsLive = true
+		if a.paused {
+			a.paused = false // simple reprise : la séance continue
+		} else {
+			if a.cfg.Source != "dcs" {
+				a.cfg.Source = "dcs"
+				a.reset()
+				a.save()
+			}
+			a.add("info", "DCS connecté.", "")
+		}
+	}
+	if a.cfg.Source != "dcs" {
+		return
+	}
+	switch m.K {
+	case "s":
+		a.ownDenied = true
+	case "o":
+		a.ownDenied, a.lastOwn = false, now
+		if a.cfg.Pilot == "" && m.Pilot != "" {
+			a.e.Tr.OwnPilot = m.Pilot
+		}
+		a.setPlayer(m.Pilot)
+		if m.Type != a.plane {
+			a.radios = nil
+		}
+		a.plane, a.linkV, a.devices, a.raw = m.Type, m.V, m.RN, nil
+		if m.R != nil && len(*m.R) > 0 {
+			a.raw = *m.R
+			a.radios, a.radiosAt, a.luaRadios, a.radioSrc = cockpitRadios(m.Type, a.raw), now, now, "DCS"
+		}
+		a.logRadios()
+		me := Obs{ID: m.ID, Side: m.Side, Type: m.Type, Pilot: m.Pilot, Lat: m.Lat, Lon: m.Lon, AltM: m.Alt, AGLm: max(m.AGL, 0)}
+		a.e.Tr.SetOwn(me, now)
+		a.ownID = m.ID
+		if a.sh != nil {
+			me.ID = "x" + m.ID
+			a.sh.put(me, now, false)
+		}
+		// Le vent exporté est celui à l'avion : on ne le retient qu'à basse altitude.
+		if m.WN != nil && m.WE != nil && (m.AGL < 150 || !a.e.WindOK) {
+			d, k := windFrom(*m.WN, *m.WE)
+			a.e.WindDir, a.e.WindKt, a.e.WindOK = norm360(d-a.e.F.GridVar), k, true
+		}
+		if q := m.MmHg * 1.33322; q > 900 && q < 1085 {
+			a.e.QNH = q
+		}
+		if m.Gear != nil {
+			a.e.SetGear(*m.Gear)
+		}
+		if m.TOD > 0 {
+			a.e.TOD, a.e.TODAt = m.TOD, now
+		}
+	case "w":
+		a.lastWorld, a.worldOK = now, m.OK != nil && *m.OK
+		l, ships := m.objects()
+		for _, o := range ships {
+			a.put(o, now, true)
+		}
+		if now.Sub(a.lastTac) < 5*time.Second {
+			return // Tacview prioritaire : évite les doublons
+		}
+		for _, o := range l {
+			a.put(o, now, false)
+		}
+	}
+}
+
+func (a *App) startTacview() {
+	if a.tacStop != nil {
+		close(a.tacStop)
+		a.tacStop = nil
+	}
+	a.tacStatus = "désactivé"
+	addr, pw, auto := a.cfg.Tacview, a.cfg.TacviewPw, false
+	if !a.cfg.TacviewOn || addr == "" {
+		addr, pw, auto = localTacview, "", true
+	}
+	stop := make(chan struct{})
+	a.tacStop = stop
+	go runTacview(addr, pw, stop, func(l, ships []Obs, author string) {
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		if a.tacStop != stop || auto && !a.localTac(l, author) || a.cfg.Source != "dcs" {
+			return
+		}
+		now := time.Now()
+		if !auto || len(l) > 1 {
+			a.lastTac = now
+		}
+		if now.Sub(a.lastWorld) > 5*time.Second {
+			for _, o := range ships {
+				a.put(o, now, true)
+			}
+		}
+		for _, o := range l {
+			if now.Sub(a.lastOwn) > 5*time.Second && o.Pilot != "" && strings.EqualFold(o.Pilot, a.e.Tr.OwnPilot) {
+				a.e.Tr.SetOwn(o, now)
+				if a.sh != nil {
+					a.sh.put(o, now, false)
+				}
+				continue
+			}
+			a.put(o, now, false)
+		}
+	}, func(s string) {
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		if a.tacStop == stop && a.tacStatus != s {
+			a.tacStatus = s
+			log.Print("Tacview : ", s)
+		}
+	})
+}
+
+// localTac dit si le flux du Tacview local est utile (verrou tenu) : la liaison
+// Ogma est muette et ton avion est dans le flux. Il prend alors la main sur le
+// simulateur, une fois par connexion.
+func (a *App) localTac(l []Obs, author string) bool {
+	if a.dcsLive {
+		return false
+	}
+	name := a.cfg.Pilot
+	if name == "" {
+		name = author
+	}
+	if name == "" || !slices.ContainsFunc(l, func(o Obs) bool { return strings.EqualFold(o.Pilot, name) }) {
+		return false
+	}
+	if !a.tacLive {
+		a.tacLive = true
+		if a.cfg.Source != "dcs" {
+			a.cfg.Source = "dcs"
+			a.reset()
+			a.save()
+		}
+		a.add("info", "DCS connecté par Tacview.", "")
+	}
+	a.lastTacSeen = time.Now()
+	a.e.Tr.OwnPilot = name
+	a.setPlayer(name)
+	return true
+}
+
+// setPlayer retient le pseudo du joueur, accepté comme indicatif.
+func (a *App) setPlayer(name string) {
+	if name == "" || name == a.player {
+		return
+	}
+	a.player = name
+	used := a.own().Callsign
+	a.apply()
+	a.own().Callsign = used
+	if a.rec != nil {
+		a.rec.Expect(a.e.Words())
+	}
+}
+
+// teach met à jour la phrase soufflée, dans la fenêtre et dans le jeu.
+func (a *App) teach(now time.Time) {
+	h := Hint{}
+	if a.cfg.School {
+		h = a.e.Hint(a.own())
+	}
+	if h.Why != a.hint.Why {
+		a.hintAt = now
+	}
+	a.hint = h
+	// Dans le jeu : une fois par étape, après le message de l'ATC.
+	if h.Say != "" && !a.hintAt.IsZero() && now.Sub(a.hintAt) > time.Second && a.rxSvc == "" && len(a.speech) == 0 && !a.talking {
+		a.hintAt = time.Time{}
+		a.subtitle("", "À dire : "+h.Say, 'g', 9*time.Second)
+	}
+}
+
+// readTime est le temps qu'il faut pour lire un message.
+func readTime(s string) time.Duration {
+	return 3*time.Second + time.Duration(len(s))*70*time.Millisecond
+}
+
+func (a *App) ticks() {
+	last, sec := time.Now(), time.Time{}
+	for now := range time.Tick(250 * time.Millisecond) {
+		a.mu.Lock()
+		dt := min(now.Sub(last).Seconds(), 1)
+		last = now
+		if a.cfg.Source == "sim" {
+			if a.sim.F != a.e.F {
+				a.sim.Move(a.e.F)
+			}
+			a.sim.Step(dt, a.e.Pilots["own"])
+			a.sim.Feed(a.e, now)
+		} else {
+			a.e.Tr.SeesOthers = a.worldOK && now.Sub(a.lastWorld) < 5*time.Second || now.Sub(a.lastTac) < 5*time.Second
+		}
+		if now.Sub(sec) >= time.Second {
+			sec = now
+			if !a.paused {
+				a.e.Tick()
+			}
+			if a.cfg.Source == "dcs" && a.cfg.Field == "" && a.e.Follow() {
+				a.cfg.Runway = ""
+			}
+			a.fieldChanged()
+			a.teach(now)
+			a.watchExercise(now)
+			if a.sh != nil {
+				a.sh.tick(now)
+			}
+			if now.Second()%10 == 0 {
+				a.saveFlight()
+			}
+		}
+		a.watchFlight()
+		if a.dcsLive && now.Sub(a.lastDCS) > dcsTimeout {
+			a.dcsLive = false
+			if a.paused = a.dcsRunning && a.cfg.Source == "dcs"; !a.paused {
+				a.add("info", "DCS déconnecté. Ogma se reconnectera tout seul.", "")
+			}
+		}
+		if a.tacLive && now.Sub(a.lastTacSeen) > dcsTimeout {
+			a.tacLive = false
+			if !a.dcsLive {
+				a.add("info", "DCS déconnecté. Ogma se reconnectera tout seul.", "")
+			}
+		}
+		a.mu.Unlock()
+	}
+}
+
+const dcsTimeout = 5 * time.Second
+
+// watchDCS regarde si le jeu tourne et si la liaison est installée.
+func (a *App) watchDCS() {
+	for {
+		run, hook := dcsRunning(), false
+		for _, d := range dcsProfiles() {
+			hook = hook || hookInstalled(d)
+		}
+		a.mu.Lock()
+		a.dcsRunning, a.hooked = run, hook
+		if a.paused && !run {
+			a.paused = false
+			a.add("info", "DCS fermé. Ogma se reconnectera tout seul.", "")
+		}
+		a.mu.Unlock()
+		time.Sleep(3 * time.Second)
+	}
+}
+
+// dcsState résume la liaison : couleur du voyant, état et explication.
+func (a *App) dcsState() (color, text, help string) {
+	switch {
+	case a.dcsLive && a.ownDenied:
+		return "orange", "DCS connecté, sans ta position", "Tu n'es pas encore dans un avion, ou le serveur bloque l'export de ta position."
+	case a.dcsLive:
+		return "vert", "DCS connecté", ""
+	case a.paused:
+		return "orange", "DCS en pause", "La liaison reprend dès que la mission tourne."
+	case a.tacLive && a.hooked:
+		return "vert", "DCS connecté par Tacview", "Relance la mission pour activer la liaison, qui donne aussi le vent et la pression."
+	case a.tacLive:
+		return "vert", "DCS connecté par Tacview", "Installe la liaison pour avoir aussi le vent et la pression, puis relance la mission."
+	case !a.hooked:
+		return "rouge", "DCS non connecté", "La liaison n'est pas installée. Installe-la, puis relance la mission."
+	case a.dcsRunning:
+		return "orange", "DCS lancé, non connecté", "Ogma se connectera dès que tu seras en mission. Si tu y es déjà, enlève la pause, ou relance la mission si tu viens d'installer la liaison."
+	}
+	return "rouge", "DCS non lancé", "Ogma se connectera tout seul dès que tu seras en mission."
+}
+
+func (a *App) speakLoop() {
+	for s := range a.speech {
+		a.mu.Lock()
+		syn, c, ok := a.syn, a.cfg, s.epoch == a.epoch
+		voice, mood := a.e.voiceOf(s.p), a.e.persona(s.p).Speed
+		a.mu.Unlock()
+		if syn == nil || !ok {
+			continue
+		}
+		if s.p == nil && isFrench(s.text) { // phrase du guide
+			voice = -2
+		}
+		pcm, rate := syn.Speak(s.text, voice, float32(c.Speed)*mood)
+		a.mu.Lock()
+		if s.p != nil {
+			a.rxSvc = s.p.Svc
+			a.subtitle(s.who, s.text, 'a', time.Duration(float64(len(pcm))/float64(max(rate, 1))*1e9)+3*time.Second)
+		}
+		a.mu.Unlock()
+		err := playPCM(c.Out, radio(pcm, max(rate, 1), c.Volume, c.Radio), rate, func() bool {
+			a.mu.Lock()
+			defer a.mu.Unlock()
+			return s.epoch != a.epoch
+		})
+		a.mu.Lock()
+		if err != nil {
+			a.add("info", "Son : "+err.Error(), "")
+		}
+		a.rxSvc = ""
+		// Le délai de collationnement part de la fin du message.
+		if s.p != nil {
+			s.p.lastAt = time.Now()
+		}
+		a.mu.Unlock()
+	}
+}
+
+// listen fait entendre une phrase du guide, dite comme un pilote.
+func (a *App) listen(text string) error {
+	a.mu.Lock()
+	ok, epoch := a.syn != nil, a.epoch
+	mute := ok && a.syn.fr == nil && isFrench(text)
+	a.mu.Unlock()
+	if mute {
+		return fmt.Errorf("choisis d'abord le français dans les réglages, pour charger sa voix")
+	}
+	if !ok {
+		return fmt.Errorf("les voix ne sont pas encore téléchargées")
+	}
+	select {
+	case a.speech <- speech{nil, "", text[:min(len(text), 300)], epoch}:
+	default:
+	}
+	return nil
+}
+
+func (a *App) pttLoop() {
+	down, sending := false, false
+	last := 1 // dernière radio choisie par une touche SRS
+	var tuned []float64
+	var check bool
+	for range time.Tick(15 * time.Millisecond) {
+		a.mu.Lock()
+		k, j, m, cap, rec, srs := a.cfg.PTT, a.cfg.JoyPTT, a.mic, a.capture != "" || a.calibRec > 0 || a.sh != nil, a.rec, a.srsProfile()
+		a.mu.Unlock()
+		if cap || m == nil {
+			continue
+		}
+		radio, on := srs.keyed(srsDown)
+		if radio > 0 {
+			last = radio
+		}
+		if on && radio == 0 {
+			radio = last
+		}
+		if !on && (pressed(k) || pressed(j)) {
+			radio, on = 0, true
+		}
+		if on == down {
+			continue
+		}
+		down = on
+		if on {
+			a.mu.Lock()
+			a.txRadio = radio
+			var why string
+			tuned, check, why = a.keyRadio(radio)
+			if sending = why == ""; sending {
+				a.talking = true
+			} else { // personne à l'écoute : rien n'est enregistré
+				a.heardNote, a.heardAt = why, time.Now()
+				a.subtitle("", "Non reçu : "+why, 'r', 6*time.Second)
+				log.Print("émission sans destinataire : ", why)
+			}
+			a.mu.Unlock()
+			if sending {
+				m.Start()
+			}
+			continue
+		}
+		a.mu.Lock()
+		a.talking, a.txRadio = false, -1
+		a.mu.Unlock()
+		if !sending {
+			continue
+		}
+		time.Sleep(120 * time.Millisecond) // fin du dernier mot
+		pcm := m.Stop()
+		if len(pcm) < micRate*7/10 || rec == nil {
+			continue
+		}
+		go func(l []float64, on bool) {
+			t := time.Now()
+			text := strings.TrimSpace(rec.Transcribe(pcm, micRate))
+			a.keepVoice(pcm, text)
+			if text == "" {
+				a.mu.Lock()
+				a.add("info", "Rien entendu. Vérifie le micro.", "")
+				a.mu.Unlock()
+				return
+			}
+			note := fmt.Sprintf("%.1f s", time.Since(t).Seconds())
+			if on {
+				note += " · " + mhz(l)
+			}
+			a.hearOn(text, note, l, on)
+		}(tuned, check)
+	}
+}
+
+func (a *App) openMic() {
+	a.mu.Lock()
+	old, name := a.mic, a.cfg.Mic
+	a.mic = nil
+	a.mu.Unlock()
+	if old != nil {
+		old.Close()
+	}
+	m, err := openMic(name)
+	a.mu.Lock()
+	a.mic, a.micErr = m, ""
+	if err != nil {
+		a.micErr = err.Error()
+	}
+	a.mu.Unlock()
+}
+
+// voicePacks liste les paquets utiles à une reconnaissance.
+func voicePacks(model string) []string {
+	l := []string{"lib", "tts", model}
+	if model == "francais" {
+		l = append(l, "voix-fr")
+	}
+	return l
+}
+
+// frenchOn : le français attend sa voix, sauf quand Ogma ne fait qu'écrire (verrou tenu).
+func (a *App) frenchOn() bool {
+	return a.cfg.Lang == "fr" && (a.syn == nil || a.syn.fr != nil && a.recName == "francais")
+}
+
+// voices télécharge si demandé, puis charge les modèles.
+func (a *App) voices(download bool) {
+	a.mu.Lock()
+	if a.busy {
+		a.mu.Unlock()
+		return
+	}
+	a.busy = true
+	model, threads, haveSyn, same := a.cfg.Model, a.cfg.Threads, a.syn != nil, false
+	fr := a.cfg.Lang == "fr"
+	if fr {
+		model = "francais"
+	}
+	same = a.recName == model
+	a.mu.Unlock()
+	set := func(s string) { a.mu.Lock(); a.voiceOK = s; a.mu.Unlock() }
+	defer func() { a.mu.Lock(); a.busy, a.dl = false, nil; a.mu.Unlock() }()
+	need := voicePacks(model)
+	var total, base int64
+	for _, k := range need {
+		if !packs[k].ready(a.dir) {
+			total += packs[k].Size
+		}
+	}
+	if total > 0 && !download {
+		if haveSyn {
+			set("à télécharger")
+		} else {
+			set("absente")
+		}
+		return
+	}
+	for _, k := range need {
+		p := packs[k]
+		if p.ready(a.dir) {
+			continue
+		}
+		set("téléchargement")
+		err := p.fetch(a.dir, func(n int64, step string) {
+			a.mu.Lock()
+			a.dl = map[string]any{"done": base + n, "total": total, "step": step}
+			a.mu.Unlock()
+		})
+		if err != nil {
+			set("erreur : " + err.Error())
+			log.Print("modèles : ", err)
+			return
+		}
+		base += p.Size
+	}
+	set("chargement")
+	if err := loadSherpa(packs["lib"].path(a.dir)); err != nil {
+		set("erreur : " + err.Error())
+		return
+	}
+	if !haveSyn {
+		s, err := newSynth(packs["tts"].path(a.dir), min(threads, 2))
+		if err != nil {
+			set("erreur : " + err.Error())
+			return
+		}
+		a.mu.Lock()
+		a.syn = s
+		a.mu.Unlock()
+	}
+	if fr && a.syn.fr == nil {
+		s, err := newSynth(packs["voix-fr"].path(a.dir), min(threads, 2))
+		if err != nil {
+			set("erreur : " + err.Error())
+			return
+		}
+		a.mu.Lock()
+		a.syn.fr = s
+		a.mu.Unlock()
+	}
+	if !same {
+		r, err := newRecognizer(packs[model].path(a.dir), threads)
+		if err != nil {
+			set("erreur : " + err.Error())
+			return
+		}
+		a.mu.Lock()
+		old := a.rec
+		a.rec, a.recName = r, model
+		a.rec.Expect(a.e.Words())
+		a.mu.Unlock()
+		if old != nil {
+			old.mu.Lock() // attend la fin d'une transcription en cours
+			h := old.h
+			time.AfterFunc(5*time.Second, func() { sh.destroyRec(h) })
+			old.mu.Unlock()
+		}
+	}
+	a.mu.Lock()
+	a.e.French = a.frenchOn()
+	a.mu.Unlock()
+	set("prête")
+}
+
+// exit est remplacé par l'icône, qui doit disparaître proprement.
+var exit = func() { os.Exit(0) }
+
+// ---- Interface ----------------------------------------------------------------
+
+type point struct {
+	X    float64 `json:"x"`
+	Y    float64 `json:"y"`
+	Alt  int     `json:"alt"`
+	GS   int     `json:"gs"`
+	Trk  float64 `json:"trk"`
+	Name string  `json:"name"`
+}
+
+func toPoint(t *Track, name string) point {
+	return point{t.Pos.X / nm, t.Pos.Y / nm, round(t.AltFt, 10), int(t.GS), t.Trk, name}
+}
+
+func (a *App) state(since int) map[string]any {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	var l []entry
+	for _, x := range a.log {
+		if x.N > since {
+			l = append(l, x)
+		}
+	}
+	tr := []point{}
+	for _, t := range a.e.Tr.List() {
+		tr = append(tr, toPoint(t, t.Type))
+	}
+	ships := []point{}
+	for _, t := range a.e.Tr.Ships {
+		if reCarrier.MatchString(t.Type) {
+			ships = append(ships, toPoint(t, strings.ReplaceAll(t.Type, "_", "-")))
+		}
+	}
+	var own any
+	if a.e.Tr.Own != nil {
+		own = toPoint(a.e.Tr.Own, a.cfg.Callsign)
+	}
+	color, dcs, help := a.dcsState()
+	p := a.own()
+	arr, dep := a.e.Runways()
+	lvl := 0.0
+	if a.mic != nil {
+		lvl = a.mic.Level()
+	}
+	return map[string]any{"version": version, "log": l, "last": a.n, "traffic": tr, "ships": ships, "own": own, "dcs": dcs, "dcsColor": color, "dcsHelp": help, "hooked": a.hooked, "sees": a.e.Tr.SeesOthers, "tacview": a.tacStatus,
+		"online": a.onlineView(), "subs": a.overlayText(), "hint": a.hint, "zones": a.zoneView(), "ex": a.exerciseView(), "path": a.pathView(), "shared": a.sharedView(), "voice": a.voiceOK, "dl": a.dl, "mic": a.micErr, "level": lvl, "talking": a.talking, "ptt": a.pttName, "joy": a.joyName, "joys": joys.names(), "capture": a.capture, "phase": p.Phase, "rwy": p.Rwy,
+		"arr": arr, "dep": dep, "wind": trim(a.e.windText()), "qnh": trim(a.e.qnhText()), "source": a.cfg.Source, "field": fieldView(a.e.F, p), "radio": a.radioView()}
+}
+
+// radioView décrit ce qu'entend et ce qu'émet ta radio, pour l'interface.
+func (a *App) radioView() map[string]any {
+	tuned, on := a.tuned()
+	svcs := []string{}
+	if on {
+		for _, h := range a.e.listeners(tuned) {
+			svcs = append(svcs, heardName(h))
+		}
+	}
+	note := a.heardNote
+	if time.Since(a.heardAt) > 12*time.Second {
+		note = ""
+	}
+	name := ""
+	if n := a.own().Names; len(n) > 1 {
+		name = n[1]
+	}
+	type rv struct {
+		Name  string `json:"name"`
+		Freq  string `json:"freq"`
+		Heard string `json:"heard"` // station à l'écoute
+		Key   string `json:"key"`
+		Dev   int    `json:"dev"`
+		Rx    bool   `json:"rx"`
+		State string `json:"state"`
+	}
+	list, srs := []rv{}, a.srsProfile()
+	if a.cockpit() {
+		for i, r := range a.radios {
+			v := rv{Name: r.Name, Freq: fmt.Sprintf("%.3f", r.MHz), Key: srs.keyFor(i + 1), Dev: r.Dev, State: "allumée"}
+			switch {
+			case r.None:
+				v.Freq, v.State = "hors ATC", "non lue"
+			case !r.On:
+				v.State = "éteinte"
+			default:
+				var l []string
+				for _, h := range a.e.listeners([]float64{r.MHz}) {
+					l = append(l, heardName(h))
+					v.Rx = v.Rx || a.rxSvc != "" && h.Svc == a.rxSvc && h.F == a.e.F
+				}
+				v.Heard = strings.Join(l, ", ")
+			}
+			list = append(list, v)
+		}
+	}
+	keys, prof := []string{}, ""
+	if srs != nil {
+		prof = srs.Name
+		for _, b := range srs.Binds {
+			if b.Radio == 0 || srs.SwitchPTT {
+				keys = append(keys, b.label())
+			}
+		}
+	}
+	plane := ""
+	if a.cfg.Source == "dcs" {
+		plane = a.plane
+	}
+	src, why := a.radioState()
+	age := -1.0
+	if !a.radiosAt.IsZero() && a.cfg.Source == "dcs" {
+		age = time.Since(a.radiosAt).Seconds()
+	}
+	raw := []string{}
+	if src != "" && a.radioSrc == "DCS" {
+		for _, r := range a.raw {
+			if len(r) == 3 {
+				raw = append(raw, fmt.Sprintf("%.0f : %.3f%s", r[0], r[1]/1e6, map[bool]string{true: "", false: " éteint"}[r[2] > 0]))
+			}
+		}
+	}
+	return map[string]any{"tx": a.txRadio, "planeName": planeName(plane), "src": src, "why": why, "age": age, "link": a.linkV, "raw": raw, "on": on, "cockpit": a.cockpit(), "tuned": mhz(tuned), "heardBy": svcs, "note": note, "player": name, "plane": plane, "radios": list, "srs": len(a.srs) > 0, "profile": prof, "keys": keys}
+}
+
+// fieldChanged annonce un changement de terrain (verrou tenu).
+func (a *App) fieldChanged() {
+	f := a.e.F
+	if f == a.shown {
+		return
+	}
+	a.shown = f
+	if a.cfg.Runway != f.RwyA && a.cfg.Runway != f.RwyB {
+		a.cfg.Runway = ""
+	}
+	a.e.Force = a.cfg.Runway
+	if a.rec != nil {
+		a.rec.Expect(a.e.Words())
+	}
+	a.add("info", fmt.Sprintf("Terrain : %s. Sol %s, tour %s, approche %s.%s", f.Name, f.FreqText(svcGround), f.FreqText(svcTower), f.FreqText(svcApproach), routeInfo(f)), "")
+}
+
+// fieldView décrit le terrain actif pour la carte de l'interface.
+// pathView est la route donnée par l'ATC : itinéraire au sol ou cap en vol.
+func (a *App) pathView() map[string]any {
+	e := a.e
+	p, o := e.Pilots["own"], e.Tr.Own
+	l := [][2]float64{}
+	at := func(v Vec) { l = append(l, [2]float64{v.X / nm, v.Y / nm}) }
+	if p != nil && o != nil {
+		switch {
+		case o.Ground && p.hold != nil && p.Phase == phTaxi:
+			for _, v := range p.hold.Path {
+				at(v)
+			}
+		case !o.Ground && p.Vector && p.vecHdg >= 0:
+			at(o.Pos)
+			at(o.Pos.Add(dirVec(p.vecHdg).Mul(10 * nm)))
+		case !o.Ground && e.F.Point(p.via) != nil:
+			at(o.Pos)
+			at(e.F.Point(p.via).Pos)
+		}
+	}
+	near := []map[string]any{}
+	for _, f := range fields {
+		if f.Map == e.F.Map && f != e.F.main() {
+			if v := e.fieldPos(f); v.Len() < 200*nm {
+				near = append(near, map[string]any{"name": f.Name, "x": v.X / nm, "y": v.Y / nm})
+			}
+		}
+	}
+	return map[string]any{"l": l, "fields": near}
+}
+
+func fieldView(f *Airfield, p *Pilot) map[string]any {
+	type pt struct {
+		Name string  `json:"name"`
+		X    float64 `json:"x"`
+		Y    float64 `json:"y"`
+		Rwy  string  `json:"rwy"`
+		Next bool    `json:"next"`
+	}
+	pts := []pt{}
+	for _, x := range f.Points {
+		r := map[string]string{"A": f.RwyA, "B": f.RwyB, "-": "sortie"}[x.Rwy]
+		pts = append(pts, pt{x.Name, x.Pos.X / nm, x.Pos.Y / nm, r, x.Key == p.via})
+	}
+	end := dirVec(f.Course).Mul(f.Length / nm)
+	arr := 1.0
+	if f.ArrCalm == f.RwyB {
+		arr = -1
+	}
+	freqs := []map[string]any{{"svc": svcGround, "l": f.Freqs(svcGround)}, {"svc": svcTower, "l": f.Freqs(svcTower)}, {"svc": svcApproach, "l": f.Freqs(svcApproach)}, {"svc": "atis", "l": f.AtisFreqs()}}
+	if z := zoneOf[f]; !z.Old {
+		freqs = append(freqs, map[string]any{"svc": svcCivil, "l": z.FreqC, "n": z.Civ}, map[string]any{"svc": svcMilitary, "l": z.FreqM, "n": z.Mil})
+	}
+	if s := sideFreqs[f.Map]; s != nil {
+		for _, svc := range append(slices.Clip(sideSvcs), svcGuard) {
+			freqs = append(freqs, map[string]any{"svc": svc, "l": s[svc], "n": sideNames[svc]})
+		}
+	}
+	return map[string]any{"map": f.Map, "name": f.Name, "freqs": freqs, "elev": f.ElevFt, "rwys": f.runwayNames(), "rwy": [2]float64{end.X, end.Y}, "ils": arr, "points": pts}
+}
+
+const voicesKept = 60
+
+// keepVoice garde les derniers messages du micro sur ce PC, si l'option est cochée.
+func (a *App) keepVoice(pcm []float32, text string) {
+	a.mu.Lock()
+	on := a.cfg.KeepVoice
+	a.mu.Unlock()
+	if !on {
+		return
+	}
+	d := filepath.Join(a.dir, "messages")
+	if os.MkdirAll(d, 0o755) != nil {
+		return
+	}
+	n := time.Now().Format("20060102-150405.000")
+	os.WriteFile(filepath.Join(d, n+".wav"), wav(pcm, micRate), 0o644)
+	os.WriteFile(filepath.Join(d, n+".txt"), []byte(text), 0o644)
+	l, _ := filepath.Glob(filepath.Join(d, "*.wav"))
+	for i := 0; i < len(l)-voicesKept; i++ { // Glob trie par nom, donc par date
+		os.Remove(l[i])
+		os.Remove(strings.TrimSuffix(l[i], ".wav") + ".txt")
+	}
+}
+
+func wav(pcm []float32, rate int) []byte {
+	b := []byte("RIFF")
+	le := binary.LittleEndian
+	n := uint32(len(pcm) * 2)
+	b = le.AppendUint32(b, 36+n)
+	b = append(b, "WAVEfmt "...)
+	b = le.AppendUint32(b, 16)
+	b = le.AppendUint16(le.AppendUint16(b, 1), 1)
+	b = le.AppendUint32(le.AppendUint32(b, uint32(rate)), uint32(rate*2))
+	b = le.AppendUint16(le.AppendUint16(b, 2), 16)
+	b = le.AppendUint32(append(b, "data"...), n)
+	for _, x := range pcm {
+		b = le.AppendUint16(b, uint16(int16(clamp(float64(x), -1, 1)*32767)))
+	}
+	return b
+}
+
+func (a *App) setup() map[string]any {
+	in, out := audioDevices()
+	prof := []map[string]any{}
+	for _, d := range dcsProfiles() {
+		prof = append(prof, map[string]any{"path": d, "ok": hookInstalled(d)})
+	}
+	size := map[string]int64{}
+	for _, m := range []string{"precis", "leger", "francais"} {
+		for _, k := range voicePacks(m) {
+			if !packs[k].ready(a.dir) {
+				size[m] += packs[k].Size
+			}
+		}
+	}
+	type item struct {
+		Map  string `json:"map"`
+		Name string `json:"name"`
+	}
+	var list []item
+	for _, f := range fields {
+		list = append(list, item{f.Map, f.Name})
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return map[string]any{"config": a.cfg, "in": in, "out": out, "profiles": prof, "download": size, "fields": list, "dir": a.dir}
+}
+
+func (a *App) command(body []byte) error {
+	var c struct {
+		Cmd, Arg string
+		Config   json.RawMessage
+	}
+	if err := json.Unmarshal(body, &c); err != nil {
+		return err
+	}
+	switch c.Cmd {
+	case "say":
+		if t := strings.TrimSpace(c.Arg); t != "" {
+			a.hear(t[:min(len(t), 400)], "écrit")
+		}
+	case "config":
+		a.mu.Lock()
+		old := a.cfg
+		if err := json.Unmarshal(c.Config, &a.cfg); err != nil {
+			a.cfg = old
+			a.mu.Unlock()
+			return err
+		}
+		if a.cfg.Field != old.Field {
+			a.called, a.cfg.Runway = false, ""
+		}
+		a.apply()
+		a.save()
+		n := a.cfg
+		if n.Callsign != old.Callsign && a.rec != nil {
+			a.rec.Expect(a.e.Words())
+		}
+		if n.Source != old.Source {
+			a.reset()
+			if n.Source == "sim" {
+				a.sim = newSim(a.e.F)
+			}
+		}
+		if n.Shared != old.Shared || n.Shared && n.SrsAddr != old.SrsAddr {
+			a.setShared()
+		}
+		if n.TacviewOn != old.TacviewOn || n.Tacview != old.Tacview || n.TacviewPw != old.TacviewPw {
+			a.startTacview()
+		}
+		a.mu.Unlock()
+		if n.Mic != old.Mic {
+			a.openMic()
+		}
+		if n.Model != old.Model || n.Lang != old.Lang {
+			go a.voices(false)
+		}
+	case "reset":
+		a.mu.Lock()
+		a.reset()
+		a.mu.Unlock()
+	case "place":
+		a.mu.Lock()
+		a.reset()
+		if a.sim.F != a.e.F {
+			a.sim.Move(a.e.F)
+		}
+		npc := a.sim.NPC
+		a.sim.Place(c.Arg)
+		a.sim.NPC = npc
+		a.mu.Unlock()
+	case "scenario":
+		a.mu.Lock()
+		a.sim.Scenario(c.Arg)
+		a.mu.Unlock()
+	case "download":
+		go a.voices(true)
+	case "capture":
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		if a.capture != "" || c.Arg != "key" && c.Arg != "joy" {
+			return nil
+		}
+		a.capture = c.Arg
+		go func() {
+			time.Sleep(300 * time.Millisecond)
+			scan := scanKey
+			if c.Arg == "joy" {
+				scan = scanJoy
+			}
+			p, ok := scan(time.Now().Add(10 * time.Second))
+			for ok && pressed(p) {
+				time.Sleep(15 * time.Millisecond)
+			}
+			a.mu.Lock()
+			defer a.mu.Unlock()
+			a.capture = ""
+			if !ok {
+				if c.Arg == "joy" {
+					a.add("info", "Aucun bouton de joystick détecté.", "")
+				}
+				return
+			}
+			if c.Arg == "joy" {
+				a.cfg.JoyPTT = p
+			} else {
+				a.cfg.PTT = p
+			}
+			a.apply()
+			a.save()
+		}()
+	case "unbind":
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		if c.Arg == "joy" {
+			a.cfg.JoyPTT = PTT{}
+		} else {
+			a.cfg.PTT = PTT{}
+		}
+		a.apply()
+		a.save()
+	case "installall":
+		l := dcsProfiles()
+		if len(l) == 0 {
+			return fmt.Errorf("aucun profil DCS trouvé dans Parties enregistrées")
+		}
+		for _, d := range l {
+			if err := installHook(d); err != nil {
+				return err
+			}
+		}
+	case "install", "uninstall":
+		for _, d := range dcsProfiles() {
+			if d == c.Arg {
+				if c.Cmd == "install" {
+					return installHook(d)
+				}
+				return uninstallHook(d)
+			}
+		}
+		return fmt.Errorf("profil DCS introuvable")
+	case "calibrer":
+		n := -1
+		fmt.Sscan(c.Arg, &n)
+		return a.calibTalk(n)
+	case "calibrer-zero":
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		return a.calibClear()
+	case "sous-titre":
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		if !a.overlayLive() {
+			return fmt.Errorf("les sous-titres ne sont pas actifs dans DCS")
+		}
+		a.subtitle(a.e.F.Name+" Tower", "Colt 1-1, wind calm, runway 13, cleared for take-off.", 'a', 6*time.Second)
+	case "atis":
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		if a.syn == nil {
+			return fmt.Errorf("les voix ne sont pas encore téléchargées")
+		}
+		a.atisAsk, a.atisSaid = !a.atisAsk, ""
+	case "exercice":
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		return a.startExercise(c.Arg)
+	case "chercher-maj":
+		return a.lookOnline()
+	case "mettre-a-jour":
+		return a.upgrade()
+	case "kneeboard":
+		return a.writeBoard()
+	case "zone":
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		return a.zoneCmd(c.Arg)
+	case "vols-zero":
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		a.clearFlights()
+	case "ecouter":
+		return a.listen(c.Arg)
+	case "show":
+		go showUI(a.dir)
+	case "radios":
+		go showRadios(a.dir)
+	case "quit":
+		go func() { time.Sleep(200 * time.Millisecond); exit() }()
+	default:
+		return fmt.Errorf("commande inconnue")
+	}
+	return nil
+}
+
+func (a *App) serve(l net.Listener) {
+	mux := http.NewServeMux()
+	// Seule la page d'Ogma peut parler au programme.
+	guard := func(h http.HandlerFunc) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			if r.Host != uiAddr || r.Header.Get("Origin") != "" && r.Header.Get("Origin") != "http://"+uiAddr {
+				http.Error(w, "refusé", 403)
+				return
+			}
+			w.Header().Set("Cache-Control", "no-store")
+			h(w, r)
+		}
+	}
+	js := func(w http.ResponseWriter, v any) {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(v)
+	}
+	mux.HandleFunc("GET /{$}", guard(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Write(uiHTML)
+	}))
+	mux.HandleFunc("GET /radios", guard(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Write(radiosHTML)
+	}))
+	mux.HandleFunc("GET /api/radios", guard(func(w http.ResponseWriter, r *http.Request) {
+		a.mu.Lock()
+		v := a.radioView()
+		a.mu.Unlock()
+		js(w, v)
+	}))
+	mux.HandleFunc("GET /logo.svg", guard(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "image/svg+xml")
+		w.Write(logoSVG)
+	}))
+	page := func(b []byte) http.HandlerFunc {
+		return guard(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			w.Write(b)
+		})
+	}
+	mux.HandleFunc("GET /guide", page(guideHTML))
+	mux.HandleFunc("GET /calibrage", page(calibHTML))
+	mux.HandleFunc("GET /api/calib", guard(func(w http.ResponseWriter, r *http.Request) {
+		a.mu.Lock()
+		v := a.calibView()
+		a.mu.Unlock()
+		js(w, v)
+	}))
+	mux.HandleFunc("GET /debrief", page(debriefHTML))
+	mux.HandleFunc("GET /api/vols", guard(func(w http.ResponseWriter, r *http.Request) { js(w, a.flights(r.URL.Query().Get("id"))) }))
+	mux.HandleFunc("GET /licences", guard(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		w.Write(licences)
+	}))
+	mux.HandleFunc("GET /api/state", guard(func(w http.ResponseWriter, r *http.Request) {
+		n := 0
+		fmt.Sscan(r.URL.Query().Get("since"), &n)
+		js(w, a.state(n))
+	}))
+	mux.HandleFunc("GET /api/setup", guard(func(w http.ResponseWriter, r *http.Request) { js(w, a.setup()) }))
+	mux.HandleFunc("POST /api/cmd", guard(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Content-Type") != "application/json" {
+			http.Error(w, "refusé", 415)
+			return
+		}
+		b, err := io.ReadAll(io.LimitReader(r.Body, 1<<16))
+		if err == nil {
+			err = a.command(b)
+		}
+		if err != nil {
+			js(w, map[string]string{"error": err.Error()})
+			return
+		}
+		js(w, map[string]bool{"ok": true})
+	}))
+	http.Serve(l, mux)
+}
+
+func main() {
+	noWin := flag.Bool("sans-fenetre", false, "ne pas ouvrir l'interface")
+	dir := flag.String("donnees", dataDir(), "dossier de données")
+	after := flag.Bool("apres-maj", false, "relance après une mise à jour")
+	flag.Parse()
+	url := "http://" + uiAddr + "/"
+	l, err := net.Listen("tcp4", uiAddr)
+	for i := 0; err != nil && *after && i < 40; i++ { // l'ancienne version se ferme
+		time.Sleep(250 * time.Millisecond)
+		l, err = net.Listen("tcp4", uiAddr)
+	}
+	if err != nil {
+		// Ogma tourne sans doute déjà : on lui demande d'afficher sa fenêtre.
+		c := http.Client{Timeout: 3 * time.Second}
+		if r, e := c.Post(url+"api/cmd", "application/json", strings.NewReader(`{"cmd":"show"}`)); e == nil && r.StatusCode == 200 {
+			return
+		}
+		fatalBox("Le port local 47810 est déjà utilisé par un autre programme.")
+		return
+	}
+	// Mise à jour déposée pendant qu'Ogma était fermé.
+	if !*after && updateReady() {
+		l.Close()
+		if applyUpdate() == nil {
+			return
+		}
+		if l, err = net.Listen("tcp4", uiAddr); err != nil {
+			return
+		}
+	}
+	go cleanUpdate()
+	if err := os.MkdirAll(*dir, 0o755); err != nil {
+		fatalBox("Dossier de données inaccessible : " + err.Error())
+		return
+	}
+	if f, err := os.Create(filepath.Join(*dir, "ogma.log")); err == nil {
+		log.SetOutput(f)
+	}
+	log.Print("Ogma ", version)
+	a := newApp(*dir)
+	if _, err := listenExport(a.onExport); err != nil {
+		log.Print("UDP : ", err)
+		a.add("info", "Liaison avec DCS impossible : le port local 47811 n'est pas disponible. Ferme le programme qui l'utilise, puis relance Ogma.", "")
+	}
+	refreshHooks()
+	go a.ticks()
+	go a.watchDCS()
+	go a.speakLoop()
+	go a.atisLoop()
+	go a.ambiance()
+	go runJoysticks()
+	go a.watchSRS()
+	go a.watchOnline()
+	go a.watchSRSState()
+	go a.pttLoop()
+	go func() { a.openMic(); a.voices(false) }()
+	a.mu.Lock()
+	a.setShared()
+	a.startTacview()
+	a.mu.Unlock()
+	go a.serve(l)
+	if !*noWin {
+		go showUI(*dir)
+	}
+	// Fermer la fenêtre n'arrête pas Ogma : il reste près de l'horloge.
+	if err := runTray(a); err != nil {
+		log.Print("icône : ", err)
+	}
+	select {}
+}

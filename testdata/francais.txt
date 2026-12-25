@@ -1,0 +1,123 @@
+# phase|intentions acceptées|piste|point|phrase
+new|radiocheck|||Batoumi Sol, Colt 1-1, essai radio.
+new|radiocheck|||Batoumi Sol, Colt 1-1, comment me recevez-vous ?
+new|startup|||Batoumi Sol, Colt 1-1, demande mise en route.
+new|startup|||Batoumi Sol de Colt un un, bonjour, je voudrais mettre en route.
+start|taxi|||Colt 1-1, demande roulage.
+start|taxi|||Colt 1-1, prêt au roulage.
+start|taxi|||Colt un un, moteurs en route, prêt à rouler.
+taxi|ready|||Colt 1-1, point d'attente Delta, prêt au départ.
+taxi|ready|31||Colt un un, au point d'arrêt piste trente et un, prêt pour le décollage.
+hold|takeoff/ready|||Colt 1-1, demande décollage.
+lineup|takeoff/landing|31||Piste 31, autorisé décollage, Colt 1-1.
+taxi|lineup|||Colt 1-1, demande l'alignement.
+takeoff|airborne|||Colt 1-1, en l'air.
+departed|leave|||Colt 1-1, je quitte la fréquence, au revoir.
+departed|leave|||Colt 1-1, je quitte la zone, bonne journée.
+departed|leave|||Colt 1-1, demande changement de fréquence.
+new|inbound/landing|||Batoumi Tour, Colt 1-1, 10 nautiques nord, pour atterrissage.
+new|inbound/landing|||Batoumi Tour, Colt un un, dix milles au nord, demande à rejoindre pour l'atterrissage.
+inbound|landing/inbound|||Colt 1-1, demande atterrissage.
+inbound|landing/inbound|||Colt 1-1, je voudrais me poser.
+inbound|vectors|||Batoumi Approche, Colt 1-1, demande guidage radar.
+inbound|ifr|||Batoumi Approche, Colt 1-1, demande approche ILS piste 13.
+inbound|ifr|||Batoumi Approche, Colt 1-1, demande approche GCA.
+inbound|overhead|||Colt 1-1, demande arrivée au break.
+inbound|initial|||Colt 1-1, initiale.
+inbound|position|||Colt 1-1, point Nord.
+pattern|downwind|13||Colt 1-1, vent arrière piste 13.
+pattern|downwind|13||Colt un un, en vent arrière main gauche piste treize.
+pattern|base|||Colt 1-1, en base, train sorti.
+pattern|base|||Colt 1-1, dernier virage base.
+pattern|final|13||Colt 1-1, finale piste 13.
+pattern|final|||Colt 1-1, courte finale, train sorti verrouillé.
+pattern|final|13||Colt 1-1, établi sur l'axe piste 13.
+pattern|landing|||Colt 1-1, pour un toucher.
+pattern|landing|||Colt 1-1, demande un toucher.
+cleared|landing|13||Autorisé atterrissage piste 13, Colt 1-1.
+cleared|goaround|||Colt 1-1, remise de gaz.
+cleared|goaround|||Colt 1-1, je remets les gaz.
+inbound|abortapp|||Colt 1-1, j'annule l'approche.
+rollout|vacated|||Colt 1-1, piste dégagée.
+rollout|vacated|||Batoumi Sol, Colt 1-1, j'ai dégagé la piste.
+rollout|taxiback|||Colt 1-1, demande retour au parking.
+rollout|taxiback|||Colt 1-1, demande roulage au parking.
+inbound|sight|||Colt 1-1, trafic en vue.
+inbound|sight|||Colt 1-1, j'ai le visuel.
+inbound|nocontact|||Colt 1-1, pas de visuel.
+inbound|nocontact|||Colt 1-1, négatif, pas en vue.
+pattern|ack|||Colt 1-1, je rappelle en base.
+pattern|ack|||Colt 1-1, reçu.
+pattern|ack|||Colt 1-1, wilco.
+inbound|wind|||Colt 1-1, demande le vent.
+inbound|altimeter|||Colt 1-1, demande le QNH.
+inbound|info|||Colt 1-1, demande la météo.
+inbound|info|||Colt 1-1, quelle est la piste en service ?
+inbound|trafficq|||Colt 1-1, du trafic dans la zone ?
+inbound|sayagain|||Colt 1-1, répétez.
+inbound|sayagain|||Colt 1-1, je n'ai pas compris.
+inbound|heading|||Colt 1-1, quel cap pour le terrain ?
+inbound|mayday|||Mayday mayday mayday, Colt 1-1, panne moteur.
+inbound|mayday|||Colt 1-1, je déclare une urgence.
+inbound|minfuel|||Colt 1-1, carburant minimum.
+inbound|fault|||Colt 1-1, panne hydraulique.
+inbound|fault|||Colt 1-1, problème de train d'atterrissage.
+inbound|divert|||Colt 1-1, demande déroutement.
+inbound|squawking|||Transpondeur 4321, Colt 1-1.
+inbound|squawking|||Colt un un, je transponde quarante-trois vingt et un ident.
+inbound|regime|||Colt 1-1, demande contrôle militaire.
+inbound|regime|||Colt 1-1, demande à passer en civil.
+inbound|crossing|||Colt 1-1, demande transit de la zone.
+inbound|level|||Colt 1-1, demande niveau 180.
+inbound|level|||Colt 1-1, demande à monter à cinq mille pieds.
+inbound|standby|||Colt 1-1, attendez, une minute.
+taxi|cancel|||Colt 1-1, annule le décollage.
+pattern|circuits|||Colt 1-1, demande des tours de piste.
+taxi|progressive|||Colt 1-1, demande aide au roulage.
+inbound|negative|||Négatif, Colt 1-1.
+inbound|affirm|||Affirm, Colt 1-1.
+inbound|cancelifr|||Colt 1-1, annule IFR.
+inbound|msa|||Colt 1-1, altitude minimale de sécurité ?
+inbound|navaid|||Colt 1-1, demande la fréquence du VOR.
+inbound|holding|||Colt 1-1, demande une attente.
+inbound|split|||Colt 1-1, demande séparation de la formation.
+new|radiocheck|||Batoumi Tour, Colt 1-1, tu me reçois ?
+new|startup|||Batoumi Sol, Colt 1-1, on aimerait démarrer les moteurs.
+new|startup|||Colt 1-1 au parking, prêt à la mise en route.
+start|taxi|||Batoumi Sol, Colt 1-1, on est prêts à rouler vers la piste.
+start|taxi|||Colt 1-1, je peux rouler ?
+taxi|ready|||Batoumi Tour, Colt 1-1, on est au point d'attente, prêts à partir.
+hold|takeoff/ready|||Colt 1-1, on peut décoller ?
+takeoff|airborne|||Colt 1-1, on vient de décoller.
+departed|leave|||Colt 1-1, on quitte votre zone, merci, à plus.
+new|inbound/landing|||Batoumi Tour, Colt 1-1, on arrive par l'ouest, quinze milles, pour se poser.
+inbound|inbound/landing|||Colt 1-1, retour terrain, demande instructions d'arrivée.
+inbound|landing/inbound|||Colt 1-1, on voudrait atterrir complet.
+inbound|vectors|||Colt 1-1, vous pouvez me guider vers la piste ?
+inbound|overhead|||Colt 1-1, patrouille de deux, demande le break piste 13.
+pattern|downwind|||Colt 1-1, je suis en vent arrière.
+pattern|base|||Colt 1-1, je tourne en base.
+pattern|final|||Colt 1-1, longue finale, trois verts.
+pattern|landing|||Colt 1-1, ce sera un toucher et on repart.
+cleared|goaround|||Colt 1-1, on remet les gaz.
+rollout|vacated|||Colt 1-1, on a quitté la piste.
+rollout|taxiback|||Colt 1-1, on voudrait rentrer au parking.
+inbound|sight|||Colt 1-1, on le voit.
+inbound|nocontact|||Colt 1-1, je ne le vois pas.
+inbound|wind|||Colt 1-1, vous me donnez le vent ?
+inbound|altimeter|||Colt 1-1, le calage altimétrique s'il vous plaît.
+inbound|info|||Colt 1-1, quelles sont les conditions sur le terrain ?
+inbound|trafficq|||Colt 1-1, il y a quelqu'un d'autre dans le secteur ?
+inbound|sayagain|||Colt 1-1, vous pouvez répéter ?
+inbound|heading|||Colt 1-1, je ne sais plus où est le terrain.
+inbound|mayday|||Colt 1-1, on a un feu réacteur, on se déroute sur Batoumi.
+inbound|minfuel|||Colt 1-1, on est court en pétrole.
+inbound|fault|||Colt 1-1, j'ai perdu l'hydraulique.
+inbound|divert|||Colt 1-1, on voudrait se dérouter vers le terrain le plus proche.
+inbound|squawking|||Colt 1-1, je passe le transpondeur sur 4321.
+inbound|regime|||Colt 1-1, transfert vers les militaires.
+inbound|crossing|||Colt 1-1, je voudrais traverser votre zone du nord au sud.
+inbound|level|||Colt 1-1, on aimerait descendre à trois mille pieds.
+taxi|cancel|||Colt 1-1, j'interromps le décollage.
+pattern|circuits|||Colt 1-1, on va faire quelques tours de piste.
+taxi|progressive|||Colt 1-1, je ne sais pas par où tourner.

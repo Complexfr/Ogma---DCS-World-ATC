@@ -1,0 +1,2215 @@
+package main
+
+import (
+	"fmt"
+	"math"
+	"slices"
+	"strings"
+	"time"
+)
+
+// Phases du vol vues par l'ATC.
+const (
+	phNew     = "new"
+	phStart   = "startup"
+	phTaxi    = "taxi"
+	phHold    = "hold"
+	phLineup  = "lineup"
+	phTakeoff = "takeoff"
+	phDep     = "departed"
+	phInbound = "inbound"
+	phPattern = "pattern"
+	phCleared = "cleared"
+	phRollout = "rollout"
+	phLeft    = "left"
+)
+
+// Pilot est un pilote en contact radio.
+type Pilot struct {
+	ID, Callsign string   // Callsign : l'indicatif que l'ATC utilise
+	Names        []string // autres indicatifs acceptés, dont le nom du joueur
+	Svc          string   // position en contact ; "" : une seule pour tout
+	Phase        string
+	Rwy          string // piste de l'opération en cours
+	Kind         string // "stop", "tg" ou "low"
+	Circuits     bool
+	Overhead     bool
+	Flight       int
+	Split        bool   // patrouille séparée pour l'approche
+	tank         string // ravitailleur à rejoindre
+	tankAt       time.Time
+	tankNear     bool
+	Pending      string // "takeoff" ou "landing" : clairance différée
+	Extend       bool   // vent arrière prolongée
+	Vector       bool
+	alert        bool // en alerte au sol pour l'AWACS
+	ranged       bool // autorisé dans le champ de tir
+	pad          bool // hélicoptère : pose directe sur le parking
+
+	via       string // point d'entrée assigné, à annoncer
+	viaAt     time.Time
+	exit      string // point de sortie demandé
+	greeted   bool
+	clearAt   time.Time
+	last      string // dernier message, sans l'indicatif
+	lastKind  string
+	lastRwy   string
+	lastAt    time.Time
+	misses    int
+	talkAt    time.Time // dernier message du pilote
+	confirm   *Parsed
+	vecAt     time.Time
+	vecHdg    float64
+	vecAlt    int
+	vecStage  int
+	told      map[string]time.Time
+	visual    map[string]time.Time
+	mates     map[string]time.Time
+	adv       string
+	touched   bool
+	contacted bool
+
+	hold    *TaxiRoute // itinéraire donné au sol
+	holdRwy string
+	emerg   int  // code d'urgence déjà traité
+	stand   *Vec // place de parking au départ
+	strayAt time.Time
+	landed  bool
+
+	sent    string  // position vers laquelle il vient d'être transféré
+	from    string  // position qui l'a transféré ici, tant que la phase dure
+	want    *Parsed // demande à reprendre par la position suivante
+	new     bool    // premier message sur cette position
+	IFR     IFR
+	Reg     string // regCAG, regCAM ou ""
+	Rule    string // "V", "I" ou "T"
+	Zone    *Zone  // région de contrôle en route
+	newZone bool   // change d'organisme sans changer de service
+	CodeV   bool   // code commun du vol à vue
+	Code    string // code transpondeur attribué
+	XP      XPDR
+	pre     string // à dire en tête du prochain message
+	hail    string // position appelée par le pilote, sans contrôle des fréquences
+}
+
+// Engine prend toutes les décisions par règles fixes.
+type Engine struct {
+	F       *Airfield
+	Tr      *Traffic
+	WindDir float64 // magnétique, d'où vient le vent
+	WindKt  float64
+	WindOK  bool
+	QNH     float64 // hPa, 0 si inconnu
+	InHg    bool
+	Force   string // piste imposée par l'utilisateur
+	Pilots  map[string]*Pilot
+	Out     func(p *Pilot, text string)
+	Miss    func(p *Pilot, heard, norm string)
+	Grade   func(p *Pilot, g Grade)
+	Now     func() time.Time
+
+	Side     map[string]*Pilot // contacts avec l'AWACS et le porte-avions
+	sideLast string
+	sideAt   time.Time
+	CV       Boat
+	Atis     Atis
+	NoFly    []NoFly
+	Moods    bool            // contrôleurs au caractère varié
+	French   bool            // positions civiles en français
+	Did      map[string]bool // étapes franchies, pendant un exercice
+	Plan     FlightPlan
+	Down     []Down // équipages éjectés signalés
+	cas      *Cas
+	lastPos  Vec
+	lastAt   time.Time
+	zoneIn   time.Time             // entrée dans une zone interdite
+	chat     map[string]*chatState // ambiance radio
+	Peers    []*Engine             // moteurs des autres joueurs, mode Partagé
+	TOD      float64               // heure de la mission, en secondes
+	TODAt    time.Time
+
+	XPCode  int // transpondeur lu par SRS
+	XPIdent time.Time
+	XPAt    time.Time
+
+	Gear     float64 // train : 0 rentré, 1 sorti
+	GearAt   time.Time
+	gearSeen bool
+}
+
+func newEngine(f *Airfield) *Engine {
+	return &Engine{F: f, Tr: newTraffic(f), Pilots: map[string]*Pilot{}, Side: map[string]*Pilot{}, Now: time.Now, Out: func(*Pilot, string) {}, Miss: func(*Pilot, string, string) {}, Grade: func(*Pilot, Grade) {}}
+}
+
+func (e *Engine) Pilot(id, callsign string) *Pilot {
+	p := e.Pilots[id]
+	if p == nil {
+		p = &Pilot{ID: id, Phase: phNew, Kind: "stop", Flight: 1}
+		e.Pilots[id] = p
+	}
+	p.Callsign = callsign
+	for _, m := range []*map[string]time.Time{&p.told, &p.visual, &p.mates} {
+		if *m == nil {
+			*m = map[string]time.Time{}
+		}
+	}
+	return p
+}
+
+func (e *Engine) track(p *Pilot) *Track { return e.Tr.Own }
+
+// say envoie un message ; kind et rwy décrivent le collationnement attendu.
+func (e *Engine) say(p *Pilot, kind, rwy, f string, a ...any) {
+	t := p.pre + fmt.Sprintf(f, a...)
+	p.pre = ""
+	p.last, p.lastKind, p.lastRwy, p.lastAt = t, kind, rwy, e.Now()
+	head := p.Callsign + ", "
+	if !p.greeted {
+		p.greeted = true
+		svc := p.Svc
+		if svc == "" {
+			if svc = p.hail; svc == "" {
+				svc = svcTower
+			}
+		}
+		head += e.station(p, svc) + ", " + e.persona(p).Hello
+	}
+	e.Out(p, e.french(p.Svc, head+t+".", p.Callsign))
+}
+
+func (e *Engine) tail(rwy string) float64 {
+	if !e.WindOK {
+		return 0
+	}
+	return -e.WindKt * math.Cos((e.WindDir+e.F.MagVar-e.F.RwyHdg(rwy))*rad)
+}
+
+func (e *Engine) Runways() (arr, dep string) {
+	if e.Force != "" {
+		return e.Force, e.Force
+	}
+	arr, dep = e.F.ArrCalm, e.F.DepCalm
+	if e.tail(arr) > 10 {
+		arr = e.F.Other(arr)
+	}
+	if e.tail(dep) > 10 {
+		dep = e.F.Other(dep)
+	}
+	return
+}
+
+func (e *Engine) windText() string {
+	if !e.WindOK {
+		return ""
+	}
+	if e.WindKt < 3 {
+		return "wind calm, "
+	}
+	d := round(norm360(e.WindDir), 10) % 360
+	if d == 0 {
+		d = 360
+	}
+	return fmt.Sprintf("wind %03d degrees %d knots, ", d, int(math.Round(e.WindKt)))
+}
+
+func (e *Engine) qnhText() string {
+	if e.QNH == 0 {
+		return ""
+	}
+	if e.InHg {
+		return fmt.Sprintf("altimeter %.2f, ", e.QNH/33.8639)
+	}
+	return fmt.Sprintf("QNH %d, ", int(math.Round(e.QNH)))
+}
+
+func trim(s string) string { return strings.TrimSuffix(strings.TrimSpace(s), ",") }
+
+func (e *Engine) mag(h float64) string { return hdgText(h - e.F.MagVar) }
+
+// ---- Situation -----------------------------------------------------------
+
+func (e *Engine) others(p *Pilot) []*Track {
+	var l []*Track
+	wing := e.wingmen(p)
+	for _, t := range e.Tr.List() {
+		if wing[t.ID] {
+			continue // même patrouille : l'ATC ne parle qu'au leader
+		}
+		if p.mates[t.ID] != (time.Time{}) && e.Now().Sub(p.mates[t.ID]) > 20*time.Second {
+			continue
+		}
+		l = append(l, t)
+	}
+	return l
+}
+
+func finalText(t *Track, dist float64) string {
+	return fmt.Sprintf("%s on %s final", spokenType(t.Type), strings.Replace(miles(dist), "miles", "mile", 1))
+}
+
+// takeoffBlock dit pourquoi un décollage est impossible, et si l'alignement
+// reste permis en attendant.
+func (e *Engine) takeoffBlock(p *Pilot, rwy string) (why string, lineup bool) {
+	opp := e.F.Other(rwy)
+	lineup = true
+	if t := e.holder(); t != nil {
+		return spokenType(t.Type) + " departing", false
+	}
+	if s := e.crossTraffic(p); s != "" {
+		return s, false
+	}
+	for _, t := range e.others(p) {
+		if t.onRunway(e.F) {
+			if t.GS > 40 && math.Abs(angDiff(t.Trk, e.F.RwyHdg(rwy))) < 30 {
+				if why == "" {
+					why = spokenType(t.Type) + " departing"
+				}
+				continue
+			}
+			return spokenType(t.Type) + " on the runway", false
+		}
+		if l, d := t.Leg(e.F, rwy); l == "final" || l == "base" {
+			if s := t.eta(d); s < 90 {
+				return finalText(t, d), false
+			} else if s < 180 {
+				lineup = false
+			}
+		}
+		if l, d := t.Leg(e.F, opp); l == "final" {
+			if s := t.eta(d); s < 180 {
+				return finalText(t, d) + " runway " + opp, false
+			}
+		}
+		if d, c := e.F.Rel(rwy, t.Pos); !t.Ground && -d > e.F.Length/2 && -d < e.F.Length+2*nm && math.Abs(c) < nm && t.agl(e.F) < 3000 &&
+			math.Abs(angDiff(t.Trk, e.F.RwyHdg(rwy))) < 45 && why == "" {
+			why = spokenType(t.Type) + " departing"
+		}
+	}
+	return why, lineup
+}
+
+// sequence compte les avions devant, sur le même circuit.
+func (e *Engine) sequence(p *Pilot, rwy string, own float64) (n int, ahead *Track, gap float64) {
+	n = 1
+	for _, t := range e.others(p) {
+		l, d := t.Leg(e.F, rwy)
+		if l == "" || t.GS < 50 || d >= own {
+			continue
+		}
+		n++
+		if ahead == nil || own-d < gap {
+			ahead, gap = t, own-d
+		}
+	}
+	return
+}
+
+// holder est l'avion d'un autre joueur autorisé à s'aligner ou à décoller ici,
+// encore au sol : la piste est à lui.
+func (e *Engine) holder() *Track {
+	for _, x := range e.Peers {
+		if x == e || x.F != e.F || x.Tr.Own == nil || !x.Tr.Own.Ground {
+			continue
+		}
+		for _, p := range x.Pilots {
+			if p.contacted && (p.Phase == phTakeoff || p.Phase == phLineup) {
+				return x.Tr.Own
+			}
+		}
+	}
+	return nil
+}
+
+func (e *Engine) runwayBusy(p *Pilot) *Track {
+	if t := e.holder(); t != nil {
+		return t
+	}
+	for _, t := range e.others(p) {
+		if t.onRunway(e.F) {
+			return t
+		}
+	}
+	return nil
+}
+
+func (e *Engine) follow(n int, t *Track, rwy string) string {
+	if t == nil {
+		return "number 1"
+	}
+	l, d := t.Leg(e.F, rwy)
+	where := finalText(t, d)
+	if l != "final" {
+		where = spokenType(t.Type) + " on " + l
+	}
+	return fmt.Sprintf("number %d, follow %s", n, where)
+}
+
+// ---- Messages du pilote --------------------------------------------------
+
+func (e *Engine) prior(p *Pilot) map[string]float64 {
+	m := map[string]float64{}
+	add := func(v float64, in ...string) {
+		for _, x := range in {
+			m[x] = v
+		}
+	}
+	switch p.Phase {
+	case phNew, phStart:
+		add(0.05, "startup", "taxi")
+	case phTaxi, phHold, phLineup:
+		add(0.05, "ready", "takeoff", "lineup")
+	case phTakeoff, phDep:
+		add(0.05, "takeoff", "airborne", "leave")
+	case phInbound, phPattern, phCleared:
+		add(0.05, "downwind", "base", "final", "landing", "goaround")
+	case phRollout:
+		add(0.08, "vacated", "taxiback")
+	}
+	// Écart de son toléré selon la phase (clés "~") : ce qui est attendu passe
+	// plus facilement, ce qui serait absurde presque jamais.
+	near := func(in ...string) {
+		for in := range requestText {
+			m["~"+in] = -0.5
+		}
+		for _, x := range []string{"negative", "sayagain"} {
+			m["~"+x] = -0.4
+		}
+		for _, x := range in {
+			m["~"+x] = 0.2
+		}
+	}
+	switch p.Phase {
+	case phNew:
+		near("startup", "taxi", "inbound", "radiocheck", "info", "crossing", "vectors")
+	case phStart:
+		near("taxi", "startup", "ready", "radiocheck", "circuits")
+	case phTaxi, phHold, phLineup:
+		near("ready", "takeoff", "lineup", "notready", "taxi")
+	case phTakeoff, phDep:
+		near("airborne", "leave", "circuits", "inbound")
+	case phInbound, phPattern, phCleared:
+		near("downwind", "base", "final", "landing", "goaround", "abortapp", "sight", "nocontact", "overhead", "initial", "break", "vectors", "vacated")
+	case phRollout:
+		near("vacated", "taxiback", "taxi")
+	}
+	if o := e.track(p); o != nil {
+		if o.Ground {
+			add(-0.3, "goaround", "downwind", "base", "airborne")
+			if p.Phase == phNew {
+				add(-0.1, "inbound")
+			}
+		} else {
+			add(-0.25, "taxi", "startup", "taxiback", "vacated", "ready")
+		}
+	}
+	return m
+}
+
+var requestText = map[string]string{
+	"taxi": "taxi", "startup": "start-up", "takeoff": "takeoff", "inbound": "to land", "goaround": "going around", "vacated": "runway vacated", "leave": "a frequency change",
+	"heading": "a heading to the field", "trafficq": "traffic information", "info": "airfield information", "taxiback": "taxi to parking", "lineup": "to line up", "final": "on final", "circuits": "circuits", "vectors": "vectors",
+	"downwind": "downwind", "base": "base", "airborne": "airborne", "ready": "ready for departure", "overhead": "overhead break", "initial": "initial", "break": "in the break", "landing": "landing",
+	"abortapp": "you are cancelling the approach", "crossing": "to cross the zone", "notready": "not ready", "mayday": "mayday", "pan": "pan pan", "minfuel": "minimum fuel", "divert": "a diversion", "split": "to split the flight", "fault": "a technical problem", "wind": "you request the wind", "altimeter": "you request the altimeter",
+	"regime": "change of flight rules", "squawking": "squawk", "opsdone": "operations complete",
+	"cancelifr": "cancel I F R", "level": "level change", "holding": "holding", "orbit": "orbit", "sfo": "simulated flameout", "follow": "traffic service",
+	"sight": "traffic in sight", "nocontact": "negative contact", "ifr": "instrument approach", "radiocheck": "radio check", "unable": "unable",
+}
+
+// Hear traite une transmission du pilote, puis la fait noter.
+func (e *Engine) Hear(p *Pilot, text string) Parsed {
+	last, first := "", !p.greeted && !p.contacted || p.new
+	if p.due(e.Now()) {
+		last = p.last
+	}
+	q := parse(text, p.accepted(), e.prior(p), e.F)
+	p.talkAt = e.Now()
+	p.hail = q.Svc
+	g := p.grade(text, q, last, first)
+	for i := range g.Tips {
+		if e.French {
+			g.Tips[i] = frTips.Replace(g.Tips[i])
+		}
+	}
+	e.Grade(p, g)
+	if e.persona(p).Strict && slices.Contains(g.Keys, "mots") && e.once(p, "strict", 4*time.Minute) {
+		p.pre = "use standard phraseology, "
+	}
+	return e.hear(p, text)
+}
+
+func (e *Engine) hear(p *Pilot, text string) Parsed {
+	if s := e.infoCheck(text); s != "" {
+		p.pre = s
+		text = reWithInfo.ReplaceAllString(text, "")
+		defer func() { p.pre = "" }()
+	}
+	q := parse(text, p.accepted(), e.prior(p), e.F)
+	if q.Station != nil && q.Station != e.F.main() && e.called(q.Station) {
+		// Le pilote appelle un autre terrain : ses pistes et ses points changent.
+		e.SetField(q.Station)
+		p = e.Pilot(p.ID, p.Callsign)
+		q = parse(text, p.accepted(), e.prior(p), e.F)
+	}
+	if q.Callsign != "" {
+		p.Callsign = q.Callsign // l'ATC répond avec l'indicatif employé
+	}
+	if s := e.F.stripOf(q.Runway); s != nil && e.F.Runway(q.Runway) == "" && (q.Request || p.Phase == phNew || p.Phase == phStart || p.Phase == phInbound || p.Phase == phLeft) {
+		e.setStrip(s)
+	}
+	if r := e.F.Runway(q.Runway); r != "" {
+		q.Runway = r
+	}
+	first := p.new
+	p.new = false
+	if first {
+		q = e.checkin(p, q)
+	}
+	if p.confirm != nil {
+		c := *p.confirm
+		p.confirm = nil
+		if q.Intent == "affirm" || q.Intent == "ack" || q.Intent == c.Intent {
+			q = c
+			q.Score = 1
+		} else if q.Intent == "negative" {
+			e.say(p, "", "", "roger, say your request")
+			return q
+		}
+	}
+	if p.lastKind == "clearance" && e.Now().Sub(p.lastAt) < time.Minute && e.clearanceReadback(p, &q) {
+		return q
+	}
+	if m := reFlight.FindStringSubmatch(q.Norm); m != nil {
+		fmt.Sscan(m[1]+m[2], &p.Flight)
+		p.Split = false
+	}
+	if q.Score < 0.55 && reOnlyRwy.MatchString(q.Norm) && p.lastRwy != "" && e.Now().Sub(p.lastAt) < 40*time.Second {
+		q.Intent, q.Score = "ack", 1
+	}
+	if p.lastKind == "contact" && e.Now().Sub(p.lastAt) < 25*time.Second && !q.Request && (q.Score < 0.55 || q.Intent == "leave" || q.Intent == "ack" || q.Intent == "position") {
+		return q // collationnement du changement de fréquence
+	}
+	if q.Score < 0.55 && !q.Request && e.Now().Sub(p.lastAt) < 30*time.Second && echoes(q.Norm, p.last) {
+		return q // collationnement réduit aux chiffres : cap, altitude, piste
+	}
+	if q.Score < 0.55 && p.IFR.Talk {
+		return q // guidage en cours : ne pas le couper
+	}
+	if q.Score < 0.55 {
+		p.misses++
+		e.Miss(p, text, q.Norm)
+		ask, guess := e.question(p, q)
+		switch {
+		case p.XP.Wait && e.Now().Sub(p.lastAt) < 30*time.Second:
+			e.say(p, "squawk", "", "say again, squawk %s ident", p.Code)
+			return q
+		case p.lastKind != "" && e.Now().Sub(p.lastAt) < 20*time.Second && q.Norm == "":
+			return q // indicatif seul après une clairance : accusé de réception
+		case ask != "" && p.misses < 3:
+			if guess != "" {
+				p.confirm = &Parsed{Intent: guess, Score: 1, Callsign: q.Callsign, Runway: q.Runway, Kind: q.Kind}
+			}
+			e.say(p, "", "", "%s", ask)
+		case p.misses > 1:
+			e.say(p, "", "", "I did not understand your request, use short phrases and say again")
+		default:
+			e.say(p, "", "", "say again")
+		}
+		return q
+	}
+	if q.Score < sureScore && requestText[q.Intent] != "" {
+		e.Miss(p, text, q.Norm)
+		c := q
+		p.confirm = &c
+		e.say(p, "", "", "confirm %s", requestText[q.Intent])
+		return q
+	}
+	p.misses = 0
+	p.contacted = true
+	if e.readback(p, &q) {
+		return q
+	}
+	if p.Svc == svcTower && p.from == svcApproach && (q.Intent == "vectors" || q.Intent == "ifr" || q.Intent == "hello" || q.Intent == "inbound" && p.Phase == phPattern || q.Intent == "landing" && p.Phase == phPattern) {
+		e.arrival(p, q) // la tour prend la suite, sans renvoyer à l'approche
+		return q
+	}
+	if q.Intent == "squawking" {
+		e.squawking(p, q)
+		return q
+	}
+	if _, rule := regimeOf(q.Norm); routeSvc(p.Svc) && rule != "" && (q.Intent == "hello" || q.Intent == "ifr" && rule == "V" || q.Intent == "") {
+		q.Intent, q.Score = "regime", 1 // "Rostov Control, Colt 1-1, VFR"
+	}
+	if e.identify(p, q) {
+		return q
+	}
+	e.route(p, q)
+	p.pre = ""
+	return q
+}
+
+// route confie une demande comprise à la position qui la traite.
+func (e *Engine) route(p *Pilot, q Parsed) {
+	if routeSvc(p.Svc) && e.enroute(p, q) {
+		return
+	}
+	if svc := e.need(p, q); !routeSvc(p.Svc) && e.wrong(p, svc) {
+		w := q
+		w.Station, w.Svc = nil, ""
+		p.want = &w
+		return
+	}
+	e.act(p, q)
+}
+
+// checkin complète un premier message sur une nouvelle position : la demande
+// faite à la position précédente suit le pilote.
+func (e *Engine) checkin(p *Pilot, q Parsed) Parsed {
+	w := p.want
+	p.want = nil
+	bare := q.Score < 0.55 && len(strings.Fields(q.Norm)) < 4 || q.Intent == "hello" || q.Intent == "ack" ||
+		q.Intent == "leave" && !strings.Contains(q.Norm, "leav") && !strings.Contains(q.Norm, "change")
+	if !bare && !(w != nil && w.Intent == "vectors" && (q.Intent == "inbound" || q.Intent == "landing")) {
+		return q
+	}
+	o := e.track(p)
+	switch {
+	case w != nil:
+		w.Callsign, w.Request = q.Callsign, true
+		return *w
+	case p.Svc == svcGround && p.from == svcTower && p.Phase == phRollout && o != nil && !o.onRunway(e.F):
+		q.Intent = "vacated"
+	default:
+		q.Intent = "hello"
+	}
+	q.Score = 1
+	return q
+}
+
+// arrival : la tour prend en charge un avion transféré par l'approche.
+func (e *Engine) arrival(p *Pilot, q Parsed) {
+	o := e.track(p)
+	if o == nil || o.Ground || p.Phase != phPattern || p.Rwy == "" {
+		q.Intent = "inbound"
+		e.inbound(p, q)
+		return
+	}
+	if q.Kind != "" {
+		p.Kind = q.Kind
+	}
+	d, _ := e.F.Rel(p.Rwy, o.Pos)
+	if l, _ := o.Leg(e.F, p.Rwy); l == "final" && d < 5*nm {
+		e.landing(p, false)
+		return
+	}
+	n, a, _ := e.sequence(p, p.Rwy, math.Max(d, nm))
+	rep := 5
+	if d < 6.5*nm {
+		rep = 3
+	}
+	e.say(p, "join", p.Rwy, "continue visual approach runway %s, %s%s, report %d mile final", p.Rwy, e.windText(), e.follow(n, a, p.Rwy), rep)
+}
+
+var reDigits = regexpMust(`\d+`)
+
+// echoes dit si un message ne contient que des chiffres de la dernière consigne.
+func echoes(said, last string) bool {
+	l := reDigits.FindAllString(said, -1)
+	all := strings.Join(reDigits.FindAllString(last, -1), " ")
+	n := 0
+	for _, x := range l {
+		// "265 3 thousand" est parfois collé : "2653 thousand".
+		ok := strings.Contains(" "+all, " "+x)
+		for i := 2; i < len(x) && !ok; i++ {
+			ok = strings.Contains(" "+all+" ", " "+x[:i]+" ") && strings.Contains(" "+all, " "+x[i:])
+		}
+		if !ok {
+			return false
+		}
+		n += len(x)
+	}
+	return n >= 2
+}
+
+// called dit si le terrain appelé est joignable d'ici.
+func (e *Engine) called(f *Airfield) bool {
+	o := e.Tr.Own
+	if o == nil {
+		return f.Map == e.F.Map
+	}
+	return f.Local(e.F.Geo(o.Pos)).Sub(f.Center()).Len() < 200*nm
+}
+
+var reFlight = regexpMust(`\bflight of (\d)\b|\b(\d) ship\b`)
+
+// readback contrôle le collationnement. Vrai si le message est entièrement traité.
+func (e *Engine) readback(p *Pilot, q *Parsed) bool {
+	valid := q.Runway == e.F.RwyA || q.Runway == e.F.RwyB
+	fresh := e.Now().Sub(p.lastAt) < 40*time.Second && p.lastKind != ""
+	if q.Runway != "" && !valid {
+		if fresh && p.lastRwy != "" {
+			e.say(p, p.lastKind, p.lastRwy, "negative, runway %s, I say again, %s", p.lastRwy, stripAgain(p.last))
+		} else {
+			arr, dep := e.Runways()
+			if o := e.track(p); o != nil && o.Ground {
+				arr = dep
+			}
+			if e.F.stripOf(q.Runway) != nil {
+				e.say(p, "", "", "negative, your runway is %s, request runway %s if required", p.Rwy, q.Runway)
+				return true
+			}
+			e.say(p, "", "", "there is no runway %s at %s, runway in use is %s", q.Runway, e.F.Name, arr)
+		}
+		return true
+	}
+	if !fresh {
+		return false
+	}
+	if q.Runway != "" && p.lastRwy != "" && q.Runway != p.lastRwy && !q.Request {
+		e.say(p, p.lastKind, p.lastRwy, "negative, runway %s, I say again, %s", p.lastRwy, stripAgain(p.last))
+		return true
+	}
+	o := e.track(p)
+	leg := ""
+	if o != nil && p.Rwy != "" {
+		leg, _ = o.Leg(e.F, p.Rwy)
+	}
+	is := func(l ...string) bool {
+		for _, x := range l {
+			if q.Intent == x {
+				return true
+			}
+		}
+		return false
+	}
+	if q.Runway != "" && q.Runway == p.lastRwy && reOnlyRwy.MatchString(q.Norm) {
+		return true // piste seule, correctement collationnée
+	}
+	echo := e.Now().Sub(p.lastAt) < 25*time.Second && !q.Request
+	if q.Point != "" && q.Point == p.via && o != nil && o.Pos.Sub(e.F.Point(p.via).Pos).Len() < 3.5*nm && !reWill.MatchString(q.Norm) {
+		return false // annonce réelle, même juste après la consigne
+	}
+	if echo && is("altimeter", "wind") {
+		return true // pression ou vent répétés avec la consigne
+	}
+	switch p.lastKind {
+	case "regime":
+		if echo && (q.Intent == "regime" || q.Intent == "ifr" || q.Intent == "level" || q.Intent == "squawking" && strings.Contains(q.Norm, p.Code)) {
+			return true
+		}
+	case "startup":
+		if echo && is("startup", "altimeter", "wind") {
+			return true
+		}
+	case "taxi":
+		atHold := o != nil && o.Pos.Sub(e.holdPos(p, p.Rwy)).Len() < 120
+		if echo && is("taxi", "taxiback", "altimeter") || echo && is("ready", "position") && !strings.Contains(q.Norm, "ready") && !atHold {
+			e.say(p, "", "", "readback correct")
+			return true
+		}
+	case "hold":
+		if echo && is("ready", "ack") && !strings.Contains(q.Norm, "ready") {
+			return true
+		}
+	case "lineup":
+		if echo && is("lineup") {
+			return true
+		}
+	case "takeoff":
+		// "Taking off", "rolling", "cleared for takeoff" : même sens après l'autorisation.
+		if is("takeoff", "ready", "lineup") && !q.Request {
+			return true
+		}
+	case "join":
+		if echo && (is("inbound", "landing", "overhead", "position") || is("downwind", "base", "final", "initial") && o != nil && leg != q.Intent && q.Intent != "initial") {
+			return true
+		}
+		if echo && is("downwind", "base", "final", "initial") && reWill.MatchString(q.Norm) {
+			return true
+		}
+	case "land":
+		if echo && is("landing", "final", "inbound") {
+			return true
+		}
+	case "goaround":
+		if q.Intent == "goaround" || echo && is("downwind", "position", "ack") && leg != "downwind" {
+			return true
+		}
+	case "vector":
+		if echo && is("vectors", "heading", "final") {
+			return true
+		}
+	}
+	return false
+}
+
+var reOnlyRwy = regexpMust(`^runway \d+$`)
+
+var reWill = regexpMust(`\b(will|join\w*|report|roger|wilco|call you|next|copy)\b`)
+
+func stripAgain(s string) string {
+	if i := strings.LastIndex(s, "I say again, "); i >= 0 {
+		return s[i+13:]
+	}
+	return s
+}
+
+func (e *Engine) pickDep(p *Pilot, q Parsed) {
+	arr, dep := e.Runways()
+	if q.Circuits {
+		p.Circuits = true
+	}
+	switch {
+	case q.Runway != "" && (q.Request || p.Rwy == ""):
+		p.Rwy = q.Runway
+	case p.Circuits:
+		p.Rwy = arr // tour de piste : même piste au décollage et à l'atterrissage
+	default:
+		p.Rwy = dep
+	}
+}
+
+func (e *Engine) act(p *Pilot, q Parsed) {
+	e.did(q.Intent)
+	o := e.track(p)
+	ground := o != nil && o.Ground
+	air := o != nil && !o.Ground
+	if ground && e.F.Point(q.Point) != nil {
+		p.exit = q.Point
+	}
+	if q.Kind != "" && q.Intent != "takeoff" {
+		p.Kind = q.Kind
+	}
+	switch q.Intent {
+	case "radiocheck":
+		e.say(p, "", "", "read you five by five")
+	case "hello":
+		if air && p.IFR.On && (p.Phase == phTakeoff || p.Phase == phDep) {
+			e.ifrDepart(p, o)
+			return
+		}
+		if air && p.IFR.On && p.IFR.Dest == e.F.main() && p.IFR.App == "" {
+			e.wantIFR(p, Parsed{Intent: "ifr"})
+			return
+		}
+		e.say(p, "", "", "good day, pass your message")
+	case "sayagain":
+		if p.last == "" {
+			e.say(p, "", "", "pass your message")
+		} else {
+			e.say(p, p.lastKind, p.lastRwy, "I say again, %s", stripAgain(p.last))
+		}
+	case "startup":
+		e.pickDep(p, q)
+		p.Phase = phStart
+		e.say(p, "startup", p.Rwy, "start-up approved, runway in use %s, %s%sreport ready to taxi", p.Rwy, e.windText(), e.qnhText())
+	case "taxi":
+		if air {
+			e.say(p, "", "", "you appear to be airborne, say your intentions")
+			return
+		}
+		if p.Phase == phRollout {
+			e.taxiBack(p)
+			return
+		}
+		e.taxi(p, q)
+	case "taxiback":
+		e.taxiBack(p)
+	case "notready", "standby":
+		if p.Pending == "takeoff" || p.Phase == phLineup || p.Phase == phHold {
+			p.Pending = ""
+			e.say(p, "hold", "", "roger, hold position, report ready")
+		} else {
+			e.say(p, "", "", "roger, standing by")
+		}
+	case "lineup", "ready", "takeoff":
+		e.wantTakeoff(p, q)
+	case "cancel":
+		p.Pending = ""
+		if air {
+			e.say(p, "", "", "roger, say your intentions")
+			return
+		}
+		p.Phase = phHold
+		if o != nil && o.onRunway(e.F) {
+			e.say(p, "", "", "roger, takeoff cancelled, vacate the runway when able and report vacated")
+			p.Phase = phRollout
+		} else {
+			e.say(p, "hold", p.Rwy, "roger, takeoff cancelled, hold short runway %s", p.Rwy)
+		}
+	case "airborne":
+		if ground {
+			e.say(p, "", "", "you appear to be on the ground")
+			return
+		}
+		p.Phase = phDep
+		if p.IFR.On && o != nil {
+			if p.Svc == svcTower {
+				e.say(p, "contact", "", "%s", e.handoff(p, svcApproach, ""))
+			} else {
+				e.ifrDepart(p, o)
+			}
+			return
+		}
+		if p.Circuits {
+			p.Phase = phPattern
+			e.say(p, "join", p.Rwy, "roger, %s-hand circuit runway %s, report downwind", sideWord(e.F.PatternSide(p.Rwy)), p.Rwy)
+		} else {
+			e.say(p, "", "", "roger, resume own navigation, report leaving the frequency")
+		}
+	case "circuits":
+		p.Circuits, p.Kind = true, "tg"
+		if ground || o == nil && (p.Phase == phNew || p.Phase == phStart || p.Phase == phTaxi) {
+			if p.Phase == phTaxi || p.Phase == phHold {
+				e.pickDep(p, q)
+				e.say(p, "taxi", p.Rwy, "circuits approved, taxi to %s, %s", e.taxiRoute(p), e.handoff(p, svcTower, "report ready for departure")+e.whenReady(p))
+			} else {
+				e.taxi(p, q)
+			}
+			return
+		}
+		e.inbound(p, q)
+	case "inbound", "crossing", "position":
+		if q.Intent == "crossing" {
+			if air || o == nil {
+				p.Phase = phDep
+				e.say(p, "", "", "transit approved, %d feet or below, %sreport leaving the control zone%s", e.F.MaxFt, e.qnhText(), e.trafficTail(p))
+				return
+			}
+			e.say(p, "hold", "", "hold position, say your intentions")
+			return
+		}
+		if pt := e.F.Point(q.Point); pt != nil && q.Intent == "position" && (p.Phase == phDep || p.Phase == phTakeoff || p.Phase == phLeft) {
+			if o != nil && o.Pos.Sub(pt.Pos).Len() > 3*nm {
+				e.say(p, "", "", "roger, %s", e.toPoint(o, pt))
+			} else {
+				p.exit = ""
+				e.say(p, "", "", "roger, resume own navigation, report leaving the frequency")
+			}
+			return
+		}
+		if q.Intent == "position" && (p.Phase == phDep || p.Phase == phTakeoff) {
+			e.say(p, "", "", "roger")
+			return
+		}
+		if q.Intent == "position" && (p.Phase == phPattern || p.Phase == phCleared) {
+			e.say(p, "", "", "roger, continue")
+			return
+		}
+		if q.Point == "" && p.via != "" && q.Intent == "position" {
+			e.say(p, "join", p.Rwy, "roger, report point %s", e.F.Point(p.via).Name)
+			return
+		}
+		e.inbound(p, q)
+	case "overhead":
+		p.Overhead = true
+		e.inbound(p, q)
+	case "vectors":
+		e.wantVectors(p, q)
+	case "ifr":
+		e.wantIFR(p, q)
+	case "cancelifr":
+		p.stopIFR(false)
+		p.Vector = false
+		if ground {
+			e.say(p, "", "", "I F R clearance cancelled, say your intentions")
+			return
+		}
+		e.say(p, "", "", "I F R cancelled, remain V F R, say your intentions")
+	case "regime":
+		e.regime(p, q)
+	case "opsdone":
+		e.say(p, "", "", "roger, say your intentions")
+	case "level":
+		e.level(p, q, o)
+	case "holding":
+		e.holding(p, q, o)
+	case "orbit":
+		if ground {
+			e.say(p, "", "", "you appear to be on the ground")
+			return
+		}
+		e.say(p, "", "", "orbit %s approved, report complete", sideWord(e.F.PatternSide(p.dep(e))))
+	case "follow":
+		if o == nil {
+			e.say(p, "", "", "unable, no radar contact")
+			return
+		}
+		e.say(p, "", "", "identified, traffic service, %sreport leaving the frequency%s", e.qnhText(), e.trafficTail(p))
+	case "sfo":
+		if ground {
+			e.say(p, "", "", "you appear to be on the ground")
+			return
+		}
+		e.setArr(p, q)
+		p.Phase, p.Overhead, p.Kind = phInbound, true, "low"
+		e.say(p, "join", p.Rwy, "simulated flameout approved runway %s, %s%sreport high key", p.Rwy, e.windText(), e.qnhText())
+	case "highkey":
+		e.setArr(p, q)
+		p.Phase = phPattern
+		e.say(p, "join", p.Rwy, "roger, runway %s, report low key", p.Rwy)
+	case "lowkey":
+		e.setArr(p, q)
+		p.Overhead = false
+		e.landing(p, false)
+	case "crossrwy":
+		if o != nil && !o.Ground {
+			e.inbound(p, q)
+			return
+		}
+		rw := q.Runway
+		if rw == "" {
+			rw = p.dep(e)
+		}
+		if t := e.runwayBusy(p); t != nil {
+			e.say(p, "hold", rw, "hold short runway %s, %s on the runway", rw, spokenType(t.Type))
+			return
+		}
+		for _, end := range []string{e.F.RwyA, e.F.RwyB} {
+			for _, t := range e.others(p) {
+				if l, d := t.Leg(e.F, end); l == "final" && d < 4*nm {
+					e.say(p, "hold", rw, "hold short runway %s, traffic %s", rw, finalText(t, d))
+					return
+				}
+			}
+		}
+		e.say(p, "hold", rw, "cross runway %s, report vacated", rw)
+	case "initial":
+		if ground {
+			e.say(p, "", "", "you appear to be on the ground")
+			return
+		}
+		e.setArr(p, q)
+		p.Overhead, p.Phase = true, phPattern
+		seq := "number 1"
+		if n, a, _ := e.sequence(p, p.Rwy, 1e9); a != nil {
+			seq = e.follow(n, a, p.Rwy)
+		}
+		e.say(p, "join", p.Rwy, "%s, %s break approved runway %s%s, report base", seq, sideWord(e.F.PatternSide(p.Rwy)), p.Rwy, e.flightTail(p, "break"))
+	case "break":
+		e.setArr(p, q)
+		p.Phase = phPattern
+		e.say(p, "", "", "roger, report base, check gear down")
+	case "downwind", "base", "final":
+		if p.pad && air {
+			e.padLand(p)
+			return
+		}
+		if ground {
+			e.say(p, "", "", "you appear to be on the ground")
+			return
+		}
+		if o != nil && q.Intent == "final" && (p.IFR.Fix || p.IFR.Talk) {
+			if p.IFR.App == appILS {
+				e.established(p, o, true)
+			}
+			return
+		}
+		e.legReport(p, q)
+	case "landing":
+		if ground && p.Phase != phCleared {
+			e.say(p, "", "", "you appear to be on the ground, say your request")
+			return
+		}
+		if p.pad && air {
+			e.padLand(p)
+			return
+		}
+		switch {
+		case p.Phase == phCleared && !q.Request:
+		case p.Phase == phPattern || p.Phase == phCleared:
+			e.landing(p, false)
+		default:
+			if o != nil {
+				arr, _ := e.Runways()
+				if l, d := o.Leg(e.F, arr); l == "final" && d < 5*nm {
+					e.setArr(p, q)
+					p.Phase = phPattern
+					e.landing(p, false)
+					return
+				}
+			}
+			e.inbound(p, q)
+		}
+	case "goaround":
+		if p.IFR.App != "" && air {
+			e.missed(p, "roger, ")
+			return
+		}
+		e.goAround(p, "roger, ")
+	case "abortapp":
+		p.stopIFR(true)
+		p.Vector, p.Pending, p.Extend = false, "", false
+		p.Phase, p.via, p.Overhead, p.from = phInbound, "", false, ""
+		e.say(p, "", "", "roger, approach cancelled, say your intentions")
+	case "vacated":
+		if o != nil && o.onRunway(e.F) {
+			e.say(p, "", "", "you appear to be still on the runway, report when vacated")
+			return
+		}
+		e.taxiBack(p)
+	case "leave":
+		if ground {
+			e.say(p, "", "", "frequency change approved, good day")
+			return
+		}
+		p.Phase, p.Pending, p.Vector = phLeft, "", false
+		e.say(p, "", "", "frequency change approved, resume own navigation, good day")
+	case "wind":
+		if w := e.windText(); w != "" {
+			e.say(p, "", "", "%s", trim(w))
+		} else {
+			e.say(p, "", "", "wind information not available")
+		}
+	case "altimeter":
+		if w := e.qnhText(); w != "" {
+			e.say(p, "", "", "%s", trim(w))
+		} else {
+			e.say(p, "", "", "pressure information not available")
+		}
+	case "info":
+		arr, dep := e.Runways()
+		r := "runway in use " + arr
+		if arr != dep {
+			r = "landing runway " + arr + ", departure runway " + dep
+		}
+		name, _ := e.atis()
+		e.say(p, "", "", "%s", trim("information "+name+", "+r+", "+e.windText()+e.qnhText()))
+	case "trafficq":
+		e.say(p, "", "", "%s", e.trafficReport(p))
+	case "sight":
+		if p.adv != "" {
+			p.visual[p.adv] = e.Now()
+		}
+		e.say(p, "", "", "roger, maintain visual separation")
+	case "nocontact":
+		t := e.Tr.Others[p.adv]
+		if t == nil || o == nil {
+			e.say(p, "", "", "roger")
+			return
+		}
+		delete(p.visual, p.adv)
+		e.say(p, "", "", "roger, %s", e.trafficText(o, t))
+	case "navaid":
+		e.navaid(p, q, o)
+	case "msa":
+		e.safeAlt(p)
+	case "progressive":
+		e.direct(p)
+	case "heading":
+		if ground && o != nil && (p.Phase == phTaxi || p.Phase == phHold || p.Phase == phRollout) {
+			e.direct(p)
+			return
+		}
+		if o == nil {
+			e.say(p, "", "", "I do not have your position, proceed visually")
+			return
+		}
+		if pt := e.F.Point(q.Point); pt != nil {
+			e.say(p, "vector", "", "%s", e.toPoint(o, pt))
+			return
+		}
+		v := e.F.Center().Sub(o.Pos)
+		if v.Len() < 2*nm {
+			e.say(p, "", "", "the field is at your %s, %s", clock(v.Hdg(), o.Trk), miles(v.Len()))
+			return
+		}
+		e.say(p, "vector", "", "%s airfield heading %s, %s", e.F.Name, e.mag(v.Hdg()), miles(v.Len()))
+	case "mayday":
+		arr, _ := e.Runways()
+		if o != nil {
+			// Piste la plus directe, le vent passe après l'urgence.
+			if d, c := e.F.Rel(e.F.Other(arr), o.Pos); d > 0 && math.Abs(c) < d {
+				arr = e.F.Other(arr)
+			}
+		}
+		if ground {
+			e.say(p, "", "", "roger mayday, emergency services on the way, hold position and report souls on board")
+			return
+		}
+		p.Rwy, p.Phase, p.Pending, p.Kind, p.Vector = arr, phCleared, "", "stop", false
+		dir := ""
+		if o != nil {
+			v := e.F.Center().Sub(o.Pos)
+			dir = fmt.Sprintf("field heading %s, %s, ", e.mag(v.Hdg()), miles(v.Len()))
+		}
+		e.say(p, "land", "", "roger mayday, %srunway %s, %scleared to land, emergency services standing by%s", dir, arr, e.windText(), map[bool]string{false: ", squawk 7700"}[e.zone(p).Old])
+	case "pan":
+		p.Kind, p.Overhead = "stop", false
+		if ground {
+			e.say(p, "", "", "roger, say your intentions")
+			return
+		}
+		e.setArr(p, q)
+		p.Phase = phPattern
+		e.say(p, "join", p.Rwy, "roger, priority landing, straight-in approach runway %s, %sreport final", p.Rwy, e.windText())
+	case "divert":
+		e.wantDivert(p, q, o)
+	case "fault":
+		e.fault(p, q, o)
+	case "split":
+		e.split(p, o)
+	case "minfuel":
+		e.minFuel(p, q, o)
+	case "unable":
+		e.say(p, "", "", "roger, say your intentions")
+	case "disregard":
+		e.say(p, "", "", "roger")
+	case "affirm", "negative", "ack":
+		// Accusé de réception : silence radio normal.
+	}
+}
+
+func (e *Engine) taxi(p *Pilot, q Parsed) {
+	e.pickDep(p, q)
+	p.Phase, p.Pending = phTaxi, ""
+	if o := e.track(p); o != nil {
+		if o.onRunway(e.F) {
+			p.Phase = phHold
+			e.say(p, "hold", p.Rwy, "you are on the runway, hold position, report ready for departure")
+			return
+		}
+	}
+	e.say(p, "taxi", p.Rwy, "taxi to %s, %s%s%s", e.taxiRoute(p), e.qnhText(), e.departQueue(p), e.handoff(p, svcTower, "report ready for departure")+e.whenReady(p))
+}
+
+func (e *Engine) taxiBack(p *Pilot) {
+	if o := e.track(p); o != nil && !o.Ground {
+		e.say(p, "", "", "you appear to be airborne, say your intentions")
+		return
+	}
+	p.Phase, p.Pending, p.Rwy, p.Circuits, p.Overhead = phNew, "", "", false, false
+	e.say(p, "taxi", "", "taxi to parking%s, good day", e.parkRoute(p))
+	p.lastRwy = ""
+}
+
+func (e *Engine) wantTakeoff(p *Pilot, q Parsed) {
+	o := e.track(p)
+	if o != nil && !o.Ground {
+		if p.Phase == phTakeoff || p.Phase == phDep {
+			p.Phase = phDep
+			return
+		}
+		e.say(p, "", "", "you appear to be airborne, say your intentions")
+		return
+	}
+	if p.Phase == phTakeoff && q.Request {
+		e.clearTakeoff(p)
+		return
+	}
+	if p.Phase == phTakeoff {
+		return
+	}
+	if p.Rwy == "" || q.Request && q.Runway != "" || q.Circuits {
+		e.pickDep(p, q)
+	}
+	// Encore au parking : il faut d'abord rouler.
+	if o != nil && !heloPad(e.F, o) && !o.onRunway(e.F) && (p.Phase == phNew || p.Phase == phStart) && o.Pos.Sub(e.holdPos(p, p.Rwy)).Len() > 150 {
+		e.taxi(p, q)
+		return
+	}
+	why, lineup := e.takeoffBlock(p, p.Rwy)
+	if why == "" {
+		e.clearTakeoff(p)
+		return
+	}
+	p.Pending, p.clearAt = "takeoff", time.Time{}
+	switch {
+	case o != nil && o.onRunway(e.F):
+		p.Phase = phLineup
+		e.say(p, "hold", p.Rwy, "hold position, traffic %s", why)
+	case heloPad(e.F, o):
+		p.Phase = phHold
+		e.say(p, "hold", "", "hold position, traffic %s", why)
+	case lineup:
+		p.Phase = phLineup
+		e.say(p, "lineup", p.Rwy, "runway %s, line up and wait, traffic %s", p.Rwy, why)
+	default:
+		p.Phase = phHold
+		e.say(p, "hold", p.Rwy, "hold short runway %s, traffic %s", p.Rwy, why)
+	}
+}
+
+func (e *Engine) clearTakeoff(p *Pilot) {
+	p.Phase, p.Pending = phTakeoff, ""
+	if o := e.track(p); heloPad(e.F, o) && !p.IFR.On {
+		e.say(p, "takeoff", "", "%scleared for takeoff from present position, remain clear of runway %s, report leaving the zone", e.windText(), p.Rwy)
+		return
+	}
+	bt, after := "", ""
+	from := e.holdPos(p, p.Rwy)
+	if o := e.track(p); o != nil {
+		from = o.Pos
+	}
+	if d, _ := e.F.Rel(p.Rwy, from); -d > 600 {
+		bt = "backtrack approved, "
+	}
+	if p.IFR.On {
+		after = ", when airborne " + e.handoff(p, svcApproach, "report passing 1000 feet")
+	} else if p.Circuits {
+		after = fmt.Sprintf(", after departure %s-hand circuit, report downwind", sideWord(e.F.PatternSide(p.Rwy)))
+	} else if pt := e.F.Point(p.exit); pt != nil {
+		after = ", after departure proceed to point " + pt.Name
+	}
+	e.say(p, "takeoff", p.Rwy, "runway %s, %s%scleared for takeoff%s%s", p.Rwy, bt, e.windText(), e.wake(p, true)+e.flightTail(p, "takeoff"), after)
+}
+
+func (e *Engine) setArr(p *Pilot, q Parsed) {
+	arr, _ := e.Runways()
+	switch {
+	case q.Runway != "" && q.Request:
+		p.Rwy = q.Runway
+	case p.Phase != phInbound && p.Phase != phPattern && p.Phase != phCleared || p.Rwy == "":
+		p.Rwy = arr
+	}
+}
+
+func (e *Engine) inbound(p *Pilot, q Parsed) {
+	o := e.track(p)
+	p.stopIFR(true)
+	if o != nil && o.Ground {
+		e.say(p, "", "", "you appear to be on the ground, say your request")
+		return
+	}
+	e.setArr(p, q)
+	if p.pad = o != nil && helo(o.Type) && q.Runway == "" && !q.Circuits && !p.Overhead; p.pad {
+		e.padInbound(p, o)
+		return
+	}
+	if q.Circuits {
+		p.Circuits, p.Kind = true, "tg"
+	}
+	p.Phase, p.Pending, p.Vector = phInbound, "", false
+	info := e.windText() + e.qnhText()
+	dist := q.Dist * nm
+	if o != nil {
+		dist = o.Pos.Sub(e.F.Center()).Len()
+		was := p.via
+		p.via = ""
+		if pt := e.entry(p.Rwy, q.Point, o); pt != nil && !strings.Contains(q.Norm, "straightin") {
+			p.via, p.viaAt = pt.Key, time.Time{}
+			if was == pt.Key {
+				e.say(p, "join", p.Rwy, "roger, proceed to %s, report point %s", e.toPoint(o, pt), pt.Name)
+				return
+			}
+			e.say(p, "join", p.Rwy, "runway %s, %senter the control zone via %s, %d feet or below, report point %s%s", p.Rwy, info, e.toPoint(o, pt), e.F.MaxFt, pt.Name, e.trafficTail(p))
+			return
+		}
+	}
+	if dist > 15*nm {
+		hdg := ""
+		if o != nil {
+			hdg = "proceed heading " + e.mag(e.F.Center().Sub(o.Pos).Hdg()) + ", "
+		}
+		e.say(p, "join", p.Rwy, "roger, runway %s, %s%sreport 10 miles", p.Rwy, info, hdg)
+		return
+	}
+	zone := ""
+	if dist > 4*nm {
+		zone = fmt.Sprintf("enter the control zone %d feet or below, ", e.F.MaxFt)
+	}
+	if p.Overhead {
+		e.say(p, "join", p.Rwy, "overhead approach approved runway %s, %s%d feet, %s%s", p.Rwy, info, e.F.CircuitFt, e.handoff(p, svcTower, "report 5 mile initial"), e.trafficTail(p))
+		return
+	}
+	join := fmt.Sprintf("join %s downwind", sideWord(e.F.PatternSide(p.Rwy)))
+	rep := "report downwind"
+	if o != nil {
+		d, c := e.F.Rel(p.Rwy, o.Pos)
+		s := e.F.PatternSide(p.Rwy)
+		wrong := false
+		if math.Abs(c) > 0.7*nm {
+			wrong = float64(s)*c < 0 && !e.F.CircuitBoth(p.Rwy)
+			if !wrong {
+				s = int(math.Copysign(1, c))
+			}
+		}
+		switch {
+		case d > 2*nm && math.Abs(c) < 0.6*d:
+			join, rep = "straight-in approach", "report 3 mile final"
+		case wrong:
+			join = "cross overhead, join " + sideWord(s) + " downwind"
+		case d > 1*nm:
+			join, rep = "join "+sideWord(s)+" base", "report base"
+		default:
+			join = "join " + sideWord(s) + " downwind"
+		}
+	}
+	e.say(p, "join", p.Rwy, "%s%s runway %s, %s%s%s", zone, join, p.Rwy, info, e.handoff(p, svcTower, rep), e.trafficTail(p))
+}
+
+func (e *Engine) legReport(p *Pilot, q Parsed) {
+	e.setArr(p, q)
+	p.Vector, p.Overhead, p.via = false, false, ""
+	o := e.track(p)
+	if q.Intent == "final" && p.Phase == phCleared {
+		e.landing(p, false)
+		return
+	}
+	p.Phase = phPattern
+	if q.Intent == "final" {
+		if o != nil {
+			d, _ := e.F.Rel(p.Rwy, o.Pos)
+			if d > 7*nm {
+				e.say(p, "join", p.Rwy, "roger, continue approach runway %s, report 3 mile final", p.Rwy)
+				return
+			}
+		}
+		e.landing(p, false)
+		return
+	}
+	next := "report base"
+	if q.Intent == "base" {
+		next = "report final"
+	}
+	seq := "number 1"
+	if o != nil {
+		_, dist := o.Leg(e.F, p.Rwy)
+		if dist == 0 {
+			dist = 6 * nm
+		}
+		n, a, _ := e.sequence(p, p.Rwy, dist)
+		seq = e.follow(n, a, p.Rwy)
+		if q.Intent == "downwind" {
+			if t := e.squeeze(p, o); t != nil {
+				p.Extend = true
+				_, d := t.Leg(e.F, p.Rwy)
+				e.say(p, "join", p.Rwy, "extend downwind, number %d, traffic %s, I will call your base", max(n, 2), finalText(t, d))
+				return
+			}
+		}
+	}
+	e.say(p, "join", p.Rwy, "runway %s, %s, %s", p.Rwy, seq, next)
+}
+
+// squeeze renvoie l'avion en finale avec lequel virer maintenant créerait un conflit.
+func (e *Engine) squeeze(p *Pilot, o *Track) *Track {
+	d, c := e.F.Rel(p.Rwy, o.Pos)
+	turn := math.Max(d, nm)
+	mine := o.eta((turn - d) + math.Abs(c) + turn)
+	for _, t := range e.others(p) {
+		if l, td := t.Leg(e.F, p.Rwy); l == "final" {
+			if s := t.eta(td); s > mine-60 && s < mine+45 {
+				return t
+			}
+		}
+	}
+	return nil
+}
+
+func (e *Engine) clearText(p *Pilot) string {
+	switch p.Kind {
+	case "tg":
+		return "cleared touch and go"
+	case "low":
+		return "cleared low approach"
+	}
+	return "cleared to land"
+}
+
+// landing donne la clairance d'atterrissage ou la diffère.
+func (e *Engine) landing(p *Pilot, auto bool) {
+	o := e.track(p)
+	dist := 3 * nm
+	if o != nil {
+		l, d := o.Leg(e.F, p.Rwy)
+		if l != "" {
+			dist = d
+		} else {
+			dd, _ := e.F.Rel(p.Rwy, o.Pos)
+			dist = math.Max(math.Abs(dd), nm)
+		}
+	}
+	n, a, _ := e.sequence(p, p.Rwy, dist)
+	busy := e.runwayBusy(p)
+	again := !auto && p.Phase == phCleared
+	head := e.headOn(p)
+	if a == nil && busy == nil && head == nil {
+		p.Phase, p.Pending, p.touched = phCleared, "", false
+		if again {
+			e.say(p, "land", p.Rwy, "roger, runway %s, %s", p.Rwy, e.clearText(p))
+			return
+		}
+		e.say(p, "land", p.Rwy, "runway %s, %s%s%s, check gear down", p.Rwy, e.windText(), e.clearText(p), e.wake(p, false)+e.flightTail(p, ""))
+		return
+	}
+	if auto && p.Pending == "landing" {
+		return
+	}
+	p.Phase, p.Pending, p.clearAt = phPattern, "landing", time.Time{}
+	switch {
+	case head != nil:
+		e.say(p, "join", p.Rwy, "continue approach, traffic %s opposite direction", spokenType(head.Type))
+	case a != nil:
+		e.say(p, "join", p.Rwy, "continue approach, %s", e.follow(n, a, p.Rwy))
+	default:
+		e.say(p, "join", p.Rwy, "continue approach runway %s, %s on the runway", p.Rwy, spokenType(busy.Type))
+	}
+}
+
+// headOn repère un avion en finale sur la piste opposée, ou qui vient d'en décoller.
+func (e *Engine) headOn(p *Pilot) *Track {
+	for _, t := range e.others(p) {
+		if l, d := t.Leg(e.F, e.F.Other(p.Rwy)); l == "final" && t.eta(d) < 120 {
+			return t
+		}
+		d, c := e.F.Rel(p.Rwy, t.Pos)
+		if !t.Ground && d > -e.F.Length && d < 2*nm && math.Abs(c) < 800 && t.agl(e.F) < 1500 && math.Abs(angDiff(t.Trk, e.F.RwyHdg(p.Rwy))) > 150 {
+			return t
+		}
+	}
+	return nil
+}
+
+func (e *Engine) goAround(p *Pilot, pre string) {
+	if p.Rwy == "" {
+		p.Rwy, _ = e.Runways()
+	}
+	p.Phase, p.Pending, p.Extend, p.touched, p.from = phPattern, "", false, false, ""
+	e.say(p, "goaround", p.Rwy, "%sgo around, climb %d feet, %s-hand circuit runway %s, report downwind", pre, e.F.CircuitFt, sideWord(e.F.PatternSide(p.Rwy)), p.Rwy)
+}
+
+// ---- Guidage radar vers une finale à vue ----------------------------------
+
+func (e *Engine) wantVectors(p *Pilot, q Parsed) {
+	o := e.track(p)
+	p.stopIFR(true)
+	if o == nil {
+		e.say(p, "", "", "unable vectors, no radar contact, join V F R and report downwind")
+		p.Phase = phInbound
+		return
+	}
+	if o.Ground {
+		e.say(p, "", "", "you appear to be on the ground, say your request")
+		return
+	}
+	e.setArr(p, q)
+	if !e.F.CanVector(p.Rwy) {
+		to := "the field heading " + e.mag(e.F.Center().Sub(o.Pos).Hdg())
+		p.Phase = phInbound
+		if pt := e.entry(p.Rwy, "", o); pt != nil {
+			p.via, p.viaAt = pt.Key, time.Time{}
+			e.say(p, "join", p.Rwy, "unable vectors runway %s, remain V F R, proceed to %s, report point %s", p.Rwy, e.toPoint(o, pt), pt.Name)
+			return
+		}
+		e.say(p, "", "", "unable vectors runway %s, remain V F R, proceed to %s, report downwind", p.Rwy, to)
+		return
+	}
+	if to := e.landSide(p, o); to != "" {
+		e.say(p, "vector", "", "unable vectors in your sector due to terrain, own navigation to %s, then request vectors again", to)
+		return
+	}
+	p.via = ""
+	p.Phase, p.Vector, p.vecAt, p.vecStage, p.vecAlt, p.vecHdg = phInbound, true, time.Time{}, 0, 0, -1
+	e.vector(p, o, "radar contact, vectors for visual approach runway "+p.Rwy+", ")
+}
+
+// landSide : côté terre, donne le point sûr à rejoindre avant tout guidage.
+func (e *Engine) landSide(p *Pilot, o *Track) string {
+	d, c := e.F.Rel(p.Rwy, o.Pos)
+	if e.F.Flat || !(d < -nm || d < 3*nm && math.Abs(c) > 8*nm) {
+		return ""
+	}
+	pt := &Point{Name: "", Pos: e.F.From(p.Rwy, 9*nm, 0)}
+	for i := range e.F.Points {
+		x := &e.F.Points[i]
+		if a, _ := e.F.Rel(p.Rwy, x.Pos); a > 0 && e.F.Allowed(*x, p.Rwy) && (pt.Name == "" || o.Pos.Sub(x.Pos).Len() < o.Pos.Sub(pt.Pos).Len()) {
+			pt = x
+		}
+	}
+	to := e.toPoint(o, pt)
+	if pt.Name == "" {
+		to = "a 9 mile final" + strings.TrimPrefix(to, "point ")
+	}
+	return to
+}
+
+// vecFt donne une altitude de guidage : hauteur au-dessus du terrain, arrondie.
+func (e *Engine) vecFt(above float64) int {
+	return int(math.Round((above+e.F.ElevFt)/500) * 500)
+}
+
+// vector calcule le prochain cap. Le parcours reste au-dessus de la mer.
+func (e *Engine) vector(p *Pilot, o *Track, pre string) {
+	d, c := e.F.Rel(p.Rwy, o.Pos)
+	crs := e.F.RwyHdg(p.Rwy)
+	if e.Now().Before(p.IFR.out) {
+		if pre != "" {
+			p.vecHdg, p.vecAlt, p.vecAt = norm360(crs+180), e.vecFt(3000), e.Now()
+			e.say(p, "vector", "", "%s%s, climb %d feet", pre, e.turn(o, p.vecHdg), p.vecAlt)
+		}
+		return
+	}
+	side := 1.0
+	if c < 0 {
+		side = -1
+	}
+	ac := math.Abs(c)
+	lead := math.Max(1.2*nm, o.GS*kt*22) // anticipation du virage
+	if d > 5*nm && ac < lead && d < 25*nm {
+		p.Vector, p.Phase = false, phPattern
+		h := crs
+		if ac > 0.25*nm {
+			h = norm360(crs - side*30)
+		}
+		if p.IFR.App != "" {
+			p.Phase = phInbound
+			e.ifrFix(p, o, h)
+			return
+		}
+		e.say(p, "vector", p.Rwy, "%s%s, descend %d feet, cleared visual approach runway %s, %s", pre, e.turn(o, h), e.intercept(p, o), p.Rwy, e.handoff(p, svcTower, "report 5 mile final"))
+		return
+	}
+	var h float64
+	alt := e.vecFt(3000)
+	if d >= 7.5*nm || p.vecStage == 1 && d > 6*nm {
+		p.vecStage = 1
+		h = crs - side*90
+		if d > 14*nm { // loin : cap direct vers l'axe à 9 milles
+			h = e.F.From(p.Rwy, 9*nm, 0).Sub(o.Pos).Hdg()
+		}
+	} else {
+		p.vecStage = 0
+		h = e.F.From(p.Rwy, 9*nm, side*math.Max(4*nm, math.Min(ac, 6*nm))).Sub(o.Pos).Hdg()
+	}
+	h = norm360(h) // un cap négatif passerait pour « aucun cap donné »
+	now := e.Now()
+	if p.vecHdg >= 0 && (math.Abs(angDiff(h, p.vecHdg)) < 12 || now.Sub(p.vecAt) < 15*time.Second) {
+		return
+	}
+	alt = e.mva(o, h, alt)
+	p.vecAt, p.vecHdg = now, h
+	av := ""
+	if p.vecAlt != alt {
+		p.vecAlt = alt
+		av = fmt.Sprintf(", altitude %d feet", alt)
+	}
+	e.say(p, "vector", "", "%s%s%s", pre, e.turn(o, h), av)
+}
+
+func (e *Engine) turn(o *Track, h float64) string {
+	x := angDiff(h, o.Trk)
+	switch {
+	case x > 8:
+		return "turn right heading " + e.mag(h)
+	case x < -8:
+		return "turn left heading " + e.mag(h)
+	}
+	return "continue heading " + e.mag(h)
+}
+
+// ---- Information de trafic -------------------------------------------------
+
+func (e *Engine) trafficText(o, t *Track) string {
+	v := t.Pos.Sub(o.Pos)
+	alt := "same altitude"
+	if x := t.AltFt - o.AltFt; math.Abs(x) >= 300 {
+		w := "above"
+		if x < 0 {
+			w = "below"
+		}
+		alt = fmt.Sprintf("%d feet %s", round(math.Abs(x), 100), w)
+	}
+	dir := ""
+	switch x := math.Abs(angDiff(t.Trk, o.Trk)); {
+	case t.GS < 20:
+	case x > 140:
+		dir = "opposite direction, "
+	case x < 40:
+		dir = "same direction, "
+	default:
+		dir = "crossing, "
+	}
+	return fmt.Sprintf("traffic %s, %s, %s%s", clock(v.Hdg(), o.Trk), miles(v.Len()), dir, alt)
+}
+
+func (e *Engine) near(p *Pilot) []*Track {
+	o := e.track(p)
+	var l []*Track
+	for _, t := range e.others(p) {
+		if t.Ground && !t.onRunway(e.F) || t.Pos.Sub(e.F.Center()).Len() > 15*nm {
+			continue
+		}
+		if !t.Ground && o != nil && math.Abs(t.AltFt-o.AltFt) > 6000 && t.AltFt > 8000 {
+			continue
+		}
+		l = append(l, t)
+	}
+	return l
+}
+
+func (e *Engine) trafficReport(p *Pilot) string {
+	if !e.Tr.SeesOthers {
+		return "traffic information not available, maintain own lookout"
+	}
+	l := e.near(p)
+	if len(l) == 0 {
+		return "no reported traffic"
+	}
+	o := e.track(p)
+	var s []string
+	for i, t := range l {
+		if i == 3 {
+			break
+		}
+		switch {
+		case t.Ground:
+			s = append(s, spokenType(t.Type)+" on the runway")
+		case o != nil && !o.Ground:
+			s = append(s, e.trafficText(o, t))
+		default:
+			v := t.Pos.Sub(e.F.Center())
+			s = append(s, fmt.Sprintf("%s %s %s of the field, %d feet", spokenType(t.Type), miles(v.Len()), cardinal(v.Hdg()), round(math.Max(t.AltFt, 100), 100)))
+		}
+	}
+	return strings.Join(s, ", ")
+}
+
+func (e *Engine) trafficTail(p *Pilot) string {
+	n := 0
+	for _, t := range e.near(p) {
+		if !t.Ground {
+			n++
+		}
+	}
+	switch n {
+	case 0:
+		return ""
+	case 1:
+		return ", one aircraft in the zone"
+	}
+	return fmt.Sprintf(", %s aircraft in the zone", small(n))
+}
+
+// cpa renvoie le temps (s) et les écarts au point de rapprochement maximal.
+func cpa(a, b *Track, trk, vs float64) (t, horiz, vert float64) {
+	v := dirVec(b.Trk).Mul(b.GS * kt).Sub(dirVec(trk).Mul(a.GS * kt))
+	r := b.Pos.Sub(a.Pos)
+	if q := v.Dot(v); q > 1 {
+		t = clamp(-r.Dot(v)/q, 0, 120)
+	}
+	return t, r.Add(v.Mul(t)).Len(), math.Abs((b.AltFt - a.AltFt) + (b.VS-vs)/60*t)
+}
+
+func (e *Engine) conflicts(p *Pilot, o *Track) {
+	now := e.Now()
+	for _, t := range e.others(p) {
+		if t.Ground {
+			continue
+		}
+		dist := t.Pos.Sub(o.Pos).Len()
+		// Patrouille : même vitesse vectorielle, tout près, durablement.
+		if dist < 0.6*nm && math.Abs(t.GS-o.GS) < 40 && math.Abs(angDiff(t.Trk, o.Trk)) < 20 && math.Abs(t.AltFt-o.AltFt) < 800 {
+			if p.mates[t.ID].IsZero() {
+				p.mates[t.ID] = now
+			}
+		} else if dist > 1.5*nm {
+			delete(p.mates, t.ID)
+		}
+		tm, h, v := cpa(o, t, o.Trk, o.VS)
+		if dist > 8*nm || now.Sub(p.visual[t.ID]) < 90*time.Second {
+			continue
+		}
+		if tm < 35 && h < 0.35*nm && v < 350 && tm > 0 && now.Sub(p.told["!"+t.ID]) > 25*time.Second {
+			p.told["!"+t.ID], p.told[t.ID], p.adv = now, now, t.ID
+			e.say(p, "", "", "traffic alert, %s, %s", e.trafficText(o, t), e.escape(p, o, t))
+			continue
+		}
+		if tm < 90 && h < nm && v < 800 && tm > 0 && now.Sub(p.told[t.ID]) > 60*time.Second {
+			p.told[t.ID], p.adv = now, t.ID
+			e.say(p, "", "", "%s, %s, report in sight", e.trafficText(o, t), spokenType(t.Type))
+		}
+	}
+}
+
+// escape choisit la manœuvre qui éloigne le plus de tous les trafics proches.
+// Descendre n'est jamais proposé, à cause du relief.
+func (e *Engine) escape(p *Pilot, o, threat *Track) string {
+	type opt struct {
+		text     string
+		trk, vs  float64
+		terrainy bool
+	}
+	opts := []opt{
+		{"climb immediately", o.Trk, 2500, false},
+		{"turn right immediately heading " + e.mag(o.Trk+45), o.Trk + 45, 0, true},
+		{"turn left immediately heading " + e.mag(o.Trk-45), o.Trk - 45, 0, true},
+	}
+	best, bv := opts[0], -1.0
+	for _, x := range opts {
+		if x.terrainy && !e.safeTurn(o, x.trk) {
+			continue
+		}
+		m := math.Inf(1)
+		for _, t := range e.others(p) {
+			if t.Ground || t.Pos.Sub(o.Pos).Len() > 6*nm {
+				continue
+			}
+			_, h, v := cpa(o, t, x.trk, x.vs)
+			m = math.Min(m, h/nm+v/1000)
+		}
+		if m > bv+0.05 {
+			best, bv = x, m
+		}
+	}
+	return best.text
+}
+
+// safeTurn refuse un virage vers l'intérieur des terres, montagneux, à basse altitude.
+func (e *Engine) safeTurn(o *Track, trk float64) bool {
+	if e.F.Flat {
+		return true
+	}
+	if o.agl(e.F) > 10000 {
+		return true
+	}
+	if !e.F.VecA {
+		return false
+	}
+	d, _ := e.F.Rel(e.F.RwyA, o.Pos.Add(dirVec(trk).Mul(3*nm)))
+	return d > 0
+}
+
+// ---- Surveillance continue -------------------------------------------------
+
+func (e *Engine) once(p *Pilot, key string, every time.Duration) bool {
+	if e.Now().Sub(p.told[key]) < every {
+		return false
+	}
+	p.told[key] = e.Now()
+	return true
+}
+
+// Tick est appelé une fois par seconde.
+func (e *Engine) Tick() {
+	now := e.Now()
+	e.Tr.Prune(now)
+	e.sideTick()
+	e.pickStrip()
+	if len(e.NoFly) > 0 {
+		p := e.Pilots["own"]
+		e.zoneWatch(e.Tr.Own, p == nil || now.Sub(p.lastAt) > 5*time.Second)
+	}
+	for _, p := range e.Pilots {
+		if !p.contacted || p.Phase == phLeft {
+			continue
+		}
+		o := e.track(p)
+		quiet := now.Sub(p.lastAt) > 5*time.Second // laisser le pilote répondre
+		if p.Pending == "takeoff" && quiet {
+			if why, _ := e.takeoffBlock(p, p.Rwy); why != "" {
+				p.clearAt = time.Time{}
+			} else if p.clearAt.IsZero() {
+				p.clearAt = now
+			} else if now.Sub(p.clearAt) > 3*time.Second {
+				e.clearTakeoff(p)
+			}
+		}
+		if o == nil {
+			if p.Pending == "landing" && quiet && e.runwayBusy(p) == nil {
+				e.landing(p, true)
+			}
+			continue
+		}
+		e.watch(p, o, quiet)
+		e.xpWatch(p, o, quiet)
+		e.lowAlert(p, o)
+		e.emergencyCode(p, o, quiet)
+		e.gearWatch(p, o)
+		if !o.Ground && o.agl(e.F) > 300 && p.Rule != "T" && (p.Phase == phEnroute || o.Pos.Sub(e.F.Center()).Len() < 20*nm) {
+			e.conflicts(p, o)
+		}
+	}
+}
+
+func (e *Engine) watch(p *Pilot, o *Track, quiet bool) {
+	now := e.Now()
+	// Un transfert ne lie la position suivante que pour la phase en cours.
+	if p.from == svcApproach && (o.Ground || p.Phase == phDep || p.Phase == phLeft) || p.from == svcGround && !o.Ground {
+		p.from = ""
+	}
+	if p.Phase == phEnroute {
+		e.routeWatch(p, o, quiet)
+		return
+	}
+	if e.ifrWatch(p, o, quiet) {
+		return
+	}
+	radar := p.IFR.App == appRadar
+	if !radar && p.Svc != "" && p.Svc != svcTower && (p.Phase == phPattern || p.Phase == phCleared || p.Phase == phLineup) || p.Svc == svcGround && !o.Ground {
+		// Le pilote n'est pas passé sur la tour : on le lui rappelle sans rien autoriser.
+		if quiet && e.once(p, "handoff", time.Minute) {
+			e.wrong(p, svcTower)
+		}
+		return
+	}
+	if (p.Phase == phPattern || p.Phase == phCleared) && e.wrongStrip(p, o, quiet) {
+		return
+	}
+	onRwy := o.onRunway(e.F)
+	away := o.Pos.Sub(e.F.Center()).Len()
+	switch p.Phase {
+	case phTaxi, phHold:
+		e.strayed(p, o)
+		if !o.Ground {
+			p.Phase, p.Pending = phDep, ""
+			return
+		}
+		if onRwy && o.GS > 2 && e.once(p, "incursion", 90*time.Second) {
+			p.Phase = phLineup
+			if why, _ := e.takeoffBlock(p, p.Rwy); why != "" {
+				e.say(p, "", "", "you have entered the runway without clearance, vacate immediately, traffic %s", why)
+				p.Phase = phHold
+			} else {
+				e.say(p, "hold", p.Rwy, "you have entered the runway without clearance, hold position, report ready for departure")
+			}
+		}
+	case phLineup:
+		if o.GS > 45 && e.once(p, "roll", time.Minute) {
+			if why, _ := e.takeoffBlock(p, p.Rwy); why != "" {
+				e.say(p, "", "", "stop immediately, you are not cleared for takeoff, traffic %s", why)
+			} else {
+				p.Phase, p.Pending = phTakeoff, ""
+				e.say(p, "", "", "no takeoff clearance was issued, runway is clear, continue")
+			}
+		}
+	case phTakeoff:
+		if !o.Ground && o.agl(e.F) > 150 {
+			p.Phase, p.touched = phDep, false
+			if p.Circuits {
+				p.Phase = phPattern
+			}
+		}
+	case phDep:
+		if p.IFR.On && p.Svc == svcTower && away > 3*nm && quiet {
+			if e.once(p, "handoff", time.Minute) {
+				e.say(p, "contact", "", "%s", e.handoff(p, svcApproach, ""))
+			}
+			return
+		}
+		if d := p.IFR.Dest; p.Reg != "" && p.Svc != "" && away > 15*nm && quiet || p.IFR.On && d != nil && d != e.F.main() && p.Svc != "" && away > 15*nm && quiet && e.toField(d).Sub(o.Pos).Len() > 40*nm {
+			// Loin de tout terrain : l'organisme en route du régime prend la suite.
+			if p.Reg == "" {
+				p.Reg = regCAG
+			}
+			if p.Rule == "" {
+				p.Rule = "V"
+			}
+			svc := regimeSvc(p.Reg)
+			p.Phase, p.want = phEnroute, &Parsed{Intent: "regime", Score: 1, Request: true, Norm: strings.ToLower(p.Reg)}
+			p.Zone = zoneOf[e.F]
+			if p.Zone.Old {
+				p.Phase = phLeft
+				e.say(p, "", "", "resume own navigation, frequency change approved, good day")
+				return
+			}
+			e.transfer(p, svc)
+			e.say(p, "contact", "", "contact %s, good day", p.Zone.on(svc))
+			return
+		}
+		if d := p.IFR.Dest; p.IFR.On && d != nil && away > 15*nm && quiet {
+			p.Phase = phLeft
+			if d == e.F.main() {
+				p.Phase = phInbound
+				return
+			}
+			e.say(p, "contact", "", "contact %s Approach on %s, good day", d.Name, d.FreqText(svcApproach))
+			return
+		}
+		if p.Reg != "" && p.Svc != "" {
+			return
+		}
+		if away > 10*nm && quiet {
+			p.Phase = phLeft
+			e.say(p, "", "", "leaving %s control zone, resume own navigation, frequency change approved, good day", e.F.Name)
+		}
+	case phInbound:
+		if p.pad {
+			return
+		}
+		if p.Vector && quiet {
+			e.vector(p, o, "")
+			return
+		}
+		if pt := e.F.Point(p.via); pt != nil && (o.Pos.Sub(pt.Pos).Len() < 0.8*nm || away < pt.Pos.Sub(e.F.Center()).Len()-0.5*nm) {
+			// Point passé sans annonce : l'ATC enchaîne de lui-même.
+			if p.viaAt.IsZero() {
+				p.viaAt = now
+			} else if quiet && now.Sub(p.viaAt) > 12*time.Second {
+				e.inbound(p, Parsed{Point: pt.Key})
+				return
+			}
+		}
+		e.autoFinal(p, o, quiet)
+	case phPattern:
+		if p.Extend {
+			if l, _ := o.Leg(e.F, p.Rwy); l == "final" || l == "base" {
+				p.Extend = false
+			} else if e.squeeze(p, o) == nil && quiet {
+				p.Extend = false
+				e.say(p, "join", p.Rwy, "turn base now, runway %s, report final", p.Rwy)
+			}
+		}
+		e.autoFinal(p, o, quiet)
+	case phCleared:
+		l, d := o.Leg(e.F, p.Rwy)
+		if !o.Ground && l == "final" && d < 1.3*nm && o.agl(e.F) < 900 && !p.touched {
+			if t := e.runwayBusy(p); t != nil && t.GS < 40 || t != nil && d < 0.5*nm {
+				e.goAround(p, "")
+				return
+			}
+		}
+		if onRwy {
+			p.touched = true
+			if p.Kind == "stop" && o.GS < 60 && o.GS > 0 {
+				p.Phase, p.landed = phRollout, true
+				p.stopIFR(false)
+				e.say(p, "taxi", "", "%s, %s", e.vacate(p.Rwy), e.handoff(p, svcGround, "report runway vacated"))
+				return
+			}
+		}
+		dd, _ := e.F.Rel(p.Rwy, o.Pos)
+		if !o.Ground && -dd > 600 && o.VS > 200 && (p.touched || -dd > e.F.Length*0.6) && math.Abs(angDiff(o.Trk, e.F.RwyHdg(p.Rwy))) < 60 && o.agl(e.F) > 150 {
+			// Remise de gaz, toucher ou passage bas terminé.
+			if p.IFR.App != "" {
+				e.missed(p, "")
+				return
+			}
+			p.Phase, p.touched, p.Pending = phPattern, false, ""
+			e.say(p, "join", p.Rwy, "%s-hand circuit runway %s, report downwind", sideWord(e.F.PatternSide(p.Rwy)), p.Rwy)
+		}
+	}
+}
+
+// autoFinal gère un pilote en finale qui n'a pas encore de clairance.
+func (e *Engine) autoFinal(p *Pilot, o *Track, quiet bool) {
+	if p.Rwy == "" || o.Ground {
+		return
+	}
+	l, d := o.Leg(e.F, p.Rwy)
+	if l != "final" {
+		return
+	}
+	if p.Svc == svcApproach {
+		if quiet && d < 8*nm && e.once(p, "handoff", time.Minute) {
+			e.wrong(p, svcTower)
+		}
+		return
+	}
+	busy := e.runwayBusy(p)
+	if d < 0.6*nm && o.agl(e.F) < 700 && (busy != nil || e.headOn(p) != nil) {
+		e.goAround(p, "")
+		return
+	}
+	if _, a, gap := e.sequence(p, p.Rwy, d); a != nil && gap < 1.2*nm && a.GS < o.GS-15 && quiet && e.once(p, "slow", 40*time.Second) {
+		if gap < 0.6*nm {
+			e.goAround(p, "too close to preceding traffic, ")
+			return
+		}
+		e.say(p, "", "", "reduce to minimum approach speed, preceding %s %d knots slower", spokenType(a.Type), round(o.GS-a.GS, 10))
+		return
+	}
+	if p.Overhead && o.agl(e.F) > 1100 {
+		return // passage à la verticale avant le break
+	}
+	if quiet && (p.Pending == "landing" || d < 2.2*nm && o.agl(e.F) < 2000) {
+		e.landing(p, true)
+	}
+}
+
+// vacate choisit la sortie de piste après un atterrissage.
+func (e *Engine) vacate(rwy string) string {
+	far, near := e.F.Other(rwy), rwy
+	d, c := e.F.Rel(rwy, e.F.HoldPos(far))
+	n := e.F.holdName[e.F.idx(far)]
+	if n == "" {
+		return "vacate when able"
+	}
+	if -d < 1000 { // les deux bretelles sont derrière
+		return "backtrack approved, vacate via " + n
+	}
+	side := "right"
+	if c < 0 {
+		side = "left"
+	}
+	if d2, _ := e.F.Rel(rwy, e.F.HoldPos(near)); -d2 > 1000 {
+		return fmt.Sprintf("vacate %s via %s or %s", side, e.F.holdName[e.F.idx(near)], n)
+	}
+	return "vacate " + side + " via " + n
+}
+
+// SetField change de terrain : la situation aérienne est convertie, les
+// contacts radio repartent de zéro.
+func (e *Engine) SetField(f *Airfield) {
+	old := e.F
+	if f == nil || f == old {
+		return
+	}
+	conv := func(t *Track) {
+		if t == nil {
+			return
+		}
+		t.Pos = f.Local(old.Geo(t.Pos))
+		for i := range t.hist {
+			t.hist[i].p = f.Local(old.Geo(t.hist[i].p))
+		}
+	}
+	conv(e.Tr.Own)
+	for _, l := range []map[string]*Track{e.Tr.Others, e.Tr.Ships} {
+		for _, t := range l {
+			conv(t)
+		}
+	}
+	if e.WindOK { // le vent suit la déclinaison du nouveau terrain
+		e.WindDir = norm360(e.WindDir + old.GridVar - f.GridVar)
+	}
+	e.F, e.Tr.F, e.Force = f, f, ""
+	for id, p := range e.Pilots {
+		delete(e.Pilots, id)
+		n := e.Pilot(id, p.Callsign)
+		n.Flight, n.Names, n.Svc, n.IFR = p.Flight, p.Names, p.Svc, p.IFR
+		n.Reg, n.Rule, n.Code, n.XP, n.told = p.Reg, p.Rule, p.Code, p.XP, p.told
+		n.Zone, n.CodeV, n.newZone = p.Zone, p.CodeV, p.newZone
+		if routeSvc(p.Svc) { // en route, changer de terrain de référence ne coupe rien
+			n.Phase, n.greeted, n.contacted, n.sent, n.want, n.last, n.lastKind, n.lastAt, n.confirm = p.Phase, p.greeted, p.contacted, p.sent, p.want, p.last, p.lastKind, p.lastAt, p.confirm
+		}
+	}
+}
+
+// Follow choisit le terrain le plus proche tant qu'aucun contact n'est en cours.
+func (e *Engine) Follow() bool {
+	o := e.Tr.Own
+	if o == nil {
+		return false
+	}
+	for _, p := range e.Pilots {
+		if p.contacted && p.Phase != phLeft && p.Phase != phEnroute && !(p.Phase == phNew && !p.greeted) {
+			return false
+		}
+	}
+	f, d := nearest(e.F.Geo(o.Pos))
+	if f == e.F.main() || d > 80*nm || o.Pos.Sub(e.F.Center()).Len()-d < 2*nm {
+		return false
+	}
+	e.SetField(f)
+	return true
+}
+
+// entry choisit le point d'entrée dans la zone, ou nil si le pilote peut
+// rejoindre directement.
+func (e *Engine) entry(rwy, asked string, o *Track) *Point {
+	c := e.F.Center()
+	d := o.Pos.Sub(c).Len()
+	if pt := e.F.Point(asked); pt != nil && e.F.Allowed(*pt, rwy) {
+		if o.Pos.Sub(pt.Pos).Len() < 2.5*nm || d < pt.Pos.Sub(c).Len() {
+			return nil
+		}
+		return pt
+	}
+	if d < 4*nm {
+		return nil
+	}
+	var best *Point
+	bd := math.Inf(1)
+	for i := range e.F.Points {
+		pt := &e.F.Points[i]
+		if !e.F.Allowed(*pt, rwy) {
+			continue
+		}
+		if x := o.Pos.Sub(pt.Pos).Len() + pt.Pos.Sub(c).Len(); x < bd {
+			best, bd = pt, x
+		}
+	}
+	if best == nil || bd > 1.35*d+nm || o.Pos.Sub(best.Pos).Len() < 2*nm || d < best.Pos.Sub(c).Len() {
+		return nil
+	}
+	return best
+}
+
+func (e *Engine) toPoint(o *Track, pt *Point) string {
+	v := pt.Pos.Sub(o.Pos)
+	return fmt.Sprintf("point %s heading %s, %s", pt.Name, e.mag(v.Hdg()), miles(v.Len()))
+}
+
+// Words donne les mots à favoriser dans la reconnaissance vocale.
+func (e *Engine) Words() []string {
+	var l []string
+	seen := map[string]bool{}
+	add := func(score float64, ws ...string) {
+		for _, w := range ws {
+			if k := strings.ToLower(w); w != "" && !seen[k] {
+				seen[k] = true
+				l = append(l, fmt.Sprintf("%s :%.1f", w, score))
+			}
+		}
+	}
+	for _, p := range e.Pilots {
+		for _, n := range p.Names {
+			add(hotName, spoken(n))
+		}
+		add(hotName, spoken(p.Callsign))
+		if w := strings.Fields(spoken(p.Callsign)); len(w) > 0 {
+			add(hotName, w[0])
+		}
+	}
+	add(hotName, e.F.Name+" Tower", e.F.Name+" Ground", e.F.Name+" Approach", e.F.Name, zoneOf[e.F].Civ, zoneOf[e.F].Mil, "Magic", "bogey dope", "picture", "declare", "Marshal", "Hornet ball")
+	for _, f := range fields {
+		if f.Map == e.F.Map && f != e.F.main() && f.Local(e.F.Lat, e.F.Lon).Len() < 150*nm && len(l) < 40 {
+			add(hotName, f.Name)
+		}
+	}
+	for _, p := range e.F.Points {
+		add(hotName, "point "+p.Name)
+		if !directions[p.Key] {
+			add(hotName, p.Name)
+		}
+	}
+	for _, r := range []string{e.F.RwyA, e.F.RwyB} {
+		add(hotPhrase, "runway "+strings.TrimSpace(spoken(r)))
+	}
+	add(hotPhrase, "gear down", "initial", "on final", "downwind", "overhead break", "touch and go", "going around", "ready for departure", "request taxi", "request landing", "runway vacated", "holding short", "in sight", "nautical miles")
+	return l
+}
+
+var hotName, hotPhrase = 1.0, 0.7
+
+// whenReady précise le moment de l'appel, si une autre position prend la suite.
+func (e *Engine) whenReady(p *Pilot) string {
+	if p.Svc == svcGround {
+		return " when ready"
+	}
+	return ""
+}
+
+// accepted réunit les indicatifs que le pilote peut employer.
+func (p *Pilot) accepted() string {
+	return strings.Join(append([]string{p.Callsign}, p.Names...), "|")
+}
+
+// question choisit, quand la phrase reste obscure, la question la plus courte
+// qui débloque la situation, au lieu de faire tout répéter. guess est la
+// demande retenue si le pilote répond « affirm ».
+func (e *Engine) question(p *Pilot, q Parsed) (ask, guess string) {
+	heard := q.Request || q.Callsign != "" || q.Station != nil || q.Svc != ""
+	if !heard && p.misses < 2 {
+		return "", "" // rien de reconnaissable : simple répétition
+	}
+	o := e.track(p)
+	switch {
+	case o == nil:
+	case p.Phase == phRollout && !o.onRunway(e.F):
+		return "confirm runway vacated", "vacated"
+	case p.Phase == phHold:
+		return "confirm ready for departure", "ready"
+	case p.Phase == phNew && o.Ground, p.Phase == phStart:
+		return "say your request, start-up or taxi", ""
+	case p.Phase == phTaxi:
+		return "report ready for departure", ""
+	case p.Phase == phInbound, p.Phase == phPattern:
+		return "say your position", ""
+	case !o.Ground && p.Phase == phNew:
+		return "say your position and intentions", ""
+	case !o.Ground && p.Phase == phDep:
+		return "say your intentions", ""
+	}
+	return "", ""
+}

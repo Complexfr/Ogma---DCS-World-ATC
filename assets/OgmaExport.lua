@@ -1,0 +1,141 @@
+-- Ogma : envoie ta position et celles que le serveur autorise à l'application
+-- Ogma, en UDP sur ce PC seulement (127.0.0.1). Ne commande rien dans DCS.
+local host, port = "127.0.0.1", 47811
+
+package.path = package.path .. ";.\\LuaSocket\\?.lua"
+package.cpath = package.cpath .. ";.\\LuaSocket\\?.dll"
+local ok, socket = pcall(require, "socket")
+if not ok then return end
+local udp = socket.udp()
+udp:settimeout(0)
+OGMA = OGMA or {}
+local reload = OGMA.reload
+OGMA.reload = nil
+
+local function num(v) return type(v) == "number" and v == v and v or 0 end
+local function str(s)
+  s = tostring(s or ""):gsub('[%c"\\]', " ")
+  return '"' .. s:sub(1, 60) .. '"'
+end
+local function call(f, ...)
+  if type(f) ~= "function" then return nil end
+  local good, a = pcall(f, ...)
+  if good then return a end
+end
+local function allowed(f)
+  if type(f) ~= "function" then return true end
+  return call(f) and true or false
+end
+local function send(s) udp:sendto(s, host, port) end
+
+-- Radios du cockpit, en lecture seule : appareil, fréquence en Hz, marche.
+-- Les avions simplifiés (FC3) n'en ont pas : rien n'est alors envoyé.
+local plane, ids, scanned = nil, {}, -100
+local function radio(i)
+  local d = call(GetDevice, i)
+  if d == nil or d == 0 then return nil end
+  local good, f, on = pcall(function()
+    if type(d.get_frequency) ~= "function" then return nil end
+    return d:get_frequency(), d:is_on()
+  end)
+  if good and type(f) == "number" and f == f then return f, on and 1 or 0 end
+end
+local function radios()
+  if type(GetDevice) ~= "function" then return "" end
+  local id, now = tostring(call(LoGetPlayerPlaneId)), os.clock()
+  if id ~= plane or now - scanned > 15 or now < scanned then
+    plane, scanned, ids = id, now, {}
+    for i = 1, 120 do
+      if radio(i) then ids[#ids + 1] = i end
+    end
+  end
+  local part = {}
+  for _, i in ipairs(ids) do
+    local f, on = radio(i)
+    if f and f > 1e6 and f < 1e9 then part[#part + 1] = string.format("[%d,%.0f,%d]", i, f, on) end
+  end
+  if #part == 0 then return ',"rn":' .. #ids end
+  return ',"r":[' .. table.concat(part, ",") .. "]"
+end
+
+local function own()
+  local d = allowed(LoIsOwnshipExportAllowed) and call(LoGetSelfData)
+  local p = d and (d.LatLongAlt or d.Position)
+  if not p or not p.Lat then
+    send('{"k":"s","own":false}')
+    return
+  end
+  local w = call(LoGetVectorWindVelocity)
+  local wind = ""
+  if type(w) == "table" then wind = string.format(',"wn":%.2f,"we":%.2f', num(w.x), num(w.z)) end
+  -- Position du train : la tour peut prévenir d'un train rentré en finale.
+  local m, gear = call(LoGetMechInfo), ""
+  local g = type(m) == "table" and type(m.gear) == "table" and m.gear.value
+  if type(g) == "number" and g == g then gear = string.format(',"gear":%.2f', g) end
+  send(string.format('{"k":"o","id":%s,"type":%s,"pilot":%s,"lat":%.7f,"lon":%.7f,"alt":%.1f,"agl":%.1f,"mmhg":%.2f,"side":%s,"tod":%.0f,"v":7%s%s%s}',
+    str(call(LoGetPlayerPlaneId)), str(d.Name), str(call(LoGetPilotName)), num(p.Lat), num(p.Long), num(p.Alt),
+    num(call(LoGetAltitudeAboveGroundLevel)), num(call(LoGetBasicAtmospherePressure)), str(d.Coalition),
+    num(call(LoGetMissionStartTime)) + num(call(LoGetModelTime)), wind, gear, call(radios) or ""))
+end
+
+local function world()
+  local list = allowed(LoIsObjectExportAllowed) and call(LoGetWorldObjects)
+  if type(list) ~= "table" then
+    send('{"k":"w","ok":false,"l":[]}')
+    return
+  end
+  local me, part, n, land = tostring(call(LoGetPlayerPlaneId)), {}, 0, 0
+  local self = call(LoGetSelfData)
+  local at = type(self) == "table" and self.LatLongAlt
+  local function flush()
+    send('{"k":"w","ok":true,"l":[' .. table.concat(part, ",") .. "]}")
+    part = {}
+  end
+  for id, o in pairs(list) do
+    local p, t = o.LatLongAlt, o.Type
+    -- level1 = 1 : aéronefs (avions et hélicoptères) ; 2 : véhicules à moins
+    -- de 60 milles ; 3 : navires
+    local k = p and type(t) == "table" and t.level1
+    if k == 2 and (land >= 150 or not at or math.abs(num(p.Lat) - num(at.Lat)) > 1
+      or math.abs(num(p.Long) - num(at.Long)) * math.cos(math.rad(num(at.Lat))) > 1) then k = nil end
+    if k == 2 then land = land + 1 elseif k == 1 or k == 3 then n = n + 1 end
+    if (k == 2 or (k == 1 or k == 3) and n <= 200) and tostring(id) ~= me then
+      part[#part + 1] = string.format('[%s,%s,%s,%.6f,%.6f,%.1f,%s,%d,%.1f]', str(id), str(o.Name), str(o.UnitName), num(p.Lat), num(p.Long), num(p.Alt),
+        str(o.Coalition), t.level1, math.deg(num(o.Heading)))
+      if #part >= 40 then flush() end
+    end
+  end
+  flush()
+end
+
+-- Quand Ogma met ce fichier à jour, il se recharge sans relancer la mission.
+local good, lfs = pcall(require, "lfs")
+local path = good and lfs.writedir and lfs.writedir() .. [[Scripts\Ogma\OgmaExport.lua]]
+local function stamp() return path and lfs.attributes(path, "modification") end
+local loaded, tried = call(stamp), nil
+local function refresh()
+  local t = call(stamp)
+  if not t or t == loaded or t == tried then return end
+  tried = t
+  local f = loadfile(path)
+  if not f then return end
+  local old = OGMA.frame
+  OGMA.reload = true
+  if pcall(f) and OGMA.frame ~= old then pcall(udp.close, udp) else OGMA.frame = old end
+  OGMA.reload = nil
+end
+
+local tOwn, tWorld, tFile = -1, -1, os.clock()
+OGMA.frame = function()
+  local now = os.clock()
+  if now - tOwn >= 0.5 or now < tOwn then tOwn = now; pcall(own) end
+  if now - tWorld >= 1 or now < tWorld then tWorld = now; pcall(world) end
+  if now - tFile >= 3 or now < tFile then tFile = now; pcall(refresh) end
+end
+if not reload then
+  local before = LuaExportAfterNextFrame
+  LuaExportAfterNextFrame = function()
+    if before then before() end
+    OGMA.frame()
+  end
+end

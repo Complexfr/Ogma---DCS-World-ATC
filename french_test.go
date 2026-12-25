@@ -1,0 +1,135 @@
+package main
+
+import (
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+)
+
+// Messages relevés pendant tous les essais : tout doit être traduit.
+func TestFrenchCorpus(t *testing.T) {
+	b, err := os.ReadFile("testdata/messages.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	english := regexp.MustCompile(`(?i)\b(the|you|your|report|runway|cleared|miles?|feet|heading|turn|contact|north|east|not)\b`)
+	for _, l := range strings.Split(strings.TrimSpace(string(b)), "\n") {
+		fr := toFrench(l, "", func(s string) {
+			if s != "Sukhoi" { // type d'avion
+				t.Error("inconnu :", s)
+			}
+		})
+		if m := english.FindString(strings.ReplaceAll(strings.ToLower(fr), " contact ", "")); m != "" && m != "contact" {
+			t.Errorf("%q dans %q", m, fr)
+		}
+	}
+}
+
+// Les formats écrits dans le code sont tous traduits, même ceux qu'aucun essai ne dit.
+func TestFrenchFormats(t *testing.T) {
+	files, _ := filepath.Glob("*.go")
+	re := regexp.MustCompile(`(?:e\.say\(p, [^,]+, [^,]+, |pre \+?= |return |Sprintf\()"((?:[^"\\]|\\.)+)"`)
+	// Débuts de phrase complétés dans le code, vus entiers dans messages.txt.
+	partial := map[string]bool{}
+	for _, x := range strings.Split("turn right heading|turn left heading|continue heading|vacate via|vacate|when ready|information|I L S not available runway|I L S|frequency|you are at the|departing|-hand circuit runway|runway|enter the control zone via|the field is at your|after departure turn  heading|turn  heading|wingm31n 2 miles in trail|zone%d|cleared to|contact", "|") {
+		partial[x] = true
+	}
+	seen := map[string]bool{}
+	for _, f := range files {
+		switch f {
+		case "atc.go", "ifr.go", "regime.go", "guard.go", "flight.go", "relief.go", "wake.go", "taxi.go", "plan.go", "strips.go", "helo.go", "nofly.go", "atis.go", "persona.go":
+		default:
+			continue
+		}
+		b, _ := os.ReadFile(f)
+		for _, m := range re.FindAllStringSubmatch(string(b), -1) {
+			for _, x := range strings.Split(strings.Trim(m[1], "., "), ", ") {
+				ok := false
+				for _, v := range []string{"31", "north", "Batumi", "4 miles", "3000 feet", "V F R", "right", ""} {
+					y := strings.NewReplacer("%s", v, "%d", "31", "%03d", "031", "%04d", "4321", "%.1f", "3.1", "%.2f", "29.92").Replace(x)
+					y = strings.Join(strings.Fields(y), " ")
+					if _, good := frPart(y); good || y == "" || y == v {
+						ok = true
+					}
+				}
+				if strings.HasPrefix(x, "wingm%sn") { // wingman, wingmen
+					continue
+				}
+				if !ok && len(x) > 3 && !partial[strings.Trim(strings.ReplaceAll(x, "%s", ""), ", ")] && !seen[x] {
+					seen[x] = true
+					t.Errorf("%s : %q", f, x)
+				}
+			}
+		}
+	}
+}
+
+// Phrases françaises courantes : la bonne intention, et l'anglais inchangé.
+func TestFrenchIn(t *testing.T) {
+	frenchFile(t, "testdata/francais.txt", 1)
+	frenchFile(t, "testdata/francais-controle.txt", 0.8)
+	for _, l := range loadCases(t) {
+		if got := fromFrench(l.Text); got != l.Text {
+			t.Errorf("anglais modifié : %q -> %q", l.Text, got)
+		}
+	}
+}
+
+// frenchFile vérifie qu'au moins cette part des phrases est comprise.
+func frenchFile(t *testing.T, name string, want float64) {
+	b, _ := os.ReadFile(name)
+	n, bad := 0, 0
+	for _, l := range strings.Split(strings.TrimSpace(string(b)), "\n") {
+		c := strings.Split(l, "|")
+		if l[0] == '#' || len(c) != 5 {
+			continue
+		}
+		e := newEngine(batumi)
+		p := e.Pilot("own", "Colt 1-1")
+		p.Phase = c[0]
+		en := fromFrench(c[4])
+		q := parse(en, "Colt 1-1", e.prior(p), batumi)
+		n++
+		if !slices.Contains(strings.Split(c[1], "/"), q.Intent) || c[2] != "" && q.Runway != c[2] || q.Score < 0.55 {
+			bad++
+			t.Logf("%s\n   %q : %s %.2f piste %q", l, en, q.Intent, q.Score, q.Runway)
+		}
+	}
+	t.Log(name, n-bad, "sur", n)
+	if float64(n-bad) < want*float64(n) {
+		t.Error("trop de phrases incomprises")
+	}
+}
+
+// Le collationnement soufflé en français est compris comme l'anglais.
+func TestFrenchReadback(t *testing.T) {
+	b, _ := os.ReadFile("testdata/messages.txt")
+	n, bad := 0, 0
+	seen := map[string]bool{}
+	for _, l := range strings.Split(string(b), "\n") {
+		en := readbackText(l)
+		if en == "" || seen[en] {
+			continue
+		}
+		seen[en] = true
+		fr := frSay(en+", Colt 1-1", "Colt 1-1")
+		for _, ph := range []string{phTaxi, phInbound, phCleared} {
+			e := newEngine(batumi)
+			p := e.Pilot("own", "Colt 1-1")
+			p.Phase = ph
+			x, y := parse(en+", Colt 1-1", "Colt 1-1", e.prior(p), batumi), parse(fromFrench(fr), "Colt 1-1", e.prior(p), batumi)
+			n++
+			if x.Intent != y.Intent && x.Score >= 0.55 || x.Runway != y.Runway {
+				bad++
+				t.Logf("%s\n  %s\n  %s\n  %s %s / %s %s", en, fr, fromFrench(fr), x.Intent, x.Runway, y.Intent, y.Runway)
+			}
+		}
+	}
+	t.Log(bad, "écarts sur", n)
+	if bad*20 > n {
+		t.Error("trop d'écarts")
+	}
+}
