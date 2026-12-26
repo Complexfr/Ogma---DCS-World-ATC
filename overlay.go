@@ -16,6 +16,9 @@ import (
 //go:embed assets/OgmaHook.lua
 var hookLua []byte
 
+//go:embed assets/OgmaMission.lua
+var missionLua []byte
+
 //go:embed assets/OgmaSubtitles.dlg
 var subsDlg []byte
 
@@ -25,6 +28,7 @@ func overlayFiles(profile string) map[string][]byte {
 	return map[string][]byte{
 		filepath.Join(profile, "Scripts", "Hooks", "OgmaHook.lua"):     hookLua,
 		filepath.Join(profile, "Scripts", "Ogma", "OgmaSubtitles.dlg"): subsDlg,
+		filepath.Join(profile, "Scripts", "Ogma", "OgmaMission.lua"):   missionLua,
 	}
 }
 
@@ -148,6 +152,10 @@ func (a *App) onOverlay(m exportMsg) bool {
 		a.chatAt, a.chatID = time.Now(), m.ID
 		a.mu.Unlock()
 		a.hear(strings.Join(strings.Fields(m.Text), " "), "chat du jeu")
+	case "x":
+		a.mu.Lock()
+		a.ia.state, a.ia.at = m.Text, time.Now()
+		a.mu.Unlock()
 	case "m":
 		a.mu.Lock()
 		a.onWeather(m)

@@ -20,7 +20,7 @@ import (
 )
 
 const (
-	version = "0.23.0"
+	version = "0.24.0"
 	uiAddr  = "127.0.0.1:47810"
 )
 
@@ -73,6 +73,9 @@ type Config struct {
 	Subs      string  `json:"subs"`      // sous-titres dans DCS : "haut", "centre" ou "bas"
 	Copilot   string  `json:"copilot"`   // "", "collationne" ou "tout"
 	Missions  bool    `json:"missions"`  // missions proposées à la radio
+	AIOrders  bool    `json:"aiOrders"`  // commander les avions IA de la mission
+	Trainer   bool    `json:"trainer"`   // entraîneur missile
+	Tune      Tune    `json:"tune"`      // réglage sur ta voix
 	SubsOff   bool    `json:"subsOff"`   // sous-titres coupés
 	Phone     bool    `json:"phone"`     // accès depuis un téléphone du réseau
 	PhoneKey  string  `json:"phoneKey"`
@@ -101,18 +104,20 @@ type entry struct {
 }
 
 type App struct {
-	crew   crewState
-	phone  phoneServer
-	book   *Book  // scores au champ de tir
-	fire   firing // munitions en l'air
-	mu     sync.Mutex
-	dir    string
-	cfg    Config
-	e      *Engine
-	sim    *Sim
-	log    []entry
-	n      int
-	speech chan speech
+	crew    crewState
+	ia      iaState
+	threats map[string]*threat // missiles qui viennent vers toi
+	phone   phoneServer
+	book    *Book  // scores au champ de tir
+	fire    firing // munitions en l'air
+	mu      sync.Mutex
+	dir     string
+	cfg     Config
+	e       *Engine
+	sim     *Sim
+	log     []entry
+	n       int
+	speech  chan speech
 
 	mic              *Mic
 	micErr           string
@@ -122,6 +127,8 @@ type App struct {
 	rec              *Recognizer
 	syn              *Synth
 	recName          string
+	recTune          Tune
+	tuning, tuneText string   // réglage sur la voix : avancement, résultat
 	online           *release // version plus récente publiée
 	looked           bool     // recherche faite au moins une fois
 	upPart           float64  // part téléchargée de la mise à jour, 0 au repos
@@ -651,6 +658,7 @@ func (a *App) onExport(m exportMsg) {
 		}
 	case "b":
 		a.shots(m, now)
+		a.missiles(m, now)
 	case "g":
 		l, _ := m.objects()
 		a.fire.targets = l
@@ -802,6 +810,7 @@ func (a *App) ticks() {
 		if now.Sub(sec) >= time.Second {
 			sec = now
 			a.scoreTick(now)
+			a.iaTick(now)
 			if !a.paused && !a.standby() {
 				a.e.Tick()
 			}
@@ -1064,7 +1073,11 @@ func (a *App) voices(download bool) {
 	if fr {
 		model = "francais"
 	}
-	same = a.recName == model
+	tune := a.cfg.Tune
+	if tune.Model != model {
+		tune = Tune{}
+	}
+	same = a.recName == model && a.recTune == tune
 	a.mu.Unlock()
 	set := func(s string) { a.mu.Lock(); a.voiceOK = s; a.mu.Unlock() }
 	defer func() { a.mu.Lock(); a.busy, a.dl = false, nil; a.mu.Unlock() }()
@@ -1127,14 +1140,19 @@ func (a *App) voices(download bool) {
 		a.mu.Unlock()
 	}
 	if !same {
-		r, err := newRecognizer(packs[model].path(a.dir), threads)
+		blank := benchBlank
+		if tune.Model != "" {
+			blank = float32(tune.Blank)
+		}
+		r, err := newTuned(packs[model].path(a.dir), threads, blank)
 		if err != nil {
 			set("erreur : " + err.Error())
 			return
 		}
 		a.mu.Lock()
 		old := a.rec
-		a.rec, a.recName = r, model
+		r.tune = tune
+		a.rec, a.recName, a.recTune = r, model, tune
 		a.rec.Expect(a.e.Words())
 		a.mu.Unlock()
 		if old != nil {
@@ -1200,7 +1218,7 @@ func (a *App) state(since int) map[string]any {
 		lvl = a.mic.Level()
 	}
 	return map[string]any{"version": version, "log": l, "last": a.n, "traffic": tr, "ships": ships, "own": own, "dcs": dcs, "dcsColor": color, "dcsHelp": help, "hooked": a.hooked, "sees": a.e.Tr.SeesOthers, "tacview": a.tacStatus,
-		"online": a.onlineView(), "phone": a.phoneView(), "check": a.checkView(), "copilot": a.cfg.Copilot, "mission": a.missionView(), "subs": a.overlayText(), "hint": a.hint, "zones": a.zoneView(), "ex": a.exerciseView(), "path": a.pathView(), "shared": a.sharedView(), "voice": a.voiceOK, "dl": a.dl, "mic": a.micErr, "level": lvl, "talking": a.talking, "ptt": a.pttName, "joy": a.joyName, "joys": joys.names(), "capture": a.capture, "phase": p.Phase, "rwy": p.Rwy,
+		"online": a.onlineView(), "phone": a.phoneView(), "check": a.checkView(), "copilot": a.cfg.Copilot, "mission": a.missionView(), "subs": a.overlayText(), "ia": a.iaText(), "hint": a.hint, "zones": a.zoneView(), "ex": a.exerciseView(), "path": a.pathView(), "shared": a.sharedView(), "voice": a.voiceOK, "dl": a.dl, "mic": a.micErr, "level": lvl, "talking": a.talking, "ptt": a.pttName, "joy": a.joyName, "joys": joys.names(), "capture": a.capture, "phase": p.Phase, "rwy": p.Rwy,
 		"arr": arr, "dep": dep, "wind": trim(a.e.windText()), "qnh": trim(a.e.qnhText()), "wx": trim(a.e.wxText()), "source": a.cfg.Source, "field": fieldView(a.e.F, p), "radio": a.radioView()}
 }
 
@@ -1574,6 +1592,15 @@ func (a *App) command(body []byte) error {
 		n := -1
 		fmt.Sscan(c.Arg, &n)
 		return a.calibTalk(n)
+	case "calibrer-regler":
+		return a.tuneVoice()
+	case "calibrer-normal":
+		a.mu.Lock()
+		a.cfg.Tune, a.tuneText = Tune{}, "Réglage normal repris."
+		a.save()
+		a.mu.Unlock()
+		go a.voices(false)
+		return nil
 	case "calibrer-zero":
 		a.mu.Lock()
 		defer a.mu.Unlock()

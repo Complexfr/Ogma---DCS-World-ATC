@@ -1,6 +1,9 @@
 -- Ogma : affiche dans DCS les sous-titres de l'ATC et transmet à Ogma les
 -- messages du chat qui commencent par « atc ». Échange en UDP sur ce PC
--- seulement (127.0.0.1). Lit aussi la météo de la mission. Ne modifie rien dans le jeu ni dans la mission.
+-- seulement (127.0.0.1). Lit aussi la météo de la mission. Ne modifie rien dans
+-- le jeu, ni dans la mission sauf si tu coches « Commander les avions IA » dans
+-- Ogma : il n'envoie alors que les ordres de la liste ORDERS, en solo ou sur ta
+-- propre partie.
 local function load()
   package.path = package.path .. ";.\\LuaSocket\\?.lua;.\\Scripts\\?.lua;.\\Scripts\\UI\\?.lua"
   package.cpath = package.cpath .. ";.\\LuaSocket\\?.dll"
@@ -64,6 +67,42 @@ local function load()
     shown, untilT = true, socket.gettime() + dur
   end
 
+  -- Ordres aux avions IA. Le code est celui de OgmaMission.lua, rien d'autre.
+  local function q(s) return string.format("%q", (tostring(s or ""):gsub("[%c]", " "))) end
+  local HOW = { cover = true, quiet = true, attack = true, orbit = true, home = true }
+  local ORDERS = {
+    ping = function() return "" end,
+    hold = function(a) return "OGMA_M.hold(" .. q(a) .. ")" end,
+    go = function(a) return "OGMA_M.go(" .. q(a) .. ")" end,
+    train = function(a, b) return "OGMA_M.train(" .. tostring(a == "1") .. "," .. q(b) .. ")" end,
+    escort = function(a, b) return "OGMA_M.escort(" .. tostring(a == "1") .. "," .. q(b) .. ")" end,
+    order = function(a, b) return HOW[a] and "OGMA_M.order(" .. q(a) .. "," .. q(b) .. ")" end,
+  }
+  local code
+  local function order(verb, a, b)
+    local st = "ok"
+    if DCS.isMultiplayer and DCS.isMultiplayer() and not DCS.isServer() then
+      st = "client"
+    else
+      local make = ORDERS[verb]
+      local call = make and make(a, b)
+      if not call then return end
+      if not code then
+        local f = assert(io.open(lfs.writedir() .. "Scripts\\Ogma\\OgmaMission.lua", "r"))
+        code = f:read("*a")
+        f:close()
+      end
+      local r = net.dostring_in("mission", 'return "ogma"')
+      if not tostring(r):find("ogma") then
+        st = "ferme" -- DCS interdit aux scripts de parler à la mission
+      elseif verb ~= "ping" then
+        local text = "if not (OGMA_M and OGMA_M.v == 1) then\n" .. code .. "\nend\n" .. call
+        net.dostring_in("mission", "a_do_script(" .. string.format("%q", text) .. ")")
+      end
+    end
+    send('{"k":"x","text":"' .. st .. '"}')
+  end
+
   local function handle(s)
     local head, body = s:match("^([^\n]*)\n?(.*)$")
     local part = {}
@@ -72,6 +111,8 @@ local function load()
       local lines = {}
       for l in (body .. "\n"):gmatch("([^\n]*)\n") do if l ~= "" then lines[#lines + 1] = l end end
       show(tonumber(part[2]) or 5, part[3], tonumber(part[4]) or 20, lines)
+    elseif part[1] == "X" then
+      order(part[2], part[3], part[4])
     elseif part[1] == "H" then
       hide()
     elseif part[1] == "C" then

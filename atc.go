@@ -149,7 +149,11 @@ type Engine struct {
 	cas      *Cas
 	lastPos  Vec
 	lastAt   time.Time
-	zoneIn   time.Time             // entrée dans une zone interdite
+	zoneIn   time.Time                         // entrée dans une zone interdite
+	Order    func(verb string, args ...string) // ordres aux avions IA, nil si impossible
+	iaHolds  map[string]iaHold
+	iaAt     time.Time
+	iaLines  []Line
 	chat     map[string]*chatState // ambiance radio
 	Peers    []*Engine             // moteurs des autres joueurs, mode Partagé
 	TOD      float64               // heure de la mission, en secondes
@@ -1935,6 +1939,7 @@ func (e *Engine) Tick() {
 	now := e.Now()
 	e.Tr.Prune(now)
 	e.sideTick()
+	e.iaTraffic()
 	e.pickStrip()
 	if len(e.NoFly) > 0 {
 		p := e.Pilots["own"]

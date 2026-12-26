@@ -74,7 +74,7 @@ local function own()
   if type(g) == "number" and g == g then gear = string.format(',"gear":%.2f', g) end
   -- Inclinaison : un battement d'ailes signale un avion sans radio.
   if type(d.Bank) == "number" and d.Bank == d.Bank then gear = gear .. string.format(',"bank":%.0f', math.deg(d.Bank)) end
-  send(string.format('{"k":"o","id":%s,"type":%s,"pilot":%s,"lat":%.7f,"lon":%.7f,"alt":%.1f,"agl":%.1f,"mmhg":%.2f,"side":%s,"tod":%.0f,"v":8%s%s%s}',
+  send(string.format('{"k":"o","id":%s,"type":%s,"pilot":%s,"lat":%.7f,"lon":%.7f,"alt":%.1f,"agl":%.1f,"mmhg":%.2f,"side":%s,"tod":%.0f,"v":9%s%s%s}',
     str(call(LoGetPlayerPlaneId)), str(d.Name), str(call(LoGetPilotName)), num(p.Lat), num(p.Long), num(p.Alt),
     num(call(LoGetAltitudeAboveGroundLevel)), num(call(LoGetBasicAtmospherePressure)), str(d.Coalition),
     num(call(LoGetMissionStartTime)) + num(call(LoGetModelTime)), wind, gear, call(radios) or ""))
@@ -139,7 +139,7 @@ local function shots()
       if p and type(t) == "table" and t.level1 == 4 and t.level2 ~= 6 then
         local at = o.Position
         local h = type(at) == "table" and call(LoGetAltitude, at.x, at.z)
-        part[#part + 1] = string.format('[%s,%s,%.7f,%.7f,%.1f,%.1f]', str(id), str(o.Name), num(p.Lat), num(p.Long), num(p.Alt), num(h))
+        part[#part + 1] = string.format('[%s,%s,%.7f,%.7f,%.1f,%.1f,%d]', str(id), str(o.Name), num(p.Lat), num(p.Long), num(p.Alt), num(h), num(t.level2))
       end
     end
   end

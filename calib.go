@@ -95,7 +95,7 @@ func (a *App) calibView() map[string]any {
 	if a.mic != nil {
 		lvl = a.mic.Level()
 	}
-	return map[string]any{"rows": l, "done": len(a.calib), "good": good, "rec": a.calibRec, "ready": a.rec != nil && a.mic != nil, "level": lvl, "dir": a.calibDir()}
+	return map[string]any{"rows": l, "done": len(a.calib), "good": good, "rec": a.calibRec, "ready": a.rec != nil && a.mic != nil, "level": lvl, "dir": a.calibDir(), "need": tuneMin, "tuning": a.tuning, "result": a.tuneText, "tuned": a.cfg.Tune.Model != ""}
 }
 
 // calibTalk commence ou termine la lecture d'une phrase.

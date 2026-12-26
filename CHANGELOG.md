@@ -1,5 +1,23 @@
 # Ogma, journal des modifications
 
+## 0.24.0 — 26/12/2026
+
+Avions IA (nouveau, coupé par défaut)
+- L'ATC met en attente les avions IA qui te gênent, puis les relâche. En solo ou sur ta partie.
+- Escorte de deux avions, commandée à la voix : couvrir, attaquer, ne pas tirer, attendre, rentrer.
+- DCS peut demander une autorisation : les lignes à copier sont dans le guide. Ogma ne les ajoute pas lui-même.
+
+Entraîneur missile (nouveau, coupé par défaut)
+- Annonce chaque missile qui vient vers toi, puis dit si tu aurais été touché ou à quelle distance il est passé.
+- Avec les avions IA cochés, le missile est détruit juste avant l'impact.
+
+Ta voix
+- « Tester ma voix » peut maintenant régler la reconnaissance sur tes phrases lues. Le réglage n'est gardé que s'il fait mieux.
+
+À savoir
+- Les ordres aux avions IA et l'entraîneur sont essayés dans une fausse mission, jamais dans DCS.
+- Le script de DCS change : relance DCS une fois après l'installation.
+
 ## 0.23.0 — 26/12/2026
 
 Terrains

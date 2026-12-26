@@ -305,7 +305,7 @@ func (s *Shared) hear(t talk) {
 		return // pas pour l'ATC : rien n'est transcrit ni gardé
 	}
 	start := time.Now()
-	text := strings.TrimSpace(rec.Transcribe(t.pcm, srsRate))
+	text := strings.TrimSpace(rec.transcribe(t.pcm, srsRate))
 	if text == "" {
 		return
 	}

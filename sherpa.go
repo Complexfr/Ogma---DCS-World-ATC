@@ -210,6 +210,7 @@ type Recognizer struct {
 	mu    sync.Mutex
 	hot   bool
 	words string // mots attendus, séparés par des barres obliques
+	tune  Tune   // réglage sur la voix du joueur
 }
 
 // Expect donne les mots à favoriser : indicatif, terrains, points, phraséologie.
@@ -240,6 +241,10 @@ func bpeVocab(dir string) (string, error) {
 }
 
 func newRecognizer(dir string, threads int) (*Recognizer, error) {
+	return newTuned(dir, threads, benchBlank)
+}
+
+func newTuned(dir string, threads int, blank float32) (*Recognizer, error) {
 	c := &cRecognizerConfig{sampleRate: 16000, featureDim: 80, decoding: cs("greedy_search"), maxActive: 4}
 	m, hot := &c.model, false
 	m.numThreads, m.provider = int32(threads), cs("cpu")
@@ -250,7 +255,7 @@ func newRecognizer(dir string, threads int) (*Recognizer, error) {
 		// Recherche élargie : elle permet de favoriser les mots attendus.
 		if v, err := bpeVocab(dir); err == nil {
 			c.decoding, c.hotwordsScore = cs(benchDecoding), 1.5
-			c.maxActive, c.blankPenalty = benchActive, benchBlank
+			c.maxActive, c.blankPenalty = benchActive, blank
 			m.modelingUnit, m.bpeVocab = cs("bpe"), cs(v)
 			hot = true
 		}
@@ -265,7 +270,12 @@ func newRecognizer(dir string, threads int) (*Recognizer, error) {
 	return &Recognizer{h: h, hot: hot}, nil
 }
 
+// Transcribe écoute le joueur, avec son réglage.
 func (r *Recognizer) Transcribe(pcm []float32, rate int) string {
+	return r.transcribe(r.tune.prepare(pcm, rate), rate)
+}
+
+func (r *Recognizer) transcribe(pcm []float32, rate int) string {
 	if len(pcm) == 0 {
 		return ""
 	}

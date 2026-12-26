@@ -86,6 +86,9 @@ func (a *App) crewHear(text string) bool {
 		a.chiefAsk(strings.TrimSpace(t[len(m):]))
 		return true
 	}
+	if a.escortHear(t) {
+		return true
+	}
 	if a.crew.run != nil && parse(text, a.own().accepted(), nil, a.e.F).Callsign == "" {
 		return a.checkReply(t)
 	}

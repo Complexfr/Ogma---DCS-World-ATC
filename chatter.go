@@ -98,6 +98,10 @@ func (e *Engine) chatter() (svc string, l []Line) {
 	if p == nil {
 		return
 	}
+	if len(e.iaLines) > 0 {
+		l, e.iaLines = e.iaLines, nil
+		return svcTower, l
+	}
 	arr, dep := e.Runways()
 	for _, t := range e.others(p) {
 		if t.Pos.Sub(e.F.Center()).Len() > 15*nm || helo(t.Type) {
