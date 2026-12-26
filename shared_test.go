@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"math"
 	"os"
 	"os/exec"
@@ -125,6 +126,7 @@ func TestSharedSRS(t *testing.T) {
 		c := p.n.conns[0]
 		p.n.mu.Lock()
 		c.name, c.side, c.unit = name, side, unit
+		p.n.all = true
 		p.n.mu.Unlock()
 		var l []tuning
 		for _, f := range mhz {
@@ -171,6 +173,33 @@ func TestSharedSRS(t *testing.T) {
 	wait(bob, "viper")
 	say(ann, 1, batumi.Freqs(svcGround)[0], "Batumi Ground, Ann, request taxi.")
 	wait(ann, "holding point")
+	// Une personne tient le sol : Ogma se tait et propose, puis dit sur demande.
+	a.mu.Lock()
+	a.controlCmd(`{"do":"hold","svc":"ground","on":true}`)
+	n := len(a.log)
+	a.mu.Unlock()
+	say(bob, 2, batumi.Freqs(svcGround)[0], "Batumi Ground, Viper two one, request taxi.")
+	time.Sleep(9 * time.Second)
+	a.mu.Lock()
+	for _, x := range a.log[n:] {
+		if x.Who == "atc" {
+			t.Errorf("Ogma parle sur une position tenue : %s", x.Text)
+		}
+	}
+	if len(a.control.asks) == 0 {
+		t.Error("aucune proposition")
+	} else {
+		k := a.control.asks[0]
+		t.Logf("proposition : %s, %s", k.key, k.text)
+		if err := a.controlCmd(fmt.Sprintf(`{"do":"say","id":%d,"text":"Viper 2-1, hold position, a truck is crossing."}`, k.id)); err != nil {
+			t.Error(err)
+		}
+	}
+	a.mu.Unlock()
+	wait(bob, "truck")
+	a.mu.Lock()
+	a.controlCmd(`{"do":"hold","svc":"ground","on":false}`)
+	a.mu.Unlock()
 	say(bob, 2, 251, "Fox two, fox two, splash one bandit.") // hors ATC : ignoré
 	time.Sleep(3 * time.Second)
 	a.mu.Lock()

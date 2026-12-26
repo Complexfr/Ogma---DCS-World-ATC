@@ -248,7 +248,7 @@ func (e *Engine) HearSide(svc, text string) string {
 	if q.Score = 1; in == "" && !(e.Now().Sub(p.lastAt) < 20*time.Second && p.last != "") {
 		q.Score = 0
 	}
-	p.talkAt = e.Now()
+	p.talkAt, p.said = e.Now(), raw
 	if in != "ball" && in != "ack" {
 		e.Grade(p, p.grade(text, q, "", first))
 	}

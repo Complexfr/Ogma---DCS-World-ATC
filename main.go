@@ -20,7 +20,7 @@ import (
 )
 
 const (
-	version = "0.27.0"
+	version = "0.28.0"
 	uiAddr  = "127.0.0.1:47810"
 )
 
@@ -158,6 +158,7 @@ type App struct {
 	run               *Run    // exercice noté
 	fl                *Flight // séance en cours, pour le débriefing
 	coach             coachState
+	control           controlState
 	ends              []time.Time // fins des derniers messages de l'ATC
 	wait              *waiting    // consigne à répéter
 	tips              []string    // conseils sur le dernier message
@@ -325,6 +326,7 @@ func (a *App) reset() {
 	a.called = false
 	a.saveFlight()
 	a.fl, a.wait, a.ends, a.coach = nil, nil, nil, coachState{}
+	a.control.asks = nil
 	a.e = newEngine(old.F)
 	a.e.Tr.Own = nil
 	a.e.Out, a.e.Miss, a.e.Grade, a.e.Light, a.e.Book = old.Out, old.Miss, old.Grade, old.Light, old.Book
@@ -347,41 +349,10 @@ func newApp(dir string) *App {
 		if a.standby() {
 			return // un autre Ogma contrôle
 		}
-		if a.sh != nil { // l'hôte entend l'ATC par SRS, comme les autres
-			svc := p.Svc
-			if svc == "" {
-				svc = svcTower
-			}
-			a.add("atc", text, "")
-			a.subtitle(a.e.shown(p, svc), text, 'a', readTime(text))
-			a.sh.say(a.sh.hostSeat(), p, text)
-			return
+		if a.propose(nil, a.e, p, text) {
+			return // une personne tient cette position
 		}
-		if !a.reaches(p) {
-			if now := time.Now(); now.Sub(a.missed) > 20*time.Second {
-				a.missed = now
-				a.add("info", fmt.Sprintf("%s%s émet sur %s, tu n'es pas sur cette fréquence.", a.e.station(p, p.Svc), "", svcFreq(a.e, p)), "")
-			}
-			return
-		}
-		a.add("atc", text, "")
-		if a.chatID != "" && time.Since(a.chatAt) < 30*time.Second {
-			chatBack(a.chatID, text)
-		}
-		svc := p.Svc
-		if svc == "" {
-			svc = svcTower
-		}
-		who := a.e.shown(p, svc)
-		if a.syn == nil { // sans les voix, le sous-titre suffit
-			a.subtitle(who, text, 'a', readTime(text))
-			p.lastAt = a.e.Now()
-			a.spoke(p)
-		}
-		select {
-		case a.speech <- speech{p: p, who: who, text: text, epoch: a.epoch}:
-		default:
-		}
+		a.emit(p, text)
 	}
 	a.e.Lost = func(p *Pilot) {
 		if now := time.Now(); now.Sub(a.missed) > 20*time.Second {
@@ -412,6 +383,45 @@ func newApp(dir string) *App {
 	a.sim = newSim(a.e.F)
 	a.shown = a.e.F
 	return a
+}
+
+// emit fait entendre un message de l'ATC au joueur de ce PC (verrou tenu).
+func (a *App) emit(p *Pilot, text string) {
+	if a.sh != nil { // l'hôte entend l'ATC par SRS, comme les autres
+		svc := p.Svc
+		if svc == "" {
+			svc = svcTower
+		}
+		a.add("atc", text, "")
+		a.subtitle(a.e.shown(p, svc), text, 'a', readTime(text))
+		a.sh.say(a.sh.hostSeat(), p, text)
+		return
+	}
+	if !a.reaches(p) {
+		if now := time.Now(); now.Sub(a.missed) > 20*time.Second {
+			a.missed = now
+			a.add("info", fmt.Sprintf("%s%s émet sur %s, tu n'es pas sur cette fréquence.", a.e.station(p, p.Svc), "", svcFreq(a.e, p)), "")
+		}
+		return
+	}
+	a.add("atc", text, "")
+	if a.chatID != "" && time.Since(a.chatAt) < 30*time.Second {
+		chatBack(a.chatID, text)
+	}
+	svc := p.Svc
+	if svc == "" {
+		svc = svcTower
+	}
+	who := a.e.shown(p, svc)
+	if a.syn == nil { // sans les voix, le sous-titre suffit
+		a.subtitle(who, text, 'a', readTime(text))
+		p.lastAt = a.e.Now()
+		a.spoke(p)
+	}
+	select {
+	case a.speech <- speech{p: p, who: who, text: text, epoch: a.epoch}:
+	default:
+	}
 }
 
 func (a *App) hear(text, note string) {
@@ -860,6 +870,7 @@ func (a *App) ticks() {
 			a.fieldChanged()
 			a.teach(now)
 			a.loadTick(now)
+			a.controlTick(now)
 			a.coachTick(a.e.Tr.Own, now)
 			if !a.paused {
 				a.copilotTick(now)
@@ -1510,6 +1521,10 @@ func (a *App) command(body []byte) error {
 		if t := strings.TrimSpace(c.Arg); t != "" {
 			a.hear(strings.ToValidUTF8(t[:min(len(t), 400)], ""), "écrit")
 		}
+	case "controle":
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		return a.controlCmd(c.Arg)
 	case "check":
 		a.mu.Lock()
 		a.checkCmd(c.Arg)
@@ -1785,6 +1800,43 @@ func (a *App) serve(l net.Listener) {
 	}))
 	mux.HandleFunc("GET /debrief", page(debriefHTML))
 	mux.HandleFunc("GET /rejeu", page(replayHTML))
+	mux.HandleFunc("GET /controle", page(controlHTML))
+	mux.HandleFunc("GET /partage", page(shareHTML))
+	mux.HandleFunc("GET /api/partage", guard(func(w http.ResponseWriter, r *http.Request) { js(w, map[string]any{"parts": a.shareAll().parts()}) }))
+	picked := func(r *http.Request) map[string]bool {
+		m := map[string]bool{}
+		for _, k := range strings.Split(r.URL.Query().Get("parts"), ",") {
+			m[k] = true
+		}
+		return m
+	}
+	mux.HandleFunc("GET /api/partage/fichier", guard(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := json.MarshalIndent(a.shareAll().keep(picked(r)), "", " ")
+		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set("Content-Disposition", `attachment; filename="Ogma-reglages.json"`)
+		w.Write(b)
+	}))
+	mux.HandleFunc("POST /api/partage", guard(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Content-Type") != "application/json" {
+			http.Error(w, "refusé", 415)
+			return
+		}
+		b, _ := io.ReadAll(io.LimitReader(r.Body, shareMax+1))
+		s, err := readShare(b)
+		if err == nil && r.URL.Query().Has("parts") {
+			var notes []string
+			if notes, err = a.shareApply(s.keep(picked(r))); err == nil {
+				js(w, map[string]any{"ok": true, "notes": notes})
+				return
+			}
+		}
+		if err != nil {
+			js(w, map[string]string{"error": err.Error()})
+			return
+		}
+		js(w, map[string]any{"version": s.Version, "parts": s.parts()})
+	}))
+	mux.HandleFunc("GET /api/controle", guard(func(w http.ResponseWriter, r *http.Request) { js(w, a.controlView()) }))
 	mux.HandleFunc("GET /api/bilan", guard(func(w http.ResponseWriter, r *http.Request) { js(w, a.report(r.URL.Query().Get("id"))) }))
 	mux.HandleFunc("GET /api/rejeu", guard(func(w http.ResponseWriter, r *http.Request) { js(w, a.replay(r.URL.Query().Get("id"))) }))
 	mux.HandleFunc("GET /api/vols", guard(func(w http.ResponseWriter, r *http.Request) { js(w, a.flights(r.URL.Query().Get("id"))) }))

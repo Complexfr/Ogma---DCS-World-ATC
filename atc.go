@@ -61,6 +61,7 @@ type Pilot struct {
 	greeted   bool
 	clearAt   time.Time
 	last      string // dernier message, sans l'indicatif
+	said      string // dernier message du pilote
 	lastKind  string
 	lastRwy   string
 	lastAt    time.Time
@@ -520,7 +521,7 @@ func (e *Engine) Hear(p *Pilot, text string) Parsed {
 		last = p.last
 	}
 	q := parse(text, p.accepted(), e.prior(p), e.F)
-	p.talkAt = e.Now()
+	p.talkAt, p.said = e.Now(), text
 	p.hail = q.Svc
 	g := p.grade(text, q, last, first)
 	for i := range g.Tips {

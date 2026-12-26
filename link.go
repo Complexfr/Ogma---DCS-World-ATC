@@ -21,6 +21,7 @@ const (
 
 	roleATC   = "atc"    // contrôle
 	roleReady = "pret"   // peut prendre le relais
+	roleWant  = "veut"   // un contrôleur humain est ici : il demande la main
 	roleBusy  = "attend" // voix ou reconnaissance pas encore chargées
 
 	linkBeat = 5 * time.Second  // un signe de vie, même sans avion
@@ -124,6 +125,7 @@ type election struct {
 	lead  string    // qui contrôle, quand ce n'est pas nous
 	old   bool      // une version ancienne contrôle déjà
 	since time.Time // début de l'attente en cours
+	want  bool      // une personne tient une position ici
 }
 
 // step fait avancer l'élection. took est vrai quand nous prenons le contrôle,
@@ -139,11 +141,16 @@ func (v *election) step(me string, on, ready bool, l []mate, old bool, now time.
 	mine := roleBusy
 	if ready {
 		mine = roleReady
+		if v.want {
+			mine = roleWant
+		}
 	}
+	asked := slices.ContainsFunc(l, func(m mate) bool { return m.role == roleWant && (!v.want || m.guid < me) })
 	i := slices.IndexFunc(l, func(m mate) bool { return m.role == roleATC })
 	if v.role == roleATC {
 		// Deux à la fois : le premier dans l'ordre des identifiants garde la main.
-		if ready && (i < 0 || me < l[i].guid) {
+		// Une personne qui veut contrôler passe avant un Ogma seul.
+		if ready && (i < 0 || me < l[i].guid) && (v.want || !asked) {
 			return
 		}
 		v.role, v.since = mine, now
@@ -154,6 +161,10 @@ func (v *election) step(me string, on, ready bool, l []mate, old bool, now time.
 		v.lead, v.since = l[i].name(), now
 	case old:
 		v.old, v.lead, v.since = true, "", now
+	case asked:
+		v.since = now
+	case v.want:
+		took = now.Sub(v.since) >= linkWait
 	case !ready || slices.ContainsFunc(l, func(m mate) bool { return m.role == roleReady && m.guid < me }):
 		// Un autre passe avant nous. Il a le temps de se déclarer, pas plus.
 		if ready && now.Sub(v.since) > 3*linkWait {
@@ -188,6 +199,7 @@ func (s *Shared) linkTick(now time.Time) {
 	l, old := s.net.mates(now)
 	on := s.net.linked()
 	was := s.vote.role
+	s.vote.want = a.controls()
 	took, relay := s.vote.step(s.net.linkGuid(), on, a.rec != nil && a.syn != nil, l, old, now)
 	switch {
 	case took:

@@ -136,6 +136,7 @@ type srsNet struct {
 	err   string
 	stop  chan struct{}
 	onMsg func(talk)
+	all   bool // essais : entendre aussi la voix d'un Ogma
 	queue map[float64]chan func()
 }
 
@@ -522,7 +523,7 @@ func (n *srsNet) voicePacket(b []byte) {
 	}
 	n.mu.Lock()
 	defer n.mu.Unlock()
-	if p := n.peers[v.guid]; n.mine(v.guid) || p != nil && p.ogma() {
+	if p := n.peers[v.guid]; n.mine(v.guid) || p != nil && p.ogma() && !n.all {
 		return
 	}
 	r := n.rx[v.guid]

@@ -88,6 +88,12 @@ func (a *App) phoneHandler(key string) http.Handler {
 			}
 			h.Set("Content-Type", "text/html; charset=utf-8")
 			w.Write(phoneHTML)
+		case r.Method == "GET" && path == "controle":
+			h.Set("Content-Type", "text/html; charset=utf-8")
+			w.Write(controlHTML)
+		case r.Method == "GET" && path == "api/controle":
+			h.Set("Content-Type", "application/json")
+			json.NewEncoder(w).Encode(a.controlView())
 		case r.Method == "GET" && path == "logo.svg":
 			h.Set("Content-Type", "image/svg+xml")
 			w.Write(logoSVG)
@@ -96,10 +102,10 @@ func (a *App) phoneHandler(key string) http.Handler {
 			fmt.Sscan(r.URL.Query().Get("since"), &n)
 			h.Set("Content-Type", "application/json")
 			json.NewEncoder(w).Encode(a.phoneState(n))
-		case r.Method == "POST" && path == "cmd" && r.Header.Get("Content-Type") == "application/json":
+		case r.Method == "POST" && (path == "cmd" || path == "api/cmd") && r.Header.Get("Content-Type") == "application/json":
 			var c struct{ Cmd, Arg string }
 			b, _ := io.ReadAll(io.LimitReader(r.Body, 4096))
-			if json.Unmarshal(b, &c) != nil || c.Cmd != "say" && c.Cmd != "check" || len(c.Arg) > 300 {
+			if json.Unmarshal(b, &c) != nil || c.Cmd != "say" && c.Cmd != "check" && c.Cmd != "controle" || len(c.Arg) > 300 && c.Cmd != "controle" {
 				http.Error(w, "refusé", 400)
 				return
 			}

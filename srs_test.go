@@ -160,3 +160,19 @@ func TestMisheardBatumi(t *testing.T) {
 		}
 	}
 }
+
+// Le nom du terrain mal entendu ressemble à un autre : la fréquence tranche.
+// Un nom dit clairement garde son sens.
+func TestMisheardStation(t *testing.T) {
+	for say, ok := range map[string]bool{
+		"Pichimi Ground, Colt 1-1, request taxi": true, "Sukhumi Ground, Colt 1-1, request taxi": false, "Kobuleti Ground, Colt 1-1, request taxi": false,
+	} {
+		r := newCrewRig(t, "parking")
+		out := ""
+		r.a.e.Out = func(_ *Pilot, s string) { out = s }
+		why := r.a.e.Receive(r.a.own(), say, []float64{131.2})
+		if ok != (why == "") || ok != strings.Contains(out, "Batumi Ground") {
+			t.Errorf("%s : %q, %q", say, why, out)
+		}
+	}
+}

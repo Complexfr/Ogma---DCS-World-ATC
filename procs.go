@@ -180,6 +180,7 @@ type AirReports struct {
 	raid   *Raid
 	shut   map[*Airfield]*Closure // pistes fermées
 	shifts map[string]*shift      // relèves, par poste
+	held   map[string]bool        // positions tenues par une personne
 }
 
 func (r *AirReports) add(e *Engine, kind, text string) {

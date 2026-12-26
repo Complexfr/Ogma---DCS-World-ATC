@@ -153,7 +153,11 @@ func (s *Shared) seat(peer srsPeer) *seat {
 	x.eng = e
 	n := seatNames(peer.Name)
 	e.Pilot("own", n[0]).Names = n
-	e.Out = func(p *Pilot, text string) { s.say(x, p, text) }
+	e.Out = func(p *Pilot, text string) {
+		if !a.propose(x, e, p, text) {
+			s.say(x, p, text)
+		}
+	}
 	e.InHg = a.cfg.InHg
 	e.Tr.SeesOthers = true
 	e.Tr.OwnPilot = peer.Name
@@ -329,6 +333,10 @@ func (s *Shared) message(p srsPeer, text, note string, l []float64, on tuning, c
 	}
 	if chat != "" {
 		x.chat, x.chatAt = chat, time.Now()
+	}
+	if x.host && a.controlSaid(text, l) {
+		a.mu.Unlock()
+		return
 	}
 	if x.host {
 		a.mu.Unlock()

@@ -1,5 +1,23 @@
 # Ogma, journal des modifications
 
+## 0.28.0 — 26/12/2026
+
+Écran de contrôleur (nouveau)
+- Une personne prend une ou plusieurs positions, Ogma garde les autres.
+- Radar, fiches des avions, réponses proposées à dire soi-même sur SRS ou par la voix d'Ogma, ordres tout prêts et message libre.
+- Délai au choix, après lequel Ogma répond à ta place. Utilisable depuis une tablette du même réseau.
+
+Partage des réglages (nouveau)
+- Un seul fichier pour l'escadrille : terrain, réalisme, zones, codes, raid, checklists, procédures, adresse SRS.
+- Aperçu avant d'appliquer, copie des anciens réglages. Rien de personnel dans le fichier.
+
+Corrigé
+- Un nom de terrain mal entendu qui ressemblait à un autre terrain bloquait la réponse. La fréquence affichée tranche.
+
+À savoir
+- Pour contrôler à plusieurs, tout le monde doit avoir la 0.28.0.
+- Rien de cela n'a été essayé dans DCS.
+
 ## 0.27.0 — 26/12/2026
 
 Débriefing complet (nouveau)

@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"math"
+	"regexp"
 	"slices"
 	"strings"
 )
@@ -102,6 +103,8 @@ func (e *Engine) listeners(tuned []float64) []Heard {
 	return best
 }
 
+var reSvcWord = regexp.MustCompile(`(?i)\b(?:ground|tower|approach)\b`)
+
 // Receive traite une transmission faite sur des fréquences précises. Renvoie
 // une explication si personne n'a pu l'entendre.
 func (e *Engine) Receive(p *Pilot, text string, tuned []float64) string {
@@ -128,6 +131,16 @@ func (e *Engine) Receive(p *Pilot, text string, tuned []float64) string {
 		}
 		if pick < 0 || h.Svc == p.Svc || p.Svc == "" && h.Svc == e.need(p, q) {
 			pick = i
+		}
+	}
+	if pick < 0 && q.Station != nil && q.Svc != "" && !strings.Contains(plainText(text), plainText(q.Station.Name)) {
+		// Nom mal entendu, rapproché d'un autre terrain : la fréquence tranche.
+		for i, h := range l {
+			at := reSvcWord.FindStringIndex(text)
+			if h.Svc == q.Svc && at != nil && at[0] < 24 {
+				pick, text = i, h.F.main().Name+" "+text[at[0]:]
+				break
+			}
 		}
 	}
 	if pick < 0 {

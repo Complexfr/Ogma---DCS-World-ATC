@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Contrôleur Ogma</title><link rel="icon" href="logo.svg" type="image/svg+xml">
+<style>
+:root{--bg:#0f1518;--p:#172024;--l:#2a373d;--t:#e3ebec;--m:#92a4a9;--a:#f0b24a;--g:#69c29a;--r:#e8796b;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:15px/1.45 "Segoe UI",system-ui,sans-serif;display:grid;grid-template:auto minmax(0,1fr) 150px/minmax(0,1fr) 460px;height:100vh}
+header{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline;padding:10px 16px;border-bottom:1px solid var(--l)}h1{font-size:18px;margin:0;font-weight:600}header span{color:var(--m)}h2{font-size:14px;font-weight:600;margin:0 0 8px}
+#pos{grid-column:1/-1;flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}button,select,input{font:inherit;color:var(--t);background:var(--p);border:1px solid var(--l);border-radius:5px;padding:6px 11px}button{cursor:pointer}button:hover{border-color:var(--m)}#pos button small{display:block;color:var(--m);font-size:12px}#pos button[aria-pressed=true]{border-color:var(--a);background:#f0b24a1f}#pos button[aria-pressed=true] small{color:var(--a)}
+#r{position:relative;min-height:0}canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}#z{position:absolute;right:10px;top:10px;display:grid;gap:6px}
+aside{grid-row:2/4;grid-column:2;border-left:1px solid var(--l);overflow:auto;padding:14px}aside section{margin-bottom:22px}.m{color:var(--m)}.s{font-size:13px;color:var(--m)}p{margin:0 0 8px}
+.k{background:var(--p);border-left:3px solid var(--a);border-radius:5px;padding:9px 11px;margin-bottom:8px}.k textarea{width:100%;font:inherit;font-size:16px;color:var(--t);background:none;border:0;resize:vertical;padding:2px 0;min-height:48px;field-sizing:content}.k div{display:flex;gap:8px;align-items:center}.k div .s{margin-left:auto}.go{border-color:var(--a)}
+.f{display:grid;grid-template-columns:1fr auto;gap:0 12px;width:100%;text-align:left;margin-bottom:7px;padding:8px 11px}.f[aria-pressed=true]{border-color:var(--a)}.f b{font-weight:600}.f span:nth-child(even){text-align:right}.f q{grid-column:1/-1;color:var(--m);font-size:14px;quotes:"« " " »";overflow-wrap:anywhere}
+#o{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}form{display:flex;gap:8px}form input{flex:1;min-width:0}
+#log{grid-column:1;overflow:auto;border-top:1px solid var(--l);padding:8px 16px;font-size:14px}#log div{display:grid;grid-template-columns:62px 90px minmax(0,1fr);gap:8px;padding:2px 0}#log .atc{color:var(--m)}#e{color:var(--r);min-height:1.4em}
+:focus-visible{outline:2px solid var(--a);outline-offset:1px}[hidden]{display:none!important}
+@media(max-width:900px){body{display:block;height:auto}#r{height:52vh}aside{border:0}#log{max-height:220px}}
+</style></head><body>
+<header><h1>Contrôleur</h1><span id="fd"></span><span id="wx"></span><span id="lk"></span><div id="pos"></div></header>
+<div id="r"><canvas id="c" role="img" aria-label="Radar"></canvas><div id="z"><button data-z="1.4" aria-label="Rapprocher">+</button><button data-z="0.714" aria-label="Éloigner">−</button></div></div>
+<aside><p id="e" role="alert"></p>
+<section id="intro"><h2>Prends une position</h2><p>Clique une position en haut : tu la tiens, Ogma garde les autres. Sur la tienne, il n'émet plus et te propose chaque réponse ici.</p><p class="m">Tu peux la dire toi-même sur SRS, à la bonne fréquence, ou laisser la voix d'Ogma la dire.</p><p class="m" id="tab"></p></section>
+<section id="ask"><h2>À dire</h2><div id="k"></div></section>
+<section><h2>Avions en contact</h2><div id="f"></div></section>
+<section id="free" hidden><h2 id="ft"></h2><div id="o"></div><form id="fm"><input id="msg" maxlength="300" autocomplete="off" aria-label="Message libre" placeholder="Message libre"><button class="go">Dire</button></form></section>
+<section><label class="s">Si je ne réponds pas, Ogma parle après <select id="d"><option value="0">jamais</option><option value="10">10 s</option><option value="20">20 s</option><option value="40">40 s</option></select></label></section></aside>
+<div id="log"></div>
+<script>
+const $=i=>document.getElementById(i),el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};let S,pick='',z=0,ox=0,oy=0,okey='';
+const cmd=async o=>{$('e').textContent='';try{const r=await fetch('api/cmd',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cmd:'controle',arg:JSON.stringify(o)})});if(!r.ok)$('e').textContent=(await r.text()).trim()}catch(e){$('e').textContent='Ogma ne répond plus.'}poll()};
+const same=(e,k)=>e.dataset.k===k||(e.dataset.k=k,false),ago=s=>s<60?s+' s':Math.floor(s/60)+' min';
+function show(){const s=S,held=s.positions.filter(p=>p.held);$('fd').textContent=s.field.name+' · atterrissage '+s.arr+' · décollage '+s.dep;$('wx').textContent=[s.wind,s.qnh].filter(Boolean).join(' · ');$('lk').textContent=s.standby&&held.length?'L\'autre Ogma te laisse le contrôle dans quelques secondes.':s.link||'';
+ if(!same($('pos'),JSON.stringify(s.positions)))$('pos').replaceChildren(...s.positions.map(p=>{const b=el('button',p.name);b.append(el('small',p.held?'Tenue par toi · '+p.freq:p.freq));b.setAttribute('aria-pressed',p.held);b.onclick=()=>cmd({do:'hold',svc:p.svc,on:!p.held});return b}));
+ $('intro').hidden=held.length>0;$('tab').textContent=s.tab?'Depuis une tablette du même réseau : '+s.tab:'Pour une tablette du même réseau, active « Téléphone » dans les réglages d\'Ogma.';$('ask').hidden=!held.length;if(document.activeElement!==$('d'))$('d').value=s.delay;
+ const K=$('k'),ids=new Set(s.asks.map(a=>String(a.id)));[...K.children].forEach(c=>{if(!ids.has(c.dataset.id))c.remove()});
+ for(const a of s.asks){let c=K.querySelector('[data-id="'+a.id+'"]');if(!c){c=el('div',null,'k');c.dataset.id=a.id;const t=el('textarea',a.text);t.setAttribute('aria-label','Message proposé');const g=el('button','Dire','go'),n=el('button','Ignorer'),w=el('div'),i=el('span',null,'s age');g.onclick=()=>cmd({do:'say',id:a.id,text:t.value});n.onclick=()=>cmd({do:'drop',id:a.id});w.append(g,n,i);c.append(el('div',a.at+' vers '+a.call,'s'),t,w);K.append(c)}c.querySelector('.age').textContent=ago(a.age)}
+ if(!s.asks.length){if(!K.querySelector('p'))K.replaceChildren(el('p','Rien à dire pour le moment.','m'))}else K.querySelector('p')?.remove();
+ if(!same($('f'),JSON.stringify([s.strips.map(x=>[x.key,x.call,x.type,x.at,x.phase,x.rwy,x.code,x.said,x.pos&&x.pos.alt,x.pos&&x.pos.gs,Math.round(x.dist)]),pick])))$('f').replaceChildren(...(s.strips.length?s.strips.map(x=>{const b=el('button',null,'f');b.setAttribute('aria-pressed',x.key===pick);b.append(el('b',x.call),el('span',x.phase||''),el('span',[x.type,x.name].filter(Boolean).join(' · '),'s'),el('span',[x.rwy&&'piste '+x.rwy,x.code&&'code '+x.code].filter(Boolean).join(' · '),'s'),el('span',x.at,'s'),el('span',x.pos?x.pos.alt+' ft · '+x.pos.gs+' kt · '+String(x.brg||360).padStart(3,'0')+'°/'+Math.round(x.dist)+' NM':'position inconnue','s'));if(x.said)b.append(el('q',x.said));b.onclick=()=>{pick=pick===x.key?'':x.key;okey='';show();draw()};return b}):[el('p','Personne n\'a encore appelé.','m')]));
+ const x=s.strips.find(x=>x.key===pick);$('free').hidden=!x||!held.length;if(x&&held.length){const v=held.find(p=>p.svc===x.svc)||held[0];const k=pick+v.svc;$('ft').textContent=v.name+' vers '+x.call;$('fm').onsubmit=e=>{e.preventDefault();const t=$('msg').value.trim();$('msg').value='';if(t)cmd({do:'free',key:pick,svc:v.svc,text:t})};
+  if(okey!==k){okey=k;$('o').replaceChildren(...s.orders.filter(o=>['tower','ground'].includes(v.svc)||['continue','standby'].includes(o.key)).map(o=>{const b=el('button',o.name);b.onclick=()=>cmd({do:'free',key:pick,svc:v.svc,order:o.key});return b}))}}
+ if(!same($('log'),JSON.stringify(s.log)))$('log').replaceChildren(...s.log.map(l=>{const d=el('div',null,l.who);d.append(el('span',l.time),el('span',{atc:'ATC',moi:'Pilote',joueur:'Pilote'}[l.who]),el('span',l.text));return d}))}
+function draw(){const c=$('c'),d=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;if(!w||!S)return;if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}
+ const g=c.getContext('2d'),rw=S.field.rwy;if(!z)z=Math.min(w,h)/2/14;const X=x=>w/2+(x-rw[0]/2)*z+ox,Y=y=>h/2-(y-rw[1]/2)*z+oy;g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);g.font='13px "Segoe UI",system-ui,sans-serif';g.lineWidth=1;
+ g.strokeStyle='#2a373d';g.fillStyle='#92a4a9';for(const n of[2,5,10,20,40,80]){const r=n*z;if(r>30&&r<Math.max(w,h)){g.beginPath();g.arc(X(rw[0]/2),Y(rw[1]/2),r,0,7);g.stroke();g.fillText(n+' NM',X(rw[0]/2)+4,Y(rw[1]/2)-r-4)}}
+ for(const p of S.field.points){g.beginPath();g.arc(X(p.x),Y(p.y),3,0,7);g.strokeStyle='#92a4a9';g.stroke();if(z>8)g.fillText(p.name,X(p.x)+7,Y(p.y)+4)}
+ g.strokeStyle='#cfdadb';g.lineWidth=Math.max(3,.035*z);g.beginPath();g.moveTo(X(0),Y(0));g.lineTo(X(rw[0]),Y(rw[1]));g.stroke();
+ const ac=(p,n,col,on)=>{const x=X(p.x),y=Y(p.y),a=p.trk*Math.PI/180;g.strokeStyle=g.fillStyle=col;g.lineWidth=1.5;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.sin(a)*p.gs/60*z,y-Math.cos(a)*p.gs/60*z);g.stroke();g.beginPath();g.arc(x,y,on?7:5,0,7);g.fill();g.fillText(n,x+10,y-4);g.fillText(String(Math.round(p.alt/100)).padStart(3,'0')+'  '+p.gs,x+10,y+11)};
+ S.traffic.forEach(p=>ac(p,p.name,'#92a4a9'));S.strips.forEach(x=>x.pos&&ac(x.pos,x.call,x.key===pick?'#f0b24a':'#69c29a',x.key===pick))}
+document.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{z*=+b.dataset.z;draw()});$('c').addEventListener('wheel',e=>{e.preventDefault();z*=e.deltaY<0?1.2:1/1.2;draw()},{passive:false});let q=null;$('c').onpointerdown=e=>{q=[e.clientX,e.clientY];$('c').setPointerCapture(e.pointerId)};$('c').onpointermove=e=>{if(q){ox+=e.clientX-q[0];oy+=e.clientY-q[1];q=[e.clientX,e.clientY];draw()}};$('c').onpointerup=$('c').onpointercancel=()=>q=null;
+$('d').onchange=e=>cmd({do:'delay',delay:+e.target.value});addEventListener('resize',draw);
+async function poll(){try{S=await(await fetch('api/controle')).json();show();draw()}catch(e){$('e').textContent='Ogma ne répond plus.'}}
+poll();setInterval(poll,1000);
+</script></body></html>

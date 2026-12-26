@@ -212,6 +212,16 @@ func TestLinkedOgmas(t *testing.T) {
 		t.Error("le premier devrait attendre")
 	}
 	first.mu.Unlock()
+	// Quelqu'un prend une position sur un Ogma en attente : il reçoit la main.
+	first.mu.Lock()
+	if err := first.controlCmd(`{"do":"hold","svc":"tower","on":true}`); err != nil {
+		t.Error(err)
+	}
+	first.mu.Unlock()
+	time.Sleep(5 * time.Second)
+	if x := settle("contrôleur"); x != first {
+		t.Error("la personne qui contrôle n'a pas la main")
+	}
 }
 
 // L'élection sur un réseau lent, avec des pannes : jamais deux contrôleurs

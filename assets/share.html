@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Partager les réglages, Ogma</title><link rel="icon" href="/logo.svg" type="image/svg+xml">
+<style>
+:root{--bg:#0f1518;--p:#172024;--l:#2a373d;--t:#e3ebec;--m:#92a4a9;--a:#f0b24a;--g:#69c29a;--r:#e8796b;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:16px/1.5 "Segoe UI",system-ui,sans-serif}main{max-width:760px;margin:0 auto;padding:28px 20px 60px}h1{font-size:24px;margin:0 0 10px;font-weight:600}h2{font-size:18px;margin:34px 0 8px;font-weight:600}p{color:var(--m);margin:0 0 12px}
+button,.fi{font:inherit;color:var(--a);background:var(--p);border:1px solid var(--a);border-radius:5px;padding:9px 16px;cursor:pointer;display:inline-block}button:disabled{opacity:.45;cursor:default}
+.x{display:grid;grid-template-columns:auto 1fr;gap:0 11px;padding:10px 0;border-top:1px solid var(--l);cursor:pointer}.x input{accent-color:var(--a);width:17px;height:17px;margin:4px 0 0;grid-row:1/4}.x span,.x em{color:var(--m);font-size:14px;font-style:normal;overflow-wrap:anywhere}.x em{color:var(--a)}
+.l{border-bottom:1px solid var(--l);margin-bottom:16px}#msg{margin-top:14px;color:var(--g)}#msg.no{color:var(--r)}:focus-visible,.fi:focus-within{outline:2px solid var(--a);outline-offset:2px}[hidden]{display:none!important}#file{position:absolute;opacity:0;width:1px;height:1px}
+</style></head><body><main>
+<h1>Partager les réglages</h1><p>Mets ton escadrille d'accord avec un seul fichier. Ton indicatif, ton nom, tes touches, ton son et tes mots de passe n'y entrent jamais.</p>
+<h2>Créer un fichier</h2><div class="l" id="out"></div><button id="save">Télécharger le fichier</button>
+<h2>Ouvrir un fichier reçu</h2><p>Rien ne change avant ta confirmation. Tes réglages actuels sont gardés dans config.json.bak.</p><label class="fi">Choisir un fichier<input type="file" id="file" accept=".json,application/json"></label>
+<div id="got" hidden><p id="from" style="margin-top:14px"></p><div class="l" id="in"></div><button id="put">Appliquer les réglages cochés</button></div><p id="msg" role="status"></p></main>
+<script>
+const $=i=>document.getElementById(i),el=(t,x)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;return e};let text='';
+const rows=(id,l,on)=>$(id).replaceChildren(...l.map(p=>{const r=el('label'),c=el('input');r.className='x';c.type='checkbox';c.value=p.key;c.checked=on(p);r.append(c,el('b',p.name),el('span',p.info.slice(0,8).join(' · ')+(p.info.length>8?' · et '+(p.info.length-8)+' autres':'')));if(p.warn)r.append(el('em',p.warn));return r}));
+const picked=id=>[...$(id).querySelectorAll('input:checked')].map(c=>c.value).join(',');const say=(t,no)=>{$('msg').textContent=t;$('msg').className=no?'no':''};
+const post=(q,b)=>fetch('/api/partage'+q,{method:'POST',headers:{'Content-Type':'application/json'},body:b}).then(r=>r.json());
+$('out').onchange=()=>$('save').disabled=!picked('out');$('in').onchange=()=>$('put').disabled=!picked('in');
+$('save').onclick=()=>{location.href='/api/partage/fichier?parts='+encodeURIComponent(picked('out'))};
+$('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;say('');$('got').hidden=true;if(f.size>524288)return say('Ce fichier est trop gros.',1);text=await f.text();try{const r=await post('',text);if(r.error)return say(r.error,1);if(!r.parts.length)return say('Ce fichier ne contient aucun réglage utilisable.',1);$('from').textContent=f.name+(r.version?', créé avec Ogma '+r.version:'');rows('in',r.parts,p=>p.key!=='srs');$('put').disabled=!picked('in');$('got').hidden=false}catch(x){say('Ogma ne répond plus.',1)}};
+$('put').onclick=async()=>{try{const r=await post('?parts='+encodeURIComponent(picked('in')),text);if(r.error)return say(r.error,1);$('got').hidden=true;say(['Réglages appliqués.',...(r.notes||[])].join(' '));load()}catch(x){say('Ogma ne répond plus.',1)}};
+async function load(){const r=await(await fetch('/api/partage')).json();rows('out',r.parts,()=>true)}load();
+</script></body></html>
