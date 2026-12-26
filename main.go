@@ -20,7 +20,7 @@ import (
 )
 
 const (
-	version = "0.26.0"
+	version = "0.27.0"
 	uiAddr  = "127.0.0.1:47810"
 )
 
@@ -41,6 +41,9 @@ var calibHTML []byte
 
 //go:embed assets/logo.svg
 var logoSVG []byte
+
+//go:embed assets/replay.html
+var replayHTML []byte
 
 //go:embed assets/debrief.html
 var debriefHTML []byte
@@ -79,6 +82,7 @@ type Config struct {
 	AIOrders  bool    `json:"aiOrders"`  // commander les avions IA de la mission
 	Trainer   bool    `json:"trainer"`   // entraîneur missile
 	Tune      Tune    `json:"tune"`      // réglage sur ta voix
+	Coach     bool    `json:"coach"`     // instructeur, bilan parlé après le vol
 	Slips     bool    `json:"slips"`     // erreurs du contrôleur, vite corrigées
 	Relief    bool    `json:"relief"`    // relève des contrôleurs
 	Range     bool    `json:"range"`     // portée radio réaliste, relief compris
@@ -149,11 +153,14 @@ type App struct {
 
 	overlayAt, chatAt time.Time // dernier signe du script d'affichage, dernier message du chat
 	overlayOK         bool
-	sh                *Shared  // nil en mode Solo
-	ownID             string   // identifiant de l'avion du joueur dans DCS
-	run               *Run     // exercice noté
-	fl                *Flight  // séance en cours, pour le débriefing
-	tips              []string // conseils sur le dernier message
+	sh                *Shared // nil en mode Solo
+	ownID             string  // identifiant de l'avion du joueur dans DCS
+	run               *Run    // exercice noté
+	fl                *Flight // séance en cours, pour le débriefing
+	coach             coachState
+	ends              []time.Time // fins des derniers messages de l'ATC
+	wait              *waiting    // consigne à répéter
+	tips              []string    // conseils sur le dernier message
 	tipsAt            time.Time
 	atisAsk           bool // ATIS demandé d'un clic
 	atisSaid          string
@@ -203,7 +210,7 @@ type speech struct {
 }
 
 func defaults() Config {
-	return Config{Callsign: "Colt 1-1", RealFreq: true, SrsKeys: true, Source: "sim", PTT: PTT{Key: 0x13}, Volume: 0.8, Radio: true, Chatter: true, Moods: true, Range: true, Slips: true, Relief: true, Missions: true, Updates: true, Model: "precis", Speed: 1.1, Subs: "haut", SrsAddr: "127.0.0.1:5002", SubsSize: "moyen", SubsMe: true, Threads: min(4, max(2, runtime.NumCPU()/3))}
+	return Config{Callsign: "Colt 1-1", RealFreq: true, SrsKeys: true, Source: "sim", PTT: PTT{Key: 0x13}, Volume: 0.8, Radio: true, Chatter: true, Moods: true, Range: true, Coach: true, Slips: true, Relief: true, Missions: true, Updates: true, Model: "precis", Speed: 1.1, Subs: "haut", SrsAddr: "127.0.0.1:5002", SubsSize: "moyen", SubsMe: true, Threads: min(4, max(2, runtime.NumCPU()/3))}
 }
 
 func (a *App) load() {
@@ -317,7 +324,7 @@ func (a *App) reset() {
 	a.epoch++
 	a.called = false
 	a.saveFlight()
-	a.fl = nil
+	a.fl, a.wait, a.ends, a.coach = nil, nil, nil, coachState{}
 	a.e = newEngine(old.F)
 	a.e.Tr.Own = nil
 	a.e.Out, a.e.Miss, a.e.Grade, a.e.Light, a.e.Book = old.Out, old.Miss, old.Grade, old.Light, old.Book
@@ -368,6 +375,8 @@ func newApp(dir string) *App {
 		who := a.e.shown(p, svc)
 		if a.syn == nil { // sans les voix, le sous-titre suffit
 			a.subtitle(who, text, 'a', readTime(text))
+			p.lastAt = a.e.Now()
+			a.spoke(p)
 		}
 		select {
 		case a.speech <- speech{p: p, who: who, text: text, epoch: a.epoch}:
@@ -415,9 +424,17 @@ func (a *App) hear(text, note string) {
 // hearOn traite un message émis sur ces fréquences ; on est faux quand elles ne
 // comptent pas.
 func (a *App) hearOn(text, note string, tuned []float64, on bool) {
+	a.hearVoice(text, note, tuned, on, nil)
+}
+
+// hearVoice fait de même avec les mesures de la voix, si le message est parlé.
+func (a *App) hearVoice(text, note string, tuned []float64, on bool, m *voiceMeta) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.add("moi", text, note)
+	if m != nil {
+		a.voiced(*m)
+	}
 	if a.standby() {
 		a.log[len(a.log)-1].Lost = "un autre Ogma contrôle, parle-lui sur SRS"
 		return
@@ -842,6 +859,8 @@ func (a *App) ticks() {
 			}
 			a.fieldChanged()
 			a.teach(now)
+			a.loadTick(now)
+			a.coachTick(a.e.Tr.Own, now)
 			if !a.paused {
 				a.copilotTick(now)
 				a.marshalTick(now)
@@ -958,6 +977,9 @@ func (a *App) speakLoop() {
 		// Le délai de collationnement part de la fin du message.
 		if s.p != nil {
 			s.p.lastAt = time.Now()
+			if s.epoch == a.epoch {
+				a.spoke(s.p)
+			}
 		}
 		a.mu.Unlock()
 	}
@@ -986,7 +1008,8 @@ func (a *App) pttLoop() {
 	down, sending := false, false
 	last := 1 // dernière radio choisie par une touche SRS
 	var tuned []float64
-	var check bool
+	var check, over bool
+	var press time.Time
 	for range time.Tick(15 * time.Millisecond) {
 		a.mu.Lock()
 		k, j, m, cap, rec, srs := a.cfg.PTT, a.cfg.JoyPTT, a.mic, a.capture != "" || a.calibRec > 0 || a.sh != nil, a.rec, a.srsProfile()
@@ -1015,6 +1038,7 @@ func (a *App) pttLoop() {
 			tuned, check, why = a.keyRadio(radio)
 			if sending = why == ""; sending {
 				a.talking = true
+				press, over = time.Now(), a.rxSvc != "" && a.rxSvc != "bord"
 			} else { // personne à l'écoute : rien n'est enregistré
 				a.heardNote, a.heardAt = why, time.Now()
 				a.subtitle("", "Non reçu : "+why, 'r', 6*time.Second)
@@ -1037,6 +1061,8 @@ func (a *App) pttLoop() {
 		if len(pcm) < micRate*7/10 || rec == nil {
 			continue
 		}
+		meta := measureVoice(pcm, micRate, press)
+		meta.over = over
 		go func(l []float64, on bool) {
 			t := time.Now()
 			text := strings.TrimSpace(rec.Transcribe(pcm, micRate))
@@ -1051,7 +1077,7 @@ func (a *App) pttLoop() {
 			if on {
 				note += " · " + mhz(l)
 			}
-			a.hearOn(text, note, l, on)
+			a.hearVoice(text, note, l, on, &meta)
 		}(tuned, check)
 	}
 }
@@ -1758,6 +1784,9 @@ func (a *App) serve(l net.Listener) {
 		js(w, v)
 	}))
 	mux.HandleFunc("GET /debrief", page(debriefHTML))
+	mux.HandleFunc("GET /rejeu", page(replayHTML))
+	mux.HandleFunc("GET /api/bilan", guard(func(w http.ResponseWriter, r *http.Request) { js(w, a.report(r.URL.Query().Get("id"))) }))
+	mux.HandleFunc("GET /api/rejeu", guard(func(w http.ResponseWriter, r *http.Request) { js(w, a.replay(r.URL.Query().Get("id"))) }))
 	mux.HandleFunc("GET /api/vols", guard(func(w http.ResponseWriter, r *http.Request) { js(w, a.flights(r.URL.Query().Get("id"))) }))
 	mux.HandleFunc("GET /api/tir", guard(func(w http.ResponseWriter, r *http.Request) {
 		a.mu.Lock()

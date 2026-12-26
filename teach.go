@@ -276,7 +276,10 @@ func (e *Engine) sideHint() (Hint, bool) {
 type Grade struct {
 	Score int      `json:"score"`
 	Tips  []string `json:"tips"`
-	Keys  []string `json:"keys"` // catégories, pour le bilan
+	Keys  []string `json:"keys"`            // catégories, pour le bilan
+	Echo  bool     `json:"echo,omitempty"`  // réponse à une consigne
+	First bool     `json:"first,omitempty"` // premier appel
+	Again bool     `json:"again,omitempty"` // demande de répéter
 }
 
 func (g *Grade) lose(n int, key, tip string) {
@@ -309,7 +312,7 @@ var reTen = strings.NewReplacer("runway ", "piste ", "heading ", "cap ", "squawk
 
 // grade note text ; last est la consigne à répéter, vide s'il n'y en a pas.
 func (p *Pilot) grade(text string, q Parsed, last string, first bool) Grade {
-	g := Grade{Score: 10}
+	g := Grade{Score: 10, Echo: last != "" && !q.Request && q.Intent != "sayagain", First: first, Again: q.Intent == "sayagain"}
 	t := plainText(text)
 	if q.Score < 0.55 && last == "" {
 		g.lose(5, "incompris", "Ogma n'a pas compris. Fais plus court : indicatif, puis demande.")

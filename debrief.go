@@ -19,6 +19,12 @@ type flightLine struct {
 	Who  string `json:"who"` // "moi", "atc" ou "vol"
 	Text string `json:"text"`
 	*Grade
+	Ph    string  `json:"ph,omitempty"`    // phase de vol
+	React float64 `json:"react,omitempty"` // délai après la fin du message de l'ATC, secondes
+	Dur   float64 `json:"dur,omitempty"`   // durée de la voix
+	Gap   float64 `json:"gap,omitempty"`   // part de silence entre les mots
+	Over  bool    `json:"over,omitempty"`  // dit pendant que l'ATC parlait
+	Mute  bool    `json:"mute,omitempty"`  // consigne restée sans réponse
 }
 
 type Flight struct {
@@ -31,6 +37,8 @@ type Flight struct {
 	Score  float64        `json:"score"` // moyenne sur 10
 	Faults map[string]int `json:"faults"`
 	Lands  []string       `json:"lands"`
+	Time   map[string]int `json:"phases,omitempty"` // secondes par phase
+	Coach  []string       `json:"coach,omitempty"`  // bilan de l'instructeur
 
 	sum    int
 	last   time.Time
@@ -38,7 +46,11 @@ type Flight struct {
 	vs     []float64 // dernières vitesses verticales en vol
 	dirty  bool
 	known  bool
+	touch  []touchdown
+	trail  *Trail
 }
+
+type touchdown struct{ vs, far float64 }
 
 const maxFlights = 60
 
@@ -62,7 +74,10 @@ func (a *App) flight() *Flight {
 func (a *App) note(who, text string, g *Grade) {
 	f := a.flight()
 	if len(f.Lines) < 2000 {
-		f.Lines = append(f.Lines, flightLine{time.Now().Format("15:04:05"), who, text, g})
+		f.Lines = append(f.Lines, flightLine{Time: time.Now().Format("15:04:05"), Who: who, Text: text, Grade: g, Ph: a.legNow()})
+	}
+	if who == "moi" {
+		a.wait = nil
 	}
 	f.dirty = true
 }
@@ -125,6 +140,7 @@ func (a *App) watchFlight() {
 		d, c := a.e.F.Rel(rwy, o.Pos)
 		s := fmt.Sprintf("Atterrissage à %s, piste %s : %d kt, environ %d ft/min en courte finale, à %d m du seuil et %d m de l'axe", a.e.F.Name, rwy, int(o.GS), round(v, 50), round(math.Max(-d, 0), 50), int(math.Abs(c)))
 		f.Lands = append(f.Lands, s)
+		f.touch = append(f.touch, touchdown{v, math.Max(-d, 0)})
 		a.note("vol", s+".", nil)
 	} else if !o.Ground && o.GS > 40 {
 		f.vs = nil
@@ -136,7 +152,11 @@ func (a *App) watchFlight() {
 
 func (a *App) saveFlight() {
 	f := a.fl
-	if f == nil || !f.dirty || f.Said == 0 {
+	if f == nil || f.Said == 0 {
+		return
+	}
+	a.saveTrail(f)
+	if !f.dirty {
 		return
 	}
 	f.dirty = false
@@ -150,6 +170,7 @@ func (a *App) saveFlight() {
 	sort.Strings(l)
 	for len(l) > maxFlights {
 		os.Remove(l[0])
+		os.Remove(strings.TrimSuffix(l[0], ".json") + ".trajet")
 		l = l[1:]
 	}
 }
@@ -181,9 +202,10 @@ func (a *App) flights(id string) any {
 }
 
 func (a *App) clearFlights() {
-	a.fl = nil
+	a.fl, a.wait = nil, nil
 	l, _ := filepath.Glob(filepath.Join(flightDir(a.dir), "*.json"))
 	for _, p := range l {
 		os.Remove(p)
+		os.Remove(strings.TrimSuffix(p, ".json") + ".trajet")
 	}
 }

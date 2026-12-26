@@ -1,5 +1,21 @@
 # Ogma, journal des modifications
 
+## 0.27.0 — 26/12/2026
+
+Débriefing complet (nouveau)
+- Points forts et points à travailler de ta radio, avec des exemples du vol, et huit compétences comparées à tes vols précédents.
+- Temps de réaction à chaque consigne, médiane par phase de vol, consignes restées sans réponse, hésitations.
+- Charge estimée par phase, du sol à la finale. C'est une estimation : le calcul est écrit dans la page.
+- Courbes de progrès d'un vol à l'autre.
+
+Après le vol
+- Instructeur : un bilan parlé une fois arrêté au parking. Il se coupe dans les réglages.
+- Rejeu sur la carte : trajectoire, altitude, avions proches et radio au même moment.
+
+À savoir
+- Le temps de réaction se mesure à la voix, pas au clavier. Les anciens vols n'en ont pas.
+- Rien de cela n'a été essayé dans DCS.
+
 ## 0.26.0 — 26/12/2026
 
 AWACS

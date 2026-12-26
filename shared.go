@@ -310,11 +310,12 @@ func (s *Shared) hear(t talk) {
 		return
 	}
 	note := fmt.Sprintf("%.1f s · %s", time.Since(start).Seconds(), mhz(l))
-	s.message(*from, text, note, l, on, "")
+	meta := measureVoice(t.pcm, srsRate, t.at)
+	s.message(*from, text, note, l, on, "", &meta)
 }
 
 // message traite ce qu'un joueur a dit ou écrit.
-func (s *Shared) message(p srsPeer, text, note string, l []float64, on tuning, chat string) {
+func (s *Shared) message(p srsPeer, text, note string, l []float64, on tuning, chat string, m *voiceMeta) {
 	a := s.a
 	a.mu.Lock()
 	if !s.active() {
@@ -331,7 +332,7 @@ func (s *Shared) message(p srsPeer, text, note string, l []float64, on tuning, c
 	}
 	if x.host {
 		a.mu.Unlock()
-		a.hearOn(text, note, l, len(l) > 0)
+		a.hearVoice(text, note, l, len(l) > 0, m)
 		return
 	}
 	defer a.mu.Unlock()
@@ -367,7 +368,7 @@ func (s *Shared) chat(name, id, text string) {
 			}
 		}
 	}
-	s.message(p, text, "chat du jeu", l, tuning{}, id)
+	s.message(p, text, "chat du jeu", l, tuning{}, id, nil)
 }
 
 // tuned liste les fréquences de l'ATC réglées sur les radios d'un joueur.
@@ -424,7 +425,11 @@ func (s *Shared) say(x *seat, p *Pilot, text string) {
 		}
 		return
 	}
-	s.speak(x.peer.Coalition, on, text, e.voiceOf(p), func() { p.lastAt = time.Now() })
+	s.speak(x.peer.Coalition, on, text, e.voiceOf(p), func() {
+		if p.lastAt = time.Now(); x.host {
+			a.spoke(p)
+		}
+	})
 }
 
 // speak met un message en file sur une fréquence. done s'exécute verrou tenu.

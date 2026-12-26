@@ -91,6 +91,7 @@ type talk struct {
 	guid string
 	pcm  []float32
 	on   []tuning
+	at   time.Time // premier paquet
 }
 
 type rxTalk struct {
@@ -98,6 +99,7 @@ type rxTalk struct {
 	pcm  []float32
 	on   []tuning
 	num  uint64
+	at   time.Time
 	last time.Time
 }
 
@@ -529,7 +531,7 @@ func (n *srsNet) voicePacket(b []byte) {
 		if err != nil {
 			return
 		}
-		r = &rxTalk{dec: d}
+		r = &rxTalk{dec: d, at: time.Now()}
 		n.rx[v.guid] = r
 	} else if v.num <= r.num && r.num-v.num < 500 {
 		return // déjà reçu par une autre de nos connexions, ou en retard
@@ -567,7 +569,7 @@ func (n *srsNet) watch() {
 		n.mu.Lock()
 		for g, r := range n.rx {
 			if time.Since(r.last) > 350*time.Millisecond {
-				l = append(l, talk{g, r.pcm, r.on})
+				l = append(l, talk{g, r.pcm, r.on, r.at})
 				r.dec.Close()
 				delete(n.rx, g)
 			}
