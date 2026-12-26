@@ -166,7 +166,7 @@ type exportMsg struct {
 	K, ID, Type, Pilot string
 	Text               string // message du chat du jeu
 	Lat, Lon, Alt, AGL float64
-	Gear               *float64
+	Gear, Bank         *float64
 	MmHg               float64
 	WN, WE             *float64
 	Side               string

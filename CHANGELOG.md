@@ -1,5 +1,36 @@
 # Ogma, journal des modifications
 
+## 0.22.0 — 26/12/2026
+
+Relier plusieurs Ogma (nouveau)
+- En mode Partagé, les Ogma d'un même serveur SRS se trouvent seuls. Un seul contrôle, les positions sont mises en commun, un autre prend le relais s'il se coupe.
+- Essayé avec trois Ogma sur un vrai serveur SRS, pas encore avec de vrais joueurs. Tous doivent avoir au moins la 0.22.0.
+
+À bord (nouveau)
+- Copilote : il parle à l'ATC à ta place, collationne, ou les deux.
+- Chef de piste : démarrage, cales, armement, guidage jusqu'à ta place. À la voix seulement.
+- Checklists lues à voix haute selon l'avion, modifiables.
+
+Champ de tir (nouveau)
+- Distance et position de chaque impact, meilleur et moyenne d'une salve, classement gardé dans le débriefing.
+
+Procédures (nouveau)
+- Munition coincée, brins d'arrêt à terre, départ et arrivée sans radio avec signaux lumineux, oiseaux et comptes rendus de pilotes répétés dans l'ATIS.
+
+Missions à la radio (nouveau)
+- Sauvetage, convoyage, passager, reconnaissance, à demander à l'AWACS. Désactivables dans la fenêtre.
+
+Fenêtre
+- Bouton « Sous-titres DCS » en haut.
+- Ogma sur un téléphone ou une tablette du même réseau, avec un code d'accès. Coupé par défaut.
+
+Correction
+- Un nouveau code transpondeur ne reprend plus un code donné récemment au même pilote.
+
+À savoir
+- Le script de DCS change : il se met à jour seul.
+- Rien de cette version n'a encore volé dans DCS. Le score au champ de tir est le plus incertain.
+
 ## 0.21.0 — 25/12/2026
 
 Transpondeur

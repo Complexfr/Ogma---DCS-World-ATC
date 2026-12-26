@@ -396,7 +396,7 @@ func (e *Engine) codeFor(p *Pilot) {
 			p.Code, p.CodeV, p.CodeBy = z.vfrCode(e.alt(p)), true, e.org(p)
 		}
 	case p.CodeV || p.Code == "":
-		p.Code, p.CodeV, p.CodeBy = newSquawk(), false, e.org(p)
+		p.Code, p.CodeV, p.CodeBy = p.squawk(), false, e.org(p)
 	}
 }
 
@@ -474,7 +474,7 @@ func (e *Engine) identify(p *Pilot, q Parsed) bool {
 	now := e.Now()
 	sq, mil := "", ""
 	if p.Code == "" {
-		p.Code, p.CodeV, p.CodeBy = newSquawk(), false, org
+		p.Code, p.CodeV, p.CodeBy = p.squawk(), false, org
 		sq = "squawk " + p.Code
 		if p.Svc == svcMilitary {
 			mil = e.milModes(p, false)
@@ -523,7 +523,7 @@ func (e *Engine) squawking(p *Pilot, q Parsed) {
 	if q.Request && !strings.Contains(q.Norm, "ident") || p.Code == "" {
 		o := e.track(p)
 		if p.Code == "" {
-			p.Code = newSquawk()
+			p.Code = p.squawk()
 		}
 		if o != nil && o.Ground {
 			e.say(p, "", "", "squawk %s when airborne", p.Code)

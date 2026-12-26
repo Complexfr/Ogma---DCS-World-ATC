@@ -14,6 +14,9 @@ import (
 // Formats : ALSSA Brevity et ACC, distances en nautiques, caps magnétiques.
 
 var awacsOrders = []order{
+	od("refuse", `\b(cancel|unable|refuse|decline|abort)\w*\b.*|^negative$`, "cancel tasking;unable tasking"),
+	od("tasking", `\b(request|any|new|for|have) (a |an |some |any )?(\w+ )?(tasking|task|mission|job)s?\b|\btasking\b`, "request tasking;any tasking"),
+	od("accept", `\b(accept\w*|affirm\w*|we take it|i take it|will do it)\b`, "accept tasking;accept"),
 	od("dope", `\b(bogey|bogie|bogy|boogie|bogeys|bogus|bougie|buggy|boogy|bodega) ?(dope|dop|dob|dote|dopes|hope|dop|though|doep)\b|\brequest (bogey|contact information)\b|\b(nearest|closest) (bandit|bogey|hostile|enemy|threat|contact)\b|\bwhere (is|are) the (bandits?|enem\w+)\b`, "bogey dope;request bogey dope;nearest bandit"),
 	od("declare", `\b(declare|declared|declares|the clair|the clare)\b`, "declare;declare contact"),
 	od("fueled", `\b(refuel\w*|fuel\w*|tanking) (is )?(complete|completed|done|finished)\b|\bleaving (the )?tanker\b`, "refuel complete;leaving tanker"),
@@ -154,7 +157,7 @@ func (e *Engine) awacs(p *Pilot, in, norm string) {
 		e.say(p, "", "", "negative radar contact, say your position")
 		return
 	}
-	if e.ops(p, in, norm) {
+	if e.missionAsk(p, in, norm) || e.ops(p, in, norm) {
 		return
 	}
 	blind := !e.Tr.SeesOthers

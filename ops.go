@@ -44,6 +44,7 @@ var rangeOrders = []order{
 	od("hot", hotRe, "in hot;rolling in;tipping in"),
 	od("off", `\b(off|off (safe|dry|hot|target))\b`, "off safe;off dry"),
 	od("where", `\b(where|bearing|direction|vector|heading|steer)\b`, "vector to the range"),
+	od("score", `\b(score|scores|ranking|rank|spot|my (result|average))\b`, "say my score;request score"),
 	od("sayagain", `\bsay again\b|\brepeat\b`, "say again"),
 	od("radiocheck", `\bradio check\b|\bhow do you (read|hear)\b`, "radio check"),
 	od("enter", `\b(request|check(ing)? in|inbound|enter\w*|entry|for range|range work|on station|hello)\b`, "request range entry;checking in"),
@@ -338,7 +339,12 @@ func (e *Engine) rangeCtl(p *Pilot, in string) {
 		default:
 			e.say(p, "", "", "cleared hot")
 		}
+	case "score":
+		e.sayScore(p)
 	case "off":
+		if e.Now().Sub(p.spotAt) < 8*time.Second {
+			return // impact déjà annoncé
+		}
 		e.say(p, "", "", "roger, next pass at your discretion, call in, or report complete")
 	default:
 		if n := e.intruders(z); n > 0 {

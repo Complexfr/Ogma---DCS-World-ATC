@@ -1,0 +1,127 @@
+# Checklists d'Ogma, écrites pour DCS. Ce ne sont pas des documents officiels.
+# Pour les tiennes : copie ce fichier dans le dossier de données d'Ogma sous le
+# nom checklists.txt, puis modifie-le.
+# [début du nom de l'avion chez DCS, plusieurs séparés par une virgule, * : tous]
+# = identifiant | titre anglais | titre français
+# point = réponse | point en français = réponse
+
+[FA-18C]
+= takeoff | Before takeoff | Avant décollage
+Canopy = closed | Verrière = fermée
+Ejection seat = armed | Siège éjectable = armé
+Flaps = half | Volets = half
+Trim = set for takeoff | Trim = réglé pour le décollage
+Hook = up | Crosse = rentrée
+Anti-skid = on ashore, off on the boat | Antiskid = marche à terre, arrêt sur le bateau
+Transponder = on | Transpondeur = marche
+Controls = free and correct | Commandes = libres et dans le bon sens
+= landing | Before landing | Avant atterrissage
+Master arm = safe | Armement = sûreté
+Hook = as required | Crosse = selon besoin
+Gear = down, three green | Train = sorti, trois vertes
+Flaps = full | Volets = full
+Angle of attack = on speed | Incidence = on speed
+Landing light = on | Phare = allumé
+
+[F-16C]
+= takeoff | Before takeoff | Avant décollage
+Canopy = closed and locked | Verrière = fermée et verrouillée
+Ejection seat = armed | Siège éjectable = armé
+Probe heat = on | Réchauffage Pitot = marche
+Trim = centered | Trim = au neutre
+Speed brakes = closed | Aérofreins = rentrés
+Transponder = on | Transpondeur = marche
+Warning lights = checked | Voyants = vérifiés
+= landing | Before landing | Avant atterrissage
+Master arm = safe | Armement = sûreté
+Gear = down, three green | Train = sorti, trois vertes
+Speed brakes = as required | Aérofreins = selon besoin
+Angle of attack = on speed | Incidence = dans la plage
+Landing light = on | Phare = allumé
+
+[M-2000C]
+= takeoff | Before takeoff | Avant décollage
+Canopy = closed and locked | Verrière = fermée et verrouillée
+Ejection seat = armed | Siège éjectable = armé
+Slats = auto | Becs = auto
+Trim = neutral | Trim = au neutre
+Airbrakes = in | Aérofreins = rentrés
+Transponder = on | Transpondeur = marche
+Warning panel = clear | Tableau de pannes = éteint
+Parking brake = released | Frein de parc = desserré
+= landing | Before landing | Avant atterrissage
+Master arm = safe | Armement = sûreté
+Gear = down, three green | Train = sorti, trois vertes
+Airbrakes = as required | Aérofreins = selon besoin
+Angle of attack = fourteen degrees | Incidence = quatorze degrés
+Landing light = on | Phare = allumé
+
+[UH-,AH-,Mi-,Ka-,SA342,OH,CH-]
+= takeoff | Before takeoff | Avant décollage
+Engine and rotor speed = in the green | Régimes moteur et rotor = dans le vert
+Warning lights = clear | Voyants = éteints
+Flight controls = free | Commandes = libres
+Lights = set | Feux = réglés
+Area = clear | Zone = dégagée
+= landing | Before landing | Avant atterrissage
+Weapons = safe | Armement = sûreté
+Rotor speed = in the green | Régime rotor = dans le vert
+Wind = checked | Vent = vérifié
+Landing area = clear | Zone de poser = dégagée
+
+[TF-51,P-51,P-47,Spitfire,Bf-,FW-,MosquitoFB,I-16]
+= takeoff | Before takeoff | Avant décollage
+Canopy = closed | Verrière = fermée
+Fuel tank = selected | Réservoir = sélectionné
+Mixture = set | Mélange = réglé
+Propeller = high speed | Hélice = petit pas
+Trim = set for takeoff | Compensateurs = réglés pour le décollage
+Flaps = as required | Volets = selon besoin
+Tail wheel = locked | Roulette = bloquée
+= landing | Before landing | Avant atterrissage
+Fuel tank = selected | Réservoir = sélectionné
+Mixture = set | Mélange = réglé
+Gear = down and locked | Train = sorti et verrouillé
+Flaps = down | Volets = sortis
+Propeller = high speed | Hélice = petit pas
+
+[*]
+= takeoff | Before takeoff | Avant décollage
+Canopy = closed | Verrière = fermée
+Ejection seat = armed | Siège éjectable = armé
+Flaps = set | Volets = réglés
+Trim = set | Trim = réglé
+Transponder = on | Transpondeur = marche
+Controls = free | Commandes = libres
+= landing | Before landing | Avant atterrissage
+Master arm = safe | Armement = sûreté
+Gear = down, three green | Train = sorti, trois vertes
+Flaps = set | Volets = réglés
+Landing light = on | Phare = allumé
+= start | Before start | Avant mise en route
+Parking brake = set | Frein de parc = serré
+Throttle = off | Manette = coupée
+Battery = on | Batterie = marche
+Radios = on, volume set | Radios = marche, volume réglé
+Area = clear | Zone = dégagée
+= taxi | Before taxi | Avant roulage
+Altimeter = set | Altimètre = réglé
+Navigation = aligned | Navigation = alignée
+Nose wheel steering = on | Orientation de roue = marche
+Brakes = checked | Freins = vérifiés
+= fencein | Fence in | Entrée en zone
+Master arm = as briefed | Armement = selon briefing
+Countermeasures = on | Contre-mesures = marche
+Radar warning receiver = on | Détecteur d'alerte = marche
+Exterior lights = off | Feux extérieurs = éteints
+Fuel = checked | Carburant = vérifié
+= fenceout | Fence out | Sortie de zone
+Master arm = safe | Armement = sûreté
+Countermeasures = off | Contre-mesures = arrêt
+Exterior lights = on | Feux extérieurs = allumés
+Fuel = checked | Carburant = vérifié
+= after | After landing | Après atterrissage
+Flaps = up | Volets = rentrés
+Speed brakes = in | Aérofreins = rentrés
+Ejection seat = safe | Siège éjectable = sécurisé
+Landing light = off | Phare = éteint

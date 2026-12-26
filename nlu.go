@@ -133,7 +133,8 @@ var rewrites = []struct {
 
 var vocab = strings.Fields(`runway takeoff touchandgo goaround downwind crosswind inbound outbound taxi startup straightin lowpass lineup cleared tower
  ground approach departure landing departing request ready holding position final initial overhead break breaking vectors heading traffic contact sight negative affirm affirmative
- shutdown shutting parked apron ramp breaking kissing unrestricted transponder mode altitude
+ braking action poor turbulence icing cable cables hook hung ordnance dearm birds flock report reports pilot signals shear
+shutdown shutting parked apron ramp breaking kissing unrestricted transponder mode altitude
  vacated information weather qfe altimeter airborne circuit pattern closed emergency mayday frequency parking confirm unable standby cancel abort aborting visual unrestricted crossing transit north south
  east west northeast northwest southeast southwest miles feet right left short permission leaving vacating engines hornet correction disregard gear green entry bridge lake point tower wilco roger stop base turning precision localizer established instrument descent climb level squawk thousand hundred talkdown radar orbit angels military civil control squawk ident transponder tactical operations complete`)
 

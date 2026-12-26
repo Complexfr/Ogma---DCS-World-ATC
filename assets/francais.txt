@@ -1,5 +1,87 @@
 # Messages de l'ATC, anglais | français. # : nombre ou piste ; $ : texte, traduit à son tour ; @ : nom, gardé tel quel.
 # La première ligne qui correspond gagne.
+roger hung ordnance | reçu, munition coincée
+master arm safe | armement sur sûreté
+avoid overflight of populated areas | évitez le survol des zones habitées
+no overhead break | pas de break
+point the nose away from other aircraft | nez à l'écart des autres avions
+dearm crew on the way | équipe de désarmement en route
+report dearm complete | rappelez désarmement terminé
+taxi to the isolated parking | roulez vers le parking isolé
+follow the marshaller | suivez le placeur
+hold in the dearm area at the end of the runway | maintenez en zone de désarmement en bout de piste
+negative cable at this field | pas de brin d'arrêt sur ce terrain
+no cable at this field | pas de brin d'arrêt sur ce terrain
+use the full length | utilisez toute la longueur
+say if you want to divert | dites si vous souhaitez vous dérouter
+cable | brin
+departure end cable indicates up | brin de bout de piste indiqué levé
+approach end cable indicates up | brin d'entrée de piste indiqué levé
+hook down | crosse sortie
+roger hook down | reçu, crosse sortie
+cable resetting | brin en cours de remise en place
+vacate the runway when able | dégagez la piste dès que possible
+throttle idle | plein réduit
+runway closed | piste fermée
+recovery crew on the way | équipe au sol en route
+report clear of the cable | rappelez brin dégagé
+your type has no hook | votre avion n'a pas de crosse
+full length runway available | toute la longueur de piste disponible
+arrested landing approved | prise de brin approuvée
+report final with hook down | rappelez finale crosse sortie
+bird condition low | risque aviaire faible
+bird condition moderate | risque aviaire modéré
+bird condition severe | risque aviaire fort
+no bird activity reported | aucune activité aviaire signalée
+bird activity reported near the airfield | activité aviaire signalée près du terrain
+thank you | merci
+traffic will be advised | le trafic sera informé
+no pilot report available | aucun compte rendu de pilote
+pilot report | compte rendu de pilote
+pass your pilot report | transmettez votre compte rendu
+turbulence | turbulence
+icing | givrage
+cloud | nuages
+wind shear or braking action | cisaillement ou freinage
+say braking action | précisez le freinage
+good | bon
+medium or poor | moyen ou mauvais
+braking action good to medium | freinage bon à moyen
+braking action medium to poor | freinage moyen à mauvais
+braking action good | freinage bon
+braking action medium | freinage moyen
+braking action poor | freinage mauvais
+braking action nil | freinage nul
+wind shear on final | cisaillement de vent en finale
+wind shear at $ | cisaillement de vent à $
+wind shear | cisaillement de vent
+light turbulence | turbulence légère
+moderate turbulence | turbulence modérée
+severe turbulence | turbulence forte
+extreme turbulence | turbulence extrême
+light icing | givrage léger
+moderate icing | givrage modéré
+severe icing | givrage fort
+light turbulence at $ | turbulence légère à $
+moderate turbulence at $ | turbulence modérée à $
+severe turbulence at $ | turbulence forte à $
+extreme turbulence at $ | turbulence extrême à $
+light icing at $ | givrage léger à $
+moderate icing at $ | givrage modéré à $
+severe icing at $ | givrage fort à $
+extreme icing at $ | givrage extrême à $
+cloud tops $ | sommet des nuages $
+cloud base $ | base des nuages $
+no radio departure approved | départ sans radio approuvé
+no radio arrival approved | arrivée sans radio approuvée
+join the circuit runway # | rejoignez le circuit piste #
+rock your wings on downwind | battez des ailes en vent arrière
+watch the tower for light signals | surveillez les signaux lumineux de la tour
+hung ordnance | munition coincée
+arrested landing | prise de brin
+bird activity | activité aviaire
+no radio | sans radio
+dearm complete | désarmement terminé
 $ and $ knots | $ et $ nœuds
 wind # degrees # knots | vent # degrés, # nœuds
 wind calm | vent calme
@@ -519,6 +601,9 @@ confirm radio check | confirmez un essai radio
 confirm unable | confirmez que c'est impossible
 $ on downwind | $ en vent arrière
 $ on base | $ en étape de base
+all stations | à toutes les stations
+controller change | changement de contrôleur
+say again your last request | répétez votre dernière demande
 there is no runway # at @ | il n'y a pas de piste # à @
 taxi heading # on $ | roulez au cap # sur $
 taxi heading # | roulez au cap #

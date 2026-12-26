@@ -14,7 +14,7 @@ import (
 // reItem relève ce qu'un pilote doit répéter dans une consigne.
 var reItem = regexp.MustCompile(`start-up approved|taxi to (?:holding point \w+|parking|\w+)|hold short|hold position|line up and wait|cross runway|` +
 	`cleared (?:for takeoff|to land|touch and go|low approach|(?:for the )?option|[\w ]+ approach|to [A-Z][\w-]+(?: [A-Z][\w-]+)*)|go around|` +
-	`runway (?:in use )?\d\d[LRC]?|(?:turn (?:left|right) )?(?:fly )?heading \d{3}|(?:climb and maintain|descend and maintain|climb|descend|maintain) (?:\d+ feet|flight level \d+)|` +
+	`runway (?:in use )?\d\d[LRC]?|(?:turn (?:left|right) )?(?:fly )?heading \d{3}|(?:climb and maintain|descend and maintain|climb|descend|maintain|altitude) (?:\d+ feet|flight level \d+)|` +
 	`squawk (?:\d{4}(?: ident)?|ident)|(?:QNH|QFE|altimeter) [\d.]+|contact .+? on [\d.]+\d|report [\w ]+`)
 
 var reIdle = regexp.MustCompile(`^report (?:ready|runway vacated|leaving|when|established)`)
@@ -303,7 +303,7 @@ var looseWords = []struct {
 }
 
 // digitsOf garde les éléments à répéter obligatoirement.
-var reMust = regexp.MustCompile(`runway (\d\d[LRC]?)|heading (\d{3})|(?:climb and maintain|descend and maintain|climb|descend|maintain) (?:flight level )?(\d+)|squawk (\d{4})`)
+var reMust = regexp.MustCompile(`runway (\d\d[LRC]?)|heading (\d{3})|(?:climb and maintain|descend and maintain|climb|descend|maintain|altitude) (?:flight level )?(\d+)|squawk (\d{4})`)
 
 var reTen = strings.NewReplacer("runway ", "piste ", "heading ", "cap ", "squawk ", "code ", "climb ", "altitude ", "descend ", "altitude ", "maintain ", "altitude ", "flight level", "niveau")
 

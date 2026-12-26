@@ -40,7 +40,7 @@ type Atis struct {
 func (e *Engine) atis() (letter, text string) {
 	a, now := &e.Atis, e.Now()
 	arr, dep := e.Runways()
-	key := arr + dep + e.qnhText() + e.wxText()
+	key := arr + dep + e.qnhText() + e.wxText() + e.Air.atisText(e)
 	moved := a.windOK != e.WindOK || e.WindOK && (math.Abs(a.kt-e.WindKt) > 5 || math.Max(a.kt, e.WindKt) > 6 && math.Abs(angDiff(a.dir, e.WindDir)) > 30)
 	switch {
 	case a.f != e.F:
@@ -86,7 +86,7 @@ func (e *Engine) atisText() string {
 		s += ". " + strings.ToUpper(q[:1]) + q[1:]
 	}
 	s += fmt.Sprintf(". Circuit altitude %d feet", e.F.CircuitFt)
-	return s + ". On first contact advise you have information " + a.name() + "."
+	return s + e.Air.atisText(e) + ". On first contact advise you have information " + a.name() + "."
 }
 
 var reInfoLetter = regexp.MustCompile(`\b(?:information|info) (` + strings.Join(alphabet, "|") + `|alpha|juliet|xray|whisky)\b`)

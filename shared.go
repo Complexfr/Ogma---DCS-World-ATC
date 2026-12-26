@@ -28,8 +28,9 @@ type seat struct {
 }
 
 type seenObs struct {
-	o  Obs
-	at time.Time
+	o    Obs
+	at   time.Time
+	link bool // position donnée par un autre Ogma
 }
 
 type atisRun struct {
@@ -47,6 +48,10 @@ type Shared struct {
 	voice sync.Mutex
 	atis  map[*Airfield]*Engine
 	runs  map[tuning]*atisRun
+
+	vote   election
+	told   string // dernier contrôleur annoncé
+	shared int    // avions connus par les autres Ogma
 }
 
 // setShared ouvre ou ferme le mode Partagé selon les réglages (verrou tenu).
@@ -182,9 +187,9 @@ func (s *Shared) feed(x *seat, o Obs, at time.Time) {
 // put distribue une position reçue de DCS à tous les joueurs (verrou tenu).
 func (s *Shared) put(o Obs, now time.Time, ship bool) {
 	if ship {
-		s.ships[o.ID] = seenObs{o, now}
+		s.ships[o.ID] = seenObs{o: o, at: now}
 	} else {
-		s.world[o.ID] = seenObs{o, now}
+		s.world[o.ID] = seenObs{o: o, at: now}
 	}
 	for _, x := range s.seats {
 		if x.host {
@@ -201,7 +206,8 @@ func (s *Shared) put(o Obs, now time.Time, ship bool) {
 // weather recopie le vent et la pression connus de l'hôte.
 func (s *Shared) weather(e *Engine) {
 	m := s.a.e
-	e.French = m.French
+	e.Missions = m.Missions
+	e.French, e.NoFly, e.Air, e.Book = m.French, m.NoFly, m.Air, m.Book
 	e.Wx = m.Wx
 	e.WindOK, e.WindKt, e.QNH, e.TOD, e.TODAt = m.WindOK, m.WindKt, m.QNH, m.TOD, m.TODAt
 	e.WindDir = norm360(m.WindDir + m.F.GridVar - e.F.GridVar)
@@ -269,6 +275,10 @@ func learnCall(text string) string {
 func (s *Shared) hear(t talk) {
 	a := s.a
 	a.mu.Lock()
+	if !s.active() {
+		a.mu.Unlock()
+		return
+	}
 	m, rec := a.e.F.Map, a.rec
 	var l []float64
 	on := tuning{}
@@ -307,6 +317,10 @@ func (s *Shared) hear(t talk) {
 func (s *Shared) message(p srsPeer, text, note string, l []float64, on tuning, chat string) {
 	a := s.a
 	a.mu.Lock()
+	if !s.active() {
+		a.mu.Unlock()
+		return
+	}
 	x := s.seat(p)
 	x.talked = time.Now()
 	if on.Hz > 0 {
@@ -437,7 +451,11 @@ func (s *Shared) speak(side int, on tuning, text string, voice int, done func())
 // tick fait vivre les moteurs, une fois par seconde (verrou tenu).
 func (s *Shared) tick(now time.Time) {
 	a := s.a
+	s.linkTick(now)
 	peers := s.net.Peers()
+	if !s.active() {
+		peers = nil // un autre contrôle : aucune radio écoutée
+	}
 	want := map[int][]tuning{}
 	atis := map[tuning]int{}
 	for _, p := range peers {
@@ -573,7 +591,7 @@ func (s *Shared) view() map[string]any {
 		v.On = strings.Join(st, ", ")
 		l = append(l, v)
 	}
-	return map[string]any{"ok": ok, "err": err, "players": l}
+	return map[string]any{"ok": ok, "err": err, "players": l, "link": s.linkView()}
 }
 
 func (a *App) sharedView() any {

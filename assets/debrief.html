@@ -9,17 +9,23 @@ nav button.v{display:grid;grid-template-columns:1fr auto;gap:0 10px;width:100%;t
 main{overflow:auto;padding:22px 30px 60px}h2{font-size:22px;margin:0 0 4px;font-weight:600}h3{font-size:16px;margin:24px 0 8px}p{margin:0 0 8px;max-width:72ch}.m{color:var(--m)}
 ul{margin:0;padding-left:20px;max-width:72ch}li{margin-bottom:4px}
 .e{display:grid;grid-template-columns:66px 58px minmax(0,1fr) 48px;gap:0 10px;padding:6px 0;border-top:1px solid var(--l);max-width:900px}.e time{color:var(--m);font-size:13px;padding-top:2px}.e i{font-style:normal;color:var(--m);font-size:13px;padding-top:2px}.e span{overflow-wrap:anywhere}.e.atc span{color:var(--a)}.e.vol span{color:var(--g)}.e b{text-align:right;font-weight:600}.e em{grid-column:3/5;font-style:normal;color:var(--m);font-size:13.5px}
-:focus-visible{outline:2px solid var(--a);outline-offset:1px}[hidden]{display:none!important}
+table{border-collapse:collapse;margin-bottom:10px}td,th{text-align:left;padding:6px 18px 6px 0;border-top:1px solid var(--l);font-weight:400}th{color:var(--m);border:0;font-size:13px}:focus-visible{outline:2px solid var(--a);outline-offset:1px}[hidden]{display:none!important}
 @media(max-width:760px){body{display:block;height:auto}nav{border:0;border-bottom:1px solid var(--l);max-height:40vh}main{padding:18px 16px}}
 </style></head><body>
-<nav><h1>Débriefing</h1><div id="l"></div><button id="zero" hidden>Effacer tous les vols</button></nav><main id="m"></main>
+<nav><h1>Débriefing</h1><button class="v" id="tir"><span>Champ de tir</span><small>Scores et classement</small></button><div id="l"></div><button id="zero" hidden>Effacer tous les vols</button></nav><main id="m"></main>
 <script>
 const $=i=>document.getElementById(i),el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};let F={},cur='',list=[];
 const day=id=>id.slice(8,10)+'/'+id.slice(5,7)+' à '+id.slice(11,13)+'h'+id.slice(14,16),nb=v=>String(v).replace('.',',');
 async function load(){const r=await(await fetch('/api/vols')).json();F=r.faults;list=r.flights;$('zero').hidden=!list.length;
  $('l').replaceChildren(...list.map(f=>{const b=el('button',null,'v'+(f.id===cur?' on':''));b.append(el('span',day(f.id)),el('b',nb(f.score)+'/10'),el('small',[f.field,f.sim?'simulateur':f.plane,f.said+' message'+(f.said>1?'s':'')].filter(Boolean).join(' · ')));b.onclick=()=>show(f.id);return b}));
  if(list.length)show(cur||list[0].id);else $('m').replaceChildren(el('h2','Aucun vol pour l\'instant'),el('p','Parle à l\'ATC, dans DCS ou dans le simulateur. Le vol apparaîtra ici avec la note de chaque message.','m'))}
-async function show(id){cur=id;[...$('l').children].forEach((b,i)=>b.classList.toggle('on',list[i].id===id));
+const table=(h,l)=>{const t=el('table'),r=el('tr');h.forEach(x=>r.append(el('th',x)));t.append(r);l.forEach(c=>{const r=el('tr');c.forEach(x=>r.append(el('td',x)));t.append(r)});return t};
+async function range(){cur='';[...$('l').children].forEach(b=>b.classList.remove('on'));$('tir').classList.add('on');const s=await(await fetch('/api/tir')).json(),M=[el('h2','Champ de tir')];
+ if(!s.ranks.length)M.push(el('p','Aucune passe notée. Déclare un champ de tir sur la carte, demande l\'entrée à « Range Control », puis largue bombes ou roquettes.','m'));
+ else M.push(el('p','Classement sur la moyenne des dix dernières passes, meilleur impact de chaque passe.','m'),table(['','Pilote','Passes','Moyenne','Meilleur'],s.ranks.map((r,i)=>[i+1,r.who,r.passes,nb(r.mean)+' m',nb(r.best)+' m'])),el('h3','Dernières passes'),table(['Date','Pilote','Avion','Munition','Objectif','Impact'],s.last.map(x=>[new Date(x.at).toLocaleString('fr',{dateStyle:'short',timeStyle:'short'}),x.who,x.plane,x.weapon+(x.n>1?' × '+x.n:''),x.on,nb(x.m)+' m à '+x.clock+' h'])));
+ $('m').replaceChildren(...M);$('m').scrollTop=0}
+$('tir').onclick=range;
+async function show(id){cur=id;$('tir').classList.remove('on');[...$('l').children].forEach((b,i)=>b.classList.toggle('on',list[i].id===id));
  const f=(await(await fetch('/api/vols?id='+encodeURIComponent(id))).json()).flights[0];if(!f)return;
  const i=list.findIndex(x=>x.id===id),old=list.slice(i+1,i+6).filter(x=>x.said>2),M=[el('h2','Vol du '+day(id)),el('p',[f.field,f.sim?'Simulateur':f.plane].filter(Boolean).join(' · '),'m'),el('h3','Phraséologie : '+nb(f.score)+' sur 10')];
  if(old.length){const a=old.reduce((s,x)=>s+x.score,0)/old.length,d=f.score-a;M.push(el('p',Math.abs(d)<.3?'Comme tes derniers vols.':(d>0?'Mieux':'Moins bien')+' que tes derniers vols (moyenne '+nb(a.toFixed(1))+').','m'))}

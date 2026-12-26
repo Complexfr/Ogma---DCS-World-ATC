@@ -132,3 +132,17 @@ func (e *Engine) checkModes(p *Pilot, o *Track) {
 
 // SetModes reçoit les modes 1 et 4 lus par SRS (mode 1 négatif s'il est éteint).
 func (e *Engine) SetModes(m1 int, m4 bool) { e.XPM1, e.XPM4 = m1, m4 }
+
+// squawk tire un code que ce pilote n'a pas eu récemment.
+func (p *Pilot) squawk() string {
+	for {
+		s := newSquawk()
+		if slices.Contains(p.codes, s) {
+			continue
+		}
+		if p.codes = append(p.codes, s); len(p.codes) > 30 {
+			p.codes = p.codes[1:]
+		}
+		return s
+	}
+}

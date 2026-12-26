@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0f1518"><title>Ogma</title><link rel="icon" href="logo.svg" type="image/svg+xml">
+<style>
+:root{--bg:#0f1518;--p:#172024;--l:#2a373d;--t:#e3ebec;--m:#92a4a9;--a:#f0b24a;--g:#69c29a;--r:#e8796b}
+*{box-sizing:border-box}html,body{height:100%}body{margin:0;background:var(--bg);color:var(--t);font:16px/1.45 system-ui,sans-serif;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+nav{display:flex;border-bottom:1px solid var(--l)}nav button{flex:1;min-height:48px;background:none;border:0;border-bottom:3px solid transparent;color:var(--m);font:inherit}nav button[aria-selected=true]{color:var(--t);border-color:var(--a)}
+#top{display:flex;justify-content:space-between;gap:12px;padding:8px 14px;font-size:14px;color:var(--m)}#top b{color:var(--g);font-weight:500}#top b.no{color:var(--a)}
+section{flex:1;min-height:0;display:flex;flex-direction:column}section[hidden]{display:none}
+#hint{margin:0 14px 8px;padding:10px 12px;background:var(--p);border-radius:6px}#hint small{display:block;color:var(--m);font-size:14px}#hint b{color:var(--g);font-weight:600}[hidden]{display:none!important}
+#log{flex:1;overflow:auto;padding:4px 14px 10px}.e{margin:0 0 12px;padding-left:10px;border-left:3px solid var(--l);overflow-wrap:anywhere}.e small{display:block;color:var(--m);font-size:13px}.atc{border-color:var(--a);font-size:18px}.moi{border-color:var(--g)}.info{color:var(--m)}
+form{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--l)}input{flex:1;min-width:0}input,form button,.q button,#chk button{font:inherit;color:var(--t);background:var(--p);border:1px solid var(--l);border-radius:6px;padding:10px 12px;min-height:46px}
+.q{display:flex;gap:8px;overflow-x:auto;padding:0 14px 8px}.q button{white-space:nowrap;font-size:15px}
+canvas{flex:1;width:100%;min-height:0;touch-action:none}#zoom{display:flex;gap:8px;padding:10px 14px}#zoom button{flex:1;font:inherit;font-size:20px;min-height:46px;color:var(--t);background:var(--p);border:1px solid var(--l);border-radius:6px}
+#field,#fq,#chk{padding:12px 14px;overflow:auto}#fq div{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--l)}#chk li{margin:0 0 10px}#chk .ok{color:var(--g)}#chk .on{color:var(--a);font-weight:600}#chk .b{display:flex;gap:8px;flex-wrap:wrap}
+:focus-visible{outline:2px solid var(--a);outline-offset:-2px}
+@media(min-width:900px){#log{font-size:18px}.atc{font-size:21px}}
+</style></head><body>
+<nav role="tablist"><button role="tab" data-t="radio" aria-selected="true">Radio</button><button role="tab" data-t="carte">Carte</button><button role="tab" data-t="terrain">Terrain</button><button role="tab" data-t="check">Checklist</button></nav>
+<div id="top"><span id="fn"></span><b id="d"></b></div>
+<section id="radio"><div id="hint" hidden><small></small><b lang="en"></b></div><div id="log" aria-live="polite"></div><div class="q" id="q"></div><form id="f"><input id="msg" autocomplete="off" aria-label="Message à l'ATC" placeholder="Écrire à l'ATC"><button>Envoyer</button></form></section>
+<section id="carte" hidden><canvas id="map" role="img" aria-label="Carte du trafic autour du terrain"></canvas><div id="zoom"><button data-z=".7" aria-label="Rapprocher">+</button><button data-z="1.4" aria-label="Éloigner">−</button></div></section>
+<section id="terrain" hidden><div id="field"></div><div id="fq"></div></section>
+<section id="check" hidden><div id="chk"></div></section>
+<script>
+const $=i=>document.getElementById(i),el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};let last=0,st=null,range=15;
+const post=(cmd,arg)=>fetch('cmd',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cmd,arg})}).then(async r=>{if(!r.ok)line({who:'info',text:(await r.text()).trim()})}).catch(()=>line({who:'info',text:'Ogma ne répond plus.'}));
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>{x.setAttribute('aria-selected',x===b);$(x.dataset.t).hidden=x!==b});draw()});
+document.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{range=Math.min(150,Math.max(1.5,range*b.dataset.z));draw()});
+for(const[t,s]of[['Répéter','say again'],['Vent','request wind'],['Trafic','any traffic'],['Cap du terrain','request heading to the field'],['Atterrir','request landing']]){const b=el('button',t);b.type='button';b.onclick=()=>post('say',s);$('q').append(b)}
+function line(e){const L=$('log'),end=L.scrollHeight-L.scrollTop-L.clientHeight<80,d=el('div',null,'e '+e.who);d.append(el('small',({atc:'ATC',moi:'Toi',info:'Ogma',atis:'ATIS',joueur:'Joueur',autre:'Autres',bord:'À bord'})[e.who]+(e.time?' · '+e.time.slice(0,5):'')),e.text);L.append(d);while(L.children.length>80)L.firstChild.remove();if(end)L.scrollTop=L.scrollHeight}
+$('f').onsubmit=e=>{e.preventDefault();const t=$('msg').value.trim();$('msg').value='';if(t)post('say',t)};
+const fr={ground:'Sol',tower:'Tour',approach:'Approche',atis:'ATIS',control:'Contrôle civil',military:'Contrôle militaire',awacs:'AWACS'};
+async function poll(){try{const s=await(await fetch('state?since='+last)).json();if(s.last<last){last=0;return}st=s;last=s.last;(s.log||[]).forEach(line);
+ $('fn').textContent=s.field.name+' · piste '+s.arr;$('d').textContent=s.dcs;$('d').className=s.dcsColor==='vert'?'':'no';const H=$('hint');H.hidden=!s.hint.why;H.firstChild.textContent=s.hint.why;H.lastChild.textContent=s.hint.say;
+ $('field').textContent=['Atterrissage '+s.arr,'Décollage '+s.dep,s.wind,s.wx,s.qnh].filter(Boolean).join(' · ');const k=JSON.stringify(s.field.freqs),F=$('fq');if(F.dataset.k!==k){F.dataset.k=k;F.replaceChildren(...s.field.freqs.map(q=>{const d=el('div');d.append(el('span',q.n||fr[q.svc]||q.svc),el('span',q.l.slice(0,2).map(v=>v.toFixed(3)).join(' · ')));return d}))}
+ check();draw()}catch(e){$('d').textContent='Ogma injoignable';$('d').className='no'}}
+function check(){const c=st.check,C=$('chk'),k=JSON.stringify(c||0);if(C.dataset.k===k)return;C.dataset.k=k;if(!c){C.replaceChildren(el('p','Aucune checklist pour cet avion.'));return}
+ const b=el('div',null,'b');c.lists.forEach(l=>{const x=el('button',l.title);x.onclick=()=>post('check',l.id);b.append(x)});const M=[b];
+ if(c.run){M.push(el('h3',c.run.title));const o=el('ol');c.run.items.forEach((t,i)=>o.append(el('li',t,i<c.run.at?'ok':i===c.run.at?'on':'')));const n=el('button',c.run.at<c.run.items.length?'Fait':'Terminée');n.onclick=()=>post('check','+');M.push(o,n)}C.replaceChildren(...M)}
+function draw(){const c=$('map'),r=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;if(!w||!h||!st)return;if(c.width!==Math.round(w*r)||c.height!==Math.round(h*r)){c.width=Math.round(w*r);c.height=Math.round(h*r)}
+ const g=c.getContext('2d'),fl=st.field,rw=fl.rwy,cx=st.own?st.own.x:rw[0]/2,cy=st.own?st.own.y:rw[1]/2,k=Math.min(w,h)/2/range,X=x=>w/2+(x-cx)*k,Y=y=>h/2-(y-cy)*k;g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);g.font='13px system-ui,sans-serif';g.lineWidth=1;g.strokeStyle='#223036';g.fillStyle='#6f8389';
+ for(const n of[2,5,10,20,40,80])if(n<range*1.5){g.beginPath();g.arc(w/2,h/2,n*k,0,7);g.stroke();g.fillText(n+' NM',w/2+4,h/2-n*k-4)}
+ for(const p of fl.points){g.fillStyle=g.strokeStyle=p.next?'#f0b24a':'#8fa5ab';g.beginPath();g.arc(X(p.x),Y(p.y),4,0,7);p.next?g.fill():g.stroke();if(range<=25)g.fillText(p.name,X(p.x)+8,Y(p.y)+4)}
+ for(const z of st.zones){g.strokeStyle=g.fillStyle=z.range?'#f0b24a':'#e2695a';g.beginPath();g.arc(X(z.x),Y(z.y),z.r*k,0,7);g.stroke();g.fillText(z.name,X(z.x)-20,Y(z.y))}
+ g.strokeStyle='#cfdadb';g.lineWidth=Math.max(3,.035*k);g.beginPath();g.moveTo(X(0),Y(0));g.lineTo(X(rw[0]),Y(rw[1]));g.stroke();
+ const ac=(p,col)=>{const x=X(p.x),y=Y(p.y),a=p.trk*Math.PI/180;g.strokeStyle=g.fillStyle=col;g.lineWidth=1.5;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.sin(a)*p.gs/60*k,y-Math.cos(a)*p.gs/60*k);g.stroke();g.beginPath();g.arc(x,y,5,0,7);g.fill();g.fillText(p.name,x+9,y-4);g.fillText(p.alt+' ft',x+9,y+12)};
+ st.traffic.forEach(p=>ac(p,'#9fb4ba'));st.ships.forEach(p=>ac(p,'#69c29a'));if(st.own)ac(st.own,'#f0b24a')}
+addEventListener('resize',draw);poll();setInterval(poll,700);
+</script></body></html>

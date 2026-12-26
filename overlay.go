@@ -73,7 +73,7 @@ var subSizes = map[string]int{"petit": 15, "moyen": 20, "grand": 27}
 // r (non reçu) ou g (phrase soufflée).
 func (a *App) subtitle(who, text string, kind byte, d time.Duration) {
 	c := a.cfg
-	if c.Subs == "non" || !a.overlayLive() || kind != 'a' && kind != 'g' && !c.SubsMe {
+	if c.SubsOff || !a.overlayLive() || kind != 'a' && kind != 'g' && !c.SubsMe {
 		return
 	}
 	const maxLines = 6

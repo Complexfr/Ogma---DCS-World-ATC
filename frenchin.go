@@ -12,7 +12,7 @@ import (
 var frPlainText = strings.NewReplacer("à", "a", "â", "a", "ä", "a", "é", "e", "è", "e", "ê", "e", "ë", "e", "î", "i", "ï", "i", "ô", "o", "ö", "o", "ù", "u", "û", "u", "ü", "u", "ç", "c", "œ", "oe", "’", "'", "-", " ")
 
 // Mots qui n'existent qu'en français : un seul suffit à reconnaître la langue.
-var reFrench = regexp.MustCompile(`\b(piste|je|j'\w*|l'\w+|d'\w+|n'\w+|s'\w+|qu'\w+|tu|vous|nous|est|pour|de|du|des|la|le|les|au|aux|avec|sol|tour|approche|demande\w*|pret|autorise|autorisation|roul\w+|decoll\w*|atterri\w*|vent|arriere|finale|degage\w*|cap|mont\w+|descen\w+|recu|compris|repet\w+|negatif|affirmatif|oui|non|bonjour|bonsoir|au revoir|trafic|en vue|nord|ouest|sud|nautiques?|pieds|milles?|essai|remise|remets|urgence|panne|carburant|mise en route|point|transpond\w*|affiche|annule\w*|quitte\w*|merci|deux|trois|quatre|cinq|sept|huit|neuf|dix|on|passe\w*|bonne|voudr\w+|xdecolle|train|verts?|onze|douze|treize|quinze|seize|vingt|trente|quarante|cinquante|soixante|cent|mille|zero|un|attente|parking|verticale|base|etabli\w*|toucher|passage|guidage|meteo|pression|vol|attend\w*|une|minute|patiente\w*|maintiens|contacte)\b`)
+var reFrench = regexp.MustCompile(`\b(piste|je|j'\w*|l'\w+|d'\w+|n'\w+|s'\w+|qu'\w+|tu|vous|nous|est|pour|de|du|des|la|le|les|au|aux|avec|sol|tour|approche|demande\w*|pret|autorise|autorisation|roul\w+|decoll\w*|atterri\w*|vent|arriere|finale|degage\w*|cap|mont\w+|descen\w+|recu|compris|repet\w+|negatif|affirmatif|oui|non|bonjour|bonsoir|au revoir|trafic|en vue|nord|ouest|sud|nautiques?|pieds|milles?|essai|remise|remets|urgence|panne|carburant|mise en route|point|transpond\w*|affiche|annule\w*|quitte\w*|merci|deux|trois|quatre|cinq|sept|huit|neuf|dix|on|passe\w*|bonne|voudr\w+|xdecolle|train|verts?|onze|douze|treize|quinze|seize|vingt|trente|quarante|cinquante|soixante|cent|mille|zero|un|attente|parking|verticale|base|etabli\w*|toucher|passage|guidage|meteo|pression|vol|attend\w*|une|minute|patiente\w*|maintiens|contacte|munition|desarmement|freinage|brin|crosse|givrage|oiseaux?|cisaillement|forte|legere)\b`)
 var reEnglish = regexp.MustCompile(`\b(the|request|ready|for|runway|cleared|tower|ground|to|inbound|landing|turning|downwind|squawk|report|wilco|with|you|have|miles|feet|taxi|takeoff|airborne|leaving|say|is|of|north|south|east|west|heading|vacated|going|around|one|two|three|four|five|nine|and)\b`)
 
 func looksFrench(t string) bool {
@@ -134,6 +134,16 @@ var frIn = []frRewrite{
 	frRe(`(est ce que )?(je|on|nous) (peux|peut|pouvons|voudrais|voudrait|voudrions|aimerais|aimerait|aimerions|veux|veut|souhaite|souhaiterais|souhaitons|aurais besoin d'?e?)( avoir)?|(puis|peut) (je|on)|j'aimerais|je voudrais`, "request "),
 	frRe(`(je |on |nous )?(demande|demandes|demandons|demander|demandant|requiers|sollicite)( (a|de|la|le|les|une?))*( l'| d')?`, "request "),
 	frRe(`autorisation|permission|clairance`, "request"),
+	// Procédures particulières
+	frRe(`(munition|bombe|missile|roquette|charge|emport)s? (\w+ )?(coincee?s?|bloquee?s?|non larguee?s?|accrochee?s?)`, "hung ordnance"),
+	frRe(`desarmement (est )?(termine|fini|effectue)|(munitions?|armement) securisee?s?`, "dearm complete"),
+	frRe(`brin,? brin,? brin`, "cable cable cable"), frRe(`(dans|pris) le brin|brin accroche`, "in the cable"), frRe(`brin (degage|libere)|degage du brin`, "clear of the cable"),
+	frRe(`(prise de|le) brins?( d'arret)?|brins? d'arret`, "arrested landing"), frRe(`crosse (sortie|baissee)`, "hook down"),
+	frRe(`(vol|volee|nuee|beaucoup) d'oiseaux`, "flock of birds"), frRe(`(collision|impact|choc) (aviaire|(avec )?(un |des )?oiseaux?)|percute (un |des )?oiseaux?`, "bird strike"), frRe(`(risque|activite) aviaire`, "bird condition"), frRe(`oiseaux?`, "birds"),
+	frRe(`comptes? rendus? (de |des )?pilotes?`, "pilot report"), frRe(`turbulences? (fortes?|severes?)|fortes? turbulences?`, "severe turbulence"), frRe(`turbulences? legeres?|legeres? turbulences?`, "light turbulence"), frRe(`turbulences?( moderees?)?`, "moderate turbulence"),
+	frRe(`givrage (fort|severe)`, "severe icing"), frRe(`givrage leger`, "light icing"), frRe(`givrage( modere)?`, "moderate icing"), frRe(`(severe|light) moderate (turbulence|icing)`, "$1 $2"), frRe(`cisaillement( de vent)?`, "wind shear"),
+	frRe(`freinage (bon|moyen|mauvais|nul)`, "braking action $1"), frRe(`action bon`, "action good"), frRe(`action moyen`, "action medium"), frRe(`action mauvais`, "action poor"), frRe(`action nul`, "action nil"),
+	frRe(`(sans|panne de la) radio`, "no radio"), frRe(`signaux lumineux`, "light signals"),
 	// Urgences
 	frRe(`mayday|me'?aidez|m'aider|detresse|declare urgence|declar\w+ (une |l')?urgence|urgence|panne (de |du )?(moteur|reacteur)|moteur (coupe|en panne|en feu)|feu (moteur|reacteur|a bord)|perte (de |du )?(moteur|reacteur)`, "mayday"),
 	frRe(`panne (seche|de carburant)|plus de (carburant|petrole|kerosene|fuel)`, "out of fuel"),

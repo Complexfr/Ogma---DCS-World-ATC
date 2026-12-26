@@ -296,6 +296,7 @@ func (e *Engine) sideTick() {
 		switch p.ID {
 		case svcAwacs:
 			e.alertWatch(p, quiet)
+			e.missionTick(p, quiet)
 			e.awacsWatch(p, quiet)
 		case svcBoat:
 			e.boatWatch(p, quiet)

@@ -72,7 +72,9 @@ local function own()
   local m, gear = call(LoGetMechInfo), ""
   local g = type(m) == "table" and type(m.gear) == "table" and m.gear.value
   if type(g) == "number" and g == g then gear = string.format(',"gear":%.2f', g) end
-  send(string.format('{"k":"o","id":%s,"type":%s,"pilot":%s,"lat":%.7f,"lon":%.7f,"alt":%.1f,"agl":%.1f,"mmhg":%.2f,"side":%s,"tod":%.0f,"v":7%s%s%s}',
+  -- Inclinaison : un battement d'ailes signale un avion sans radio.
+  if type(d.Bank) == "number" and d.Bank == d.Bank then gear = gear .. string.format(',"bank":%.0f', math.deg(d.Bank)) end
+  send(string.format('{"k":"o","id":%s,"type":%s,"pilot":%s,"lat":%.7f,"lon":%.7f,"alt":%.1f,"agl":%.1f,"mmhg":%.2f,"side":%s,"tod":%.0f,"v":8%s%s%s}',
     str(call(LoGetPlayerPlaneId)), str(d.Name), str(call(LoGetPilotName)), num(p.Lat), num(p.Long), num(p.Alt),
     num(call(LoGetAltitudeAboveGroundLevel)), num(call(LoGetBasicAtmospherePressure)), str(d.Coalition),
     num(call(LoGetMissionStartTime)) + num(call(LoGetModelTime)), wind, gear, call(radios) or ""))
@@ -108,6 +110,45 @@ local function world()
   flush()
 end
 
+-- Bombes, roquettes et missiles en l'air, avec l'altitude du sol sous chacun :
+-- ils donnent la distance d'impact au champ de tir. Les obus sont écartés.
+local falling = false
+local function targets()
+  local list = call(LoGetWorldObjects)
+  if type(list) ~= "table" then return end
+  local self, part = call(LoGetSelfData), {}
+  local at = type(self) == "table" and self.LatLongAlt
+  for id, o in pairs(list) do
+    local p, t = o.LatLongAlt, o.Type
+    local k = p and type(t) == "table" and t.level1
+    if at and (k == 2 or k == 5 or type(o.Flags) == "table" and o.Flags.Static) and math.abs(num(p.Lat) - num(at.Lat)) < 0.3
+      and math.abs(num(p.Long) - num(at.Long)) * math.cos(math.rad(num(at.Lat))) < 0.3 and #part < 300 then
+      part[#part + 1] = string.format('[%s,%s,"",%.6f,%.6f,0]', str(id), str(o.Name), num(p.Lat), num(p.Long))
+    end
+  end
+  send('{"k":"g","l":[' .. table.concat(part, ",") .. "]}")
+end
+local function shots()
+  local list = allowed(LoIsObjectExportAllowed) and call(LoGetWorldObjects, "ballistic")
+  local part, seen = {}, 0
+  if type(list) == "table" then
+    for id, o in pairs(list) do
+      seen = seen + 1
+      if seen > 600 or #part >= 40 then break end
+      local p, t = o.LatLongAlt, o.Type
+      if p and type(t) == "table" and t.level1 == 4 and t.level2 ~= 6 then
+        local at = o.Position
+        local h = type(at) == "table" and call(LoGetAltitude, at.x, at.z)
+        part[#part + 1] = string.format('[%s,%s,%.7f,%.7f,%.1f,%.1f]', str(id), str(o.Name), num(p.Lat), num(p.Long), num(p.Alt), num(h))
+      end
+    end
+  end
+  if #part == 0 and not falling then return end
+  if #part > 0 and not falling then targets() end
+  falling = #part > 0
+  send('{"k":"b","l":[' .. table.concat(part, ",") .. "]}")
+end
+
 -- Quand Ogma met ce fichier à jour, il se recharge sans relancer la mission.
 local good, lfs = pcall(require, "lfs")
 local path = good and lfs.writedir and lfs.writedir() .. [[Scripts\Ogma\OgmaExport.lua]]
@@ -125,11 +166,12 @@ local function refresh()
   OGMA.reload = nil
 end
 
-local tOwn, tWorld, tFile = -1, -1, os.clock()
+local tOwn, tWorld, tShot, tFile = -1, -1, -1, os.clock()
 OGMA.frame = function()
   local now = os.clock()
   if now - tOwn >= 0.5 or now < tOwn then tOwn = now; pcall(own) end
   if now - tWorld >= 1 or now < tWorld then tWorld = now; pcall(world) end
+  if now - tShot >= 0.1 or now < tShot then tShot = now; pcall(shots) end
   if now - tFile >= 3 or now < tFile then tFile = now; pcall(refresh) end
 end
 if not reload then

@@ -185,6 +185,12 @@ var sayings = sync.OnceValue(func() []saying {
 		"standby":    "standby",
 		"affirm":     "affirm;affirmative",
 		"negative":   "negative",
+		"hung":       "hung ordnance;hung bomb;hung store;hung missile",
+		"dearmed":    "dearm complete",
+		"cable":      "arrested landing;request arrested landing;approach end cable;hook down;cable cable cable;clear of the cable;in the cable",
+		"bird":       "flock of birds;birds near the runway",
+		"pirep":      "pilot report;moderate turbulence;light turbulence;severe turbulence;light icing;moderate icing;wind shear on final;braking action poor;braking action good;cloud tops",
+		"nordo":      "no radio departure;no radio arrival;light signals",
 	} {
 		for _, x := range strings.Split(t, ";") {
 			l = append(l, saying{x, in, soundsOf(x)})

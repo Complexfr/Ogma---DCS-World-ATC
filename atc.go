@@ -43,9 +43,16 @@ type Pilot struct {
 	Pending      string // "takeoff" ou "landing" : clairance différée
 	Extend       bool   // vent arrière prolongée
 	Vector       bool
-	alert        bool // en alerte au sol pour l'AWACS
-	ranged       bool // autorisé dans le champ de tir
-	pad          bool // hélicoptère : pose directe sur le parking
+	alert        bool      // en alerte au sol pour l'AWACS
+	ranged       bool      // autorisé dans le champ de tir
+	spotAt       time.Time // dernier impact annoncé
+	hung         string    // munition coincée : "live" ou "inert"
+	cable        bool      // prise de brin demandée
+	Nordo        bool      // vol sans radio, signaux lumineux
+	nordoAir     bool
+	nordoOut     bool
+	signal       string // dernier signal lumineux
+	pad          bool   // hélicoptère : pose directe sur le parking
 
 	via       string // point d'entrée assigné, à annoncer
 	viaAt     time.Time
@@ -82,16 +89,17 @@ type Pilot struct {
 	want    *Parsed // demande à reprendre par la position suivante
 	new     bool    // premier message sur cette position
 	IFR     IFR
-	Reg     string // regCAG, regCAM ou ""
-	Rule    string // "V", "I" ou "T"
-	Zone    *Zone  // région de contrôle en route
-	newZone bool   // change d'organisme sans changer de service
-	CodeV   bool   // code commun du vol à vue
-	Code    string // code transpondeur attribué
-	CodeBy  string // organisme qui l'a donné
-	M1      string // code de mode 1 à vérifier
-	M4      bool   // mode 4 à vérifier
-	NoMode  string // modes que le pilote dit ne pas avoir
+	Reg     string   // regCAG, regCAM ou ""
+	Rule    string   // "V", "I" ou "T"
+	Zone    *Zone    // région de contrôle en route
+	newZone bool     // change d'organisme sans changer de service
+	CodeV   bool     // code commun du vol à vue
+	Code    string   // code transpondeur attribué
+	codes   []string // codes déjà donnés
+	CodeBy  string   // organisme qui l'a donné
+	M1      string   // code de mode 1 à vérifier
+	M4      bool     // mode 4 à vérifier
+	NoMode  string   // modes que le pilote dit ne pas avoir
 	XP      XPDR
 	pre     string // à dire en tête du prochain message
 	svfr    bool   // prévenu que le temps est sous les minimums à vue
@@ -128,6 +136,13 @@ type Engine struct {
 	French   bool            // positions civiles en français
 	Did      map[string]bool // étapes franchies, pendant un exercice
 	Plan     FlightPlan
+	Book     *Book
+	Missions bool
+	Mission  *Mission
+	offerAt  time.Time
+	Air      *AirReports // oiseaux et météo signalés par les pilotes
+	Light    func(color, mean string)
+	banks    []bankAt
 	Down     []Down // équipages éjectés signalés
 	cas      *Cas
 	lastPos  Vec
@@ -150,7 +165,7 @@ type Engine struct {
 }
 
 func newEngine(f *Airfield) *Engine {
-	return &Engine{F: f, Tr: newTraffic(f), Pilots: map[string]*Pilot{}, Side: map[string]*Pilot{}, Now: time.Now, Out: func(*Pilot, string) {}, Miss: func(*Pilot, string, string) {}, Grade: func(*Pilot, Grade) {}}
+	return &Engine{F: f, Air: &AirReports{}, Tr: newTraffic(f), Pilots: map[string]*Pilot{}, Side: map[string]*Pilot{}, Now: time.Now, Out: func(*Pilot, string) {}, Miss: func(*Pilot, string, string) {}, Grade: func(*Pilot, Grade) {}}
 }
 
 func (e *Engine) Pilot(id, callsign string) *Pilot {
@@ -461,6 +476,7 @@ func (e *Engine) prior(p *Pilot) map[string]float64 {
 }
 
 var requestText = map[string]string{
+	"hung": "hung ordnance", "cable": "arrested landing", "bird": "bird activity", "pirep": "pilot report", "nordo": "no radio", "dearmed": "dearm complete",
 	"taxi": "taxi", "startup": "start-up", "takeoff": "takeoff", "inbound": "to land", "goaround": "going around", "vacated": "runway vacated", "leave": "a frequency change",
 	"heading": "a heading to the field", "trafficq": "traffic information", "info": "airfield information", "taxiback": "taxi to parking", "lineup": "to line up", "final": "on final", "circuits": "circuits", "vectors": "vectors",
 	"downwind": "downwind", "base": "base", "airborne": "airborne", "ready": "ready for departure", "overhead": "overhead break", "initial": "initial", "break": "in the break", "landing": "landing",
@@ -841,6 +857,9 @@ func (e *Engine) act(p *Pilot, q Parsed) {
 	// Au sol, « when airborne, request to re-enter the pattern » demande des tours de piste.
 	if ground && reRePattern.MatchString(q.Norm) && (q.Intent == "inbound" || q.Intent == "airborne") {
 		q.Intent = "circuits"
+	}
+	if e.procs(p, q, o) {
+		return
 	}
 	switch q.Intent {
 	case "radiocheck":
@@ -1520,6 +1539,9 @@ func (e *Engine) clearText(p *Pilot) string {
 	case "low":
 		return "cleared low approach"
 	}
+	if p.cable {
+		return e.cableText() + ", cleared to land"
+	}
 	return "cleared to land"
 }
 
@@ -1926,6 +1948,9 @@ func (e *Engine) Tick() {
 			if p.Pending == "landing" && quiet && e.runwayBusy(p) == nil {
 				e.landing(p, true)
 			}
+			continue
+		}
+		if e.nordoTick(p, o) {
 			continue
 		}
 		e.watch(p, o, quiet)

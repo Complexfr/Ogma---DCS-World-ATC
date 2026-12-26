@@ -1,0 +1,291 @@
+package main
+
+import (
+	"math"
+	"slices"
+	"strings"
+	"time"
+)
+
+// Liaison entre plusieurs Ogma : ils se retrouvent sur le serveur SRS, sans
+// autre réglage. Un seul contrôle, les autres attendent, lui donnent la position
+// de leur avion et prennent le relais s'il disparaît.
+//
+// Chaque Ogma garde sur le serveur une connexion sans radio, dont le champ
+// « unit » dit son état, et la position celle de son avion.
+
+const (
+	linkTag = "Ogma-lien" // début du champ « unit » de la connexion de liaison
+	atcTag  = "Ogma-voix" // connexions qui portent la voix de l'ATC
+	oldTag  = "Ogma"      // versions sans liaison, avant la 0.22.0
+
+	roleATC   = "atc"    // contrôle
+	roleReady = "pret"   // peut prendre le relais
+	roleBusy  = "attend" // voix ou reconnaissance pas encore chargées
+
+	linkBeat = 5 * time.Second  // un signe de vie, même sans avion
+	linkDead = 22 * time.Second // au-delà, l'autre Ogma ne répond plus
+	linkWait = 3 * time.Second  // laisser les autres se faire connaître
+)
+
+// mate est un autre Ogma du même serveur.
+type mate struct {
+	guid, role, typ, pilot, id string
+	pos                        map[string]float64
+	seen                       time.Time
+}
+
+func linkText(role, typ, pilot, id string) string {
+	l := []string{linkTag, "1", role, typ, pilot, id}
+	for i := range l {
+		l[i] = strings.Map(func(r rune) rune {
+			if r == '|' || r < ' ' {
+				return ' '
+			}
+			return r
+		}, l[i])
+		if r := []rune(l[i]); len(r) > 48 {
+			l[i] = string(r[:48])
+		}
+	}
+	return strings.Join(l, "|")
+}
+
+func parseMate(p *srsPeer) (m mate, ok bool) {
+	if p == nil || p.RadioInfo == nil {
+		return m, false
+	}
+	l := strings.Split(p.RadioInfo.Unit, "|")
+	if len(l) < 6 || l[0] != linkTag {
+		return m, false
+	}
+	return mate{guid: p.ClientGuid, role: l[2], typ: l[3], pilot: l[4], id: l[5], pos: p.Pos}, true
+}
+
+// ogma dit si cette connexion est celle d'un Ogma, et non d'un joueur.
+func (p *srsPeer) ogma() bool {
+	return p.RadioInfo != nil && (strings.HasPrefix(p.RadioInfo.Unit, oldTag+"-") || p.old())
+}
+
+// old reconnaît un Ogma trop ancien pour se partager le contrôle.
+func (p *srsPeer) old() bool {
+	return p.RadioInfo != nil && p.RadioInfo.Unit == oldTag && strings.HasPrefix(p.Name, "Ogma ATC")
+}
+
+// mates donne les autres Ogma en vie, et dit si une version ancienne contrôle.
+func (n *srsNet) mates(now time.Time) (l []mate, old bool) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	for g, p := range n.peers {
+		if n.mine(g) {
+			continue
+		}
+		old = old || p.old()
+		if m, ok := parseMate(p); ok && now.Sub(n.seen[g]) < linkDead {
+			m.seen = n.seen[g]
+			l = append(l, m)
+		}
+	}
+	slices.SortFunc(l, func(a, b mate) int { return strings.Compare(a.guid, b.guid) })
+	return
+}
+
+// tell annonce notre état et la position de notre avion (nil : pas d'avion).
+func (n *srsNet) tell(text string, own *Obs, now time.Time) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	c := n.link
+	if c == nil || !c.ready || c.closed {
+		return
+	}
+	moved := false
+	pos := map[string]float64{"lat": 0, "lng": 0, "alt": 0}
+	if own != nil {
+		pos = map[string]float64{"lat": own.Lat, "lng": own.Lon, "alt": own.AltM}
+		moved = true
+	}
+	switch {
+	case text != c.text:
+		c.text, c.pos = text, pos
+		c.send(msgRadio)
+	case moved || now.Sub(c.beatAt) > linkBeat:
+		c.pos = pos
+		c.beat = (c.beat + 1) % 10 // change toujours : le serveur ne relaie que ce qui change
+		c.send(msgUpdate)
+	default:
+		return
+	}
+	c.beatAt = now
+}
+
+// election décide qui contrôle parmi les Ogma d'un même serveur.
+type election struct {
+	role  string    // "" : pas encore connecté
+	lead  string    // qui contrôle, quand ce n'est pas nous
+	old   bool      // une version ancienne contrôle déjà
+	since time.Time // début de l'attente en cours
+}
+
+// step fait avancer l'élection. took est vrai quand nous prenons le contrôle,
+// relay quand c'est à la place d'un Ogma disparu.
+func (v *election) step(me string, on, ready bool, l []mate, old bool, now time.Time) (took, relay bool) {
+	if !on {
+		v.role, v.since = "", time.Time{}
+		return
+	}
+	if v.since.IsZero() {
+		v.since = now
+	}
+	mine := roleBusy
+	if ready {
+		mine = roleReady
+	}
+	i := slices.IndexFunc(l, func(m mate) bool { return m.role == roleATC })
+	if v.role == roleATC {
+		// Deux à la fois : le premier dans l'ordre des identifiants garde la main.
+		if ready && (i < 0 || me < l[i].guid) {
+			return
+		}
+		v.role, v.since = mine, now
+	}
+	v.role, v.old = mine, false
+	switch {
+	case i >= 0:
+		v.lead, v.since = l[i].name(), now
+	case old:
+		v.old, v.lead, v.since = true, "", now
+	case !ready || slices.ContainsFunc(l, func(m mate) bool { return m.role == roleReady && m.guid < me }):
+		// Un autre passe avant nous. Il a le temps de se déclarer, pas plus.
+		if ready && now.Sub(v.since) > 3*linkWait {
+			took = true
+		}
+	case now.Sub(v.since) >= linkWait:
+		took = true
+	}
+	if took {
+		relay = v.lead != ""
+		v.role, v.lead = roleATC, ""
+	}
+	return
+}
+
+func (m mate) name() string {
+	if m.pilot != "" {
+		return m.pilot
+	}
+	return "un autre joueur"
+}
+
+// active dit si c'est cet Ogma qui contrôle (verrou tenu).
+func (s *Shared) active() bool { return s.vote.role == roleATC }
+
+// standby dit si un autre Ogma contrôle à notre place (verrou tenu).
+func (a *App) standby() bool { return a.sh != nil && !a.sh.active() }
+
+// linkTick entretient la liaison, une fois par seconde (verrou tenu).
+func (s *Shared) linkTick(now time.Time) {
+	a := s.a
+	l, old := s.net.mates(now)
+	on := s.net.linked()
+	was := s.vote.role
+	took, relay := s.vote.step(s.net.linkGuid(), on, a.rec != nil && a.syn != nil, l, old, now)
+	switch {
+	case took:
+		s.begin(relay)
+	case was == roleATC && !s.active():
+		a.logLine("info", "Tu ne contrôles plus.", "")
+	}
+	if s.vote.lead != s.told {
+		if s.told = s.vote.lead; s.told != "" {
+			a.logLine("info", "L'Ogma de "+s.told+" contrôle pour tout le monde. Le tien prendra le relais s'il se coupe.", "")
+		}
+	}
+	// Notre avion, pour les autres.
+	var own *Obs
+	typ, id := "", ""
+	if o := a.e.Tr.Own; o != nil && a.cfg.Source == "dcs" && now.Sub(o.Seen) < 5*time.Second {
+		lat, lon := a.e.F.Geo(o.Pos)
+		own, typ, id = &Obs{Lat: lat, Lon: lon, AltM: o.AltFt * ft}, o.Type, a.ownID
+	}
+	s.net.tell(linkText(s.vote.role, typ, a.player, id), own, now)
+	// Les avions des autres, quand DCS ne nous les montre pas.
+	s.shared = 0
+	for _, m := range l {
+		lat, lon := m.pos["lat"], m.pos["lng"]
+		if m.id == "" || m.id == a.ownID || lat == 0 && lon == 0 || math.Abs(lat) > 90 || math.Abs(lon) > 180 || lat != lat || lon != lon || a.cfg.Source != "dcs" {
+			continue
+		}
+		s.shared++
+		key := "x" + m.id
+		known := false
+		for k, w := range s.world {
+			known = known || !w.link && now.Sub(w.at) < 4*time.Second && (k == key || m.pilot != "" && pilotKey(w.o.Pilot) == pilotKey(m.pilot))
+		}
+		if !known {
+			a.put(Obs{ID: key, Pilot: m.pilot, Type: m.typ, Lat: lat, Lon: lon, AltM: m.pos["alt"], AGLm: -1}, m.seen, false)
+			if w, ok := s.world[key]; ok {
+				w.link = true
+				s.world[key] = w
+			}
+		}
+	}
+}
+
+// begin prend le contrôle : tout repart à zéro, les joueurs rappellent.
+func (s *Shared) begin(relay bool) {
+	a := s.a
+	s.seats = map[string]*seat{}
+	delete(a.e.Pilots, "own")
+	a.own()
+	s.runs = map[tuning]*atisRun{}
+	if !relay {
+		a.logLine("info", "Ton Ogma contrôle pour tout le serveur SRS.", "")
+		return
+	}
+	a.logLine("info", "Tu prends le relais du contrôle.", "")
+	// Prévenir une fois sur chaque fréquence de tour, sol, approche ou en-route réglée.
+	done := map[tuning]bool{}
+	for _, p := range s.net.Peers() {
+		for _, t := range s.tuned(p) {
+			if !done[t] && atisField(a.e.F.Map, t.MHz(), nil) == nil {
+				done[t] = true
+				text := "all stations, controller change, say again your last request"
+				a.logLine("atc", text, mhz([]float64{t.MHz()}))
+				s.speak(p.Coalition, t, a.e.french(svcTower, text, ""), 0, func() {})
+			}
+		}
+	}
+}
+
+func (n *srsNet) linked() bool {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	return n.link != nil && n.link.ready
+}
+
+func (n *srsNet) linkGuid() string { return n.link.guid }
+
+// linkView résume la liaison pour la fenêtre (verrou tenu).
+func (s *Shared) linkView() map[string]any {
+	l, _ := s.net.mates(time.Now())
+	names := []string{}
+	for _, m := range l {
+		names = append(names, m.name())
+	}
+	text := ""
+	switch v := s.vote; {
+	case v.role == roleATC && len(names) == 0:
+		text = "Ton Ogma contrôle."
+	case v.role == roleATC:
+		text = "Ton Ogma contrôle. En relais : " + strings.Join(names, ", ") + "."
+	case v.old:
+		text = "Un Ogma plus ancien contrôle déjà. Mettez tous la même version."
+	case v.lead != "":
+		text = "L'Ogma de " + v.lead + " contrôle. Le tien prendra le relais s'il se coupe."
+	case v.role == roleBusy:
+		text = "En attente : la voix et la reconnaissance ne sont pas encore prêtes."
+	case v.role != "":
+		text = "Recherche des autres Ogma…"
+	}
+	return map[string]any{"text": text, "role": s.vote.role, "others": names, "positions": s.shared}
+}

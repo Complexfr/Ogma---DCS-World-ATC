@@ -115,6 +115,10 @@ type srsConn struct {
 	num    uint64
 	closed bool
 	ready  bool
+	text   string             // liaison entre Ogma : champ « unit »
+	pos    map[string]float64 // liaison : notre avion
+	beat   int
+	beatAt time.Time
 	busy   bool // en émission : SRS ne sépare pas deux messages d'un même client
 }
 
@@ -123,7 +127,9 @@ type srsNet struct {
 	addr  string
 	conns []*srsConn // écoute, et émission si elles sont libres
 	extra []*srsConn // émission seulement
+	link  *srsConn   // liaison entre Ogma, sans radio
 	peers map[string]*srsPeer
+	seen  map[string]time.Time
 	rx    map[string]*rxTalk
 	err   string
 	stop  chan struct{}
@@ -141,8 +147,10 @@ func newSRSNet(addr string, on func(talk)) *srsNet {
 	if _, _, err := net.SplitHostPort(addr); err != nil {
 		addr = net.JoinHostPort(strings.Trim(addr, "[]"), "5002")
 	}
-	n := &srsNet{addr: addr, peers: map[string]*srsPeer{}, rx: map[string]*rxTalk{}, stop: make(chan struct{}), onMsg: on, queue: map[float64]chan func(){}}
+	n := &srsNet{addr: addr, peers: map[string]*srsPeer{}, seen: map[string]time.Time{}, rx: map[string]*rxTalk{}, stop: make(chan struct{}), onMsg: on, queue: map[float64]chan func(){}}
 	n.add(0)
+	n.link = &srsConn{net: n, guid: newGuid(), name: "Ogma, liaison", text: linkText(roleBusy, "", "", "")}
+	go n.link.run()
 	go n.watch()
 	return n
 }
@@ -158,6 +166,9 @@ func (n *srsNet) Close() {
 	}
 	for _, c := range slices.Concat(n.conns, n.extra) {
 		c.shut()
+	}
+	if n.link != nil {
+		n.link.shut()
 	}
 }
 
@@ -221,7 +232,7 @@ func (n *srsNet) sender(side int) *srsConn {
 
 func (n *srsNet) mine(guid string) bool {
 	is := func(c *srsConn) bool { return c.guid == guid }
-	return slices.ContainsFunc(n.conns, is) || slices.ContainsFunc(n.extra, is)
+	return n.link != nil && is(n.link) || slices.ContainsFunc(n.conns, is) || slices.ContainsFunc(n.extra, is)
 }
 
 // Peers copie la liste des joueurs connectés au serveur SRS.
@@ -230,7 +241,7 @@ func (n *srsNet) Peers() []srsPeer {
 	defer n.mu.Unlock()
 	var l []srsPeer
 	for g, p := range n.peers {
-		if !n.mine(g) {
+		if !n.mine(g) && !p.ogma() { // un autre Ogma n'est pas un joueur
 			l = append(l, *p)
 		}
 	}
@@ -288,8 +299,18 @@ func (c *srsConn) peer() *srsPeer {
 			r[i].Freq, r[i].Mod = c.tuned[i-1].Hz, c.tuned[i-1].Mod
 		}
 	}
-	return &srsPeer{ClientGuid: c.guid, Name: c.name, Coalition: c.side, Pos: map[string]float64{"lat": 0, "lng": 0, "alt": 0},
-		RadioInfo: &srsInfo{Radios: r, Unit: "Ogma", UnitID: c.unit, IFF: &srsIFF{Control: 2, Mode1: -1, Mode3: -1}, Amb: map[string]any{"vol": 0, "abType": ""}}}
+	unit, pos := atcTag, map[string]float64{"lat": 0, "lng": 0, "alt": 0}
+	if c.unit > 0 {
+		unit = "essai"
+	}
+	if c.text != "" {
+		unit = c.text
+	}
+	if c.pos != nil {
+		pos = c.pos
+	}
+	return &srsPeer{ClientGuid: c.guid, Name: c.name, Coalition: c.side, Seat: c.beat, Pos: pos,
+		RadioInfo: &srsInfo{Radios: r, Unit: unit, UnitID: c.unit, IFF: &srsIFF{Control: 2, Mode1: -1, Mode3: -1}, Amb: map[string]any{"vol": 0, "abType": ""}}}
 }
 
 func (c *srsConn) send(typ int) {
@@ -369,7 +390,9 @@ func (c *srsConn) session() error {
 				n.peers = map[string]*srsPeer{}
 			}
 			for _, p := range m.Clients {
-				n.peers[p.ClientGuid] = p
+				if p != nil {
+					n.peers[p.ClientGuid], n.seen[p.ClientGuid] = p, time.Now()
+				}
 			}
 			if !slices.Equal(c.tuned, c.sent) {
 				c.send(msgRadio)
@@ -381,10 +404,11 @@ func (c *srsConn) session() error {
 			if old := n.peers[m.Client.ClientGuid]; old != nil && m.Client.RadioInfo == nil {
 				m.Client.RadioInfo = old.RadioInfo
 			}
-			n.peers[m.Client.ClientGuid] = m.Client
+			n.peers[m.Client.ClientGuid], n.seen[m.Client.ClientGuid] = m.Client, time.Now()
 		case msgLeave:
 			if m.Client != nil {
 				delete(n.peers, m.Client.ClientGuid)
+				delete(n.seen, m.Client.ClientGuid)
 			}
 		case msgBadVer:
 			n.err = "version du serveur SRS incompatible"
@@ -496,7 +520,7 @@ func (n *srsNet) voicePacket(b []byte) {
 	}
 	n.mu.Lock()
 	defer n.mu.Unlock()
-	if n.mine(v.guid) {
+	if p := n.peers[v.guid]; n.mine(v.guid) || p != nil && p.ogma() {
 		return
 	}
 	r := n.rx[v.guid]

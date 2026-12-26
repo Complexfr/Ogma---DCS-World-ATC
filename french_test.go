@@ -38,11 +38,12 @@ func TestFrenchFormats(t *testing.T) {
 		partial[x] = true
 	}
 	partial["squawk"] = true // suivi du code
+	partial["bird condition"], partial["flight level"] = true, true
 	partial["%d hectopascals"], partial["when vacated"] = true, true
 	seen := map[string]bool{}
 	for _, f := range files {
 		switch f {
-		case "atc.go", "ifr.go", "regime.go", "guard.go", "flight.go", "relief.go", "wake.go", "taxi.go", "plan.go", "strips.go", "helo.go", "nofly.go", "atis.go", "persona.go":
+		case "atc.go", "ifr.go", "regime.go", "guard.go", "flight.go", "relief.go", "wake.go", "taxi.go", "plan.go", "strips.go", "helo.go", "nofly.go", "atis.go", "persona.go", "procs.go":
 		default:
 			continue
 		}
@@ -107,6 +108,27 @@ func frenchFile(t *testing.T, name string, want float64) {
 }
 
 // Le collationnement soufflé en français est compris comme l'anglais.
+func TestFrenchProcedures(t *testing.T) {
+	r := newRig(t, "inbound")
+	r.e.French = true
+	for in, want := range map[string]string{
+		"Batoumi tour, Colt 1-1, munition coincée, demande approche directe": "munition coincée",
+		"Colt 1-1, demande prise de brin":                                    "brin d'entrée de piste",
+		"Colt 1-1, turbulence forte à 5000 pieds":                            "turbulence forte à",
+		"Colt 1-1, vol d'oiseaux près de la piste":                           "risque aviaire modéré",
+		"Colt 1-1, freinage mauvais":                                         "freinage mauvais",
+		"Colt 1-1, demande arrivée sans radio":                               "arrivée sans radio approuvée",
+	} {
+		r.p.Phase, r.p.Nordo = phPattern, false
+		r.run(30)
+		r.hear(fromFrench(in))
+		r.want(want)
+	}
+	if s := r.e.french("atis", r.e.atisText(), ""); strings.Contains(s, "report") || strings.Contains(s, "bird") {
+		t.Error(s)
+	}
+}
+
 func TestFrenchReadback(t *testing.T) {
 	b, _ := os.ReadFile("testdata/messages.txt")
 	n, bad := 0, 0

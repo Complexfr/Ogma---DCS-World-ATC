@@ -20,7 +20,7 @@ import (
 )
 
 const (
-	version = "0.21.0"
+	version = "0.22.0"
 	uiAddr  = "127.0.0.1:47810"
 )
 
@@ -70,7 +70,12 @@ type Config struct {
 	KeepVoice bool    `json:"keepVoice"` // garder les derniers messages dits au micro
 	Lang      string  `json:"lang"`      // langue des positions civiles : "en" ou "fr"
 	Moods     bool    `json:"moods"`     // contrôleurs au caractère varié
-	Subs      string  `json:"subs"`      // sous-titres dans DCS : "haut", "centre", "bas" ou "non"
+	Subs      string  `json:"subs"`      // sous-titres dans DCS : "haut", "centre" ou "bas"
+	Copilot   string  `json:"copilot"`   // "", "collationne" ou "tout"
+	Missions  bool    `json:"missions"`  // missions proposées à la radio
+	SubsOff   bool    `json:"subsOff"`   // sous-titres coupés
+	Phone     bool    `json:"phone"`     // accès depuis un téléphone du réseau
+	PhoneKey  string  `json:"phoneKey"`
 	SubsSize  string  `json:"subsSize"`  // "petit", "moyen" ou "grand"
 	SubsMe    bool    `json:"subsMe"`    // montrer aussi ce qu'Ogma a compris
 	Shared    bool    `json:"shared"`    // ATC pour tout le serveur SRS
@@ -96,6 +101,10 @@ type entry struct {
 }
 
 type App struct {
+	crew   crewState
+	phone  phoneServer
+	book   *Book  // scores au champ de tir
+	fire   firing // munitions en l'air
 	mu     sync.Mutex
 	dir    string
 	cfg    Config
@@ -175,10 +184,12 @@ type speech struct {
 	who   string // station qui parle, pour les sous-titres
 	text  string
 	epoch int
+	by    string // membre de l'équipe, hors ATC
+	radio bool   // émis à la radio par le copilote
 }
 
 func defaults() Config {
-	return Config{Callsign: "Colt 1-1", RealFreq: true, SrsKeys: true, Source: "sim", PTT: PTT{Key: 0x13}, Volume: 0.8, Radio: true, Chatter: true, Moods: true, Updates: true, Model: "precis", Speed: 1.1, Subs: "haut", SrsAddr: "127.0.0.1:5002", SubsSize: "moyen", SubsMe: true, Threads: min(4, max(2, runtime.NumCPU()/3))}
+	return Config{Callsign: "Colt 1-1", RealFreq: true, SrsKeys: true, Source: "sim", PTT: PTT{Key: 0x13}, Volume: 0.8, Radio: true, Chatter: true, Moods: true, Missions: true, Updates: true, Model: "precis", Speed: 1.1, Subs: "haut", SrsAddr: "127.0.0.1:5002", SubsSize: "moyen", SubsMe: true, Threads: min(4, max(2, runtime.NumCPU()/3))}
 }
 
 func (a *App) load() {
@@ -201,7 +212,10 @@ func (a *App) apply() {
 	if a.cfg.Lang != "fr" {
 		a.cfg.Lang = "en"
 	}
-	if a.cfg.Subs != "bas" && a.cfg.Subs != "centre" && a.cfg.Subs != "non" {
+	if a.cfg.Subs == "non" { // versions précédentes
+		a.cfg.Subs, a.cfg.SubsOff = "haut", true
+	}
+	if a.cfg.Subs != "bas" && a.cfg.Subs != "centre" {
 		a.cfg.Subs = "haut"
 	}
 	if subSizes[a.cfg.SubsSize] == 0 {
@@ -224,7 +238,10 @@ func (a *App) apply() {
 	} else if s != a.e.F {
 		a.e.setStrip(s)
 	}
-	a.e.NoFly, a.e.Moods = a.cfg.Zones, a.cfg.Moods
+	a.e.NoFly, a.e.Moods, a.e.Missions = a.cfg.Zones, a.cfg.Moods, a.cfg.Missions
+	if a.cfg.Copilot != copRead && a.cfg.Copilot != copAll {
+		a.cfg.Copilot = ""
+	}
 	a.e.French = a.frenchOn()
 	usPoint.Store(a.e.us())
 	a.cfg.PlanLevel = int(clamp(float64(a.cfg.PlanLevel), 0, 60000))
@@ -280,14 +297,25 @@ func (a *App) reset() {
 	a.fl = nil
 	a.e = newEngine(old.F)
 	a.e.Tr.Own = nil
-	a.e.Out, a.e.Miss, a.e.Grade = old.Out, old.Miss, old.Grade
+	a.e.Out, a.e.Miss, a.e.Grade, a.e.Light, a.e.Book = old.Out, old.Miss, old.Grade, old.Light, old.Book
+	a.fire = firing{}
 	a.lastWorld, a.worldOK = time.Time{}, false
 	a.apply()
 }
 
 func newApp(dir string) *App {
 	a := &App{dir: dir, e: newEngine(batumi), sim: newSim(batumi), srsPort: 7082, txRadio: -1, speech: make(chan speech, 20), voiceOK: "absente", tacStatus: "désactivé"}
+	a.book = loadBook(dir)
+	a.e.Book = a.book
+	a.e.Light = func(color, mean string) {
+		text := "Signal de la tour : " + color + ", " + mean + "."
+		a.add("info", text, "")
+		a.subtitle("Tour", "Signal "+color+" : "+mean, 'a', 12*time.Second)
+	}
 	a.e.Out = func(p *Pilot, text string) {
+		if a.standby() {
+			return // un autre Ogma contrôle
+		}
 		if a.sh != nil { // l'hôte entend l'ATC par SRS, comme les autres
 			svc := p.Svc
 			if svc == "" {
@@ -318,11 +346,14 @@ func newApp(dir string) *App {
 			a.subtitle(who, text, 'a', readTime(text))
 		}
 		select {
-		case a.speech <- speech{p, who, text, a.epoch}:
+		case a.speech <- speech{p: p, who: who, text: text, epoch: a.epoch}:
 		default:
 		}
 	}
 	a.e.Grade = func(p *Pilot, g Grade) {
+		if a.crew.quiet {
+			return // phrase du copilote
+		}
 		a.graded(g)
 		if r := a.run; r != nil && !r.over {
 			r.n, r.sum = r.n+1, r.sum+g.Score
@@ -357,7 +388,19 @@ func (a *App) hearOn(text, note string, tuned []float64, on bool) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.add("moi", text, note)
+	if a.standby() {
+		a.log[len(a.log)-1].Lost = "un autre Ogma contrôle, parle-lui sur SRS"
+		return
+	}
 	a.subtitle("", "« "+text+" »", 'w', 5*time.Second)
+	if a.crewHear(text) {
+		return
+	}
+	a.transmit(text, tuned, on)
+}
+
+// transmit donne un message à la position qui écoute (verrou tenu).
+func (a *App) transmit(text string, tuned []float64, on bool) {
 	before := a.e.F
 	defer func() {
 		if a.e.F != before {
@@ -596,12 +639,20 @@ func (a *App) onExport(m exportMsg) {
 		if q := m.MmHg * 1.33322; q > 900 && q < 1085 {
 			a.e.QNH = q
 		}
+		if m.Bank != nil {
+			a.e.SetBank(*m.Bank)
+		}
 		if m.Gear != nil {
 			a.e.SetGear(*m.Gear)
 		}
 		if m.TOD > 0 {
 			a.e.TOD, a.e.TODAt = m.TOD, now
 		}
+	case "b":
+		a.shots(m, now)
+	case "g":
+		l, _ := m.objects()
+		a.fire.targets = l
 	case "w":
 		a.lastWorld, a.worldOK = now, m.OK != nil && *m.OK
 		l, ships := m.objects()
@@ -745,11 +796,12 @@ func (a *App) ticks() {
 			a.sim.Step(dt, a.e.Pilots["own"])
 			a.sim.Feed(a.e, now)
 		} else {
-			a.e.Tr.SeesOthers = a.worldOK && now.Sub(a.lastWorld) < 5*time.Second || now.Sub(a.lastTac) < 5*time.Second
+			a.e.Tr.SeesOthers = a.worldOK && now.Sub(a.lastWorld) < 5*time.Second || now.Sub(a.lastTac) < 5*time.Second || a.sh != nil && a.sh.shared > 0
 		}
 		if now.Sub(sec) >= time.Second {
 			sec = now
-			if !a.paused {
+			a.scoreTick(now)
+			if !a.paused && !a.standby() {
 				a.e.Tick()
 			}
 			if a.cfg.Source == "dcs" && a.cfg.Field == "" && a.e.Follow() {
@@ -757,6 +809,10 @@ func (a *App) ticks() {
 			}
 			a.fieldChanged()
 			a.teach(now)
+			if !a.paused {
+				a.copilotTick(now)
+				a.marshalTick(now)
+			}
 			a.watchExercise(now)
 			if a.sh != nil {
 				a.sh.tick(now)
@@ -835,8 +891,18 @@ func (a *App) speakLoop() {
 		if s.p == nil && isFrench(s.text) { // phrase du guide
 			voice = -2
 		}
+		if s.by != "" {
+			voice, mood = crewVoice(s.by, isFrench(s.text) && syn.fr != nil), 1.05
+			c.Radio = c.Radio && s.radio
+		}
 		pcm, rate := syn.Speak(s.text, voice, float32(c.Speed)*mood)
 		a.mu.Lock()
+		if s.by != "" {
+			a.rxSvc = "bord"
+			if !s.radio {
+				a.subtitle(s.who, s.text, 'g', time.Duration(float64(len(pcm))/float64(max(rate, 1))*1e9)+2*time.Second)
+			}
+		}
 		if s.p != nil {
 			a.rxSvc = s.p.Svc
 			a.subtitle(s.who, s.text, 'a', time.Duration(float64(len(pcm))/float64(max(rate, 1))*1e9)+3*time.Second)
@@ -873,7 +939,7 @@ func (a *App) listen(text string) error {
 		return fmt.Errorf("les voix ne sont pas encore téléchargées")
 	}
 	select {
-	case a.speech <- speech{nil, "", text[:min(len(text), 300)], epoch}:
+	case a.speech <- speech{text: text[:min(len(text), 300)], epoch: epoch}:
 	default:
 	}
 	return nil
@@ -1133,7 +1199,7 @@ func (a *App) state(since int) map[string]any {
 		lvl = a.mic.Level()
 	}
 	return map[string]any{"version": version, "log": l, "last": a.n, "traffic": tr, "ships": ships, "own": own, "dcs": dcs, "dcsColor": color, "dcsHelp": help, "hooked": a.hooked, "sees": a.e.Tr.SeesOthers, "tacview": a.tacStatus,
-		"online": a.onlineView(), "subs": a.overlayText(), "hint": a.hint, "zones": a.zoneView(), "ex": a.exerciseView(), "path": a.pathView(), "shared": a.sharedView(), "voice": a.voiceOK, "dl": a.dl, "mic": a.micErr, "level": lvl, "talking": a.talking, "ptt": a.pttName, "joy": a.joyName, "joys": joys.names(), "capture": a.capture, "phase": p.Phase, "rwy": p.Rwy,
+		"online": a.onlineView(), "phone": a.phoneView(), "check": a.checkView(), "copilot": a.cfg.Copilot, "mission": a.missionView(), "subs": a.overlayText(), "hint": a.hint, "zones": a.zoneView(), "ex": a.exerciseView(), "path": a.pathView(), "shared": a.sharedView(), "voice": a.voiceOK, "dl": a.dl, "mic": a.micErr, "level": lvl, "talking": a.talking, "ptt": a.pttName, "joy": a.joyName, "joys": joys.names(), "capture": a.capture, "phase": p.Phase, "rwy": p.Rwy,
 		"arr": arr, "dep": dep, "wind": trim(a.e.windText()), "qnh": trim(a.e.qnhText()), "wx": trim(a.e.wxText()), "source": a.cfg.Source, "field": fieldView(a.e.F, p), "radio": a.radioView()}
 }
 
@@ -1372,6 +1438,14 @@ func (a *App) command(body []byte) error {
 		if t := strings.TrimSpace(c.Arg); t != "" {
 			a.hear(strings.ToValidUTF8(t[:min(len(t), 400)], ""), "écrit")
 		}
+	case "check":
+		a.mu.Lock()
+		a.checkCmd(c.Arg)
+		a.mu.Unlock()
+	case "mission-stop":
+		a.mu.Lock()
+		a.e.Mission = nil
+		a.mu.Unlock()
 	case "config":
 		a.mu.Lock()
 		old := a.cfg
@@ -1397,6 +1471,9 @@ func (a *App) command(body []byte) error {
 		}
 		if n.Shared != old.Shared || n.Shared && n.SrsAddr != old.SrsAddr {
 			a.setShared()
+		}
+		if n.Phone != old.Phone {
+			a.setPhone()
 		}
 		if n.TacviewOn != old.TacviewOn || n.Tacview != old.Tacview || n.TacviewPw != old.TacviewPw {
 			a.startTacview()
@@ -1597,6 +1674,19 @@ func (a *App) serve(l net.Listener) {
 	}))
 	mux.HandleFunc("GET /debrief", page(debriefHTML))
 	mux.HandleFunc("GET /api/vols", guard(func(w http.ResponseWriter, r *http.Request) { js(w, a.flights(r.URL.Query().Get("id"))) }))
+	mux.HandleFunc("GET /api/tir", guard(func(w http.ResponseWriter, r *http.Request) {
+		a.mu.Lock()
+		v := a.book.view()
+		a.mu.Unlock()
+		js(w, v)
+	}))
+	mux.HandleFunc("GET /api/qr", guard(func(w http.ResponseWriter, r *http.Request) {
+		a.mu.Lock()
+		u := a.phoneURL()
+		a.mu.Unlock()
+		w.Header().Set("Content-Type", "image/png")
+		w.Write(qrPNG(u))
+	}))
 	mux.HandleFunc("GET /licences", guard(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		w.Write(licences)
@@ -1683,6 +1773,7 @@ func main() {
 	go func() { a.openMic(); a.voices(false) }()
 	a.mu.Lock()
 	a.setShared()
+	a.setPhone()
 	a.startTacview()
 	a.mu.Unlock()
 	go a.serve(l)
