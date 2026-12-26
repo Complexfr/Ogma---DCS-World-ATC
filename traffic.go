@@ -22,6 +22,8 @@ type Track struct {
 	Seen            time.Time
 	hist            []sample
 	airAt           time.Time // dernière fois en vol
+	axis            float64   // axe de piste constaté, terrain à position approchée
+	axisOf          *Airfield
 }
 
 type sample struct {
@@ -108,6 +110,16 @@ func (t *Track) moving() string {
 
 func (t *Track) onRunway(a *Airfield) bool {
 	d, c := a.Rel(a.RwyA, t.Pos)
+	if a.rough {
+		// Position approchée : l'axe est celui où l'avion roule vite.
+		off := math.Abs(angDiff(t.Trk, a.Course))
+		if t.Ground && t.GS > 40 && math.Abs(c) < 500 && min(off, 180-off) < 15 {
+			t.axis, t.axisOf = c, a
+		}
+		if t.axisOf == a {
+			return t.Ground && -d > -400 && -d < a.Length+400 && math.Abs(c-t.axis) < 40
+		}
+	}
 	return t.Ground && -d > -30 && -d < a.Length+30 && math.Abs(c) < max(a.half, 40)
 }
 

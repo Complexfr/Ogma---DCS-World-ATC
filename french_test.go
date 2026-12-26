@@ -37,13 +37,16 @@ func TestFrenchFormats(t *testing.T) {
 	for _, x := range strings.Split("turn right heading|turn left heading|continue heading|vacate via|vacate|when ready|information|I L S not available runway|I L S|frequency|you are at the|departing|-hand circuit runway|runway|enter the control zone via|the field is at your|after departure turn  heading|turn  heading|wingm31n 2 miles in trail|zone%d|cleared to|contact", "|") {
 		partial[x] = true
 	}
+	for _, x := range []string{"flank", "beam", "drag", "group", "target", "case recovery", "case  recovery", "no published  for runway", "cap", "%.0f NM", "Impact à %d m de l'objectif ()", "à %d h", "le meilleur à %d m de l'objectif ()", "%d m en moyenne", "aucun porte-avions visible dans cette mission", "marshal on the  radial"} {
+		partial[x] = true
+	}
 	partial["squawk"] = true // suivi du code
 	partial["bird condition"], partial["flight level"] = true, true
 	partial["%d hectopascals"], partial["when vacated"] = true, true
 	seen := map[string]bool{}
 	for _, f := range files {
 		switch f {
-		case "atc.go", "ifr.go", "regime.go", "guard.go", "flight.go", "relief.go", "wake.go", "taxi.go", "plan.go", "strips.go", "helo.go", "nofly.go", "atis.go", "persona.go", "procs.go":
+		case "atc.go", "ifr.go", "regime.go", "guard.go", "flight.go", "relief.go", "wake.go", "taxi.go", "plan.go", "strips.go", "helo.go", "nofly.go", "atis.go", "persona.go", "procs.go", "awacs.go", "side.go", "carrier.go", "lso.go", "ops.go", "score.go", "mission.go", "local.go":
 		default:
 			continue
 		}
@@ -52,7 +55,7 @@ func TestFrenchFormats(t *testing.T) {
 			for _, x := range strings.Split(strings.Trim(m[1], "., "), ", ") {
 				ok := false
 				for _, v := range []string{"31", "north", "Batumi", "4 miles", "3000 feet", "V F R", "right", ""} {
-					y := strings.NewReplacer("%s", v, "%d", "31", "%03d", "031", "%04d", "4321", "%.1f", "3.1", "%.2f", "29.92").Replace(x)
+					y := strings.NewReplacer("%s", v, "%d", "31", "%03d", "031", "%04d", "4321", "%.1f", "3.1", "%02d", "31", "%.0f", "31", "%.2f", "29.92").Replace(x)
 					y = strings.Join(strings.Fields(y), " ")
 					if _, good := frPart(y); good || y == "" || y == v {
 						ok = true

@@ -10,11 +10,14 @@ import (
 )
 
 // Français en option : les contrôleurs des terrains et de l'en-route parlent
-// français. L'AWACS, le JTAC, le porte-avions, le champ de tir et la garde
-// restent en anglais, comme dans la réalité.
+// français, l'AWACS, le JTAC, le porte-avions et le champ de tir aussi, avec les
+// mots de code de l'OTAN en anglais.
 
 //go:embed assets/francais.txt
 var frTable string
+
+//go:embed assets/francais-tac.txt
+var frTactical string
 
 type frLine struct {
 	re *regexp.Regexp
@@ -24,7 +27,8 @@ type frLine struct {
 
 var frLines = sync.OnceValue(func() []frLine {
 	var out []frLine
-	for _, l := range strings.Split(frTable, "\n") {
+	first, last, _ := strings.Cut(frTactical, "\n####")
+	for _, l := range strings.Split(first+"\n"+frTable+"\n"+last, "\n") {
 		en, fr, ok := strings.Cut(l, " | ")
 		if !ok || strings.HasPrefix(l, "# ") && strings.Contains(l, "anglais | fr") {
 			continue
@@ -63,7 +67,7 @@ var frNames = []struct{ en, fr string }{
 	{"Nalchik", "Naltchik"}, {"Gelendzhik", "Guelendjik"}, {"Damascus", "Damas"}, {"Cairo", "Le Caire"}, {"Georgia", "Géorgie"}, {"Dunkirk", "Dunkerque"},
 }
 
-var frPhrases = strings.NewReplacer("Black Sea", "Mer Noire", "North East", "Nord-Est", "North West", "Nord-Ouest", "South East", "Sud-Est", "South West", "Sud-Ouest",
+var frPhrases = strings.NewReplacer("Carrier Tower", "Tour porte-avions", "Carrier Approach", "Approche porte-avions", "Range Control", "Champ de tir", "Black Sea", "Mer Noire", "North East", "Nord-Est", "North West", "Nord-Ouest", "South East", "Sud-Est", "South West", "Sud-Ouest",
 	"north east", "nord-est", "north west", "nord-ouest", "south east", "sud-est", "south west", "sud-ouest", "River West", "Rivière Ouest", "I L S", "ILS", "V F R", "VFR", "I F R", "IFR", "V M C", "VMC", " x-ray", " X", " X-ray", " X", " yankee", " Y")
 
 func frPlace(s string) string {
@@ -158,7 +162,7 @@ var frElide = regexp.MustCompile(`\b([dD]e|[jJ]e|[lL]e) ([AEIOUÉaeiouéH])`)
 
 // frTidy règle les élisions et les sens de « bonjour ».
 func frTidy(s string) string {
-	s = strings.ReplaceAll(s, "de Le Caire", "du Caire")
+	s = strings.NewReplacer("de Le Caire", "du Caire", " au ouest", " à l'ouest", " au est", " à l'est").Replace(s)
 	s = frElide.ReplaceAllStringFunc(s, func(m string) string {
 		if strings.HasSuffix(m, "H") {
 			return m
@@ -172,7 +176,7 @@ func frTidy(s string) string {
 }
 
 // speaksFrench dit si une position parle français.
-func (e *Engine) speaksFrench(svc string) bool { return e.French && !sideSvc(svc) }
+func (e *Engine) speaksFrench(svc string) bool { return e.French }
 
 // french traduit un message quand la position parle français.
 func (e *Engine) french(svc, text, callsign string) string {
@@ -184,9 +188,11 @@ func (e *Engine) french(svc, text, callsign string) string {
 
 // english ramène à l'anglais ce que dit le pilote.
 func (e *Engine) english(text string) string {
+	e.said = ""
 	if !e.French {
 		return text
 	}
+	e.said = text
 	return fromFrench(text)
 }
 

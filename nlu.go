@@ -14,6 +14,8 @@ import (
 // 4. la situation du vol, fournie par le moteur, départage.
 
 type Parsed struct {
+	Local    string // départ ou retour local nommé
+	LocalRec bool
 	Repaired string // phrase relue par le son, sinon vide
 	Intent   string
 	Score    float64
@@ -917,6 +919,17 @@ func parseText(text, callsign string, prior map[string]float64, f *Airfield) Par
 			p.Intent, p.Score = in, s
 		} else if s > p.AltScore {
 			p.Alt, p.AltScore = in, s
+		}
+	}
+	if name, rec, ok := localAsk(f, n); ok {
+		p.Local, p.LocalRec = name, rec
+		if name != "" {
+			p.Point = "" // le nom de la procédure, pas une position
+		}
+		switch p.Intent {
+		case "ready", "takeoff", "airborne", "startup", "goaround", "mayday", "pan":
+		default:
+			p.Intent, p.Score = "local", 2
 		}
 	}
 	return p

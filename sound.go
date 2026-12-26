@@ -319,6 +319,15 @@ func namesFor(callsign string, f *Airfield) []saying {
 		for _, x := range f.Points {
 			add("point " + strings.ToLower(x.Name))
 		}
+		for _, x := range f.locals {
+			for _, a := range x.alts[:1] {
+				if x.Rec {
+					add("request " + a + " recovery")
+				} else {
+					add("request " + a + " departure")
+				}
+			}
+		}
 	}
 	nameCache.Store(key, l)
 	return l

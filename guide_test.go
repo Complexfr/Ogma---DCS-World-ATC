@@ -27,14 +27,17 @@ func TestGuide(t *testing.T) {
 
 // Les phrases françaises aussi.
 func TestGuideFrench(t *testing.T) {
-	l := regexp.MustCompile(`data-f="(\w*)" data-p="(\w*)"><b>([^<]+)</b>`).FindAllStringSubmatch(string(guideHTML), -1)
+	l := regexp.MustCompile(`data-f="(\w*)" data-p="(\w*)"(?: data-v="(\w+)")?><b>([^<]+)</b>`).FindAllStringSubmatch(string(guideHTML), -1)
 	if len(l) < 15 {
 		t.Fatal(len(l), "phrases")
 	}
 	for _, m := range l {
-		text := html.UnescapeString(m[3])
-		p := calibPhrase{fromFrench(text), m[1], m[2], ""}
-		if !isFrench(text) || !p.check(p.text, "Colt 1-1", batumi) {
+		text := html.UnescapeString(m[4])
+		p := calibPhrase{fromFrench(text), m[1], m[2], m[3]}
+		if m[3] != "" {
+			p.text = fromFrenchSide(m[3], text)
+		}
+		if m[3] == "" && !isFrench(text) || !p.check(p.text, "Colt 1-1", batumi) {
 			t.Errorf("%q -> %q, attendu %s", text, p.text, m[1])
 		}
 	}

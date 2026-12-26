@@ -56,6 +56,7 @@ type Pilot struct {
 
 	via       string // point d'entrée assigné, à annoncer
 	viaAt     time.Time
+	local     string // départ local demandé
 	exit      string // point de sortie demandé
 	greeted   bool
 	clearAt   time.Time
@@ -127,6 +128,7 @@ type Engine struct {
 	Now     func() time.Time
 
 	Side     map[string]*Pilot // contacts avec l'AWACS et le porte-avions
+	said     string            // phrase du pilote, avant traduction
 	sideLast string
 	sideAt   time.Time
 	CV       Boat
@@ -231,6 +233,7 @@ func (e *Engine) Runways() (arr, dep string) {
 		limit = 6
 		e.useArr, e.useDep = e.F.ArrCalm, e.F.DepCalm
 	}
+	limit = e.F.calmTail(limit)
 	if !calm && e.tail(e.useArr) > limit {
 		e.useArr = e.F.Other(e.useArr)
 	}
@@ -476,7 +479,7 @@ func (e *Engine) prior(p *Pilot) map[string]float64 {
 }
 
 var requestText = map[string]string{
-	"hung": "hung ordnance", "cable": "arrested landing", "bird": "bird activity", "pirep": "pilot report", "nordo": "no radio", "dearmed": "dearm complete",
+	"local": "a local departure or recovery", "hung": "hung ordnance", "cable": "arrested landing", "bird": "bird activity", "pirep": "pilot report", "nordo": "no radio", "dearmed": "dearm complete",
 	"taxi": "taxi", "startup": "start-up", "takeoff": "takeoff", "inbound": "to land", "goaround": "going around", "vacated": "runway vacated", "leave": "a frequency change",
 	"heading": "a heading to the field", "trafficq": "traffic information", "info": "airfield information", "taxiback": "taxi to parking", "lineup": "to line up", "final": "on final", "circuits": "circuits", "vectors": "vectors",
 	"downwind": "downwind", "base": "base", "airborne": "airborne", "ready": "ready for departure", "overhead": "overhead break", "initial": "initial", "break": "in the break", "landing": "landing",
@@ -766,6 +769,9 @@ func (e *Engine) readback(p *Pilot, q *Parsed) bool {
 	if echo && is("altimeter", "wind") {
 		return true // pression ou vent répétés avec la consigne
 	}
+	if echo && q.Intent == "local" && q.Local != "" && (p.lastKind == "local" || p.lastKind == "join" || p.lastKind == "taxi") {
+		return true // consignes répétées
+	}
 	switch p.lastKind {
 	case "regime":
 		if echo && (q.Intent == "regime" || q.Intent == "ifr" || q.Intent == "level" || q.Intent == "squawking" && strings.Contains(q.Norm, p.Code)) {
@@ -857,6 +863,9 @@ func (e *Engine) act(p *Pilot, q Parsed) {
 	// Au sol, « when airborne, request to re-enter the pattern » demande des tours de piste.
 	if ground && reRePattern.MatchString(q.Norm) && (q.Intent == "inbound" || q.Intent == "airborne") {
 		q.Intent = "circuits"
+	}
+	if e.local(p, q, o) {
+		return
 	}
 	if e.procs(p, q, o) {
 		return
@@ -1380,6 +1389,8 @@ func (e *Engine) clearTakeoff(p *Pilot) {
 	}
 	if p.IFR.On {
 		after = ", when airborne " + e.handoff(p, svcApproach, "report passing 1000 feet")
+	} else if x := e.localTail(p); x != "" {
+		after = x
 	} else if p.Circuits {
 		after = fmt.Sprintf(", after departure %s-hand circuit, report downwind", sideWord(e.F.PatternSide(p.Rwy)))
 	} else if pt := e.F.Point(p.exit); pt != nil {

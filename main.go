@@ -20,7 +20,7 @@ import (
 )
 
 const (
-	version = "0.22.0"
+	version = "0.23.0"
 	uiAddr  = "127.0.0.1:47810"
 )
 
@@ -304,6 +304,7 @@ func (a *App) reset() {
 }
 
 func newApp(dir string) *App {
+	loadLocal(filepath.Join(dir, "procedures.txt"))
 	a := &App{dir: dir, e: newEngine(batumi), sim: newSim(batumi), srsPort: 7082, txRadio: -1, speech: make(chan speech, 20), voiceOK: "absente", tacStatus: "désactivé"}
 	a.book = loadBook(dir)
 	a.e.Book = a.book

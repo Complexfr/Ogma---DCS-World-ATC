@@ -211,6 +211,14 @@ func (e *Engine) need(p *Pilot, q Parsed) string {
 			return svcGround
 		}
 		return ""
+	case "local":
+		if q.LocalRec && far > 20*nm {
+			return svcApproach
+		}
+		if parked && !q.LocalRec && strings.Contains(q.Norm, "taxi") {
+			return svcGround
+		}
+		return ""
 	case "startup", "taxi", "taxiback", "vacated", "progressive":
 		if ground {
 			return svcGround

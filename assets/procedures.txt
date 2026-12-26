@@ -1,0 +1,31 @@
+# Procédures locales, terrain par terrain. Copie modifiable : fichier
+# procedures.txt du dossier de données d'Ogma (relu au démarrage).
+#
+# [Carte | Terrain]
+# calm 21                 piste préférée par vent faible (sens)
+# tail 10                 vent arrière accepté avant de changer de piste, en noeuds
+# circuit 3500            hauteur du break, en pieds (altitude)
+# point NOM = latitude longitude
+# dep NOM = façons de le dire | sens de piste | consignes
+# rec NOM = façons de le dire | sens de piste | point à rappeler | consignes
+#
+# Les consignes sont dites telles quelles, en anglais.
+
+[Nevada | Nellis]
+# Sources publiques : instruction Nellis AFBI 11-250 (2022) et fiches des
+# escadrons virtuels vJaBoG32 (2014 à 2020). Pour DCS, pas pour le vol réel.
+calm 21
+tail 10
+circuit 3500
+point Apex = 36.35967 -114.90567
+point Gass Peak = 36.40233 -115.17767
+point Craig = 36.25409 -115.13805
+point Flex = 36.32671 -115.04312
+dep FLEX = flex, flecks, flicks, flexed | 03 | remain below 3000 feet until north of the field, turn left within 4 miles, proceed north of Flex, 4000 feet or below, then heading 270, maintain VFR
+dep FYTTR = fyttr, fighter, fitter, fyter, fighter low, fitter low | 03 | remain below 3000 feet until north of the field, turn left within 4 miles, proceed north of Flex, then heading 270, join the 15 DME arc south, 5000 feet or below, then Nellis radial 269 outbound
+dep FYTTR = | 21 | runway heading until past the golf course, then turn right heading 300, cross Nellis radial 255 between 5000 and 6000 feet, then radial 269 outbound
+dep DREAM = dream, dreams | 21 | 3000 feet or below until past the golf course, then turn right heading 300, cross Nellis radial 256 between 5000 and 6000 feet, then Las Vegas radial 349 outbound within 12 DME
+dep CRAIG = craig, greg, crag | 21 | 3000 feet or below until past the golf course, then turn right, cross Craig Road northbound between 5000 and 6000 feet
+rec STRYK = stryk, strike, stryke, strikes, stryker, strick | 21 | Apex | cross STRYK 9500 feet or above, proceed to Gass Peak, 8500 feet or above, then Apex, 4500 feet or above, cross 5 miles at 4000 feet
+rec STRYK = | 03 | Gass Peak | cross STRYK 9500 feet or above, proceed to Gass Peak, 8500 feet or above, then 8 miles west of the field at 5500 feet, cross Las Vegas Boulevard 4000 feet or above
+rec ACTON = acton, action, actin, act on, aqton | 21 | Apex | from ACTON between 8000 and 10000 feet, proceed to Apex, 4500 feet or above, cross 5 miles at 4000 feet

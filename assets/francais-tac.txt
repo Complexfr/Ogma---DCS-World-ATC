@@ -1,0 +1,341 @@
+# AWACS, contrôleur au sol, porte-avions, champ de tir et procédures locales. Même format que francais.txt.
+# Les mots de code OTAN restent tels quels, comme à la radio en France : BRAA, hot, flank, beam, drag, bogey, tally, angels, Charlie, shack.
+negative radar contact | pas de contact radar
+negative contact with the carrier | pas de contact avec le porte-avions
+no contact with you | je ne vous ai pas
+say your position | indiquez votre position
+mother bears # | porte-avions au #
+survivor bears # | survivant au #
+target bears # | objectif au #
+tanker bears # | ravitailleur au #
+bears # | au #
+range @ bears # | champ de tir @ au #
+copy refuel complete | ravitaillement terminé reçu
+copy splash | splash reçu
+radar contact # miles | contact radar à # milles
+no picture available | pas de situation radar disponible
+unable to call a scramble | alerte impossible
+vector to home plate available | cap vers le terrain disponible
+picture clean | rien sur la situation
+threat | menace
+tracking $ | en route $
+group BRAA # | groupe BRAA #
+first group BRAA # | premier groupe BRAA #
+second group BRAA # | deuxième groupe BRAA #
+third group BRAA # | troisième groupe BRAA #
+target group BRAA # | objectif groupe BRAA #
+# groups | # groupes
+# group | # groupe
+# contacts | # contacts
+# thousand | # mille pieds
+climb # thousand | montez # mille pieds
+hot | hot
+flank $ | flank $
+beam $ | beam $
+drag $ | drag $
+hostile | hostile
+friendly | ami
+neutral | neutre
+bogey | bogey
+caution | attention
+group trailing you | groupe dans votre arrière
+scramble | alerte décollage
+vector # | cap #
+contact Tower for immediate departure | contactez la Tour pour un départ immédiat
+roger alert 5 | reçu alerte à 5 minutes
+alert 5 | alerte à 5 minutes
+monitor this frequency | veillez cette fréquence
+no tasking at this time | pas de mission pour l'instant
+return approved | retour approuvé
+safe corridor direct @ | couloir sûr direct @
+# thousand or below | # mille pieds ou moins
+# knots maximum | # nœuds maximum
+negative transponder | pas de transpondeur
+identified by position | identifié par la position
+unable to check your transponder | contrôle du transpondeur impossible
+confirm squawking | confirmez le code affiché
+parrot sour | parrot sour
+parrot sweet | parrot sweet
+check transponder on | vérifiez transpondeur en marche
+mode 3 # | mode 3 #
+india sweet | india sweet
+india sour | india sour
+check mode 4 | vérifiez le mode 4
+copy your report | compte rendu reçu
+passed to intelligence | transmis au renseignement
+say playtime remaining | indiquez l'autonomie restante
+copy playtime | autonomie reçue
+copy | reçu
+survivor position marked | position du survivant relevée
+# miles $ of @ | # milles $ de @
+remain overhead if able | restez à la verticale si possible
+no survivor reported | aucun survivant signalé
+you are over the survivor position | vous êtes à la verticale du survivant
+report survivor on board | rappelez survivant à bord
+outstanding | excellent
+north # degrees # | nord # degrés #
+south # degrees # | sud # degrés #
+east # degrees # | est # degrés #
+west # degrees # | ouest # degrés #
+# miles | # milles
+ready for 9 line | prêt pour le 9 lignes
+bogey dope | bogey dope
+picture | situation
+declare or vector | declare ou cap
+in hot or off | en passe ou dégagé
+range entry | entrée champ de tir
+in hot | en passe
+off or complete | dégagé ou terminé
+no tanker on station | pas de ravitailleur sur zone
+# impacts | # impacts
+no spot | impact non vu
+unable to score | pas de résultat
+best # meters | meilleur # mètres
+average # meters | moyenne # mètres
+# o'clock | à # heures
+shack | shack
+# meters | # mètres
+# scored passes | # passes notées
+rank # of # | rang # sur #
+no score recorded | aucun résultat enregistré
+no eyes on target | objectif non vu
+unable to control | guidage impossible
+thanks for the support | merci pour l'appui
+no target within # miles | aucun objectif à moins de # milles
+remain on station | restez sur zone
+type 2 control | contrôle de type 2
+bomb on coordinates | tir sur coordonnées
+target area bears # | zone d'objectif au #
+say when ready for 9 line | annoncez prêt pour le 9 lignes
+say when ready for next target | annoncez prêt pour l'objectif suivant
+lines 1 to 3 from the overhead | lignes 1 à 3 depuis la verticale
+elevation # feet | altitude objectif # pieds
+no mark | pas de marquage
+no friendlies near | pas d'amis à proximité
+friendlies $ # meters | amis au $ à # mètres
+egress $ | dégagement au $
+read back elevation and coordinates | collationnez altitude et coordonnées
+report in | rappelez en passe
+abort | annulez
+danger close | danger close
+target # miles | objectif à # milles
+call in when closer | rappelez en passe plus près
+you are not pointing at the target | vous n'êtes pas face à l'objectif
+cleared hot | autorisé tir
+no clearance was given | aucune autorisation n'a été donnée
+good effect on target | bons effets sur l'objectif
+good effect | bons effets
+target destroyed | objectif détruit
+mission successful | mission réussie
+# destroyed | # détruits
+# remaining | # restants
+cleared for immediate reattack | nouvelle passe immédiate autorisée
+no effect observed yet | pas d'effet observé
+reattack approved | nouvelle passe approuvée
+that is your target | c'est votre objectif
+from your position target bears # | depuis votre position objectif au #
+elevation as passed | altitude comme indiquée
+report tally | rappelez tally
+# $ and # $ | # $ et # $
+air defense missile | système sol-air
+air defense missiles | systèmes sol-air
+anti-aircraft gun | canon antiaérien
+anti-aircraft guns | canons antiaériens
+tank | char
+tanks | chars
+armored vehicle | véhicule blindé
+armored vehicles | véhicules blindés
+artillery | pièces d'artillerie
+troops | groupes d'infanterie
+truck | camion
+trucks | camions
+vehicle | véhicule
+vehicles | véhicules
+# air defense $ | # système sol-air
+# anti-aircraft $ | # canon antiaérien
+# tanks | # chars
+# tank | # char
+# armored vehicles | # véhicules blindés
+# armored vehicle | # véhicule blindé
+# artillery | # pièces d'artillerie
+# troops | # groupes d'infanterie
+# trucks | # camions
+# truck | # camion
+# vehicles | # véhicules
+# vehicle | # véhicule
+no range is open today | aucun champ de tir ouvert aujourd'hui
+switches safe | armement sur sûreté
+leave the range heading # | quittez le champ de tir au cap #
+continue dry | continuez à sec
+you are not cleared into the range | vous n'êtes pas autorisé dans le champ de tir
+# aircraft in the range | # avions dans le champ de tir
+call in inside # miles | rappelez en passe à moins de # milles
+next pass at your discretion | passe suivante à votre initiative
+call in | annoncez en passe
+or report complete | ou rappelez terminé
+range @ occupied by # aircraft | champ de tir @ occupé par # avions
+hold outside | attendez à l'extérieur
+# miles clear | à # milles
+report holding | rappelez en attente
+range @ is yours | champ de tir @ à vous
+master arm safe until inbound | armement sur sûreté jusqu'à la passe
+call in on every pass | annoncez chaque passe
+cease fire | halte au feu
+# aircraft entering the range | # avions entrent dans le champ de tir
+stay dry | restez à sec
+tasking | mission
+new tasking if available | nouvelle mission si disponible
+you are already tasked | vous avez déjà une mission
+say if you accept | dites si vous acceptez
+a pilot is down | un pilote est au sol
+position bears # | position au #
+land or hover overhead below # feet to pick up the survivor | posez-vous ou restez en stationnaire à la verticale sous # pieds pour prendre le survivant
+find the position and orbit for # minutes below # feet | trouvez la position et orbitez # minutes sous # pieds
+reconnaissance point bears # | point de reconnaissance au #
+overfly within 1 mile below # feet | survolez à moins de 1 mille sous # pieds
+passenger transport | transport de passager
+pick up at @ | prise en charge à @
+destination @ | destination @
+ferry flight | convoyage
+deliver your aircraft to @ | livrez votre avion à @
+full stop | arrêt complet
+tasking confirmed | mission confirmée
+deliver within # minutes | livraison sous # minutes
+i will call the result | je vous annoncerai le résultat
+tasking cancelled | mission annulée
+tasking complete | mission terminée
+well done | bien joué
+good pictures received | bonnes photos reçues
+survivor on board | survivant à bord
+you are overhead the position | vous êtes à la verticale de la position
+keep orbiting | continuez l'orbite
+position confirmed | position confirmée
+rescue helicopter on the way | hélicoptère de sauvetage en route
+aircraft delivered | avion livré
+passenger on board | passager à bord
+passenger delivered # minutes late | passager livré avec # minutes de retard
+passenger delivered on time | passager livré à l'heure
+roger emergency | urgence reçue
+ready deck | pont dégagé
+BRC # | BRC #
+charlie on arrival | Charlie à l'arrivée
+report the ball | rappelez ball
+recovery cancelled | appontage annulé
+you are not on deck | vous n'êtes pas sur le pont
+wind over deck # knots | vent sur le pont # nœuds
+follow the directors to the catapult | suivez les placeurs vers la catapulte
+after launch clearing turn | après catapultage virage de dégagement
+# feet until # miles | # pieds jusqu'à # milles
+report airborne | rappelez en l'air
+proceed on mission | poursuivez votre mission
+follow the directors | suivez les placeurs
+angels # | angels #
+expected approach time # | heure d'approche prévue minute #
+traffic ahead | trafic devant
+hold angels # | attendez angels #
+hold overhead angels # | attendez à la verticale angels #
+final bearing # | axe final #
+report platform | rappelez platform
+roger platform | reçu platform
+continue descent # feet | poursuivez la descente vers # pieds
+fly heading # | cap #
+report overhead | rappelez verticale
+report initial | rappelez initiale
+signal delta | signal Delta
+signal charlie | signal Charlie
+# in the pattern | # dans le circuit
+cleared to break | break autorisé
+report abeam | rappelez travers
+paddles | Paddles
+roger clara | reçu Clara
+roger ball | reçu ball
+# knots | # nœuds
+case one recovery | appontage Case 1
+case two recovery | appontage Case 2
+case three recovery | appontage Case 3
+CV-1 approach | approche CV-1
+expected BRC # | BRC prévu #
+report see you at 10 | rappelez bateau en vue à 10 milles
+marshal on the # radial | attente sur le radial #
+time now # | il est minute #
+report established | rappelez établi
+right of course | à droite de l'axe
+slightly right of course | légèrement à droite de l'axe
+left of course | à gauche de l'axe
+slightly left of course | légèrement à gauche de l'axe
+on course | sur l'axe
+well above glide path | très au-dessus du plan
+well below glide path | très au-dessous du plan
+bolter | bolter
+climb # feet | montez # pieds
+turn downwind when clear | virez vent arrière une fois dégagé
+good trap | bon appontage
+call the ball | annoncez ball
+level # feet | stable # pieds
+contact $ on # when you have the ship in sight | contactez $ sur # bateau en vue
+three quarter mile | trois quarts de mille
+dirty up | train et volets sortis
+approaching glide path | vous approchez du plan
+begin descent | commencez la descente
+O K pass | bonne passe
+no grade | passe non retenue
+fair pass | passe moyenne
+groove time # seconds | # secondes en finale
+a little $ at the start | un peu $ au début
+a little $ in the middle | un peu $ au milieu
+a little $ in close | un peu $ près du pont
+$ at the start | $ au début
+$ in the middle | $ au milieu
+$ in close | $ près du pont
+high | haut
+low | bas
+lined up right | à droite
+lined up left | à gauche
+@ departure approved runway # | départ @ approuvé piste #
+@ recovery approved runway # | retour @ approuvé piste #
+unable @ departure | départ @ impossible
+unable @ recovery | retour @ impossible
+runway # in use | piste # en service
+departure available | départs disponibles
+recovery available | retours disponibles
+no published departure for runway # | pas de départ publié pour la piste #
+no published recovery for runway # | pas de retour publié pour la piste #
+confirm a local departure or recovery | confirmez départ ou retour local
+remain below # feet until north of the field | restez sous # pieds jusqu'au nord du terrain
+turn left within # miles | virez à gauche avant # milles
+proceed north of @ | passez au nord de @
+then heading # | puis cap #
+maintain V F R | restez VFR
+maintain VFR | restez VFR
+join the # DME arc south | rejoignez l'arc # DME vers le sud
+then @ radial # outbound | puis radial # de @ en éloignement
+then @ radial # outbound within # DME | puis radial # de @ en éloignement avant # DME
+then radial # outbound | puis radial # en éloignement
+runway heading until past the golf course | dans l'axe jusqu'après le golf
+# feet or below until past the golf course | # pieds ou moins jusqu'après le golf
+then turn right heading # | puis virez à droite cap #
+then turn right | puis virez à droite
+cross @ radial # between # and # feet | passez le radial # de @ entre # et # pieds
+cross Craig Road northbound between # and # feet | passez Craig Road vers le nord entre # et # pieds
+cross # miles at # feet | passez # milles à # pieds
+cross @ # feet or above | passez @ à # pieds ou plus
+then # miles west of the field at # feet | puis # milles ouest du terrain à # pieds
+from @ between # and # feet | depuis @ entre # et # pieds
+BRAA # | BRAA #
+reconnaissance point | point de reconnaissance
+target $ | objectif $
+group $ | groupe $
+#### après francais.txt
+mother | porte-avions
+from mother | depuis le porte-avions
+from @ | depuis @
+@ bears # | @ au #
+clean | clean
+continue | continuez
+proceed | poursuivez
+proceed to @ | rejoignez @
+@ departure | départ @
+proceed to @ | rejoignez @
+# feet or above | # pieds ou plus
+then @ | puis @
+# feet or above | # pieds ou plus

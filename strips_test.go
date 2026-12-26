@@ -11,7 +11,7 @@ func TestStrips(t *testing.T) {
 	multi := 0
 	for _, f := range fields {
 		for _, s := range f.Strips {
-			if s.main() != f || zoneOf[s] == nil || len(f.Strips) > 1 && s.Length < 500 {
+			if s.main() != f || zoneOf[s] == nil || len(f.Strips) > 1 && s.Length < 450 {
 				t.Error(f.Name, s.RwyA)
 			}
 			if len(f.Strips) > 1 {
@@ -37,7 +37,7 @@ func TestStrips(t *testing.T) {
 	f := fieldNamed("Nevada", "Nellis")
 	r := &rig{t: t, e: newEngine(f), s: newSim(f), now: time.Unix(1e9, 0)}
 	r.e.Now = func() time.Time { return r.now }
-	r.e.Out = func(p *Pilot, s string) { r.last = s; r.out = append(r.out, s); t.Log(s) }
+	r.e.Out = func(p *Pilot, s string) { r.last = s; r.out = append(r.out, s) }
 	r.p = r.e.Pilot("own", "Colt 1-1")
 	put := func(rwy string, d float64) {
 		s := f.stripOf(rwy)

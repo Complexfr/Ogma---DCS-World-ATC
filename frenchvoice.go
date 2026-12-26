@@ -76,6 +76,15 @@ var (
 // frLetters épelle un sigle.
 var frLetters = strings.Fields("a bé cé dé e effe gé ache i ji ka elle emme enne o pé cu erre esse té u vé doublevé ixe igrec zède")
 
+// frCodes : mots de code anglais, écrits comme un pilote français les dit.
+var frCodes = map[string]string{
+	"braa": "bra", "hot": "hotte", "flank": "flanque", "beam": "bime", "drag": "drague", "bogey": "bogui", "tally": "tali", "shack": "chaque",
+	"clean": "cline", "angels": "énjeulse", "ball": "bôle", "bolter": "bolteur", "paddles": "padeulse", "marshal": "marchal", "warrior": "ouarior", "case": "quéïsse",
+	"charlie": "charli", "platform": "platforme", "break": "bréque", "parrot": "parotte", "sweet": "souite", "sour": "saoueur", "declare": "dicleur", "dope": "dope", "magic": "madjique",
+}
+
+var frCode = regexp.MustCompile(`(?i)\b(braa|hot|flank|beam|drag|bogey|tally|shack|clean|angels|ball|bolter|paddles|marshal|warrior|case|charlie|platform|parrot|sweet|sour|declare|magic)\b`)
+
 // spokenFr transforme le texte français affiché en texte à prononcer.
 func spokenFr(s string) string {
 	num := func(m string) string {
@@ -100,6 +109,8 @@ func spokenFr(s string) string {
 	s = reFrType.ReplaceAllString(s, "$1 $2")
 	s = reFrCall.ReplaceAllStringFunc(s, func(m string) string { return strings.ReplaceAll(m, "-", " ") })
 	s = reFrNum.ReplaceAllStringFunc(s, func(m string) string { return " " + num(m) + " " })
+	s = localSpoken.Replace(s)
+	s = frCode.ReplaceAllStringFunc(s, func(m string) string { return frCodes[strings.ToLower(m)] })
 	s = strings.ReplaceAll(s, "TACAN", "Tacane")
 	s = reFrAcr.ReplaceAllStringFunc(s, func(m string) string {
 		if m == "A" || m == "À" {

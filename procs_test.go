@@ -120,7 +120,7 @@ func TestRangeScore(t *testing.T) {
 	a.cfg.Source, a.plane = "dcs", "FA-18C_hornet"
 	a.setPlayer("Bob")
 	var out []string
-	a.e.Out = func(p *Pilot, s string) { out = append(out, s) }
+	a.e.Out = func(p *Pilot, s string) { heardMsg(p, s); out = append(out, s) }
 	f := a.e.F
 	c := Vec{20000, 5000}
 	lat, lon := f.Geo(c)

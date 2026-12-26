@@ -65,6 +65,9 @@ type Airfield struct {
 	net          *taxiNet
 	Ils, Nav     map[string]string
 	Strips       []*Airfield // pistes du terrain, la principale d'abord
+	locals       []localProc // départs et retours à vue nommés
+	tailMax      float64     // vent arrière admis, règle locale
+	rough        bool        // piste placée à quelques centaines de mètres près
 	half         float64     // demi-largeur retenue pour « sur la piste », en mètres
 }
 
@@ -167,7 +170,7 @@ var fields = func() []*Airfield {
 		St                     [][]any           // autres pistes : deux seuils, deux noms
 		Il                     map[string]string // ILS par piste
 		Na                     map[string]string // t : TACAN, v : VOR, n : NDB ; ti, vi, ni : indicatifs
-		Mu                     int               // seuils hors cartes, moins précis
+		Mu                     int               // 1 : seuils hors cartes, moins précis ; 2 : position approchée
 	}
 	if err := json.Unmarshal(fieldsJSON, &raw); err != nil {
 		panic(err)
@@ -220,6 +223,7 @@ var fields = func() []*Airfield {
 		if a.half = 40; r.Mu == 1 {
 			a.half = 70
 		}
+		a.rough = r.Mu == 2
 		a.placeHolds(r.H == nil && len(r.K) == 2)
 		for _, p := range r.P {
 			key := p[0].(string)
@@ -265,6 +269,11 @@ func (a *Airfield) strip(s []any) *Airfield {
 	end := b.Local(n(2), n(3))
 	b.Course, b.Length = end.Hdg(), end.Len()
 	b.Parking = b.Local(a.Geo(a.Parking))
+	b.Points = nil
+	for _, p := range a.Points {
+		p.Pos = b.Local(a.Geo(p.Pos))
+		b.Points = append(b.Points, p)
+	}
 	b.placeHolds(true)
 	b.VecA, b.VecB = b.clearFinal(b.RwyA), b.clearFinal(b.RwyB)
 	b.Flat = b.VecA && b.VecB

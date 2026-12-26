@@ -75,6 +75,11 @@ func (e *Engine) addressed(text string) string {
 		return ""
 	}
 	t := plainText(text)
+	if e.said != "" {
+		if x := fromFrenchSide(svcAwacs, e.said); x != "" {
+			t = x
+		}
+	}
 	w := strings.Fields(t)
 	head := strings.Join(w[:min(len(w), 7)], " ")
 	switch {
@@ -100,6 +105,11 @@ func (e *Engine) addressed(text string) string {
 	}
 	if in := pickOrder(awacsOrders, t, 0); in == "dope" || in == "picture" || in == "declare" {
 		return svcAwacs
+	}
+	if e.said != "" && e.sideLast != "" {
+		if x := fromFrenchSide(e.sideLast, e.said); x != "" {
+			t = x
+		}
 	}
 	if e.sideLast != "" && e.Now().Sub(e.sideAt) < 90*time.Second && pickOrder(ordersOf(e.sideLast), t, 0) != "" {
 		return e.sideLast
@@ -205,6 +215,12 @@ func (e *Engine) sidePilot(svc string) *Pilot {
 func (e *Engine) HearSide(svc, text string) string {
 	if !ownStation(svc) && e.carrier() == nil {
 		return "aucun porte-avions visible dans cette mission"
+	}
+	if e.said != "" {
+		if x := fromFrenchSide(svc, e.said); x != "" {
+			text = x
+		}
+		e.said = ""
 	}
 	p := e.sidePilot(svc)
 	if p.Svc != svc {

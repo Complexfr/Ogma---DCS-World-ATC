@@ -1,5 +1,26 @@
 # Ogma, journal des modifications
 
+## 0.23.0 — 26/12/2026
+
+Terrains
+- 402 terrains : Bagram, Kaboul et 54 terrains de 1944 à plusieurs pistes ajoutés. Position approchée, à quelques centaines de mètres près.
+- 841 points de report hors du Caucase, d'après les villes réelles. 86 terrains isolés n'en ont pas.
+- Relief de La Manche étendu à la côte française.
+
+Procédures locales (nouveau)
+- Nellis : départs FLEX, FYTTR, DREAM et CRAIG, retours STRYK et ACTON, piste 21 préférée, break à 3500 pieds.
+- Fichier procedures.txt pour ajouter les tiennes, terrain par terrain.
+
+Français
+- AWACS, JTAC, porte-avions et champ de tir parlent et comprennent le français. Les mots de code OTAN restent en anglais.
+
+Corrections
+- « Accept tasking » redonnait la mission au lieu de l'accepter.
+- « Cancel recovery » au porte-avions relançait l'appontage au lieu de l'annuler.
+
+À savoir
+- Rien de cette version n'a encore volé dans DCS.
+
 ## 0.22.0 — 26/12/2026
 
 Relier plusieurs Ogma (nouveau)

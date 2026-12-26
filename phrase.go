@@ -82,6 +82,7 @@ func spoken(s string) string {
 	s = reSide.ReplaceAllStringFunc(s, func(m string) string {
 		return m[:2] + map[byte]string{'L': " left", 'R': " right", 'C': " center"}[m[2]]
 	})
+	s = localSpoken.Replace(s)
 	s = strings.ReplaceAll(s, "QNH", "Q N H")
 	s = strings.ReplaceAll(s, "QFE", "Q F E")
 	s = reInHg.ReplaceAllString(s, "$1 $2$3") // « altimeter two niner niner two »
