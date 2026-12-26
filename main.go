@@ -20,7 +20,7 @@ import (
 )
 
 const (
-	version = "0.24.0"
+	version = "0.25.0"
 	uiAddr  = "127.0.0.1:47810"
 )
 
@@ -32,6 +32,9 @@ var radiosHTML []byte
 
 //go:embed assets/guide.html
 var guideHTML []byte
+
+//go:embed assets/codes.html
+var authHTML []byte
 
 //go:embed assets/calibrage.html
 var calibHTML []byte
@@ -76,6 +79,10 @@ type Config struct {
 	AIOrders  bool    `json:"aiOrders"`  // commander les avions IA de la mission
 	Trainer   bool    `json:"trainer"`   // entraîneur missile
 	Tune      Tune    `json:"tune"`      // réglage sur ta voix
+	Slips     bool    `json:"slips"`     // erreurs du contrôleur, vite corrigées
+	Relief    bool    `json:"relief"`    // relève des contrôleurs
+	Range     bool    `json:"range"`     // portée radio réaliste, relief compris
+	Auth      Auth    `json:"auth"`      // authentification militaire
 	SubsOff   bool    `json:"subsOff"`   // sous-titres coupés
 	Phone     bool    `json:"phone"`     // accès depuis un téléphone du réseau
 	PhoneKey  string  `json:"phoneKey"`
@@ -196,7 +203,7 @@ type speech struct {
 }
 
 func defaults() Config {
-	return Config{Callsign: "Colt 1-1", RealFreq: true, SrsKeys: true, Source: "sim", PTT: PTT{Key: 0x13}, Volume: 0.8, Radio: true, Chatter: true, Moods: true, Missions: true, Updates: true, Model: "precis", Speed: 1.1, Subs: "haut", SrsAddr: "127.0.0.1:5002", SubsSize: "moyen", SubsMe: true, Threads: min(4, max(2, runtime.NumCPU()/3))}
+	return Config{Callsign: "Colt 1-1", RealFreq: true, SrsKeys: true, Source: "sim", PTT: PTT{Key: 0x13}, Volume: 0.8, Radio: true, Chatter: true, Moods: true, Range: true, Slips: true, Relief: true, Missions: true, Updates: true, Model: "precis", Speed: 1.1, Subs: "haut", SrsAddr: "127.0.0.1:5002", SubsSize: "moyen", SubsMe: true, Threads: min(4, max(2, runtime.NumCPU()/3))}
 }
 
 func (a *App) load() {
@@ -246,6 +253,15 @@ func (a *App) apply() {
 		a.e.setStrip(s)
 	}
 	a.e.NoFly, a.e.Moods, a.e.Missions = a.cfg.Zones, a.cfg.Moods, a.cfg.Missions
+	a.e.Slips, a.e.Relief = a.cfg.Slips, a.cfg.Relief
+	a.e.Range = a.cfg.Range && !a.cfg.Shared // en Partagé, SRS règle la portée
+	if a.e.Auth = a.cfg.Auth; a.e.Auth.On {
+		if n, err := a.e.Auth.normal(); err == nil {
+			a.e.Auth = n
+		} else {
+			a.e.Auth.On = false
+		}
+	}
 	if a.cfg.Copilot != copRead && a.cfg.Copilot != copAll {
 		a.cfg.Copilot = ""
 	}
@@ -358,6 +374,12 @@ func newApp(dir string) *App {
 		default:
 		}
 	}
+	a.e.Lost = func(p *Pilot) {
+		if now := time.Now(); now.Sub(a.missed) > 20*time.Second {
+			a.missed = now
+			a.add("info", a.e.station(p, p.Svc)+" t'a répondu, mais tu es "+tooFar+".", "")
+		}
+	}
 	a.e.Grade = func(p *Pilot, g Grade) {
 		if a.crew.quiet {
 			return // phrase du copilote
@@ -419,6 +441,7 @@ func (a *App) transmit(text string, tuned []float64, on bool) {
 	a.heardNote = ""
 	text = a.e.english(text)
 	if !on {
+		a.e.onAir = false
 		if svc := a.e.addressed(text); svc != "" {
 			if why := a.e.HearSide(svc, text); why != "" {
 				a.log[len(a.log)-1].Lost = why
@@ -917,8 +940,12 @@ func (a *App) speakLoop() {
 			a.rxSvc = s.p.Svc
 			a.subtitle(s.who, s.text, 'a', time.Duration(float64(len(pcm))/float64(max(rate, 1))*1e9)+3*time.Second)
 		}
+		q := 1.0
+		if s.p != nil && c.Radio && a.e.Range && a.e.onAir {
+			q = a.e.signal(s.p.Svc)
+		}
 		a.mu.Unlock()
-		err := playPCM(c.Out, radio(pcm, max(rate, 1), c.Volume, c.Radio), rate, func() bool {
+		err := playPCM(c.Out, weaken(radio(pcm, max(rate, 1), c.Volume, c.Radio), rate, q, c.Volume), rate, func() bool {
 			a.mu.Lock()
 			defer a.mu.Unlock()
 			return s.epoch != a.epoch
@@ -1219,7 +1246,7 @@ func (a *App) state(since int) map[string]any {
 	}
 	return map[string]any{"version": version, "log": l, "last": a.n, "traffic": tr, "ships": ships, "own": own, "dcs": dcs, "dcsColor": color, "dcsHelp": help, "hooked": a.hooked, "sees": a.e.Tr.SeesOthers, "tacview": a.tacStatus,
 		"online": a.onlineView(), "phone": a.phoneView(), "check": a.checkView(), "copilot": a.cfg.Copilot, "mission": a.missionView(), "subs": a.overlayText(), "ia": a.iaText(), "hint": a.hint, "zones": a.zoneView(), "ex": a.exerciseView(), "path": a.pathView(), "shared": a.sharedView(), "voice": a.voiceOK, "dl": a.dl, "mic": a.micErr, "level": lvl, "talking": a.talking, "ptt": a.pttName, "joy": a.joyName, "joys": joys.names(), "capture": a.capture, "phase": p.Phase, "rwy": p.Rwy,
-		"arr": arr, "dep": dep, "wind": trim(a.e.windText()), "qnh": trim(a.e.qnhText()), "wx": trim(a.e.wxText()), "source": a.cfg.Source, "field": fieldView(a.e.F, p), "radio": a.radioView()}
+		"shut": a.e.shutView(), "arr": arr, "dep": dep, "wind": trim(a.e.windText()), "qnh": trim(a.e.qnhText()), "wx": trim(a.e.wxText()), "source": a.cfg.Source, "field": fieldView(a.e.F, p), "radio": a.radioView()}
 }
 
 // radioView décrit ce qu'entend et ce qu'émet ta radio, pour l'interface.
@@ -1473,6 +1500,7 @@ func (a *App) command(body []byte) error {
 			a.mu.Unlock()
 			return err
 		}
+		a.cfg.Tune, a.cfg.Auth = old.Tune, old.Auth // réglés sur leurs propres pages
 		if a.cfg.Field != old.Field {
 			a.called, a.cfg.Runway = false, ""
 		}
@@ -1627,6 +1655,24 @@ func (a *App) command(body []byte) error {
 		return a.lookOnline()
 	case "mettre-a-jour":
 		return a.upgrade()
+	case "codes":
+		var n Auth
+		if err := json.Unmarshal(c.Config, &n); err != nil {
+			return err
+		}
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		return a.setAuth(n)
+	case "codes-nouveaux":
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		return a.setAuth(newAuth(a.cfg.Auth))
+	case "codes-planche":
+		return a.writeAuthBoard()
+	case "piste":
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		a.e.toggleRwy()
 	case "kneeboard":
 		return a.writeBoard()
 	case "zone":
@@ -1697,6 +1743,13 @@ func (a *App) serve(l net.Listener) {
 	mux.HandleFunc("GET /api/calib", guard(func(w http.ResponseWriter, r *http.Request) {
 		a.mu.Lock()
 		v := a.calibView()
+		a.mu.Unlock()
+		js(w, v)
+	}))
+	mux.HandleFunc("GET /codes", page(authHTML))
+	mux.HandleFunc("GET /api/codes", guard(func(w http.ResponseWriter, r *http.Request) {
+		a.mu.Lock()
+		v := a.authView()
 		a.mu.Unlock()
 		js(w, v)
 	}))

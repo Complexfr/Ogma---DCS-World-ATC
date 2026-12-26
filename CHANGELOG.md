@@ -1,5 +1,23 @@
 # Ogma, journal des modifications
 
+## 0.25.0 — 26/12/2026
+
+Authentification militaire (nouveau, coupé par défaut)
+- Page « Codes militaires » : table, mot RAMROD ou mot de passe, à remplir ou à tirer au hasard, et planche kneeboard.
+- L'AWACS, le JTAC et le contrôle militaire te lancent un défi. Tu peux les défier aussi.
+
+Piste fermée (nouveau)
+- Une bombe, une épave ou un véhicule ferme la piste. Un bouton la ferme pour s'entraîner.
+- L'ATC propose l'attente, un déroutement ou une autre piste, puis te rappelle à la réouverture. L'ATIS le dit.
+
+Réalisme (chaque réglage se coupe)
+- Portée radio : la distance et le relief affaiblissent ou coupent la liaison.
+- Erreurs du contrôleur : rares, jamais dans l'urgence, vite corrigées.
+- Relève : la voix change en cours de vol, sans rien te faire répéter.
+
+À savoir
+- Rien de cela n'a été essayé dans DCS.
+
 ## 0.24.0 — 26/12/2026
 
 Avions IA (nouveau, coupé par défaut)

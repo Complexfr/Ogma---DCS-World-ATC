@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Codes militaires, Ogma</title><link rel="icon" href="/logo.svg" type="image/svg+xml">
+<style>
+:root{--bg:#0f1518;--p:#172024;--l:#2a373d;--t:#e3ebec;--m:#92a4a9;--a:#f0b24a;--g:#69c29a;--r:#e8796b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:28px 20px 60px}h1{font-size:24px;margin:0 0 10px}h2{font-size:18px;margin:28px 0 8px}p{color:var(--m);margin:0 0 12px}p b{color:var(--t)}
+button,input[type=text],textarea,select{font:inherit;color:var(--t);background:var(--p);border:1px solid var(--l);border-radius:5px;padding:9px 12px}button{padding:9px 16px;cursor:pointer}button:hover{border-color:var(--m)}
+:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+label.c{display:flex;gap:9px;align-items:center;padding:5px 0;cursor:pointer}input[type=checkbox],input[type=radio]{accent-color:var(--a);width:17px;height:17px;margin:0}
+.b{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0}#save{border-color:var(--a);color:var(--a)}
+.f{display:flex;flex-wrap:wrap;gap:14px}.f label{color:var(--m);font-size:14px;display:grid;gap:4px}
+.t{display:grid;grid-template-columns:auto 1fr;gap:0 10px;font:15px/1.5 Consolas,"DejaVu Sans Mono",monospace;margin:10px 0}.t pre{margin:0;padding:9px 0;color:var(--a);font:inherit}.t textarea{font:inherit;padding:9px 12px;resize:vertical;letter-spacing:.35em;text-transform:uppercase;white-space:pre;overflow-x:auto;width:100%}
+#ram{letter-spacing:.42em;text-transform:uppercase;font-family:Consolas,"DejaVu Sans Mono",monospace;width:15em}#dig{font-family:Consolas,"DejaVu Sans Mono",monospace;letter-spacing:.42em;padding-left:13px;color:var(--a)}
+#ex{border:1px solid var(--l);border-radius:8px;padding:14px 18px;margin:18px 0}#ex p{margin:0}#msg{min-height:1.5em;color:var(--g)}#msg.no{color:var(--r)}
+</style></head><body><main>
+<h1>Codes militaires</h1>
+<p>L'AWACS, le JTAC et le contrôle militaire te lancent un défi au premier contact. Tu as 30 secondes pour répondre. Une mauvaise réponse amène un nouveau défi, trois échecs et la station t'ignore 3 minutes. Tu peux aussi les mettre au défi.</p>
+<p>La règle vient de l'ACP 125, le manuel public de radio des alliés. Les codes sont inventés sur ce PC, pour le jeu seulement.</p>
+<label class="c"><input type="checkbox" id="on"> Me demander de m'authentifier</label>
+<h2>Méthode</h2>
+<div id="mode"><label class="c"><input type="radio" name="m" value="table"> Table : deux lettres, tu réponds une lettre</label><label class="c"><input type="radio" name="m" value="ramrod"> Mot RAMROD : deux chiffres, tu réponds deux lettres</label><label class="c"><input type="radio" name="m" value="mot"> Mot de passe et réponse</label></div>
+<section id="s-table"><h2>Table du jour</h2><p>La première lettre du défi désigne la rangée, la deuxième une lettre de cette rangée. Au bout de la table, on reprend au début.</p>
+<div class="f"><label>Lettre à répondre<select id="rule"><option value="dessous">Juste en dessous</option><option value="droite">Juste à droite</option></select></label></div>
+<div class="t"><pre id="rows" aria-hidden="true"></pre><textarea id="table" spellcheck="false" aria-label="Table, une rangée par ligne"></textarea></div></section>
+<section id="s-ramrod"><h2>Mot du jour</h2><p>Dix lettres, toutes différentes. Chaque lettre porte un chiffre.</p><div id="dig">1234567890</div><input type="text" id="ram" maxlength="10" spellcheck="false" aria-label="Mot RAMROD"></section>
+<section id="s-mot"><h2>Mot de passe</h2><div class="f"><label>La station dit<input type="text" id="sign" maxlength="30"></label><label>Tu réponds<input type="text" id="reply" maxlength="30"></label></div><p style="margin-top:10px">Choisis des mots anglais simples : Ogma les reconnaît mieux.</p></section>
+<div id="ex"><p id="ask"></p><p id="ans"></p></div>
+<div class="b"><button id="save">Enregistrer</button><button id="new">Tirer de nouveaux codes</button><button id="kb">Mettre sur le kneeboard</button></div>
+<p id="msg" role="status"></p>
+<p>DCS lit le kneeboard au chargement de la mission. En partie commune, tout le monde doit avoir les mêmes codes.</p>
+</main><script>
+const $=i=>document.getElementById(i);let cur={};
+const cmd=async(c,config)=>(await fetch('/api/cmd',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cmd:c,config})})).json();
+const say=(t,no)=>{$('msg').textContent=t;$('msg').className=no?'no':''},low=s=>s.charAt(0).toUpperCase()+s.slice(1)+'.';
+function sec(){const m=document.querySelector('[name=m]:checked').value;for(const x of['table','ramrod','mot'])$('s-'+x).hidden=x!==m}
+function rows(){const n=$('table').value.split('\n').length;$('rows').textContent=[...Array(Math.min(n,26))].map((_,i)=>String.fromCharCode(65+i)).join('\n');$('table').rows=Math.max(n,5)}
+async function load(){const v=await(await fetch('/api/codes')).json(),a=cur=v.auth;$('on').checked=a.on;document.querySelector('[name=m][value="'+(a.mode||'table')+'"]').checked=true;$('rule').value=a.rule||'dessous';$('table').value=a.table;$('ram').value=a.ramrod;$('sign').value=a.sign;$('reply').value=a.reply;sec();rows();
+$('ask').textContent=v.ask?'Exemple. La station : « '+v.ask+' »':v.saved?low(v.error):'Aucun code pour l\'instant : clique sur « Tirer de nouveaux codes », ou remplis les tiens.';$('ans').textContent=v.answer?'Toi : « '+v.answer+' »':''}
+const form=()=>({on:$('on').checked,mode:document.querySelector('[name=m]:checked').value,rule:$('rule').value,table:$('table').value,ramrod:$('ram').value,sign:$('sign').value,reply:$('reply').value});
+async function save(){const r=await cmd('codes',form());await load();say(r.error?low(r.error):'Enregistré.',r.error);return!r.error}
+$('save').onclick=save;$('table').oninput=rows;$('mode').onchange=()=>{sec();save()};$('rule').onchange=save;$('on').onchange=save;
+$('new').onclick=async()=>{await cmd('codes',form());const r=await cmd('codes-nouveaux');await load();say(r.error?low(r.error):'Nouveaux codes enregistrés.',r.error)};
+$('kb').onclick=async()=>{if(!await save())return;const r=await cmd('codes-planche');say(r.error?low(r.error):'Planche écrite. Elle apparaît à la prochaine mission.',r.error)};
+load()
+</script></body></html>

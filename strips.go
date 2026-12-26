@@ -65,13 +65,22 @@ func (e *Engine) pickStrip() {
 		}
 	}
 	best := e.F.Strips[0]
+	if e.shut(best) != nil {
+		if e.shut(e.F) == nil {
+			return
+		}
+		if s := e.openStrip(); s != nil {
+			e.setStrip(s)
+		}
+		return
+	}
 	if e.WindOK {
 		cross := func(f *Airfield) float64 {
 			return e.WindKt * math.Abs(math.Sin((e.WindDir+f.MagVar-f.Course)*rad))
 		}
 		if cross(best) > 10 {
 			for _, s := range e.F.Strips[1:] {
-				if s.Length > 1500 && cross(s) < cross(best)-5 {
+				if s.Length > 1500 && e.shut(s) == nil && cross(s) < cross(best)-5 {
 					best = s
 				}
 			}

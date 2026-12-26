@@ -105,6 +105,7 @@ func (e *Engine) listeners(tuned []float64) []Heard {
 // Receive traite une transmission faite sur des fréquences précises. Renvoie
 // une explication si personne n'a pu l'entendre.
 func (e *Engine) Receive(p *Pilot, text string, tuned []float64) string {
+	e.onAir = true
 	l := e.listeners(tuned)
 	if len(l) == 0 {
 		return "aucune station sur " + mhz(tuned)
@@ -157,6 +158,9 @@ func (e *Engine) Receive(p *Pilot, text string, tuned []float64) string {
 		e.SetField(h.F)
 		p = e.Pilot(p.ID, p.Callsign)
 	}
+	if !e.inReach(h.Svc) {
+		return tooFar
+	}
 	if h.Zone != nil && routeSvc(p.Svc) && (p.Zone != h.Zone || p.newZone) {
 		p.greeted = false
 	}
@@ -184,6 +188,7 @@ func (e *Engine) Receive(p *Pilot, text string, tuned []float64) string {
 			p.want = nil
 		}
 	}
+	e.weakNote(p, p.Svc)
 	e.Hear(p, text)
 	return ""
 }

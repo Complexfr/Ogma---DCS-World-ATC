@@ -325,6 +325,37 @@ BRAA # | BRAA #
 reconnaissance point | point de reconnaissance
 target $ | objectif $
 group $ | groupe $
+you are weak and broken | je vous reçois faible et haché
+read you three by five | je vous reçois 3 sur 5
+runway # closed | piste # fermée
+runway # closed for repairs | piste # fermée pour travaux
+Runway # # closed | Piste # # fermée
+runway closed | piste fermée
+damage on the runway | piste endommagée
+disabled aircraft on the runway | avion immobilisé sur la piste
+vehicle on the runway | véhicule sur la piste
+repairs on the runway | travaux sur la piste
+duration unknown | durée inconnue
+expect # minutes | prévoyez # minutes
+alternate @ | dégagement @
+hold or divert | attente ou déroutement
+report ready to join | rappelez prêt à rejoindre
+new departure runway # | nouvelle piste au départ #
+vacate the runway | dégagez la piste
+hold position when clear | maintenez position une fois dégagé
+I will call you | je vous rappelle
+remain on stand | restez au parking
+runway # open | piste # ouverte
+resume approach | reprenez l'approche
+cancel takeoff | annulez le décollage
+I say again cancel takeoff | je répète annulez le décollage
+correction | correction
+my mistake | erreur de ma part
+new controller on this frequency | nouveau contrôleur sur cette fréquence
+I have your details | j'ai vos informations
+go ahead with your requests | transmettez vos demandes
+continue for runway # | poursuivez pour la piste #
+continue taxi | continuez le roulage
 #### après francais.txt
 mother | porte-avions
 from mother | depuis le porte-avions
@@ -339,3 +370,13 @@ proceed to @ | rejoignez @
 # feet or above | # pieds ou plus
 then @ | puis @
 # feet or above | # pieds ou plus
+authenticate @ | authentifiez @
+I authenticate @ | j'authentifie @
+authentication correct | authentification correcte
+authentication failed | authentification ratée
+invalid challenge | défi impossible
+check your codes | vérifiez vos codes
+no reply | pas de réponse
+unable to continue without authentication | impossible de continuer sans authentification
+remain clear | restez à l'écart
+call when ready to authenticate | rappelez quand vous serez prêt à vous authentifier

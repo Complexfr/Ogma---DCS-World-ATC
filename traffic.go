@@ -24,6 +24,7 @@ type Track struct {
 	airAt           time.Time // dernière fois en vol
 	axis            float64   // axe de piste constaté, terrain à position approchée
 	axisOf          *Airfield
+	stuckAt         time.Time // arrêté sur une piste depuis
 }
 
 type sample struct {

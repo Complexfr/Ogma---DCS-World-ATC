@@ -206,8 +206,8 @@ func (s *Shared) put(o Obs, now time.Time, ship bool) {
 // weather recopie le vent et la pression connus de l'hôte.
 func (s *Shared) weather(e *Engine) {
 	m := s.a.e
-	e.Missions = m.Missions
-	e.French, e.NoFly, e.Air, e.Book = m.French, m.NoFly, m.Air, m.Book
+	e.Missions, e.Slips, e.Relief = m.Missions, m.Slips, m.Relief
+	e.French, e.NoFly, e.Air, e.Book, e.Auth = m.French, m.NoFly, m.Air, m.Book, m.Auth
 	e.Wx = m.Wx
 	e.WindOK, e.WindKt, e.QNH, e.TOD, e.TODAt = m.WindOK, m.WindKt, m.QNH, m.TOD, m.TODAt
 	e.WindDir = norm360(m.WindDir + m.F.GridVar - e.F.GridVar)

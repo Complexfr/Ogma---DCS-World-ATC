@@ -148,6 +148,7 @@ func uninstallHook(profile string) error {
 	uninstallOverlay(profile)
 	os.Remove(filepath.Join(profile, "Scripts", "Ogma", "OgmaExport.lua"))
 	os.Remove(boardPath(profile))
+	os.Remove(authBoardPath(profile))
 	os.Remove(filepath.Join(profile, "Scripts", "Ogma")) // seulement s'il est vide
 	return nil
 }

@@ -40,7 +40,7 @@ func (e *Engine) seatVoice(p *Pilot) int {
 	if sideSvc(svc) || routeSvc(svc) {
 		seat = e.F.Map
 	}
-	return clearVoices[(hash(seat)+voiceSlot[svc]*5)%n]
+	return clearVoices[(hash(seat)+voiceSlot[svc]*5+e.shiftOf(svc)*7)%n]
 }
 
 // Line est une phrase de l'ambiance radio.

@@ -464,7 +464,7 @@ func (e *Engine) identify(p *Pilot, q Parsed) bool {
 	}
 	if e.noXP(p) {
 		if p.CodeBy != org {
-			p.CodeBy, p.pre = org, "identified by position, "
+			p.CodeBy, p.pre = org, p.pre+"identified by position, "
 		}
 		return false
 	}
@@ -483,7 +483,7 @@ func (e *Engine) identify(p *Pilot, q Parsed) bool {
 	if e.density(p, o) == denLight {
 		p.XP = XPDR{Ided: true, Check: now.Add(25 * time.Second)}
 		if sq != "" {
-			p.pre = sq + mil + ", "
+			p.pre += sq + mil + ", "
 		}
 		return false
 	}

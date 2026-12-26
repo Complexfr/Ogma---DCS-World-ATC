@@ -216,11 +216,16 @@ func (e *Engine) HearSide(svc, text string) string {
 	if !ownStation(svc) && e.carrier() == nil {
 		return "aucun porte-avions visible dans cette mission"
 	}
+	raw := text
 	if e.said != "" {
+		raw = e.said
 		if x := fromFrenchSide(svc, e.said); x != "" {
 			text = x
 		}
 		e.said = ""
+	}
+	if !e.inReach(svc) {
+		return tooFar
 	}
 	p := e.sidePilot(svc)
 	if p.Svc != svc {
@@ -235,6 +240,11 @@ func (e *Engine) HearSide(svc, text string) string {
 	p.contacted, e.sideLast, e.sideAt = true, svc, e.Now()
 	t := plainText(text)
 	in := pickOrder(ordersOf(svc), t, 0.3)
+	e.weakNote(p, svc)
+	defer func() { p.pre = "" }()
+	if done, why := e.authHear(p, svc, raw, in, func() { e.HearSide(svc, text) }); done {
+		return why
+	}
 	if q.Score = 1; in == "" && !(e.Now().Sub(p.lastAt) < 20*time.Second && p.last != "") {
 		q.Score = 0
 	}
@@ -278,7 +288,7 @@ func (e *Engine) HearSide(svc, text string) string {
 			e.guard(p, in)
 			return ""
 		}
-		e.say(p, "", "", "read you five by five")
+		e.say(p, "", "", "%s", e.readability(p))
 	default:
 		switch svc {
 		case svcGuard:

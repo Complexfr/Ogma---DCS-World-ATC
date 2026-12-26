@@ -104,6 +104,9 @@ type Pilot struct {
 	XP      XPDR
 	pre     string // à dire en tête du prochain message
 	svfr    bool   // prévenu que le temps est sous les minimums à vue
+	fix     string // correction à dire : pression donnée fausse
+	fixBad  string
+	fixAt   time.Time
 	hail    string // position appelée par le pilote, sans contrôle des fréquences
 }
 
@@ -139,6 +142,14 @@ type Engine struct {
 	Did      map[string]bool // étapes franchies, pendant un exercice
 	Plan     FlightPlan
 	Book     *Book
+	Auth     Auth // authentification militaire
+	auth     authState
+	Slips    bool // erreurs du contrôleur
+	slipAt   time.Time
+	Relief   bool // relève des contrôleurs
+	Range    bool // portée radio réaliste
+	onAir    bool // le pilote émet sur des fréquences connues
+	Lost     func(p *Pilot)
 	Missions bool
 	Mission  *Mission
 	offerAt  time.Time
@@ -211,7 +222,13 @@ func (e *Engine) say(p *Pilot, kind, rwy, f string, a ...any) {
 		}
 		head += e.station(p, svc) + ", " + e.persona(p).Hello
 	}
-	e.Out(p, e.french(p.Svc, head+t+".", p.Callsign))
+	if !e.inReach(p.Svc) {
+		if e.Lost != nil {
+			e.Lost(p)
+		}
+		return
+	}
+	e.Out(p, e.slip(p, e.french(p.Svc, head+t+".", p.Callsign)))
 }
 
 func (e *Engine) tail(rwy string) float64 {
@@ -536,6 +553,19 @@ func (e *Engine) hear(p *Pilot, text string) Parsed {
 	}
 	if r := e.F.Runway(q.Runway); r != "" {
 		q.Runway = r
+	}
+	if p.Svc == svcMilitary {
+		raw := text
+		if e.said != "" {
+			raw = e.said
+		}
+		if done, _ := e.authHear(p, svcMilitary, raw, q.Intent, func() { e.hear(p, text) }); done {
+			p.contacted = true
+			return q
+		}
+	}
+	if e.caught(p, q.Norm) {
+		return q
 	}
 	first := p.new
 	p.new = false
@@ -868,7 +898,7 @@ func (e *Engine) act(p *Pilot, q Parsed) {
 	if ground && reRePattern.MatchString(q.Norm) && (q.Intent == "inbound" || q.Intent == "airborne") {
 		q.Intent = "circuits"
 	}
-	if e.local(p, q, o) {
+	if e.closed(p, q, o) || e.local(p, q, o) {
 		return
 	}
 	if e.procs(p, q, o) {
@@ -876,7 +906,7 @@ func (e *Engine) act(p *Pilot, q Parsed) {
 	}
 	switch q.Intent {
 	case "radiocheck":
-		e.say(p, "", "", "read you five by five")
+		e.say(p, "", "", "%s", e.readability(p))
 	case "hello":
 		if p.Phase == phRollout && o != nil && o.onRunway(e.F) {
 			e.say(p, "", "", "report runway vacated") // appel trop tôt, encore sur la piste
@@ -1939,8 +1969,10 @@ func (e *Engine) Tick() {
 	now := e.Now()
 	e.Tr.Prune(now)
 	e.sideTick()
+	e.authTick()
 	e.iaTraffic()
 	e.pickStrip()
+	e.closedTick()
 	if len(e.NoFly) > 0 {
 		p := e.Pilots["own"]
 		e.zoneWatch(e.Tr.Own, p == nil || now.Sub(p.lastAt) > 5*time.Second)
@@ -1969,6 +2001,8 @@ func (e *Engine) Tick() {
 		if e.nordoTick(p, o) {
 			continue
 		}
+		e.fixTick(p, quiet)
+		e.relieve(p, o, quiet)
 		e.watch(p, o, quiet)
 		e.xpWatch(p, o, quiet)
 		e.lowAlert(p, o)

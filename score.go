@@ -32,6 +32,7 @@ type shot struct {
 	ground  float64
 	t0, t1  time.Time
 	unknown bool
+	bomb    bool
 }
 
 type impact struct {
@@ -86,7 +87,7 @@ func (a *App) shots(m exportMsg, now time.Time) {
 		here[id] = true
 		s := x.shots[id]
 		if s == nil {
-			s = &shot{name: gunName(name), p1: pos, a1: v[2], t1: now}
+			s = &shot{name: gunName(name), bomb: reBomb.MatchString(name), p1: pos, a1: v[2], t1: now}
 			s.by, s.hdg = a.shooter(x.f, pos, v[2], now)
 			s.unknown = s.by == ""
 			x.shots[id] = s
@@ -99,6 +100,9 @@ func (a *App) shots(m exportMsg, now time.Time) {
 			continue
 		}
 		delete(x.shots, id)
+		if i := s.end(); s.bomb && s.a1-s.ground < 120 && a.e.bombed(i.pos, x.f) {
+			a.logLine("info", "Bombe sur une piste : elle est fermée.", "")
+		}
 		if s.unknown {
 			continue
 		}

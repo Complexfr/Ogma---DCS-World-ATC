@@ -41,6 +41,7 @@ label.c{color:var(--t)}.b{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 <label class="c"><input type="checkbox" id="realFreq"> Chaque position n'entend que sa fréquence</label></div>
 <div><h2>Copilote</h2><label>À la radio<select id="copilot"><option value="">Il se tait</option><option value="collationne">Il collationne à ma place</option><option value="tout">Il fait aussi les annonces</option></select></label><p>Tu peux aussi lui parler : « Copilot, request landing ».</p><h2>Checklists</h2><div class="b" id="chb"></div><div id="chr" hidden><ol id="chi"></ol><div class="b"><button type="button" id="chn">Fait</button><button type="button" id="chx">Arrêter</button></div></div></div>
 <div><h2>Missions à la radio</h2><label class="c"><input type="checkbox" id="missions"> L'AWACS peut me confier des missions</label><p id="mis"></p><button type="button" id="misx" hidden>Abandonner la mission</button></div>
+<div><h2>Codes militaires</h2><p>L'AWACS, le JTAC et le contrôle militaire peuvent te demander de t'authentifier.</p><p><a href="/codes" target="_blank">Remplir les codes</a></p></div>
 <div><h2>Avions IA et missiles</h2><label class="c"><input type="checkbox" id="aiOrders"> Commander les avions IA</label><p>En solo ou sur ta partie. L'ATC peut les faire attendre pour toi, et une escorte répond à « Escort, cover me ».</p><p id="iast"></p><label class="c"><input type="checkbox" id="trainer"> Entraîneur missile</label><p>Annonce les missiles qui viennent vers toi et dit si tu aurais été touché. Avec les avions IA cochés, le missile est aussi détruit avant l'impact.</p></div>
 <div><h2>Exercices notés</h2><label>Exercice<select id="exs"></select></label><p id="exa"></p><div class="b"><button type="button" id="exgo">Commencer</button><button type="button" id="exno" hidden>Arrêter</button></div><ol id="exl"></ol><p id="exr" role="status"></p></div>
 <div id="simbox"><h2>Simulateur</h2><p>L'avion obéit à l'ATC. Parle ou écris pour le faire avancer.</p>
@@ -62,13 +63,15 @@ label.c{color:var(--t)}.b{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 <label>Volume de l'ATC<input type="range" id="volume" min="0" max="1.5" step="0.05"></label>
 <label>Débit de la voix<input type="range" id="speed" min="0.8" max="1.4" step="0.05"></label>
 <label class="c"><input type="checkbox" id="radio"> Effet radio</label>
-<label class="c"><input type="checkbox" id="moods"> Donner un caractère à chaque contrôleur</label>
+<label class="c"><input type="checkbox" id="moods"> Donner un caractère à chaque contrôleur</label><label class="c"><input type="checkbox" id="slips"> Erreurs du contrôleur : rares et vite corrigées</label><label class="c"><input type="checkbox" id="relief"> Relève des contrôleurs : la voix change en cours de vol</label>
 <label class="c"><input type="checkbox" id="chatter"> Entendre l'ATC parler aux autres avions (mode Solo)</label>
 <label>Langue de l'ATC<select id="lang"><option value="en">Anglais</option><option value="fr">Français (option)</option></select></label><p>En français, toutes les stations te comprennent dans les deux langues, avec leur propre reconnaissance vocale. Les mots de code OTAN restent en anglais.</p>
 <label>Reconnaissance vocale<select id="model"><option value="precis">Précise</option><option value="leger">Légère</option></select></label>
 <label class="c"><input type="checkbox" id="keepVoice"> Garder mes 60 derniers messages au micro</label><p>Enregistrés sur ce PC seulement, pour corriger les phrases mal comprises.</p>
 <label>Cœurs du processeur utilisés<input type="number" id="threads" min="1" max="16"></label>
 <label>Piste en service<select id="runway"></select></label>
+<button type="button" id="shut">Fermer la piste</button><p id="shutt"></p>
+<label class="c"><input type="checkbox" id="range"> Portée radio réaliste : distance et relief</label>
 <label>Pression<select id="inhg"><option value="">hPa (QNH)</option><option value="1">inHg (altimeter)</option></select></label></div>
 <div><h2>Téléphone ou tablette</h2><label class="c"><input type="checkbox" id="phone"> Afficher Ogma sur un appareil du même réseau</label><div id="phb" hidden><p id="pht"></p><img id="phq" alt="Code QR de l'adresse" width="180" height="180" style="border-radius:5px"><p id="phu" class="path"></p></div></div>
 <div id="upbox"><h2>Mise à jour</h2><p id="upt" role="status"></p><progress id="upb" max="1" hidden></progress><div class="b"><button type="button" id="upgo" hidden>Installer et relancer Ogma</button><button type="button" id="uplook">Chercher maintenant</button><a id="upn" target="_blank" rel="noopener" hidden style="color:var(--m)">Nouveautés</a></div><label class="c"><input type="checkbox" id="updates"> Chercher une nouvelle version chaque jour</label></div>
@@ -82,7 +85,7 @@ async function post(cmd,o={}){try{const r=await(await fetch('/api/cmd',{method:'
 function note(t){line({who:'info',text:t,time:''})}
 function line(e){const L=$('log'),end=L.scrollHeight-L.scrollTop-L.clientHeight<60,d=document.createElement('div');d.className='e '+e.who;
  const s=document.createElement('small');s.textContent=({atc:'ATC',moi:'Toi',info:'Ogma',atis:'ATIS',joueur:'Joueur',autre:'Autres',bord:'À bord'})[e.who]+(e.time?' · '+e.time:'')+(e.note?' · '+e.note:'');d.append(s,e.text);if(e.lost){d.classList.add('lost');const m=document.createElement('em');m.textContent='Non reçu : '+e.lost;d.append(m)}if(e.who==='moi'&&(e.score||e.tips)){const n=document.createElement('span');n.className='nt'+(e.score===10?' bon':'');n.textContent=(e.score||0)+'/10'+(e.tips?' · '+e.tips.join(' '):'');d.append(n)}L.append(d);while(L.children.length>300)L.firstChild.remove();if(end)L.scrollTop=L.scrollHeight}
-const boxes=['tacviewOn','radio','keepVoice','realFreq','srsKeys','subsMe','phone','missions','aiOrders','trainer','school','chatter','moods','updates'],vals=['lang','callsign','pilot','tacview','tacviewPw','mic','out','model','subs','subsSize','srsAddr','planDest','copilot'],nums=['volume','speed','threads','planLevel'];
+const boxes=['tacviewOn','radio','keepVoice','realFreq','range','slips','relief','srsKeys','subsMe','phone','missions','aiOrders','trainer','school','chatter','moods','updates'],vals=['lang','callsign','pilot','tacview','tacviewPw','mic','out','model','subs','subsSize','srsAddr','planDest','copilot'],nums=['volume','speed','threads','planLevel'];
 const mo=n=>Math.round(n/1e6)+' Mo';
 async function load(){setup=await(await fetch('/api/setup')).json();cfg=setup.config;
  for(const[k,l]of[['mic',setup.in],['out',setup.out]]){$(k).replaceChildren(new Option('Par défaut dans Windows',''),...(l||[]).map(n=>new Option(n,n)))}
@@ -111,6 +114,7 @@ async function poll(){try{st=await(await fetch('/api/state?since='+last)).json()
  $('vbox').hidden=st.voice==='prête';$('dl').hidden=!!st.dl||st.voice==='chargement';$('bar').hidden=!st.dl;
  if(st.dl){$('bar').value=st.dl.done/st.dl.total;$('vtext').textContent=(st.dl.step==='décompression'?'Décompression… ':'Téléchargement… ')+mo(st.dl.done)+' sur '+mo(st.dl.total)}
  else if(setup){const n=setup.download[cfg.lang==='fr'?'francais':cfg.model]||0;$('vtext').textContent=st.voice==='chargement'?'Chargement des voix…':(st.voice.startsWith('erreur')?st.voice+'. ':'')+(n?'À télécharger une seule fois ('+mo(n)+'). Ensuite, tout fonctionne hors ligne.':'')}
+ $('shutt').textContent=st.shut;$('shut').onclick=()=>post('piste');$('shut').textContent=st.shut?'Rouvrir la piste':'Fermer la piste';
  const fk=st.field.map+st.field.name;if(fk!==shownField&&cfg){shownField=fk;$('runway').replaceChildren(new Option('Automatique, selon le vent',''),...st.field.rwys.map(r=>new Option(r,r)));$('runway').value=cfg.runway||''}
  $('field').textContent=[st.field.name,'Atterrissage '+st.arr,'Décollage '+st.dep,st.wind,st.wx,st.qnh].filter(Boolean).join(' · ');zones();exos();draw()}catch(e){$('sD').className='';$('sD').lastChild.textContent='Ogma arrêté'}}
 function phone(){const p=st.phone,B=$('phb');B.hidden=!p.on;if(!p.on||B.dataset.u===p.url+p.err)return;B.dataset.u=p.url+p.err;$('pht').textContent=p.err?'Impossible : '+p.err+'.':'Scanne ce code. Si Windows demande une autorisation réseau, accepte pour les réseaux privés. Garde l\'adresse pour toi : elle contient ton code d\'accès.';$('phu').textContent=p.url;$('phq').hidden=!p.url;if(p.url)$('phq').src='/api/qr?'+Date.now()}
