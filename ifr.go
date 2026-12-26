@@ -164,6 +164,9 @@ func (e *Engine) clearance(p *Pilot, q Parsed) {
 	limit := "the training area"
 	if i.Dest != nil {
 		limit = i.Dest.Name
+		if f := e.filedPlan(); f != nil && f.Plan.Route != "" && i.Dest == e.Plan.Dest {
+			limit += " via flight planned route"
+		}
 	}
 	first := min(i.Level, e.firstLevel())
 	sq := ""

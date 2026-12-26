@@ -212,6 +212,34 @@ func TestLinkedOgmas(t *testing.T) {
 		t.Error("le premier devrait attendre")
 	}
 	first.mu.Unlock()
+	// Un plan déposé dans un Ogma arrive dans les autres, puis disparaît.
+	plan := func(a *App, arg string) {
+		t.Helper()
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		if _, err := a.planCmd(arg); err != nil {
+			t.Error(err)
+		}
+	}
+	got := func(a *App) string {
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		var s []string
+		for _, f := range a.plans.Got {
+			s = append(s, f.Plan.Call+" "+f.Plan.Notes+" "+f.From)
+		}
+		return strings.Join(s, ",")
+	}
+	plan(first, `{"do":"file","plan":{"call":"Viper 2-1","map":"Caucase","dep":"Batumi","dest":"Kutaisi","notes":"été | `+strings.Repeat("x", 300)+`"}}`)
+	time.Sleep(3 * time.Second)
+	if s := got(next); !strings.HasPrefix(s, "Viper 2-1 été | x") || !strings.HasSuffix(s, "Joueur "+first.player[7:]) {
+		t.Errorf("plan reçu : %q", s)
+	}
+	plan(first, `{"do":"withdraw"}`)
+	time.Sleep(3 * time.Second)
+	if s := got(next); s != "" {
+		t.Errorf("plan retiré mais gardé : %q", s)
+	}
 	// Quelqu'un prend une position sur un Ogma en attente : il reçoit la main.
 	first.mu.Lock()
 	if err := first.controlCmd(`{"do":"hold","svc":"tower","on":true}`); err != nil {

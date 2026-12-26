@@ -1,5 +1,19 @@
 # Ogma, journal des modifications
 
+## 0.29.0 — 26/12/2026
+
+Plan de vol (nouveau)
+- Page « Plan de vol » : formulaire complet, distance et durée calculées, dépôt auprès du contrôle.
+- Formulaire à envoyer aux copains : il s'ouvre dans un navigateur, sans Ogma. Ils renvoient un fichier ou un code à coller.
+- En mode Partagé, les plans déposés passent tout seuls d'un Ogma à l'autre par le serveur SRS.
+- L'ATC accuse réception, reprend destination, altitude et nombre d'avions, active le plan au décollage et le clôture à l'arrivée. À la radio : « confirm flight plan », « close flight plan ».
+- Les plans sont visibles sur l'écran de contrôleur.
+
+À savoir
+- L'ancien réglage « destination et niveau » est repris dans cette page.
+- L'envoi direct demande la 0.29.0 des deux côtés.
+- Rien de cela n'a été essayé dans DCS.
+
 ## 0.28.0 — 26/12/2026
 
 Écran de contrôleur (nouveau)

@@ -530,6 +530,10 @@ func (s *Shared) tick(now time.Time) {
 			continue
 		}
 		s.weather(e)
+		e.Plan = FlightPlan{}
+		if f := a.plans.planOf(e.F.Map, append([]string{x.peer.Name}, e.Pilots["own"].Names...)); f != nil {
+			e.Plan = a.enginePlan(f)
+		}
 		e.Tick()
 		e.Follow()
 	}

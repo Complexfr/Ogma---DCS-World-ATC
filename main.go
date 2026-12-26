@@ -20,7 +20,7 @@ import (
 )
 
 const (
-	version = "0.28.0"
+	version = "0.29.0"
 	uiAddr  = "127.0.0.1:47810"
 )
 
@@ -159,9 +159,11 @@ type App struct {
 	fl                *Flight // séance en cours, pour le débriefing
 	coach             coachState
 	control           controlState
-	ends              []time.Time // fins des derniers messages de l'ATC
-	wait              *waiting    // consigne à répéter
-	tips              []string    // conseils sur le dernier message
+	plans             planBook
+	planSeen          map[string]string // plans annoncés par chaque Ogma
+	ends              []time.Time       // fins des derniers messages de l'ATC
+	wait              *waiting          // consigne à répéter
+	tips              []string          // conseils sur le dernier message
 	tipsAt            time.Time
 	atisAsk           bool // ATIS demandé d'un clic
 	atisSaid          string
@@ -280,6 +282,9 @@ func (a *App) apply() {
 	if m, n, ok := strings.Cut(a.cfg.PlanDest, "|"); ok {
 		a.e.Plan.Dest = fieldNamed(m, n)
 	}
+	if f := a.plans.Mine; f != nil {
+		a.e.Plan = a.enginePlan(f)
+	}
 	a.e.Force, a.e.InHg, a.e.Tr.OwnPilot = a.cfg.Runway, a.cfg.InHg, a.cfg.Pilot
 	p := a.e.Pilot("own", a.cfg.Callsign)
 	p.Names = []string{a.cfg.Callsign}
@@ -327,6 +332,9 @@ func (a *App) reset() {
 	a.saveFlight()
 	a.fl, a.wait, a.ends, a.coach = nil, nil, nil, coachState{}
 	a.control.asks = nil
+	if f := a.plans.Mine; f != nil { // le même plan ressert
+		f.Told, f.Active, f.Closed = false, "", ""
+	}
 	a.e = newEngine(old.F)
 	a.e.Tr.Own = nil
 	a.e.Out, a.e.Miss, a.e.Grade, a.e.Light, a.e.Book = old.Out, old.Miss, old.Grade, old.Light, old.Book
@@ -378,6 +386,7 @@ func newApp(dir string) *App {
 		b, _ := json.Marshal(map[string]string{"date": time.Now().Format(time.RFC3339), "phase": p.Phase, "entendu": heard, "normalise": norm})
 		f.Write(append(b, '\n'))
 	}
+	a.loadPlans()
 	a.load()
 	a.loadCalib()
 	a.sim = newSim(a.e.F)
@@ -1801,6 +1810,31 @@ func (a *App) serve(l net.Listener) {
 	mux.HandleFunc("GET /debrief", page(debriefHTML))
 	mux.HandleFunc("GET /rejeu", page(replayHTML))
 	mux.HandleFunc("GET /controle", page(controlHTML))
+	mux.HandleFunc("GET /plan", guard(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Write(a.planPage(true))
+	}))
+	mux.HandleFunc("GET /api/plan/formulaire", guard(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Content-Disposition", `attachment; filename="Ogma-plan-de-vol.html"`)
+		w.Write(a.planPage(false))
+	}))
+	mux.HandleFunc("GET /api/plan", guard(func(w http.ResponseWriter, r *http.Request) { js(w, a.planView()) }))
+	mux.HandleFunc("POST /api/plan", guard(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Content-Type") != "application/json" {
+			http.Error(w, "refusé", 415)
+			return
+		}
+		b, _ := io.ReadAll(io.LimitReader(r.Body, 1<<19))
+		a.mu.Lock()
+		t, err := a.planCmd(string(b))
+		a.mu.Unlock()
+		if err != nil {
+			js(w, map[string]string{"error": err.Error()})
+			return
+		}
+		js(w, map[string]string{"ok": t})
+	}))
 	mux.HandleFunc("GET /partage", page(shareHTML))
 	mux.HandleFunc("GET /api/partage", guard(func(w http.ResponseWriter, r *http.Request) { js(w, map[string]any{"parts": a.shareAll().parts()}) }))
 	picked := func(r *http.Request) map[string]bool {

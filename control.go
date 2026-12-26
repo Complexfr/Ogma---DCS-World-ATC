@@ -305,10 +305,11 @@ func (a *App) controlView() map[string]any {
 		Pos   *point  `json:"pos"`
 		Dist  float64 `json:"dist"`
 		Brg   int     `json:"brg"`
+		Plan  string  `json:"plan"`
 	}
 	now := time.Now()
 	strips := []strip{}
-	own := map[string]bool{}
+	own, flying := map[string]bool{}, map[*filed]bool{}
 	add := func(key, name string, e *Engine) {
 		p := e.Pilots["own"]
 		if p == nil {
@@ -337,6 +338,10 @@ func (a *App) controlView() map[string]any {
 			q := toPoint(&t, p.Callsign)
 			d := v.Sub(a.e.F.Center())
 			s.Type, s.Pos, s.Dist, s.Brg = planeName(o.Type), &q, d.Len()/nm, int(d.Hdg())
+		}
+		if f := e.filedPlan(); f != nil && f.Closed == "" {
+			s.Plan = f.Plan.line()
+			flying[f] = true
 		}
 		strips = append(strips, s)
 	}
@@ -377,6 +382,12 @@ func (a *App) controlView() map[string]any {
 	for _, o := range orders {
 		os = append(os, map[string]string{"key": o.key, "name": o.name})
 	}
+	plans := []map[string]string{}
+	for _, f := range append([]*filed{a.plans.Mine}, a.plans.Got...) {
+		if f != nil && !flying[f] && f.Closed == "" && f.Plan.Map == a.e.F.Map {
+			plans = append(plans, map[string]string{"call": f.Plan.Call, "line": f.Plan.line()})
+		}
+	}
 	mode := "solo"
 	link := ""
 	if a.sh != nil {
@@ -390,6 +401,6 @@ func (a *App) controlView() map[string]any {
 		tab += "controle"
 	}
 	arr, dep := a.e.Runways()
-	return map[string]any{"tab": tab, "positions": pos, "strips": strips, "asks": asks, "traffic": tr, "log": l, "orders": os, "delay": a.control.delay, "mode": mode, "link": link, "standby": a.standby(),
+	return map[string]any{"tab": tab, "positions": pos, "strips": strips, "asks": asks, "plans": plans, "traffic": tr, "log": l, "orders": os, "delay": a.control.delay, "mode": mode, "link": link, "standby": a.standby(),
 		"arr": arr, "dep": dep, "wind": trim(a.e.windText()), "qnh": trim(a.e.qnhText()), "field": fieldView(a.e.F, a.own()), "voice": a.syn != nil}
 }

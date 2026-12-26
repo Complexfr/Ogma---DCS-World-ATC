@@ -33,6 +33,7 @@ const (
 type mate struct {
 	guid, role, typ, pilot, id string
 	pos                        map[string]float64
+	plans                      string // plans de vol déposés, codés
 	seen                       time.Time
 }
 
@@ -60,7 +61,11 @@ func parseMate(p *srsPeer) (m mate, ok bool) {
 	if len(l) < 6 || l[0] != linkTag {
 		return m, false
 	}
-	return mate{guid: p.ClientGuid, role: l[2], typ: l[3], pilot: l[4], id: l[5], pos: p.Pos}, true
+	m = mate{guid: p.ClientGuid, role: l[2], typ: l[3], pilot: l[4], id: l[5], pos: p.Pos}
+	if len(l) > 6 {
+		m.plans = l[6]
+	}
+	return m, true
 }
 
 // ogma dit si cette connexion est celle d'un Ogma, et non d'un joueur.
@@ -219,7 +224,14 @@ func (s *Shared) linkTick(now time.Time) {
 		lat, lon := a.e.F.Geo(o.Pos)
 		own, typ, id = &Obs{Lat: lat, Lon: lon, AltM: o.AltFt * ft}, o.Type, a.ownID
 	}
-	s.net.tell(linkText(s.vote.role, typ, a.player, id), own, now)
+	text := linkText(s.vote.role, typ, a.player, id)
+	if c := a.planCast(); c != "" {
+		text += "|" + c
+	}
+	s.net.tell(text, own, now)
+	for _, m := range l {
+		a.planHear(m)
+	}
 	// Les avions des autres, quand DCS ne nous les montre pas.
 	s.shared = 0
 	for _, m := range l {

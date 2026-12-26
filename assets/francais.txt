@@ -238,7 +238,18 @@ cleared visual approach runway # | autorisé approche à vue piste #
 cleared visual approach | autorisé approche à vue
 cleared $ approach | autorisé approche $
 cleared $ approach runway # | autorisé approche $ piste #
+cleared to $ via flight planned route | autorisé vers $ via la route du plan de vol
 cleared to $ | autorisé vers $
+flight plan received | plan de vol reçu
+no flight plan on file | aucun plan de vol déposé
+flight plan closed at # | plan de vol clôturé à #
+flight plan activated at # | plan de vol activé à #
+your flight plan is closed | votre plan de vol est clôturé
+flight plan on file to $ | plan de vol déposé pour $
+flight plan on file | plan de vol déposé
+estimated off-block time # | départ prévu à #
+unable to copy a flight plan on this frequency | impossible de prendre un plan de vol sur cette fréquence
+file it before the flight | déposez-le avant le vol
 go around | remettez les gaz
 check gear down | vérifiez train sorti
 check gear | vérifiez le train
@@ -598,6 +609,7 @@ confirm traffic in sight | confirmez trafic en vue
 confirm negative contact | confirmez que vous ne voyez pas le trafic
 confirm instrument approach | confirmez une approche aux instruments
 confirm radio check | confirmez un essai radio
+confirm your flight plan | confirmez votre plan de vol
 confirm unable | confirmez que c'est impossible
 $ on downwind | $ en vent arrière
 $ on base | $ en étape de base

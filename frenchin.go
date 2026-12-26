@@ -210,8 +210,11 @@ var frIn = []frRewrite{
 	frRe(`(approche |arrivee |entree )?directe|longue directe`, "straight in"),
 	frRe(`(encadrement|verticale moteur coupe|moteur reduit|moteur coupe simule)`, "sfo"),
 	frRe(`(a la )?verticale`, "overhead"),
+	// Plan de vol
+	frRe(`(ferme[rz]?|cloture[rz]?|annule[rz]?|cloturons|fermons) (le |mon |notre )?plan de vol`, "close flight plan"), frRe(`(active[rz]?|ouvre[rz]?|ouvrir|activons) (le |mon |notre )?plan de vol`, "activate flight plan"), frRe(`(depose[rz]?|deposons) (le |mon |notre |un )?plan de vol`, "file flight plan"),
 	// Approches
 	frRe(`(approche|vol|depart|arrivee|clairance|request|plan de vol) (ifr|aux instruments|instruments|instrument)|aux instruments`, "request ifr"),
+	frRe(`(mon |le |notre )?plan de vol`, "flight plan"),
 	frRe(`(approche |request )?(ils)( piste)?`, "ils approach runway"),
 	frRe(`(approche )?(radar de precision|gca|approche par|controlee|guidee du sol|talkdown)`, "precision approach"),
 	frRe(`(approche )?(guidage|guidee?|guidez|guider)( radar| moi)?|vecteurs?|approche a vue|des caps`, "vectors"),

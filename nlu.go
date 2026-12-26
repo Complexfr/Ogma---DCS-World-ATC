@@ -680,6 +680,7 @@ var rules = []rule{
 	rl("regime", 1.18, `\b(cam|oat|cag|gat) ?(v|i|t|vfr|ifr|visual|instruments?|tactical|india|victor|tango)?\b|\b(general|operational|operations?) air traffic\b`),
 	rl("regime", 1.14, `\b(request|switch\w*|transfer|change|changing|like|want|join|contact)\b.*\b(military|civil|civilian|tactical)\b|\b(military|civil|tactical) (control|traffic|rules|flight|vfr|ifr)\b`),
 	rl("opsdone", 1.17, `\b(operations?|ops|mission|exercise|training|work) (is |are )?(complete|completed|finished|over|done)\b`),
+	rl("flightplan", 1.21, `\b(flight|filed) plan\b`),
 	rl("cancelifr", 1.2, `\b(cancel|cancelling|canceling|closing|terminate) (my |the |our )?ifr\b`),
 	rl("level", 1.06, `\brequest\w* (a )?(climb|descent|descend|higher|lower|flight level|angels?|level|\d+ ?(thousand|feet))\b|\b(like|want) (to )?(climb|descend)\b`),
 	rl("holding", 1.12, `\brequest (to )?(hold|holding|enter (the )?hold)\b|\b(holding pattern|like to hold|enter the hold)\b`),

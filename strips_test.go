@@ -93,7 +93,7 @@ func TestNavaidPlanQueue(t *testing.T) {
 	r.hear("Batumi Ground, Colt 1-1, request TACAN channel")
 	r.want("TACAN channel 16 X-ray, identifier B T M")
 	r.want("I L S runway 13 110.3")
-	r.e.Plan = FlightPlan{fieldNamed("Caucase", "Kutaisi"), 18000}
+	r.e.Plan = FlightPlan{Dest: fieldNamed("Caucase", "Kutaisi"), Level: 18000}
 	r.hear("Colt 1-1, request IFR clearance")
 	r.want("cleared to Kutaisi")
 	r.want("flight level 180")

@@ -511,7 +511,7 @@ var requestText = map[string]string{
 	"abortapp": "you are cancelling the approach", "crossing": "to cross the zone", "notready": "not ready", "mayday": "mayday", "pan": "pan pan", "minfuel": "minimum fuel", "divert": "a diversion", "split": "to split the flight", "fault": "a technical problem", "wind": "you request the wind", "altimeter": "you request the altimeter",
 	"regime": "change of flight rules", "squawking": "squawk", "opsdone": "operations complete",
 	"climb": "unrestricted climb", "altq": "the altitude", "shutdown": "shutdown", "cancelifr": "cancel I F R", "level": "level change", "holding": "holding", "orbit": "orbit", "sfo": "simulated flameout", "follow": "traffic service",
-	"sight": "traffic in sight", "nocontact": "negative contact", "ifr": "instrument approach", "radiocheck": "radio check", "unable": "unable",
+	"sight": "traffic in sight", "nocontact": "negative contact", "ifr": "instrument approach", "radiocheck": "radio check", "flightplan": "your flight plan", "unable": "unable",
 }
 
 // Hear traite une transmission du pilote, puis la fait noter.
@@ -909,6 +909,8 @@ func (e *Engine) act(p *Pilot, q Parsed) {
 		return
 	}
 	switch q.Intent {
+	case "flightplan":
+		e.planAsk(p, q)
 	case "radiocheck":
 		e.say(p, "", "", "%s", e.readability(p))
 	case "hello":
@@ -937,6 +939,7 @@ func (e *Engine) act(p *Pilot, q Parsed) {
 		}
 	case "startup":
 		e.pickDep(p, q)
+		e.planGreet(p)
 		p.Phase = phStart
 		e.say(p, "startup", p.Rwy, "start-up approved, runway in use %s, %s%sreport ready to taxi", p.Rwy, e.windText(), e.qnhText())
 	case "taxi":
@@ -1342,6 +1345,7 @@ func (e *Engine) act(p *Pilot, q Parsed) {
 
 func (e *Engine) taxi(p *Pilot, q Parsed) {
 	e.pickDep(p, q)
+	e.planGreet(p)
 	p.Phase, p.Pending = phTaxi, ""
 	if o := e.track(p); o != nil {
 		if o.onRunway(e.F) {
@@ -2005,6 +2009,7 @@ func (e *Engine) Tick() {
 		if e.nordoTick(p, o) {
 			continue
 		}
+		e.planTick(p, o, quiet)
 		e.fixTick(p, quiet)
 		e.relieve(p, o, quiet)
 		e.watch(p, o, quiet)
