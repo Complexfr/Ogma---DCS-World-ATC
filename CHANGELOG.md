@@ -1,5 +1,16 @@
 # Ogma, journal des modifications
 
+## 0.26.0 — 26/12/2026
+
+AWACS
+- Interception guidée : « commit », caps de coupe, manœuvres de la cible, « judy », « skip it », groupe suivant.
+- Menaces sol-air : alerte avant la portée d'un site, cap pour l'éviter, route sûre vers un terrain ou l'objectif. Sites et route sur la carte.
+- Raid à plusieurs : heure sur objectif, rôles, tranches d'altitude, ordre de départ et correction de l'avance ou du retard. Commun à tous en mode Partagé.
+
+À savoir
+- L'export voit maintenant les défenses sol-air jusqu'à 150 milles au lieu de 60. La mission est à relancer une fois.
+- Rien de cela n'a été essayé dans DCS.
+
 ## 0.25.0 — 26/12/2026
 
 Authentification militaire (nouveau, coupé par défaut)

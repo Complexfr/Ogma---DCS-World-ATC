@@ -20,7 +20,7 @@ import (
 )
 
 const (
-	version = "0.25.0"
+	version = "0.26.0"
 	uiAddr  = "127.0.0.1:47810"
 )
 
@@ -1246,7 +1246,7 @@ func (a *App) state(since int) map[string]any {
 	}
 	return map[string]any{"version": version, "log": l, "last": a.n, "traffic": tr, "ships": ships, "own": own, "dcs": dcs, "dcsColor": color, "dcsHelp": help, "hooked": a.hooked, "sees": a.e.Tr.SeesOthers, "tacview": a.tacStatus,
 		"online": a.onlineView(), "phone": a.phoneView(), "check": a.checkView(), "copilot": a.cfg.Copilot, "mission": a.missionView(), "subs": a.overlayText(), "ia": a.iaText(), "hint": a.hint, "zones": a.zoneView(), "ex": a.exerciseView(), "path": a.pathView(), "shared": a.sharedView(), "voice": a.voiceOK, "dl": a.dl, "mic": a.micErr, "level": lvl, "talking": a.talking, "ptt": a.pttName, "joy": a.joyName, "joys": joys.names(), "capture": a.capture, "phase": p.Phase, "rwy": p.Rwy,
-		"shut": a.e.shutView(), "arr": arr, "dep": dep, "wind": trim(a.e.windText()), "qnh": trim(a.e.qnhText()), "wx": trim(a.e.wxText()), "source": a.cfg.Source, "field": fieldView(a.e.F, p), "radio": a.radioView()}
+		"tac": a.tacView(), "shut": a.e.shutView(), "arr": arr, "dep": dep, "wind": trim(a.e.windText()), "qnh": trim(a.e.qnhText()), "wx": trim(a.e.wxText()), "source": a.cfg.Source, "field": fieldView(a.e.F, p), "radio": a.radioView()}
 }
 
 // radioView décrit ce qu'entend et ce qu'émet ta radio, pour l'interface.
@@ -1669,6 +1669,10 @@ func (a *App) command(body []byte) error {
 		return a.setAuth(newAuth(a.cfg.Auth))
 	case "codes-planche":
 		return a.writeAuthBoard()
+	case "raid":
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		return a.raidCmd(c.Arg)
 	case "piste":
 		a.mu.Lock()
 		defer a.mu.Unlock()

@@ -14,6 +14,17 @@ import (
 // Formats : ALSSA Brevity et ACC, distances en nautiques, caps magnétiques.
 
 var awacsOrders = []order{
+	od("raidabort", `\b(abort|cancel|stop) (the |our )?(raid|strike|package)\b`, "abort the raid;cancel the raid"),
+	od("skip", `\b(skip it|skip|(abort|cancel|stop|break off) (the )?(intercept\w*|commit))\b`, "skip it;abort intercept"),
+	od("tot", `\b(say|what is|whats|confirm|check|my) (my |our |the )?(time on target|tot|t o t|slot|push time)\b`, "say time on target;say my slot"),
+	od("raid", `\b(raid|strike package|package)\b|\btime on target\b`, "request raid;join the raid"),
+	od("saferoute", `\b(safe|clear|safest) (route|path|corridor|way)\b|\broute around\b|\bavoid (the )?(sams?|threats?)\b`, "request safe route;safe route to target"),
+	od("sams", `\b(sams?|surface (to air )?threats?|ground threats?|air defen[cs]es?)\b|\b(any|say|known) threats\b`, "any surface threats;any sam threats"),
+	od("nexttgt", `\bnext (target|group|bandit)\b`, "next target;next group"),
+	od("commit", `\b(commit\w*|intercept( control)?|close control|vectors? (to|for|on) (the )?(target|bandit|bogey|group)s?)\b`, "commit;request intercept;vector to bandit"),
+	od("judy", `\b(judy|judi|i have (the )?(target|radar contact)|locked( up)?)\b`, "judy;target locked"),
+	od("help", `\b(more help|need help|lost (contact|the target|lock)|request vectors?)$`, "more help;lost contact"),
+	od("raidin", `\b(pushing)\b`, "pushing"),
 	od("refuse", `\b(cancel|unable|refuse|decline|abort)\w*\b.*|^negative$`, "cancel tasking;unable tasking"),
 	od("accept", `\b(accept\w*|affirm\w*|we take it|i take it|will do it)\b`, "accept tasking;accept"),
 	od("tasking", `\b(request|any|new|for|have) (a |an |some |any )?(\w+ )?(tasking|task|mission|job)s?\b|\btasking\b`, "request tasking;any tasking"),
@@ -157,7 +168,7 @@ func (e *Engine) awacs(p *Pilot, in, norm string) {
 		e.say(p, "", "", "negative radar contact, say your position")
 		return
 	}
-	if e.missionAsk(p, in, norm) || e.ops(p, in, norm) {
+	if e.raidAsk(p, in, norm) || e.samAsk(p, in, norm) || e.icptAsk(p, in, norm) || e.missionAsk(p, in, norm) || e.ops(p, in, norm) {
 		return
 	}
 	blind := !e.Tr.SeesOthers
@@ -189,7 +200,7 @@ func (e *Engine) awacs(p *Pilot, in, norm string) {
 		e.say(p, "", "", "copy refuel complete, resume own navigation")
 		return
 	case "splash":
-		e.say(p, "", "", "copy splash")
+		e.splashed(p)
 		return
 	case "leave":
 		p.contacted = false
@@ -265,11 +276,11 @@ func (e *Engine) awacsWatch(p *Pilot, quiet bool) {
 	if !quiet || o.Ground || !e.Tr.SeesOthers {
 		return
 	}
-	if e.joinWatch(p, quiet) {
+	if e.joinWatch(p, quiet) || e.icptWatch(p, quiet) || e.raidWatch(p, quiet) || e.routeTurn(p, quiet) || e.samWatch(p, quiet) {
 		return
 	}
 	for _, g := range e.groups(35 * nm) {
-		if g.side != "hostile" {
+		if g.side != "hostile" || e.icpt != nil && g.lead.Pos.Sub(e.icpt.last).Len() < 4*nm {
 			continue
 		}
 		if a := aspect(g.lead, o.Pos); a != "hot" && g.dist > 12*nm {

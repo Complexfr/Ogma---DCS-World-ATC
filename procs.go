@@ -177,6 +177,7 @@ type airNote struct {
 // AirReports garde ce que les pilotes signalent ; tous les moteurs le partagent.
 type AirReports struct {
 	l      []airNote
+	raid   *Raid
 	shut   map[*Airfield]*Closure // pistes fermées
 	shifts map[string]*shift      // relèves, par poste
 }

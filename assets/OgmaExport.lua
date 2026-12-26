@@ -98,7 +98,10 @@ local function world()
     -- level1 = 1 : aéronefs (avions et hélicoptères) ; 2 : véhicules à moins
     -- de 60 milles ; 3 : navires
     local k = p and type(t) == "table" and t.level1
-    if k == 2 and (land >= 150 or not at or math.abs(num(p.Lat) - num(at.Lat)) > 1
+    -- level2 = 16 : défense sol-air, utile de plus loin que les autres véhicules
+    local far = k == 2 and t.level2 == 16 and at and land < 220 and math.abs(num(p.Lat) - num(at.Lat)) < 2.5
+      and math.abs(num(p.Long) - num(at.Long)) * math.cos(math.rad(num(at.Lat))) < 2.5
+    if k == 2 and not far and (land >= 150 or not at or math.abs(num(p.Lat) - num(at.Lat)) > 1
       or math.abs(num(p.Long) - num(at.Long)) * math.cos(math.rad(num(at.Lat))) > 1) then k = nil end
     if k == 2 then land = land + 1 elseif k == 1 or k == 3 then n = n + 1 end
     if (k == 2 or (k == 1 or k == 3) and n <= 200) and tostring(id) ~= me then

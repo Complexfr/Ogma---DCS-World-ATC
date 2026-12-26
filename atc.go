@@ -144,6 +144,9 @@ type Engine struct {
 	Book     *Book
 	Auth     Auth // authentification militaire
 	auth     authState
+	icpt     *icpt
+	Route    []geo // route sûre donnée par l'AWACS
+	routeMap string
 	Slips    bool // erreurs du contrôleur
 	slipAt   time.Time
 	Relief   bool // relève des contrôleurs

@@ -18,6 +18,17 @@ var frSideAll = []frRewrite{
 
 var frSide = map[string][]frRewrite{
 	svcAwacs: {
+		frRe(`(annul\w+|abandon\w+|stopp?e\w*) (le |l')?(raid|assaut)`, "abort the raid"),
+		frRe(`(annul\w+|abandon\w+|laiss\w+|arret\w+) (l'|la |le )?(interception|tomber)( la cible)?|laisse tomber`, "skip it"),
+		frRe(`((quelle est |donne\w* |confirme\w* )(moi )?)?(mon |notre |l'|le )?(heure sur (l')?objectif|creneau|heure de depart)`, "say time on target"),
+		frRe(`(demande |rejoin\w+ |pour )+(un |le |du )?raid`, "request raid"),
+		frRe(`(une |la )?(route|voie|trajectoire) (sure|libre|de contournement)|contourn\w+( les| la)?( menaces?| missiles?)?|evit\w+ (les |la )?(menaces?|missiles?|sam)`, "safe route"),
+		frRe(`(des |les |quelles )?(menaces|missiles|defenses?) (sol[- ]?air|au sol|connues?)|(les |des )?sites? sol[- ]?air|sol[- ]?air`, "surface threats"),
+		frRe(`(cible|groupe|bandit|objectif) suivante?|(prochaine?|autre) (cible|groupe|bandit)`, "next target"),
+		frRe(`(j'|je m'|on s'|nous |je )?engag\w+|(demande |pour )?(une |l')?interception|(cap|vecteurs?|guidage) (vers |sur )?(la |le |les )?(cible|bandit|groupe)`, "commit"),
+		frRe(`(j'ai )?(la )?cible (accrochee|verrouillee|au radar)|verrouillee?|accrochee?`, "judy"),
+		frRe(`(j'ai )?perdu (la cible|le contact)|besoin d'aide`, "lost contact"),
+		frRe(`(je |on )?pousse`, "pushing"),
 		frRe(`(je |on |nous )?(refus\w+|annul\w+|decline\w*)( (la|cette|ma|notre))*( (mission|tache))?|(mission|tache) (refusee|annulee)`, "cancel tasking"),
 		frRe(`(je |on |nous |j')?(accept\w+|pren\w+)( (la|cette))*( (mission|tache))?|affirmatif|affirme`, "accept tasking"),
 		frRe(`(une |la |quelle |nouvelle |autre )*(mission|tache)( de| d'| du)?`, "request tasking"),
