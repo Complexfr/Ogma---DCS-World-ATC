@@ -1,5 +1,14 @@
 # Ogma, journal des modifications
 
+## 0.34.3 — 27/12/2026
+
+- Entre amis et en Partagé, l'Ogma le plus récent prend le contrôle. Avant, un ami resté sur une vieille version pouvait garder la main avec ses défauts. Ogma indique aussi qui doit se mettre à jour.
+- Corrigé : Entre amis, chaque message de l'ATC était dit deux fois.
+- Corrigé : « traffic on the runway » à cause de tes compagnons arrêtés à côté de toi. « Three ships » est compris comme une patrouille de trois.
+- Nouveau : si l'ATC voit un avion arrêté sur une piste vide, réponds « runway is clear ». Il te croit et te donne la piste.
+- Un avion que DCS laisse figé en plein vol ne compte plus dans le trafic.
+- Corrigé : le copilote réglé sur « Il se tait » annonçait quand même le calage à la transition.
+
 ## 0.34.2 — 27/12/2026
 
 - Corrigé : « aucune station sur 118.800 » à Ramat David. Ce terrain est sur les cartes Syrie et Sinaï, avec des fréquences différentes, et Ogma pouvait prendre la mauvaise. Entre amis, l'Ogma qui contrôle pouvait aussi y placer un ami. 23 terrains sont dans ce cas : Syrie, Sinaï, Irak, Normandie et La Manche.

@@ -198,6 +198,7 @@ var frIn = []frRewrite{
 	frRe(`(pour |request )?(un )?passages? (bas|basse (hauteur|altitude)|a basse hauteur)`, "for low approach"),
 	frRe(`(atterrissage|atterrissages|atterrir|atterris|me poser|se poser|poser|posons|atterrissage complet|arret complet)`, "landing"),
 	frRe(`(faire|fais|fait|rester|reste) (quelques |des |les |dans |le |en |un |du )*(tours? de piste|circuits?)`, "request circuits"), frRe(`(tours? de piste|circuits?|voltes?)`, "circuits"),
+	frRe(`(la )?piste (est |semble )(bien )?(libre|vide)|(il n'y a |il y a |y a )?(personne|aucun avion|pas d'avion|aucun trafic) sur (la |cette )?piste`, "runway is clear"),
 	frRe(`piste (degagee?|liberee?|libre|evacuee?)|(degage|degageons|quitte|quittons|libere|evacue|sorti|sorti de|hors de|hors) (de )?(la )?(piste)|(j'ai )?degage\w*( la piste| piste)?`, "runway vacated"),
 	frRe(`(en |debut (de )?|fin (de )?|milieu (de )?)?(branche )?vent (arriere|arrier|ariere)( main)?`, "downwind"),
 	frRe(`(en |debut (de )?)?vent (traversier|de travers)`, "crosswind"),

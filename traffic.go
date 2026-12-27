@@ -25,6 +25,9 @@ type Track struct {
 	axis            float64   // axe de piste constaté, terrain à position approchée
 	axisOf          *Airfield
 	stuckAt         time.Time // arrêté sur une piste depuis
+	raw             [3]float64
+	rawAt           time.Time // dernier changement de la position reçue
+	step            float64   // vitesse à ce moment, en nœuds
 }
 
 type sample struct {
@@ -56,6 +59,12 @@ func (t *Track) update(a *Airfield, o Obs, now time.Time) {
 	}
 	if o.Side != "" {
 		t.Side = o.Side
+	}
+	if raw := [3]float64{o.Lat, o.Lon, o.AltM}; raw != t.raw {
+		if dt := now.Sub(t.rawAt).Seconds(); !t.rawAt.IsZero() && dt > 0 {
+			t.step = p.Sub(t.Pos).Len() / dt / kt
+		}
+		t.raw, t.rawAt = raw, now
 	}
 	t.Hdg, t.Land = o.Hdg, o.Land
 	t.Pos, t.AltFt, t.Seen = p, o.AltM/ft, now
@@ -189,6 +198,13 @@ func (tr *Traffic) PutShip(o Obs, now time.Time) {
 	t.update(tr.F, o, now)
 }
 
+// frozen : passé d'un coup de sa vitesse de vol à l'arrêt complet, et plus un
+// centimètre depuis. DCS peut garder ainsi l'avion d'un joueur parti ; un vrai
+// avion ralentit d'abord.
+func (t *Track) frozen() bool {
+	return t.step > 60 && t.Seen.Sub(t.rawAt) > 15*time.Second
+}
+
 func (tr *Traffic) Prune(now time.Time) {
 	if tr.Own != nil && now.Sub(tr.Own.Seen) > 8*time.Second {
 		tr.Own = nil
@@ -210,6 +226,9 @@ func (tr *Traffic) Prune(now time.Time) {
 func (tr *Traffic) List() []*Track {
 	var l []*Track
 	for _, t := range tr.Others {
+		if t.frozen() {
+			continue
+		}
 		if o := tr.Own; o != nil {
 			if tr.OwnPilot != "" && strings.EqualFold(t.Pilot, tr.OwnPilot) {
 				continue

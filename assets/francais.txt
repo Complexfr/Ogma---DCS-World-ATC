@@ -210,6 +210,7 @@ vacate the runway when able and report vacated | dégagez la piste dès que poss
 vacate left via $ | dégagez à gauche par $
 vacate right via $ | dégagez à droite par $
 vacate via $ | dégagez par $
+report runway clear | rappelez piste libre
 report runway vacated | rappelez piste dégagée
 report vacated | rappelez piste dégagée
 report when vacated | rappelez piste dégagée

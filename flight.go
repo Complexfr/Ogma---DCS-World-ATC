@@ -166,3 +166,65 @@ func (e *Engine) joinWatch(p *Pilot, quiet bool) bool {
 	}
 	return false
 }
+
+// ---- Piste occupée à tort ----------------------------------------------------
+
+// beside : un avion du même type, arrêté sur la piste à côté ou derrière le
+// pilote, est un compagnon qui attend de décoller avec lui, même si le pilote
+// n'a pas annoncé de patrouille. Devant lui, il gêne le décollage.
+func (e *Engine) beside(p *Pilot, t *Track, rwy string) bool {
+	o := e.track(p)
+	if o == nil || p.Split || !o.Ground || !o.onRunway(e.F) || t.GS > 5 || o.Type == "" || spokenType(t.Type) != spokenType(o.Type) || e.peerIn(t, phLineup, phTakeoff, phRollout) {
+		return false
+	}
+	mine, _ := e.F.Rel(rwy, o.Pos)
+	his, _ := e.F.Rel(rwy, t.Pos)
+	if mine-his > 100 || t.Pos.Sub(o.Pos).Len() > 1000 {
+		return false
+	}
+	p.mates[t.ID] = e.Now().Add(-time.Minute) // et il reste un compagnon une fois en l'air
+	return true
+}
+
+var (
+	reRwyClear  = regexpMust(`\brunway (?:\w+ ){0,3}?(?:is |looks |appears |seems )?(?:all |now |completely |totally )*(?:clear(?:ed)?|empty|free)\b|\b(?:no ?(?:body|one|1)|nothing|no (?:other )?(?:traffic|aircraft|planes?|sukhois?)) (?:is )?(?:on|at) (?:the |this |that |your )?(?:active )?runway\b|\b(?:empty|free|clear) runway\b`)
+	reNotClear  = regexpMust(`\b(?:if|when|until|once) (?:the |that )?(?:active )?runway\b|\bnot (?:clear(?:ed)?|free|empty)\b|\bclear(?:ed)? (?:of|to|for)\b|\bvacat|\brunway \w+ clear(?:ed)? (?:of|to|for)\b`)
+	reAskClear  = regexpMust(`\b(?:is|confirm|verify|check) (?:that )?(?:the )?(?:active )?runway\b|\bis there\b`)
+	reWillClear = regexpMust(`\breport\b`)
+	reTrafOnly  = regexpMust(`\bclear(?:ed)? of (?:all |any )?traffic\b`)
+)
+
+// runwayClear : le pilote dit que la piste est libre alors que l'ATC le fait
+// attendre pour un avion arrêté dessus. Il la voit, l'ATC le croit ; un avion qui
+// bouge, ou qu'il contrôle, compte toujours.
+func (e *Engine) runwayClear(p *Pilot, q Parsed) bool {
+	o := e.track(p)
+	norm := reTrafOnly.ReplaceAllString(q.Norm, "clear")
+	if o == nil || !o.Ground || p.Phase == phRollout || p.landed || !reRwyClear.MatchString(norm) || reNotClear.MatchString(norm) {
+		return false
+	}
+	p.contacted = true
+	if p.Pending != "takeoff" {
+		if reAskClear.MatchString(norm) {
+			return false
+		}
+		e.say(p, "", "", "roger")
+		return true
+	}
+	if reWillClear.MatchString(norm) {
+		return true // collationnement de « report runway clear »
+	}
+	if !reAskClear.MatchString(norm) {
+		for _, t := range e.others(p) {
+			if t.onRunway(e.F) && t.GS < 5 {
+				if p.gone == nil {
+					p.gone = map[string]Vec{}
+				}
+				p.gone[t.ID] = t.Pos
+			}
+		}
+	}
+	q.Intent, q.Score, q.Request = "takeoff", 1, true
+	e.wantTakeoff(p, q)
+	return true
+}

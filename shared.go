@@ -39,15 +39,16 @@ type atisRun struct {
 }
 
 type Shared struct {
-	a     *App
-	net   *srsNet
-	seats map[string]*seat
-	world map[string]seenObs
-	ships map[string]seenObs
-	in    chan talk
-	voice sync.Mutex
-	atis  map[*Airfield]*Engine
-	runs  map[tuning]*atisRun
+	verTold map[string]bool // Ogma d'une autre version déjà signalés
+	a       *App
+	net     *srsNet
+	seats   map[string]*seat
+	world   map[string]seenObs
+	ships   map[string]seenObs
+	in      chan talk
+	voice   sync.Mutex
+	atis    map[*Airfield]*Engine
+	runs    map[tuning]*atisRun
 
 	vote   election
 	told   string   // dernier contrôleur annoncé
@@ -766,7 +767,7 @@ func (s *Shared) hostSeat() *seat {
 		}
 	}
 	for _, p := range s.net.Peers() {
-		if s.a.isHost(p) {
+		if s.grp == nil && s.a.isHost(p) { // entre amis, le client SRS du joueur ne compte pas
 			return s.seat(p)
 		}
 	}

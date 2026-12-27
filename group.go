@@ -58,6 +58,7 @@ type groupWind struct {
 }
 
 type groupState struct {
+	Ver   string      `json:"v,omitempty"`
 	Role  string      `json:"role"`
 	Type  string      `json:"type,omitempty"`
 	Pilot string      `json:"pilot,omitempty"`
@@ -218,6 +219,10 @@ func (s *Shared) groupHear(from string, p *groupPeer, m groupMsg) {
 	case m.T == saidATC && p.st.Role == roleATC && !s.active():
 		s.groupPlay(m, m.To == me)
 	case m.T == saidNote && m.To == me:
+		// Il nous répond « personne ici » alors que notre Ogma connaît cette fréquence.
+		if l, on := a.tuned(); on && strings.HasPrefix(m.Text, a.e.deaf(l)) && len(a.e.listeners(l)) > 0 {
+			m.Text += ". Réponse de l'Ogma de " + p.name() + ", qui contrôle : il n'est pas sur la même carte que toi. Mettez tous Ogma à jour"
+		}
 		for i := range a.log {
 			if a.log[i].N == m.Ref && a.log[i].Who == "moi" {
 				a.log[i].Lost = m.Text
@@ -303,7 +308,7 @@ func (s *Shared) cast(m groupMsg) {
 // groupSend annonce notre état : tout de suite, ou à son heure (verrou tenu).
 func (s *Shared) groupSend(now time.Time, force bool) {
 	a, g := s.a, s.grp
-	st := groupState{Role: s.vote.role, Pilot: a.player, Call: a.cfg.Callsign}
+	st := groupState{Ver: s.vote.tag(), Role: s.vote.role, Pilot: a.player, Call: a.cfg.Callsign}
 	if o := a.e.Tr.Own; o != nil && a.cfg.Source == "dcs" && now.Sub(o.Seen) < 5*time.Second {
 		lat, lon := a.e.F.Geo(o.Pos)
 		agl := -1.0
@@ -413,6 +418,7 @@ func (s *Shared) mates(now time.Time) (l []mate, old bool) {
 			continue
 		}
 		m := mate{guid: id, role: p.st.Role, typ: p.st.Type, pilot: p.name(), side: p.st.Side, agl: -1, plans: p.st.Plans, seen: p.at}
+		m.ver, m.claim = verOf(p.st.Ver)
 		if x := p.st.Pos; x != nil {
 			m.id, m.pos, m.agl = p.st.ID, map[string]float64{"lat": x[0], "lng": x[1], "alt": x[2]}, x[3]
 		}

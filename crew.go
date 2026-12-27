@@ -589,3 +589,6 @@ func (a *App) checkView() map[string]any {
 	}
 	return out
 }
+
+// remindsTransition : le rappel de calage vient du copilote. S'il se tait, rien.
+func (a *App) remindsTransition() bool { return a.cfg.Transit && a.cfg.Copilot != "" && !a.paused }

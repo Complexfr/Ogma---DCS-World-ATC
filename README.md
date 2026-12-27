@@ -8,7 +8,7 @@ Gratuit, sans abonnement ni compte. Tout tourne sur ton PC, rien n'est à instal
 
 ### [⬇ Télécharger Ogma.exe](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
 
-Version 0.34.2 · Windows 10 ou 11, 64 bits · [Nouveautés](CHANGELOG.md)
+Version 0.34.3 · Windows 10 ou 11, 64 bits · [Nouveautés](CHANGELOG.md)
 
 ![La fenêtre d'Ogma : radios de l'avion, carte, échanges avec le sol de Batumi et menus](docs/images/fenetre.png)
 
@@ -19,6 +19,7 @@ Version 0.34.2 · Windows 10 ou 11, 64 bits · [Nouveautés](CHANGELOG.md)
 **Contrôle aérien**
 - Mise en route, roulage, décollage, tour de piste, arrivée à vue, approche aux instruments ou guidée au radar.
 - « Line up and wait », puis autorisation de décollage. Collationnements vérifiés, sans réponse inutile.
+- Piste occupée à tort ? Réponds « runway is clear », l'ATC te la donne.
 - Réponse à tes demandes : QNH, piste en service, vent, météo, niveau de transition, fréquence d'une station.
 - Pression dans l'unité de ton avion, altitude et niveau de transition selon le terrain et le QNH du jour.
 - Carte de la mission reconnue, même quand un terrain existe sur deux cartes (Syrie et Sinaï, Normandie et La Manche).
@@ -53,7 +54,7 @@ Version 0.34.2 · Windows 10 ou 11, 64 bits · [Nouveautés](CHANGELOG.md)
 | Mode | Où | Qui entend l'ATC |
 | --- | --- | --- |
 | **Solo** | Partout, même sur un serveur public | Toi seul |
-| **Entre amis** | Sur le serveur d'un autre | Ceux qui ont Ogma et votre code |
+| **Entre amis** | Sur le serveur d'un autre | Ceux qui ont Ogma et votre code. L'Ogma le plus récent contrôle |
 | **Partagé** | Sur votre serveur privé, avec [SRS](https://github.com/ciribob/DCS-SimpleRadioStandalone) | Tous les joueurs réglés sur l'ATC. Un seul Ogma suffit |
 
 N'utilise le mode Partagé que si l'hôte du serveur est d'accord.
@@ -81,6 +82,7 @@ Pour mettre à jour, ferme Ogma et remplace `Ogma.exe` par le nouveau. Tes régl
 Ogma est jeune. Voici ce qui a vraiment été vérifié :
 
 - **En vol dans DCS** : la liaison, la lecture des radios, l'ATIS, le vent et les changements de fréquence, en F/A-18C au Caucase avec la version 0.19.0. La météo de la mission, les presets et les échanges avec le sol, la tour, l'approche et le contrôle militaire, en F-16C à Senaki avec la 0.32.0. La 0.33.0 corrige les défauts relevés pendant ce vol.
+- **Entre amis, dans DCS** : le contact avec le sol et la tour, à trois en Su-25 à Ramat David (Syrie). La 0.34.3 corrige les défauts relevés pendant ce vol ; elle n'a pas encore volé.
 - **Sur un vrai serveur SRS, hors DCS** : le contrôle partagé entre trois Ogma et le mode Entre amis.
 - **Par des tests automatiques et le simulateur intégré seulement** : tout le reste, dont la transition, le porte-avions, les avions IA, les presets et les missions.
 

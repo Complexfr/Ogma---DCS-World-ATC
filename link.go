@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"math"
 	"slices"
 	"strings"
@@ -33,6 +34,8 @@ const (
 // mate est un autre Ogma du même serveur.
 type mate struct {
 	guid, role, typ, pilot, id string
+	ver                        string // « 0.34.3 » ; vide avant cette version
+	claim                      bool   // demande la main pour sa version, sans personne aux commandes
 	pos                        map[string]float64
 	plans                      string // plans de vol déposés, codés
 	side                       string
@@ -40,8 +43,8 @@ type mate struct {
 	seen                       time.Time
 }
 
-func linkText(role, typ, pilot, id string) string {
-	l := []string{linkTag, "1", role, typ, pilot, id}
+func linkText(ver, role, typ, pilot, id string) string {
+	l := []string{linkTag, ver, role, typ, pilot, id}
 	for i := range l {
 		l[i] = strings.Map(func(r rune) rune {
 			if r == '|' || r < ' ' {
@@ -65,11 +68,32 @@ func parseMate(p *srsPeer) (m mate, ok bool) {
 		return m, false
 	}
 	m = mate{guid: p.ClientGuid, role: l[2], typ: l[3], pilot: l[4], id: l[5], pos: p.Pos, agl: -1}
+	m.ver, m.claim = verOf(l[1])
 	if len(l) > 6 {
 		m.plans = l[6]
 	}
 	return m, true
 }
+
+// verOf garde un numéro de version valable. Avant la 0.34.3, rien n'était annoncé.
+// Un « + » dit que cet Ogma demande la main pour sa version.
+func verOf(s string) (ver string, claim bool) {
+	if s, claim = strings.CutSuffix(s, "+"); !newer(s, "0.0.0") {
+		return "", false
+	}
+	return s, claim
+}
+
+// tag annonce notre version.
+func (v *election) tag() string {
+	if v.claim {
+		return version + "+"
+	}
+	return version
+}
+
+// before dit si cet Ogma est plus ancien que la version v.
+func (m mate) before(v string) bool { return newer(v, "0.0.0") && (m.ver == "" || newer(v, m.ver)) }
 
 // ogma dit si cette connexion est celle d'un Ogma, et non d'un joueur.
 func (p *srsPeer) ogma() bool {
@@ -129,12 +153,15 @@ func (n *srsNet) tell(text string, own *Obs, now time.Time) {
 
 // election décide qui contrôle parmi les Ogma d'un même serveur.
 type election struct {
-	role  string    // "" : pas encore connecté
-	lead  string    // qui contrôle, quand ce n'est pas nous
-	old   bool      // une version ancienne contrôle déjà
-	since time.Time // début de l'attente en cours
-	want  bool      // une personne tient une position ici
-	host  bool      // la partie tourne sur ce PC, et ses avions IA obéissent
+	role  string          // "" : pas encore connecté
+	lead  string          // qui contrôle, quand ce n'est pas nous
+	old   bool            // une version ancienne contrôle déjà
+	since time.Time       // début de l'attente en cours
+	want  bool            // une personne tient une position ici
+	host  bool            // la partie tourne sur ce PC, et ses avions IA obéissent
+	ver   string          // notre version ; vide : ne pas comparer
+	claim bool            // nous demandons la main à un Ogma plus ancien
+	firm  map[string]bool // plus anciens qui gardent la main : une personne ou l'hôte y contrôle
 }
 
 // step fait avancer l'élection. took est vrai quand nous prenons le contrôle,
@@ -147,19 +174,47 @@ func (v *election) step(me string, on, ready bool, l []mate, old bool, now time.
 	if v.since.IsZero() {
 		v.since = now
 	}
+	// Un Ogma plus ancien peut avoir des défauts corrigés depuis : le plus récent
+	// demande la main, comme le ferait une personne, ce que l'ancien sait céder.
+	// Celui où une personne ou l'hôte de la partie contrôle la garde.
+	stale, led := false, false
+	for _, m := range l {
+		if !m.before(v.ver) {
+			led = led || m.role == roleATC || m.role == roleHost || m.role == roleWant && (!m.claim || m.guid < me || newer(m.ver, v.ver))
+			continue
+		}
+		switch m.role {
+		case roleWant, roleHost:
+			if v.firm == nil {
+				v.firm = map[string]bool{}
+			}
+			if !m.claim {
+				v.firm[m.guid] = true
+			}
+		case roleReady, roleBusy:
+			delete(v.firm, m.guid)
+		}
+		stale = stale || m.role == roleATC || m.role == roleReady
+		led = led || v.firm[m.guid]
+	}
+	v.claim = ready && stale && !led && v.role != roleATC && !v.want && !v.host
+	want := v.want || v.claim
 	mine := roleBusy
 	if ready {
 		mine = roleReady
 		if v.host {
 			mine = roleHost
 		}
-		if v.want {
+		if want {
 			mine = roleWant
 		}
 	}
 	// Une personne qui contrôle passe avant l'hôte de la partie, et lui avant les autres.
 	asked := slices.ContainsFunc(l, func(m mate) bool {
-		return m.role == roleWant && (!v.want || m.guid < me) || m.role == roleHost && !v.want && (!v.host || m.guid < me)
+		if m.claim && (v.want || v.host || v.role == roleATC && !newer(m.ver, v.ver)) {
+			return false // une demande de version ne passe ni une personne, ni l'hôte, ni un égal qui contrôle
+		}
+		return m.role == roleWant && (!want || m.guid < me) || m.role == roleHost && !want && (!v.host || m.guid < me)
 	})
 	i := slices.IndexFunc(l, func(m mate) bool { return m.role == roleATC })
 	if v.role == roleATC {
@@ -168,7 +223,11 @@ func (v *election) step(me string, on, ready bool, l []mate, old bool, now time.
 		if ready && (i < 0 || me < l[i].guid) && (v.want || !asked) {
 			return
 		}
+		if !v.want && !v.host && i >= 0 && l[i].before(v.ver) && !v.firm[l[i].guid] {
+			mine, v.claim = roleWant, true
+		}
 		v.role, v.since = mine, now
+		return
 	}
 	v.role, v.old = mine, false
 	switch {
@@ -178,7 +237,7 @@ func (v *election) step(me string, on, ready bool, l []mate, old bool, now time.
 		v.old, v.lead, v.since = true, "", now
 	case asked:
 		v.since = now
-	case v.want || v.host:
+	case want || v.host:
 		took = now.Sub(v.since) >= linkWait
 	case !ready || slices.ContainsFunc(l, func(m mate) bool { return m.role == roleReady && m.guid < me }):
 		// Un autre passe avant nous. Il a le temps de se déclarer, pas plus.
@@ -214,7 +273,7 @@ func (s *Shared) linkTick(now time.Time) {
 	l, old := s.mates(now)
 	on := s.net.linked()
 	was := s.vote.role
-	s.vote.want, s.vote.host = a.controls(), a.iaMay()
+	s.vote.want, s.vote.host, s.vote.ver = a.controls(), a.iaMay(), version
 	took, relay := s.vote.step(s.net.linkGuid(), on, a.rec != nil && a.syn != nil, l, old, now)
 	switch {
 	case took:
@@ -233,10 +292,37 @@ func (s *Shared) linkTick(now time.Time) {
 	} else {
 		s.linkTell(now)
 	}
+	s.versions(l)
 	for _, m := range l {
 		a.planHear(m)
 	}
 	s.linkPlanes(l, now)
+}
+
+// versions signale une fois chaque Ogma d'une autre version (verrou tenu).
+func (s *Shared) versions(l []mate) {
+	for _, m := range l {
+		k := m.guid + "|" + m.ver
+		if s.verTold[k] || m.pilot == "" {
+			continue
+		}
+		text := ""
+		switch {
+		case m.ver == "":
+			text = "L'Ogma de " + m.name() + " est plus ancien que le tien (" + version + "). Il doit le mettre à jour."
+		case m.before(version):
+			text = "L'Ogma de " + m.name() + " est en " + m.ver + ", le tien en " + version + ". Il doit le mettre à jour."
+		case newer(m.ver, version):
+			text = "L'Ogma de " + m.name() + " est en " + m.ver + ", plus récent que le tien (" + version + "). Mets le tien à jour."
+		}
+		if s.verTold == nil {
+			s.verTold = map[string]bool{}
+		}
+		s.verTold[k] = true
+		if text != "" {
+			s.a.logLine("info", text, "")
+		}
+	}
 }
 
 // whom nomme ceux que cet Ogma contrôle.
@@ -256,7 +342,7 @@ func (s *Shared) linkTell(now time.Time) {
 		lat, lon := a.e.F.Geo(o.Pos)
 		own, typ, id = &Obs{Lat: lat, Lon: lon, AltM: o.AltFt * ft}, o.Type, a.ownID
 	}
-	text := linkText(s.vote.role, typ, a.player, id)
+	text := linkText(s.vote.tag(), s.vote.role, typ, a.player, id)
 	if c := a.planCast(); c != "" {
 		text += "|" + c
 	}
@@ -338,7 +424,13 @@ func (s *Shared) linkView() map[string]any {
 	l, _ := s.mates(time.Now())
 	names := []string{}
 	for _, m := range l {
-		names = append(names, m.name())
+		n := m.name()
+		if m.before(version) {
+			n += " (version " + cmp.Or(m.ver, "plus ancienne") + ")"
+		} else if newer(m.ver, version) {
+			n += " (version " + m.ver + ", plus récente)"
+		}
+		names = append(names, n)
 	}
 	text := ""
 	switch v := s.vote; {
@@ -348,6 +440,8 @@ func (s *Shared) linkView() map[string]any {
 		text = "Ton Ogma contrôle. En relais : " + strings.Join(names, ", ") + "."
 	case v.old:
 		text = "Un Ogma plus ancien contrôle déjà. Mettez tous la même version."
+	case v.claim && v.lead != "":
+		text = "L'Ogma de " + v.lead + " est plus ancien : le tien prend le contrôle."
 	case v.lead != "":
 		text = "L'Ogma de " + v.lead + " contrôle. Le tien prendra le relais s'il se coupe."
 	case v.role == roleBusy:

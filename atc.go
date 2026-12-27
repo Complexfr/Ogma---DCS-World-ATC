@@ -77,6 +77,7 @@ type Pilot struct {
 	told      map[string]time.Time
 	visual    map[string]time.Time
 	mates     map[string]time.Time
+	gone      map[string]Vec // positions démenties par le pilote : « runway is clear »
 	adv       string
 	touched   bool
 	contacted bool
@@ -321,6 +322,9 @@ func (e *Engine) others(p *Pilot) []*Track {
 		if wing[t.ID] {
 			continue // même patrouille : l'ATC ne parle qu'au leader
 		}
+		if at, ok := p.gone[t.ID]; ok && t.GS < 5 && t.Pos.Sub(at).Len() < 25 && !e.peerIn(t, phLineup, phTakeoff, phRollout) {
+			continue // le pilote voit la piste libre, et cette position ne bouge pas
+		}
 		if p.mates[t.ID] != (time.Time{}) && e.Now().Sub(p.mates[t.ID]) > 20*time.Second && !e.peerIn(t, phInbound, phPattern, phCleared, phRollout, phLineup, phTakeoff) {
 			continue
 		}
@@ -346,13 +350,20 @@ func (e *Engine) takeoffBlock(p *Pilot, rwy string) (why string, lineup bool) {
 	}
 	for _, t := range e.others(p) {
 		if t.onRunway(e.F) {
+			if e.beside(p, t, rwy) {
+				continue
+			}
 			if t.GS > 40 && math.Abs(angDiff(t.Trk, e.F.RwyHdg(rwy))) < 30 {
 				if why == "" {
 					why = t.moving()
 				}
 				continue
 			}
-			return spokenType(t.Type) + " on the runway", false
+			why = spokenType(t.Type) + " on the runway"
+			if o := e.track(p); t.GS < 3 && o != nil && o.Ground && !heloPad(e.F, o) {
+				why += ", report runway clear" // arrêté : le pilote le voit mieux que nous
+			}
+			return why, false
 		}
 		if t.touching(e.F, rwy) || t.touching(e.F, opp) {
 			return spokenType(t.Type) + " landing", false
@@ -550,6 +561,9 @@ func (e *Engine) hear(p *Pilot, text string) Parsed {
 		defer func() { p.pre = "" }()
 	}
 	q := parse(text, p.accepted(), e.prior(p), e.F)
+	if e.runwayClear(p, q) {
+		return q
+	}
 	if q.Station != nil && q.Station != e.F.main() && e.called(q.Station) {
 		// Le pilote appelle un autre terrain : ses pistes et ses points changent.
 		e.SetField(q.Station)
@@ -777,7 +791,7 @@ func (e *Engine) called(f *Airfield) bool {
 	return f.Local(e.F.Geo(o.Pos)).Sub(f.Center()).Len() < 200*nm
 }
 
-var reFlight = regexpMust(`\bflight of (\d)\b|\b(\d) ship\b`)
+var reFlight = regexpMust(`\bflight of (\d)\b|\b(\d) ships?\b`)
 
 // reLater : le pilote répète ce qu'il fera plus tard, « will contact tower when
 // ready ». Ce n'est ni une demande ni une annonce.

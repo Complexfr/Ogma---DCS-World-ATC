@@ -21,7 +21,7 @@ import (
 )
 
 const (
-	version = "0.34.2"
+	version = "0.34.3"
 	uiAddr  = "127.0.0.1:47810"
 )
 
@@ -932,7 +932,7 @@ func (a *App) ticks() {
 			a.loadTick(now)
 			a.controlTick(now)
 			a.coachTick(a.e.Tr.Own, now)
-			if en, fr := a.e.transition(a.own()); en != "" && a.cfg.Transit && !a.paused {
+			if en, fr := a.e.transition(a.own()); en != "" && a.remindsTransition() {
 				a.bord(byCopilot, en, fr)
 			}
 			if !a.paused {

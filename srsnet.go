@@ -153,7 +153,7 @@ func newSRSNet(addr string, on func(talk)) *srsNet {
 	}
 	n := &srsNet{addr: addr, peers: map[string]*srsPeer{}, seen: map[string]time.Time{}, rx: map[string]*rxTalk{}, stop: make(chan struct{}), onMsg: on, queue: map[float64]chan func(){}}
 	n.add(0)
-	n.link = &srsConn{net: n, guid: newGuid(), name: "Ogma, liaison", text: linkText(roleBusy, "", "", "")}
+	n.link = &srsConn{net: n, guid: newGuid(), name: "Ogma, liaison", text: linkText(version, roleBusy, "", "", "")}
 	go n.link.run()
 	go n.watch()
 	return n

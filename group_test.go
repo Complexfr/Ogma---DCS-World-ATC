@@ -307,3 +307,47 @@ func TestAIModes(t *testing.T) {
 		t.Error("serveur d'un autre :", *sent)
 	}
 }
+
+// Celui qui contrôle est aussi connecté à SRS avec son propre client : il ne doit
+// pas devenir son propre ami et entendre l'ATC deux fois.
+func TestGroupOnce(t *testing.T) {
+	srv := newFakeSRS(t)
+	srv.cl["client-srs"] = &srsPeer{ClientGuid: "client-srs", Name: "Complex", RadioInfo: &srsInfo{UnitID: 42, Unit: "Su-25"}}
+	a := newApp(t.TempDir())
+	a.syn, a.rec, a.speech = &Synth{}, &Recognizer{}, make(chan speech, 50)
+	a.cfg.Shared, a.cfg.Group, a.cfg.SrsAddr, a.cfg.Source, a.cfg.RealFreq = true, true, srv.l.Addr().String(), "dcs", true
+	a.cfg.GroupCode, a.player, a.ownID, a.e.Slips = "ABCDE-FGHIJ", "Complex", "42", false
+	a.mu.Lock()
+	a.setShared()
+	s := a.sh
+	a.mu.Unlock()
+	for range 50 {
+		if time.Sleep(100 * time.Millisecond); len(s.net.Peers()) > 0 {
+			break
+		}
+	}
+	a.mu.Lock()
+	s.vote.role = roleATC
+	now := time.Now()
+	lat, lon := batumi.Geo(batumi.Parking)
+	a.radios, a.radiosAt = []cockpitRadio{{Name: "C", MHz: batumi.Freqs(svcGround)[0], On: true}}, now
+	a.e.Tr.SetOwn(Obs{ID: "42", Type: "Su-25", Pilot: "Complex", Lat: lat, Lon: lon, AltM: 10, AGLm: 1}, now)
+	s.begin(false)
+	s.groupTick(now)
+	a.mu.Unlock()
+	a.hear("Batumi Ground, Colt 1-1, radio check", "essai")
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	n := 0
+	for _, l := range a.log {
+		if l.Who == "atc" {
+			n++
+		}
+	}
+	if n != 1 || len(a.speech) != 1 || len(s.seats) != 1 || !s.hostSeat().host {
+		t.Log(a.log)
+		t.Errorf("messages %d, voix %d, places %d", n, len(a.speech), len(s.seats))
+	}
+	a.cfg.Shared = false
+	a.setShared()
+}

@@ -44,6 +44,7 @@ var rewrites = []struct {
 	re *regexp.Regexp
 	to string
 }{
+	{regexp.MustCompile(`\b(?:there is |there s |theres )?(?:nobody|no body|no one|noone)(?: is)? (on|at) (the|this) (active )?runway\b`), "no traffic $1 the runway"},
 	{regexp.MustCompile(`\b(ready|cleared|clear|request) (two|2)\b`), "$1 to"},
 	{regexp.MustCompile(`\b(ready|cleared|clear|request) (four|4)\b`), "$1 for"},
 	{regexp.MustCompile(`\b(and bound|in bound|unbound)\b`), "inbound"},
