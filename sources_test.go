@@ -90,6 +90,9 @@ dofile("assets/OgmaExport.lua") LuaExportAfterNextFrame() assert(hits==1)`
 	if l, g := w.objects(); !*w.OK || len(g) != 1 || !g[0].Land || g[0].Side != "Enemies" || len(l) != 1 || l[0].Pilot != "Bob" || l[0].AltM != 900 {
 		t.Fatalf("%+v", w)
 	}
+	if e := next(); e.K != "e" || !*e.Own || !*e.Obj || e.MP != nil {
+		t.Fatalf("%+v", e)
+	}
 	run("false")
 	if o, w = next(), next(); o.K != "s" || *w.OK {
 		t.Fatalf("%+v %+v", o, w)

@@ -281,6 +281,22 @@ local function load()
     end
   end
 
+  -- Ce que le serveur autorise, et si la partie est la tienne.
+  local function sendRights()
+    local part = {}
+    local function one(k, f, ...)
+      if type(f) ~= "function" then return end
+      local ok, v = pcall(f, ...)
+      if ok then part[#part + 1] = '"' .. k .. '":' .. tostring(v and true or false) end
+    end
+    local E = type(Export) == "table" and Export or {}
+    one("own", E.LoIsOwnshipExportAllowed)
+    one("obj", E.LoIsObjectExportAllowed)
+    one("mp", DCS.isMultiplayer)
+    one("host", DCS.isServer)
+    if #part > 0 then send('{"k":"e",' .. table.concat(part, ",") .. "}") end
+  end
+
   local h = {}
   function h.onSimulationFrame()
     if not window and not failed then
@@ -295,6 +311,7 @@ local function load()
       beat = now
       send('{"k":"h","v":1,"ok":' .. tostring(not failed) .. "}")
       sendWeather()
+      pcall(sendRights)
       pcall(sendPresets)
     end
     for _ = 1, 5 do

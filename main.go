@@ -21,7 +21,7 @@ import (
 )
 
 const (
-	version = "0.33.0"
+	version = "0.34.0"
 	uiAddr  = "127.0.0.1:47810"
 )
 
@@ -189,6 +189,7 @@ type App struct {
 	chatID            string // joueur à qui répondre dans le chat
 
 	lastOwn, lastDCS, lastWorld time.Time
+	rights                      rights
 	worldOK, ownDenied          bool
 	paused                      bool // DCS tourne mais n'envoie plus rien
 	called                      bool // terrain choisi à la radio, prioritaire sur le réglage
@@ -979,6 +980,11 @@ func (a *App) watchDCS() {
 func (a *App) dcsState() (color, text, help string) {
 	switch {
 	case a.dcsLive && a.ownDenied:
+		if ok, known := a.rights.ownOK(time.Now()); known && !ok {
+			return "orange", "DCS connecté, position bloquée", ""
+		} else if known {
+			return "orange", "DCS connecté, pas encore dans un avion", "Choisis un appareil : Ogma te suivra dès que tu seras aux commandes."
+		}
 		return "orange", "DCS connecté, sans ta position", "Tu n'es pas encore dans un avion, ou le serveur bloque l'export de ta position."
 	case a.dcsLive:
 		return "vert", "DCS connecté", ""
@@ -1346,7 +1352,7 @@ func (a *App) state(since int) map[string]any {
 	}
 	return map[string]any{"version": version, "log": l, "last": a.n, "traffic": tr, "ships": ships, "own": own, "dcs": dcs, "dcsColor": color, "dcsHelp": help, "hooked": a.hooked, "sees": a.e.Tr.SeesOthers, "tacview": a.tacStatus,
 		"online": a.onlineView(), "phone": a.phoneView(), "check": a.checkView(), "copilot": a.cfg.Copilot, "awacs": a.e.sideName(svcAwacs), "mission": a.missionView(), "subs": a.overlayText(), "ia": a.iaText(), "hint": a.hint, "zones": a.zoneView(), "ex": a.exerciseView(), "path": a.pathView(), "shared": a.sharedView(), "voice": a.voiceOK, "dl": a.dl, "mic": a.micErr, "level": lvl, "talking": a.talking, "ptt": a.pttName, "joy": a.joyName, "joys": joys.names(), "capture": a.capture, "phase": p.Phase, "rwy": p.Rwy,
-		"tac": a.tacView(), "shut": a.e.shutView(), "arr": arr, "dep": dep, "wind": trim(a.e.windText()), "qnh": trim(a.e.qnhText()), "trans": a.e.transView(), "wx": trim(a.e.wxText()), "source": a.cfg.Source, "field": fieldView(a.e, a.e.F, p), "radio": a.radioView()}
+		"tac": a.tacView(), "shut": a.e.shutView(), "arr": arr, "dep": dep, "wind": trim(a.e.windText()), "qnh": trim(a.e.qnhText()), "trans": a.e.transView(), "rights": a.rightsView(time.Now()), "wx": trim(a.e.wxText()), "source": a.cfg.Source, "field": fieldView(a.e, a.e.F, p), "radio": a.radioView()}
 }
 
 // radioView décrit ce qu'entend et ce qu'émet ta radio, pour l'interface.

@@ -58,6 +58,15 @@ local function radios()
   return ',"r":[' .. table.concat(part, ",") .. "]"
 end
 
+-- Ce que le serveur autorise, d'après DCS lui-même.
+local function rights()
+  local part = {}
+  for k, f in pairs({ own = LoIsOwnshipExportAllowed or false, obj = LoIsObjectExportAllowed or false }) do
+    if type(f) == "function" then part[#part + 1] = '"' .. k .. '":' .. tostring(allowed(f)) end
+  end
+  if #part > 0 then send('{"k":"e",' .. table.concat(part, ",") .. "}") end
+end
+
 local function own()
   local d = allowed(LoIsOwnshipExportAllowed) and call(LoGetSelfData)
   local p = d and (d.LatLongAlt or d.Position)
@@ -169,12 +178,13 @@ local function refresh()
   OGMA.reload = nil
 end
 
-local tOwn, tWorld, tShot, tFile = -1, -1, -1, os.clock()
+local tOwn, tWorld, tShot, tRight, tFile = -1, -1, -1, -10, os.clock()
 OGMA.frame = function()
   local now = os.clock()
   if now - tOwn >= 0.5 or now < tOwn then tOwn = now; pcall(own) end
   if now - tWorld >= 1 or now < tWorld then tWorld = now; pcall(world) end
   if now - tShot >= 0.1 or now < tShot then tShot = now; pcall(shots) end
+  if now - tRight >= 3 or now < tRight then tRight = now; pcall(rights) end
   if now - tFile >= 3 or now < tFile then tFile = now; pcall(refresh) end
 end
 if not reload then

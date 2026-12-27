@@ -156,6 +156,10 @@ func (a *App) onOverlay(m exportMsg) bool {
 		a.mu.Lock()
 		a.ia.state, a.ia.at = m.Text, time.Now()
 		a.mu.Unlock()
+	case "e":
+		a.mu.Lock()
+		a.rights.set(m, time.Now())
+		a.mu.Unlock()
 	case "a":
 		a.mu.Lock()
 		a.onAwacs(m)

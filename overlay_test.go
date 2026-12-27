@@ -24,7 +24,7 @@ func TestOverlayLua(t *testing.T) {
 	}
 	a := newApp(t.TempDir())
 	a.cfg.Source = "dcs"
-	a.cfg.RealFreq = false
+	a.cfg.RealFreq, a.e.Slips = false, false
 	port := make(chan exportMsg, 20)
 	c, err := listenExport(func(m exportMsg) { port <- m })
 	if err != nil {
@@ -44,6 +44,8 @@ func TestOverlayLua(t *testing.T) {
 		case m := <-port:
 			if m.K == "p" {
 				got = append(got, fmt.Sprintln(m.Type, *m.Own, m.Ch, m.Av))
+			} else if m.K == "e" {
+				got = append(got, fmt.Sprint("e:", *m.Own, *m.Obj, *m.MP, *m.Host))
 			} else {
 				got = append(got, m.K+":"+m.Text)
 			}
@@ -55,7 +57,7 @@ func TestOverlayLua(t *testing.T) {
 		}
 		break
 	}
-	if strings.Join(got, ",") != "h:,m:,UH-1H false [[251 264]] [305 251 127.5]\n,a:Overlord,FA-18C_hornet true [[305 264 0 256 254] [305 250]] [305 251 127.5]\n,c:request  taxi " {
+	if strings.Join(got, ",") != "h:,m:,e:true false true false,UH-1H false [[251 264]] [305 251 127.5]\n,a:Overlord,FA-18C_hornet true [[305 264 0 256 254] [305 250]] [305 251 127.5]\n,c:request  taxi " {
 		t.Fatalf("%q", got)
 	}
 	a.mu.Lock()

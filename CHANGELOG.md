@@ -1,5 +1,14 @@
 # Ogma, journal des modifications
 
+## 0.34.0 — 27/12/2026
+
+- Témoin du serveur (nouveau) : sous le voyant DCS, une ligne montre si le serveur autorise l'export de ta position et celui des autres avions, avec ce que cela change pour Ogma.
+- Le voyant distingue « position bloquée » et « pas encore dans un avion ».
+
+À savoir
+- Relance DCS une fois pour qu'Ogma sache si tu es en solo, sur ton serveur ou sur celui d'un autre. Sans cela, le témoin marche déjà mais dit « Cette partie ».
+- Essayé avec un faux DCS, pas encore sur un vrai serveur.
+
 ## 0.33.0 — 27/12/2026
 
 Corrigé, d'après ton vol en F-16C à Senaki

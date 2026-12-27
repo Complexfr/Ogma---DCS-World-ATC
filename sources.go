@@ -173,6 +173,7 @@ type exportMsg struct {
 	Side               string
 	TOD                float64 // heure de la mission, en secondes
 	Own, OK            *bool
+	Obj, MP, Host      *bool // droits d'export, partie multijoueur, partie hébergée ici
 	L                  [][]any
 	R                  *[][]float64 // radios du cockpit : appareil, fréquence en Hz, allumée ou non
 	V                  int          // version de la liaison

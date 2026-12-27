@@ -32,6 +32,8 @@ DCS = { setUserCallbacks = function(h) cb = h end, isServer = function() return 
 net = { log = function(s) log[#log + 1] = s end, get_my_player_id = function() return 3 end,
   get_player_info = function(id, k) return id == 3 and k == "slot" and "8_1" end, get_name = function() return "Bob" end,
   recv_chat = function(t, f) log[#log + 1] = "chat " .. t end }
+DCS.isMultiplayer = function() return true end
+Export = { LoIsOwnshipExportAllowed = function() return true end, LoIsObjectExportAllowed = function() return false end }
 dofile(dir .. "/OgmaHook.lua")
 local socket = require("socket")
 cb.onSimulationFrame()
