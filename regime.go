@@ -147,7 +147,7 @@ func (e *Engine) regime(p *Pilot, q Parsed) {
 				sq += e.milModes(p, true)
 			}
 		}
-		e.say(p, "clearance", "", "%s approved%s, when airborne and clear of the zone contact %s", z.regimeText(reg, rule), sq, z.on(regimeSvc(reg)))
+		e.say(p, "clearance", "", "%s approved%s, when airborne and clear of the zone %s", z.regimeText(reg, rule), sq, e.contact(p, z.station(regimeSvc(reg)), e.zoneFreqs(z, regimeSvc(reg))))
 		return
 	}
 	if o != nil && rule == "V" && o.AltFt > float64(z.VFRMax)+300 {
@@ -171,7 +171,7 @@ func (e *Engine) regime(p *Pilot, q Parsed) {
 		}
 		p.Zone = zoneOf[e.F]
 		e.transfer(p, svc)
-		e.say(p, "contact", "", "roger, %scontact %s", end, p.Zone.on(svc))
+		e.say(p, "contact", "", "roger, %s%s", end, e.contact(p, p.Zone.station(svc), e.zoneFreqs(p.Zone, svc)))
 		return
 	}
 	old := p.Rule
@@ -235,7 +235,7 @@ func (e *Engine) enroute(p *Pilot, q Parsed) bool {
 			return false
 		}
 		e.transfer(p, svcGround)
-		e.say(p, "contact", "", "you are on the ground, contact %s", e.on(svcGround))
+		e.say(p, "contact", "", "you are on the ground, %s", e.on(p, svcGround))
 		return true
 	}
 	reg := regCAG
@@ -327,7 +327,7 @@ func (e *Engine) enroute(p *Pilot, q Parsed) bool {
 func (e *Engine) toApproach(p *Pilot, f *Airfield, pre string) {
 	p.IFR.Dest = f
 	e.transfer(p, svcApproach)
-	e.say(p, "contact", "", "%scontact %s Approach on %s", pre, f.Name, f.FreqText(svcApproach))
+	e.say(p, "contact", "", "%s%s", pre, e.contact(p, f.Name+" Approach", f.Freqs(svcApproach)))
 }
 
 // routeWatch suit un vol en route.
@@ -342,7 +342,7 @@ func (e *Engine) routeWatch(p *Pilot, o *Track, quiet bool) {
 		p.want = &Parsed{Intent: "regime", Score: 1, Request: true, Norm: strings.ToLower(p.Reg)}
 		e.transfer(p, p.Svc)
 		p.newZone = true
-		e.say(p, "contact", "", "contact %s, good day", z.on(p.Svc))
+		e.say(p, "contact", "", "%s, good day", e.contact(p, z.station(p.Svc), e.zoneFreqs(z, p.Svc)))
 		return
 	}
 	z = e.zone(p)

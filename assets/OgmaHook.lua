@@ -1,6 +1,7 @@
 -- Ogma : affiche dans DCS les sous-titres de l'ATC et transmet à Ogma les
 -- messages du chat qui commencent par « atc ». Échange en UDP sur ce PC
--- seulement (127.0.0.1). Lit aussi la météo de la mission. Ne modifie rien dans
+-- seulement (127.0.0.1). Lit aussi la météo de la mission et les
+-- canaux radio des avions. Ne modifie rien dans
 -- le jeu, ni dans la mission sauf si tu coches « Commander les avions IA » dans
 -- Ogma : il n'envoie alors que les ordres de la liste ORDERS, en solo ou sur ta
 -- propre partie.
@@ -179,6 +180,94 @@ local function load()
     send('{"k":"m",' .. s .. "}")
   end
 
+  -- Canaux radio préréglés des avions pilotables, lus dans la mission chargée.
+  -- Un message par type si tous ses avions ont les mêmes, un pour ton avion.
+  local units, kinds, busy
+  local function list(v) return type(v) == "table" and v or {} end
+  local function channels(u)
+    local out = {}
+    for r = 1, 4 do
+      local radio = type(u.Radio) == "table" and u.Radio[r]
+      if type(radio) ~= "table" then break end
+      local ch, last = {}, 0
+      for k in pairs(list(radio.channels)) do
+        if type(k) == "number" and k > last and k <= 40 then last = k end
+      end
+      for i = 1, last do
+        local f = tonumber(radio.channels[i])
+        if not f or f ~= f or list(radio.modulations)[i] == 1 then f = 0 end -- AM seulement
+        ch[i] = string.format("%.3f", f)
+      end
+      out[r] = "[" .. table.concat(ch, ",") .. "]"
+    end
+    return "[" .. table.concat(out, ",") .. "]"
+  end
+  local function names(t, out, depth)
+    for k, v in pairs(list(t)) do
+      if type(k) == "string" then out[#out + 1] = k end
+      if type(v) == "string" then out[#out + 1] = v elseif depth < 4 then names(v, out, depth + 1) end
+    end
+    return out
+  end
+  local function readUnits()
+    units, kinds, busy = {}, {}, ""
+    local seen, av = {}, {}
+    local function take(f)
+      f = tonumber(f)
+      if f and f > 1e6 then f = f / 1e6 end
+      if f and f >= 100 and f <= 400 and not seen[f] and #av < 80 then seen[f] = true av[#av + 1] = string.format("%.3f", f) end
+    end
+    for _, side in pairs(list(DCS.getCurrentMission().mission.coalition)) do
+      for _, country in pairs(list(list(side).country)) do
+        for _, cat in ipairs({ "plane", "helicopter", "ship" }) do
+          for _, g in pairs(list(list(country[cat]).group)) do
+            take(g.frequency)
+            for _, u in pairs(list(g.units)) do
+              if cat == "ship" then take(u.frequency) end
+              if u.skill == "Player" or u.skill == "Client" then
+                local c = { type = tostring(u.type), ch = channels(u), dtc = "", player = u.skill == "Player" }
+                if type(u.DTC) == "table" and u.DTC.AutoLoad then c.dtc = table.concat(names(u.DTC.Cartridges, {}, 0), "|") end
+                units[tostring(u.unitId)] = c
+                if kinds[c.type] == nil then kinds[c.type] = c.ch elseif kinds[c.type] ~= c.ch then kinds[c.type] = false end
+              end
+            end
+          end
+        end
+      end
+    end
+    busy = table.concat(av, ",")
+  end
+  local function mine()
+    local ok, id = pcall(function() return DCS.getPlayerUnit and DCS.getPlayerUnit() end)
+    if ok and id and units[tostring(id)] then return units[tostring(id)] end
+    ok, id = pcall(function() return net.get_player_info(net.get_my_player_id(), "slot") end)
+    id = ok and tostring(id or ""):match("^(%d+)")
+    if id and units[id] then return units[id] end
+    local one, n = nil, 0
+    for _, u in pairs(units) do if u.player then one, n = u, n + 1 end end
+    if n == 1 then return one end
+  end
+  local function sendPresets()
+    if not units then
+      local ok, err = pcall(readUnits)
+      if not ok then units, kinds = {}, {} net.log("[Ogma] presets de la mission illisibles : " .. tostring(err)) end
+    end
+    local function one(kind, ch, own, more)
+      if ch and ch:find("%d") then
+        send(string.format('{"k":"p","type":"%s","own":%s,"ch":%s,"av":[%s]%s}', esc(kind), tostring(own), ch, busy, more or ""))
+      end
+    end
+    for kind, ch in pairs(kinds) do one(kind, ch, false) end
+    local me, more = mine(), ""
+    if me then
+      if me.dtc ~= "" then
+        local ok, file = pcall(DCS.getMissionFilename)
+        if ok and file then more = string.format(',"dtc":"%s","file":"%s"', esc(me.dtc), esc((tostring(file):gsub("\\", "/")))) end
+      end
+      one(me.type, me.ch, true, more)
+    end
+  end
+
   local h = {}
   function h.onSimulationFrame()
     if not window and not failed then
@@ -193,6 +282,7 @@ local function load()
       beat = now
       send('{"k":"h","v":1,"ok":' .. tostring(not failed) .. "}")
       sendWeather()
+      pcall(sendPresets)
     end
     for _ = 1, 5 do
       local s = rx:receive()
@@ -202,8 +292,8 @@ local function load()
     end
     if shown and now > untilT then pcall(hide) end
   end
-  function h.onSimulationStop() pcall(hide) wx = nil end
-  function h.onMissionLoadEnd() wx = nil end
+  function h.onSimulationStop() pcall(hide) wx, units = nil, nil end
+  function h.onMissionLoadEnd() wx, units = nil, nil end
 
   -- Seulement les messages adressés à l'ATC : « atc request taxi ».
   function h.onChatMessage(message, from)

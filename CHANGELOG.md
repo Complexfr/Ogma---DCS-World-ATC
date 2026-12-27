@@ -1,5 +1,20 @@
 # Ogma, journal des modifications
 
+## 0.30.0 — 27/12/2026
+
+Presets chez les contrôleurs militaires (nouveau)
+- Un contrôleur militaire dit « push channel 5 » au lieu de la fréquence, d'après les presets de ton avion lus dans la mission. Les civils donnent toujours la fréquence.
+- « Wrong preset, say frequency » : il donne la fréquence et ne redonne plus ce canal.
+- Les stations militaires d'Ogma écoutent un canal libre de ton avion, en plus de leur fréquence.
+- Les presets et les stations qui les écoutent s'affichent sous les radios.
+- Réglage « Contrôleurs militaires », coché au départ.
+
+À savoir
+- DCS est à relancer une fois après l'installation.
+- Un preset changé dans le cockpit n'est pas vu par Ogma.
+- MiG-21bis : fréquences seulement.
+- Lecture essayée sur de vraies missions, mais rien dans DCS.
+
 ## 0.29.0 — 26/12/2026
 
 Plan de vol (nouveau)

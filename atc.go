@@ -143,7 +143,11 @@ type Engine struct {
 	Did      map[string]bool // étapes franchies, pendant un exercice
 	Plan     FlightPlan
 	Book     *Book
-	Auth     Auth // authentification militaire
+	Presets  *presetBook // canaux de l'avion, nil si inconnus ou option coupée
+	Guest    bool        // joueur d'un autre PC, mode Partagé
+	push     pushed
+	badCh    map[float64]bool // canaux signalés faux par le pilote
+	Auth     Auth             // authentification militaire
 	auth     authState
 	icpt     *icpt
 	Route    []geo // route sûre donnée par l'AWACS
@@ -557,6 +561,10 @@ func (e *Engine) hear(p *Pilot, text string) Parsed {
 	}
 	if r := e.F.Runway(q.Runway); r != "" {
 		q.Runway = r
+	}
+	if raw := e.said; e.presetTalk(p, q.Norm, text, raw) {
+		p.contacted = true
+		return q
 	}
 	if p.Svc == svcMilitary {
 		raw := text
@@ -2105,7 +2113,7 @@ func (e *Engine) watch(p *Pilot, o *Track, quiet bool) {
 				return
 			}
 			e.transfer(p, svc)
-			e.say(p, "contact", "", "contact %s, good day", p.Zone.on(svc))
+			e.say(p, "contact", "", "%s, good day", e.contact(p, p.Zone.station(svc), e.zoneFreqs(p.Zone, svc)))
 			return
 		}
 		if d := p.IFR.Dest; p.IFR.On && d != nil && away > 15*nm && quiet {
@@ -2114,7 +2122,7 @@ func (e *Engine) watch(p *Pilot, o *Track, quiet bool) {
 				p.Phase = phInbound
 				return
 			}
-			e.say(p, "contact", "", "contact %s Approach on %s, good day", d.Name, d.FreqText(svcApproach))
+			e.say(p, "contact", "", "%s, good day", e.contact(p, d.Name+" Approach", d.Freqs(svcApproach)))
 			return
 		}
 		if p.Reg != "" && p.Svc != "" {

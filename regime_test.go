@@ -55,8 +55,8 @@ func TestZones(t *testing.T) {
 			if g, s := routeStation(strings.Fields(strings.ToLower(said+" colt")), a); s != svc || len(g) != 1 {
 				t.Errorf("%s : %q lu %q, reste %v", z.Map, said, s, g)
 			}
-			if strings.HasSuffix(z.on(svc), ".") {
-				t.Error(z.on(svc))
+			if strings.HasSuffix(freqWords(z.freqs(svc)[0]), ".") {
+				t.Error(z.station(svc))
 			}
 			for _, x := range z.freqs(svc) {
 				if k := x / 0.025; math.Abs(k-math.Round(k)) > 1e-6 {

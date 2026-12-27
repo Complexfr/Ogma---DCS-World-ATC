@@ -12,7 +12,8 @@ header span{font-size:13px;color:var(--m)}#l{display:grid;grid-template-columns:
 .r.rx{border-color:var(--a);box-shadow:inset 0 0 0 1px var(--a)}.r.rx i{color:var(--a)}
 .r.tx{border-color:var(--r);background:#3a2320;box-shadow:inset 0 0 0 2px var(--r)}.r.tx i{color:var(--r);font-weight:600}
 #why{font-size:15px;margin:0;padding:12px 14px;border:1px solid var(--a);border-radius:7px}
-</style></head><body><header><h1 id="p"></h1><span id="s"></span></header><p id="why" hidden></p><div id="l"></div>
+#c{margin-top:10px;font-size:13px}#c[hidden]{display:none}#c h2{font-size:13px;font-weight:600;margin:0 0 6px;color:var(--m)}#c ul{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-wrap:wrap;gap:4px 16px}#c b{display:inline-block;min-width:1.6em;font-variant-numeric:tabular-nums}#c s{color:var(--m)}
+</style></head><body><header><h1 id="p"></h1><span id="s"></span></header><p id="why" hidden></p><div id="l"></div><div id="c" hidden></div>
 <script>
 const $=i=>document.getElementById(i);let was='';
 async function poll(){let r;try{r=await(await fetch('/api/radios')).json()}catch(e){r={plane:'',src:'',why:'Ogma est arrêté.',radios:[]}}
@@ -25,6 +26,13 @@ async function poll(){let r;try{r=await(await fetch('/api/radios')).json()}catch
   el('b','',(i+1)+'. '+q.name);el('i','',tx?'ÉMISSION':rx?'RÉCEPTION':off?'éteinte':no?'':'allumée');
   el('div','f',no?'hors ATC':off&&!(parseFloat(q.freq)>1)?'---.---':q.freq);
   el('div','w',no?'':off?'Personne ne peut t\'entendre':q.heard||'Aucun ATC sur cette fréquence');return d}))}
+ const C=$('c'),P=r.src&&r.presets||[],by={};for(const q of P)(by[q.radio]=by[q.radio]||[]).push(q);
+ const K=JSON.stringify([P,r.presetSrc]);if(K!==C.dataset.k){C.dataset.k=K;C.hidden=!P.length;let last='';const out=[];
+  for(const n in by){const l=by[n].filter(q=>q.heard),sig=JSON.stringify(by[n].map(q=>[q.ch,q.freq]));if(sig===last||!l.length)continue;last=sig;
+   const h=document.createElement('h2'),u=document.createElement('ul'),same=Object.keys(by).filter(m=>JSON.stringify(by[m].map(q=>[q.ch,q.freq]))===sig);
+   h.textContent='Presets lus dans la '+r.presetSrc+', radio'+(same.length>1?'s ':' ')+same.join(' et ');
+   for(const q of l){const i=document.createElement('li'),b=document.createElement(q.bad?'s':'b');b.textContent=q.ch;i.title=q.freq;i.append(b,' '+q.heard+(q.bad?' (signalé faux)':''));u.append(i)}out.push(h,u)}
+  C.replaceChildren(...out)}
  if(parent!==window)parent.postMessage({h:document.body.scrollHeight},location.origin);setTimeout(poll,200)}
 poll();
 </script></body></html>

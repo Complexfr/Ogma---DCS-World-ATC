@@ -212,23 +212,24 @@ func (s *Shared) weather(e *Engine) {
 	m := s.a.e
 	e.Missions, e.Slips, e.Relief = m.Missions, m.Slips, m.Relief
 	e.French, e.NoFly, e.Air, e.Book, e.Auth = m.French, m.NoFly, m.Air, m.Book, m.Auth
-	e.Wx = m.Wx
+	e.Wx, e.Presets, e.Guest = m.Wx, m.Presets, true
 	e.WindOK, e.WindKt, e.QNH, e.TOD, e.TODAt = m.WindOK, m.WindKt, m.QNH, m.TOD, m.TODAt
 	e.WindDir = norm360(m.WindDir + m.F.GridVar - e.F.GridVar)
 }
 
 // atcFreq dit si une fréquence appartient à l'ATC sur ce théâtre.
-func atcFreq(m string, mhz float64) bool {
+func atcFreq(e *Engine, mhz float64) bool {
+	m := e.F.Map
 	near := func(l []float64) bool {
 		return slices.ContainsFunc(l, func(x float64) bool { return math.Abs(x-mhz) < 0.012 })
 	}
 	for _, z := range zones {
-		if z.Map == m && (near(z.FreqC) || near(z.FreqM)) {
+		if z.Map == m && (near(z.FreqC) || near(e.zoneFreqs(z, svcMilitary))) {
 			return true
 		}
 	}
-	for _, l := range sideFreqs[m] {
-		if near(l) {
+	for svc := range sideFreqs[m] {
+		if near(e.stationFreqs(svc)) {
 			return true
 		}
 	}
@@ -283,11 +284,11 @@ func (s *Shared) hear(t talk) {
 		a.mu.Unlock()
 		return
 	}
-	m, rec := a.e.F.Map, a.rec
+	rec := a.rec
 	var l []float64
 	on := tuning{}
 	for _, x := range t.on {
-		if x.Mod <= 1 && atcFreq(m, x.MHz()) {
+		if x.Mod <= 1 && atcFreq(s.a.e, x.MHz()) {
 			l = append(l, x.MHz())
 			if on.Hz == 0 {
 				on = x
@@ -385,7 +386,7 @@ func (s *Shared) tuned(p srsPeer) (l []tuning) {
 		return nil
 	}
 	for _, r := range p.RadioInfo.Radios {
-		if t := (tuning{r.Freq, r.Mod}); r.Freq > 1e6 && r.Mod <= 1 && atcFreq(s.a.e.F.Map, t.MHz()) && !slices.Contains(l, t) {
+		if t := (tuning{r.Freq, r.Mod}); r.Freq > 1e6 && r.Mod <= 1 && atcFreq(s.a.e, t.MHz()) && !slices.Contains(l, t) {
 			l = append(l, t)
 		}
 	}
@@ -396,9 +397,9 @@ func (s *Shared) tuned(p srsPeer) (l []tuning) {
 func (e *Engine) svcFreqs(p *Pilot) []float64 {
 	switch {
 	case sideSvc(p.Svc):
-		return sideFreqs[e.F.Map][p.Svc]
+		return e.stationFreqs(p.Svc)
 	case routeSvc(p.Svc):
-		return e.zone(p).freqs(p.Svc)
+		return e.zoneFreqs(e.zone(p), p.Svc)
 	case p.Svc == "":
 		return e.F.Freqs(svcTower)
 	}

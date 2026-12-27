@@ -55,6 +55,7 @@ var realNames = []struct{ key, name string }{
 	{"realFreq", "Chaque position n'entend que sa fréquence"},
 	{"range", "Portée radio réaliste"},
 	{"slips", "Erreurs du contrôleur"},
+	{"presets", "Canaux chez les militaires"},
 	{"relief", "Relève des contrôleurs"},
 	{"moods", "Caractère des contrôleurs"},
 	{"missions", "Missions à la radio"},

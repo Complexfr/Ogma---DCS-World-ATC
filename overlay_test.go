@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -41,7 +42,11 @@ func TestOverlayLua(t *testing.T) {
 	for end := time.After(700 * time.Millisecond); ; {
 		select {
 		case m := <-port:
-			got = append(got, m.K+":"+m.Text)
+			if m.K == "p" {
+				got = append(got, fmt.Sprintln(m.Type, *m.Own, m.Ch, m.Av))
+			} else {
+				got = append(got, m.K+":"+m.Text)
+			}
 			if !a.onOverlay(m) {
 				t.Fatal(m.K)
 			}
@@ -50,7 +55,7 @@ func TestOverlayLua(t *testing.T) {
 		}
 		break
 	}
-	if strings.Join(got, ",") != "h:,m:,c:request  taxi " {
+	if strings.Join(got, ",") != "h:,m:,UH-1H false [[251 264]] [305 251 127.5]\n,FA-18C_hornet true [[305 264 0 256 254] [305 250]] [305 251 127.5]\n,c:request  taxi " {
 		t.Fatalf("%q", got)
 	}
 	a.mu.Lock()

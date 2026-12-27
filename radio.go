@@ -69,7 +69,7 @@ func (e *Engine) listeners(tuned []float64) []Heard {
 	}
 	for _, z := range zones {
 		for _, svc := range []string{svcCivil, svcMilitary} {
-			if z.Map == e.F.Map && slices.ContainsFunc(z.freqs(svc), func(x float64) bool {
+			if z.Map == e.F.Map && slices.ContainsFunc(e.zoneFreqs(z, svc), func(x float64) bool {
 				return slices.ContainsFunc(tuned, func(t float64) bool { return math.Abs(x-t) < 0.012 })
 			}) {
 				l = append(l, Heard{e.F, svc, z})
@@ -302,7 +302,7 @@ func (e *Engine) wrong(p *Pilot, svc string) bool {
 		return false // on ne renvoie pas un pilote d'où il vient
 	}
 	e.transfer(p, svc)
-	e.say(p, "contact", "", "contact %s", e.on(svc))
+	e.say(p, "contact", "", "%s", e.on(p, svc))
 	return true
 }
 
@@ -311,12 +311,12 @@ func (e *Engine) transfer(p *Pilot, svc string) {
 	p.sent, p.told["handoff"] = svc, e.Now()
 }
 
-// on nomme une position et sa fréquence.
-func (e *Engine) on(svc string) string {
-	if routeSvc(svc) {
-		return zoneOf[e.F].on(svc)
+// on dit au pilote de contacter une position.
+func (e *Engine) on(p *Pilot, svc string) string {
+	if z := zoneOf[e.F]; routeSvc(svc) {
+		return e.contact(p, z.station(svc), e.zoneFreqs(z, svc))
 	}
-	return e.F.Name + " " + svcNames[svc] + " on " + e.F.FreqText(svc)
+	return e.contact(p, e.F.Name+" "+svcNames[svc], e.F.Freqs(svc))
 }
 
 // handoff complète un message quand la suite relève d'une autre position.
@@ -325,7 +325,7 @@ func (e *Engine) handoff(p *Pilot, svc, same string) string {
 		return same
 	}
 	e.transfer(p, svc)
-	return "contact " + e.on(svc)
+	return e.on(p, svc)
 }
 
 var reTag = regexpMust(`\[[^\]]*\]|\([^)]*\)|\{[^}]*\}|<[^>]*>|=[^=]*=`)

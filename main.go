@@ -20,7 +20,7 @@ import (
 )
 
 const (
-	version = "0.29.0"
+	version = "0.30.0"
 	uiAddr  = "127.0.0.1:47810"
 )
 
@@ -80,6 +80,7 @@ type Config struct {
 	Copilot   string  `json:"copilot"`   // "", "collationne" ou "tout"
 	Missions  bool    `json:"missions"`  // missions proposées à la radio
 	AIOrders  bool    `json:"aiOrders"`  // commander les avions IA de la mission
+	Presets   bool    `json:"presets"`   // canaux de l'avion chez les militaires
 	Trainer   bool    `json:"trainer"`   // entraîneur missile
 	Tune      Tune    `json:"tune"`      // réglage sur ta voix
 	Coach     bool    `json:"coach"`     // instructeur, bilan parlé après le vol
@@ -115,6 +116,9 @@ type entry struct {
 }
 
 type App struct {
+	presets presetBook
+	dtcKey  string
+	dtcCh   [][]float64
 	crew    crewState
 	ia      iaState
 	threats map[string]*threat // missiles qui viennent vers toi
@@ -213,7 +217,7 @@ type speech struct {
 }
 
 func defaults() Config {
-	return Config{Callsign: "Colt 1-1", RealFreq: true, SrsKeys: true, Source: "sim", PTT: PTT{Key: 0x13}, Volume: 0.8, Radio: true, Chatter: true, Moods: true, Range: true, Coach: true, Slips: true, Relief: true, Missions: true, Updates: true, Model: "precis", Speed: 1.1, Subs: "haut", SrsAddr: "127.0.0.1:5002", SubsSize: "moyen", SubsMe: true, Threads: min(4, max(2, runtime.NumCPU()/3))}
+	return Config{Callsign: "Colt 1-1", RealFreq: true, SrsKeys: true, Source: "sim", PTT: PTT{Key: 0x13}, Volume: 0.8, Radio: true, Chatter: true, Moods: true, Range: true, Coach: true, Slips: true, Relief: true, Missions: true, Presets: true, Updates: true, Model: "precis", Speed: 1.1, Subs: "haut", SrsAddr: "127.0.0.1:5002", SubsSize: "moyen", SubsMe: true, Threads: min(4, max(2, runtime.NumCPU()/3))}
 }
 
 func (a *App) load() {
@@ -264,6 +268,7 @@ func (a *App) apply() {
 	}
 	a.e.NoFly, a.e.Moods, a.e.Missions = a.cfg.Zones, a.cfg.Moods, a.cfg.Missions
 	a.e.Slips, a.e.Relief = a.cfg.Slips, a.cfg.Relief
+	a.setBook()
 	a.e.Range = a.cfg.Range && !a.cfg.Shared // en Partagé, SRS règle la portée
 	if a.e.Auth = a.cfg.Auth; a.e.Auth.On {
 		if n, err := a.e.Auth.normal(); err == nil {
@@ -559,6 +564,9 @@ func (a *App) keyRadio(radio int) (l []float64, on bool, why string) {
 	}
 	if len(a.e.listeners(l)) == 0 {
 		why = "aucune station sur " + mhz(l)
+		if c := &a.e.push; c.ch > 0 && a.e.Now().Sub(c.at) < 3*time.Minute {
+			why += fmt.Sprintf(" : le canal %d devait donner %s. Reviens sur la fréquence d'avant et dis « wrong preset, say frequency »", c.ch, freqWords(c.mhz))
+		}
 	}
 	return
 }
@@ -700,6 +708,7 @@ func (a *App) onExport(m exportMsg) {
 		}
 		// Le vent exporté est celui à l'avion : on ne le retient qu'à basse altitude.
 		a.staleWeather(now)
+		a.stalePresets(now)
 		if m.WN != nil && m.WE != nil && !a.groundWind && (m.AGL < 150 || !a.e.WindOK) {
 			a.setWind(*m.WN, *m.WE)
 		}
@@ -1292,7 +1301,7 @@ func (a *App) state(since int) map[string]any {
 	}
 	return map[string]any{"version": version, "log": l, "last": a.n, "traffic": tr, "ships": ships, "own": own, "dcs": dcs, "dcsColor": color, "dcsHelp": help, "hooked": a.hooked, "sees": a.e.Tr.SeesOthers, "tacview": a.tacStatus,
 		"online": a.onlineView(), "phone": a.phoneView(), "check": a.checkView(), "copilot": a.cfg.Copilot, "mission": a.missionView(), "subs": a.overlayText(), "ia": a.iaText(), "hint": a.hint, "zones": a.zoneView(), "ex": a.exerciseView(), "path": a.pathView(), "shared": a.sharedView(), "voice": a.voiceOK, "dl": a.dl, "mic": a.micErr, "level": lvl, "talking": a.talking, "ptt": a.pttName, "joy": a.joyName, "joys": joys.names(), "capture": a.capture, "phase": p.Phase, "rwy": p.Rwy,
-		"tac": a.tacView(), "shut": a.e.shutView(), "arr": arr, "dep": dep, "wind": trim(a.e.windText()), "qnh": trim(a.e.qnhText()), "wx": trim(a.e.wxText()), "source": a.cfg.Source, "field": fieldView(a.e.F, p), "radio": a.radioView()}
+		"tac": a.tacView(), "shut": a.e.shutView(), "arr": arr, "dep": dep, "wind": trim(a.e.windText()), "qnh": trim(a.e.qnhText()), "wx": trim(a.e.wxText()), "source": a.cfg.Source, "field": fieldView(a.e, a.e.F, p), "radio": a.radioView()}
 }
 
 // radioView décrit ce qu'entend et ce qu'émet ta radio, pour l'interface.
@@ -1367,7 +1376,7 @@ func (a *App) radioView() map[string]any {
 			}
 		}
 	}
-	return map[string]any{"tx": a.txRadio, "planeName": planeName(plane), "src": src, "why": why, "age": age, "link": a.linkV, "raw": raw, "on": on, "cockpit": a.cockpit(), "tuned": mhz(tuned), "heardBy": svcs, "note": note, "player": name, "plane": plane, "radios": list, "srs": len(a.srs) > 0, "profile": prof, "keys": keys}
+	return map[string]any{"tx": a.txRadio, "planeName": planeName(plane), "src": src, "why": why, "age": age, "link": a.linkV, "raw": raw, "on": on, "cockpit": a.cockpit(), "tuned": mhz(tuned), "heardBy": svcs, "note": note, "player": name, "plane": plane, "radios": list, "presets": a.e.channelList(), "presetSrc": a.presets.Src, "srs": len(a.srs) > 0, "profile": prof, "keys": keys}
 }
 
 // fieldChanged annonce un changement de terrain (verrou tenu).
@@ -1419,7 +1428,7 @@ func (a *App) pathView() map[string]any {
 	return map[string]any{"l": l, "fields": near}
 }
 
-func fieldView(f *Airfield, p *Pilot) map[string]any {
+func fieldView(e *Engine, f *Airfield, p *Pilot) map[string]any {
 	type pt struct {
 		Name string  `json:"name"`
 		X    float64 `json:"x"`
@@ -1439,11 +1448,11 @@ func fieldView(f *Airfield, p *Pilot) map[string]any {
 	}
 	freqs := []map[string]any{{"svc": svcGround, "l": f.Freqs(svcGround)}, {"svc": svcTower, "l": f.Freqs(svcTower)}, {"svc": svcApproach, "l": f.Freqs(svcApproach)}, {"svc": "atis", "l": f.AtisFreqs()}}
 	if z := zoneOf[f]; !z.Old {
-		freqs = append(freqs, map[string]any{"svc": svcCivil, "l": z.FreqC, "n": z.Civ}, map[string]any{"svc": svcMilitary, "l": z.FreqM, "n": z.Mil})
+		freqs = append(freqs, map[string]any{"svc": svcCivil, "l": z.FreqC, "n": z.Civ}, map[string]any{"svc": svcMilitary, "l": e.zoneFreqs(z, svcMilitary), "n": z.Mil})
 	}
 	if s := sideFreqs[f.Map]; s != nil {
 		for _, svc := range append(slices.Clip(sideSvcs), svcGuard) {
-			freqs = append(freqs, map[string]any{"svc": svc, "l": s[svc], "n": sideNames[svc]})
+			freqs = append(freqs, map[string]any{"svc": svc, "l": e.stationFreqs(svc), "n": sideNames[svc]})
 		}
 	}
 	return map[string]any{"map": f.Map, "name": f.Name, "freqs": freqs, "elev": f.ElevFt, "rwys": f.runwayNames(), "rwy": [2]float64{end.X, end.Y}, "ils": arr, "points": pts}

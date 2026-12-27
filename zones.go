@@ -5,7 +5,6 @@ import (
 	"math"
 	"math/rand"
 	"slices"
-	"strings"
 )
 
 // Zone est un pays d'un théâtre : ses organismes en route et ses usages.
@@ -129,11 +128,6 @@ func (z *Zone) station(svc string) string {
 		return z.Mil
 	}
 	return z.Civ
-}
-
-func (z *Zone) on(svc string) string {
-	s := strings.TrimRight(fmt.Sprintf("%.3f", z.freqs(svc)[0]), "0")
-	return z.station(svc) + " on " + s
 }
 
 // zone est celle de l'organisme en contact, sinon celle du terrain le plus proche.

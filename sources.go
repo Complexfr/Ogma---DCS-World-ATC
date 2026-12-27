@@ -185,6 +185,11 @@ type exportMsg struct {
 	Preset            string
 	Prec              int
 	Fog, FogTop, Dust float64
+
+	// Canaux préréglés d'un avion de la mission (OgmaHook.lua).
+	Ch        [][]float64
+	Av        []float64 // fréquences des autres vols et navires
+	Dtc, File string
 }
 
 func listenExport(handle func(exportMsg)) (io.Closer, error) {

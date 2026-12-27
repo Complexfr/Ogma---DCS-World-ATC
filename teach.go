@@ -97,7 +97,7 @@ func (e *Engine) fieldHint(p *Pilot) Hint {
 		} else {
 			f = e.F.FreqText(p.sent)
 		}
-		return Hint{e.station(p, p.sent) + ", " + cs + ", " + s, "Passe sur " + f + ", puis appelle."}
+		return Hint{e.station(p, p.sent) + ", " + cs + ", " + s, "Passe sur " + e.dial(e.station(p, p.sent), f) + ", puis appelle."}
 	}
 	o := e.track(p)
 	if o == nil {

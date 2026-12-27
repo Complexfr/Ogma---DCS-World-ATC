@@ -2,6 +2,7 @@ package main
 
 import (
 	_ "embed"
+	"fmt"
 	"math"
 	"os"
 	"path/filepath"
@@ -223,7 +224,14 @@ func (a *App) copilotTick(now time.Time) {
 					f = mhz(a.e.zone(p).freqs(p.sent)[:1])
 				}
 				st := a.e.station(p, p.sent)
-				a.bord(byCopilot, "Dial "+f+" for "+st+".", "Affiche "+f+" pour "+frWordsOf(st)+".")
+				en, fr := "Dial "+f, "Affiche "+f
+				if c := &a.e.push; c.ch > 0 && c.name == st {
+					en, fr = "Select "+c.channel(), fmt.Sprintf("Mets le canal %d", c.ch)
+					if c.radio > 1 {
+						fr += fmt.Sprintf(" sur la radio %d", c.radio)
+					}
+				}
+				a.bord(byCopilot, en+" for "+st+".", fr+" pour "+frWordsOf(st)+".")
 			}
 			return
 		}

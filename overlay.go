@@ -156,6 +156,10 @@ func (a *App) onOverlay(m exportMsg) bool {
 		a.mu.Lock()
 		a.ia.state, a.ia.at = m.Text, time.Now()
 		a.mu.Unlock()
+	case "p":
+		a.mu.Lock()
+		a.onPresets(m)
+		a.mu.Unlock()
 	case "m":
 		a.mu.Lock()
 		a.onWeather(m)

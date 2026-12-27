@@ -17,12 +17,20 @@ package.preload.DialogLoader = function() return { spawnDialogFromFile = functio
   for k in pairs(dialog.children) do win[k] = widget() end
   return win end } end
 local cb, log = nil, {}
+local function hornet(id, skill, second)
+  return { type = "FA-18C_hornet", skill = skill, unitId = id, Radio = { { channels = { 305, 264, 265, 256, 254 }, modulations = { [1] = 0, [3] = 1 } }, { channels = { 305, second } } } }
+end
+local COALITION = { blue = { country = { { plane = { group = {
+  { frequency = 305, units = { hornet(7, "Client", 264), hornet(8, "Client", 250) } }, { frequency = 251, units = { { type = "E-3A", skill = "High", unitId = 9 } } } } },
+  helicopter = { group = { { frequency = 127.5, units = { { type = "UH-1H", skill = "Client", unitId = 12, Radio = { { channels = { 251, 264 } } } }, { type = "Ka-50", skill = "Client", unitId = 13 } } } } },
+  ship = { group = { { units = { { type = "Stennis", skill = "High", frequency = 127500000, unitId = 20 } } } } } } } } }
 DCS = { setUserCallbacks = function(h) cb = h end, isServer = function() return false end, getModelTime = function() return 100 end,
-  getCurrentMission = function() return { mission = { weather = { atmosphere_type = 0, qnh = 760, season = { temperature = 12 },
+  getCurrentMission = function() return { mission = { coalition = COALITION, weather = { atmosphere_type = 0, qnh = 760, season = { temperature = 12 },
     wind = { atGround = { speed = 4.1, dir = 90 } }, visibility = { distance = 80000 }, enable_fog = false,
     fog2 = { mode = 4, manual = { { time = 0, visibility = 800, thickness = 200 }, { time = 3600, visibility = 6000, thickness = 100 } } },
     clouds = { base = 762, density = 0, thickness = 200, iprecptns = 0, preset = "Preset13" } } } } end }
-net = { log = function(s) log[#log + 1] = s end, get_my_player_id = function() return 3 end, get_name = function() return "Bob" end,
+net = { log = function(s) log[#log + 1] = s end, get_my_player_id = function() return 3 end,
+  get_player_info = function(id, k) return id == 3 and k == "slot" and "8_1" end, get_name = function() return "Bob" end,
   recv_chat = function(t, f) log[#log + 1] = "chat " .. t end }
 dofile(dir .. "/OgmaHook.lua")
 local socket = require("socket")

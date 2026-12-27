@@ -129,7 +129,7 @@ func (e *Engine) night() bool {
 
 // boatOn transfère à une autre position du porte-avions.
 func (e *Engine) boatOn(p *Pilot, svc string) string {
-	return "contact " + sideText(e.F.Map, svc)
+	return e.contact(p, sideNames[svc], e.stationFreqs(svc))
 }
 
 func (e *Engine) boat(p *Pilot, in, text string) {

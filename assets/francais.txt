@@ -327,6 +327,10 @@ use short phrases and say again | faites des phrases courtes et répétez
 i do not have your position | je n'ai pas votre position
 i do not have you on the ground | je ne vous vois pas au sol
 proceed visually | poursuivez à vue
+push channel # | passez canal #
+push radio # channel # | passez radio # canal #
+push channel # when you have the ship in sight | passez canal # bateau en vue
+push radio # channel # when you have the ship in sight | passez radio # canal # bateau en vue
 contact $ on # when ready | contactez $ sur # quand vous serez prêt
 contact $ on # | contactez $ sur #
 when vacated contact $ on # | une fois la piste dégagée contactez $ sur #

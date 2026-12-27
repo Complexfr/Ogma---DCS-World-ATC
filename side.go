@@ -39,15 +39,10 @@ var sideFreqs = func() map[string]map[string][]float64 {
 	return m
 }()
 
-func sideText(m, svc string) string {
-	s := strings.TrimRight(mhz(sideFreqs[m][svc][:1]), "0")
-	return sideNames[svc] + " on " + s
-}
-
 // sideListener cherche la station sans terrain qui écoute l'une des fréquences.
 func (e *Engine) sideListener(tuned []float64) string {
 	for _, svc := range append(slices.Clip(sideSvcs), svcGuard) {
-		for _, x := range sideFreqs[e.F.Map][svc] {
+		for _, x := range e.stationFreqs(svc) {
 			if slices.ContainsFunc(tuned, func(t float64) bool { return math.Abs(x-t) < 0.012 }) {
 				return svc
 			}
@@ -238,6 +233,9 @@ func (e *Engine) HearSide(svc, text string) string {
 	}
 	first := !p.greeted
 	p.contacted, e.sideLast, e.sideAt = true, svc, e.Now()
+	if svc != svcGuard && e.presetTalk(p, q.Norm, text, raw) {
+		return ""
+	}
 	t := plainText(text)
 	in := pickOrder(ordersOf(svc), t, 0.3)
 	e.weakNote(p, svc)

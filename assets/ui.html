@@ -73,7 +73,7 @@ label.c{color:var(--t)}.b{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 <label>Cœurs du processeur utilisés<input type="number" id="threads" min="1" max="16"></label>
 <label>Piste en service<select id="runway"></select></label>
 <button type="button" id="shut">Fermer la piste</button><p id="shutt"></p>
-<label class="c"><input type="checkbox" id="range"> Portée radio réaliste : distance et relief</label>
+<label class="c"><input type="checkbox" id="presets"> Contrôleurs militaires : « push channel 5 » avec les presets de l'avion</label><label class="c"><input type="checkbox" id="range"> Portée radio réaliste : distance et relief</label>
 <label>Pression<select id="inhg"><option value="">hPa (QNH)</option><option value="1">inHg (altimeter)</option></select></label></div>
 <div><h2>Téléphone ou tablette</h2><label class="c"><input type="checkbox" id="phone"> Afficher Ogma sur un appareil du même réseau</label><div id="phb" hidden><p id="pht"></p><img id="phq" alt="Code QR de l'adresse" width="180" height="180" style="border-radius:5px"><p id="phu" class="path"></p></div></div>
 <div id="upbox"><h2>Mise à jour</h2><p id="upt" role="status"></p><progress id="upb" max="1" hidden></progress><div class="b"><button type="button" id="upgo" hidden>Installer et relancer Ogma</button><button type="button" id="uplook">Chercher maintenant</button><a id="upn" target="_blank" rel="noopener" hidden style="color:var(--m)">Nouveautés</a></div><label class="c"><input type="checkbox" id="updates"> Chercher une nouvelle version chaque jour</label></div>
@@ -87,7 +87,7 @@ async function post(cmd,o={}){try{const r=await(await fetch('/api/cmd',{method:'
 function note(t){line({who:'info',text:t,time:''})}
 function line(e){const L=$('log'),end=L.scrollHeight-L.scrollTop-L.clientHeight<60,d=document.createElement('div');d.className='e '+e.who;
  const s=document.createElement('small');s.textContent=({atc:'ATC',moi:'Toi',info:'Ogma',atis:'ATIS',joueur:'Joueur',autre:'Autres',bord:'À bord'})[e.who]+(e.time?' · '+e.time:'')+(e.note?' · '+e.note:'');d.append(s,e.text);if(e.lost){d.classList.add('lost');const m=document.createElement('em');m.textContent='Non reçu : '+e.lost;d.append(m)}if(e.who==='moi'&&(e.score||e.tips)){const n=document.createElement('span');n.className='nt'+(e.score===10?' bon':'');n.textContent=(e.score||0)+'/10'+(e.tips?' · '+e.tips.join(' '):'');d.append(n)}L.append(d);while(L.children.length>300)L.firstChild.remove();if(end)L.scrollTop=L.scrollHeight}
-const boxes=['tacviewOn','radio','keepVoice','realFreq','range','coach','slips','relief','srsKeys','subsMe','phone','missions','aiOrders','trainer','school','chatter','moods','updates'],vals=['lang','callsign','pilot','tacview','tacviewPw','mic','out','model','subs','subsSize','srsAddr','copilot'],nums=['volume','speed','threads'];
+const boxes=['tacviewOn','radio','keepVoice','realFreq','range','coach','slips','relief','presets','srsKeys','subsMe','phone','missions','aiOrders','trainer','school','chatter','moods','updates'],vals=['lang','callsign','pilot','tacview','tacviewPw','mic','out','model','subs','subsSize','srsAddr','copilot'],nums=['volume','speed','threads'];
 const mo=n=>Math.round(n/1e6)+' Mo';
 async function load(){setup=await(await fetch('/api/setup')).json();cfg=setup.config;
  for(const[k,l]of[['mic',setup.in],['out',setup.out]]){$(k).replaceChildren(new Option('Par défaut dans Windows',''),...(l||[]).map(n=>new Option(n,n)))}

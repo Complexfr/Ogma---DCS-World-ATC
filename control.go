@@ -402,5 +402,5 @@ func (a *App) controlView() map[string]any {
 	}
 	arr, dep := a.e.Runways()
 	return map[string]any{"tab": tab, "positions": pos, "strips": strips, "asks": asks, "plans": plans, "traffic": tr, "log": l, "orders": os, "delay": a.control.delay, "mode": mode, "link": link, "standby": a.standby(),
-		"arr": arr, "dep": dep, "wind": trim(a.e.windText()), "qnh": trim(a.e.qnhText()), "field": fieldView(a.e.F, a.own()), "voice": a.syn != nil}
+		"arr": arr, "dep": dep, "wind": trim(a.e.windText()), "qnh": trim(a.e.qnhText()), "field": fieldView(a.e, a.e.F, a.own()), "voice": a.syn != nil}
 }
