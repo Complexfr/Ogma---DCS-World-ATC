@@ -124,7 +124,7 @@ func TestRangeScore(t *testing.T) {
 	f := a.e.F
 	c := Vec{20000, 5000}
 	lat, lon := f.Geo(c)
-	a.e.NoFly = []NoFly{{f.Map, "Alpha", lat, lon, 5, 0, true}}
+	a.e.NoFly = []NoFly{{Map: f.Map, Name: "Alpha", Lat: lat, Lon: lon, Radius: 5, Range: true}}
 	a.e.sidePilot(svcRange).ranged = true
 	now := time.Now()
 	drop := func(miss Vec, n int) string {

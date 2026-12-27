@@ -24,8 +24,16 @@ local COALITION = { blue = { country = { { plane = { group = {
   { frequency = 305, units = { hornet(7, "Client", 264), hornet(8, "Client", 250) } }, { frequency = 251, task = "AWACS", units = { { type = "E-3A", skill = "High", unitId = 9, callsign = { 1, 1, 1, name = "Overlord11" } } } } } },
   helicopter = { group = { { frequency = 127.5, units = { { type = "UH-1H", skill = "Client", unitId = 12, Radio = { { channels = { 251, 264 } } } }, { type = "Ka-50", skill = "Client", unitId = 13 } } } } },
   ship = { group = { { units = { { type = "Stennis", skill = "High", frequency = 127500000, unitId = 20 } } } } } } } } }
+local ZONES = { zones = {
+  { name = "NOFLY Bravo", x = 1000, y = 2000, radius = 9260, type = 0 }, { name = "musique 1", x = 0, y = 0, radius = 15240, type = 0 },
+  { name = "Bombing Range", x = 0, y = 0, radius = 3000, type = 2, verticies = { { x = 0, y = 0 }, { x = 1000, y = 0 }, { x = 1000, y = 1000 }, { x = 0, y = 1000 } } } } }
+local DRAWN = { layers = {
+  { name = "Red", objects = { { name = "No fly rouge", visible = true, primitiveType = "Polygon", polygonMode = "circle", mapX = 0, mapY = 0, radius = 500 } } },
+  { name = "Blue", objects = { { name = "Restricted area", visible = true, primitiveType = "Polygon", polygonMode = "rect", mapX = 10000, mapY = 20000, width = 4000, height = 2000, angle = 90 },
+    { name = "NFZ texte", visible = true, primitiveType = "TextBox", mapX = 0, mapY = 0 } } },
+  { name = "Common", objects = { { name = "Interdit", visible = true, primitiveType = "Line", closed = true, mapX = 5000, mapY = 0, points = { { x = 0, y = 0 }, { x = 0, y = 900 }, { x = 900, y = 0 } } } } } } }
 DCS = { setUserCallbacks = function(h) cb = h end, isServer = function() return false end, getModelTime = function() return 100 end,
-  getCurrentMission = function() return { mission = { theatre = "Caucasus", coalition = COALITION, weather = { atmosphere_type = 0, qnh = 760, season = { temperature = 12 },
+  getCurrentMission = function() return { mission = { theatre = "Caucasus", coalition = COALITION, triggers = ZONES, drawings = DRAWN, weather = { atmosphere_type = 0, qnh = 760, season = { temperature = 12 },
     wind = { atGround = { speed = 4.1, dir = 90 } }, visibility = { distance = 80000 }, enable_fog = false,
     fog2 = { mode = 4, manual = { { time = 0, visibility = 800, thickness = 200 }, { time = 3600, visibility = 6000, thickness = 100 } } },
     clouds = { base = 762, density = 0, thickness = 200, iprecptns = 0, preset = "Preset13" } } } } end }
@@ -33,7 +41,7 @@ net = { log = function(s) log[#log + 1] = s end, get_my_player_id = function() r
   get_player_info = function(id, k) return id == 3 and k == "slot" and "8_1" end, get_name = function() return "Bob" end,
   recv_chat = function(t, f) log[#log + 1] = "chat " .. t end }
 DCS.isMultiplayer = function() return true end
-Export = { LoIsOwnshipExportAllowed = function() return true end, LoIsObjectExportAllowed = function() return false end }
+Export = { LoLoCoordinatesToGeoCoordinates = function(x, z) return { latitude = 42 + x / 111000, longitude = 41 + z / 83000 } end, LoIsOwnshipExportAllowed = function() return true end, LoIsObjectExportAllowed = function() return false end }
 dofile(dir .. "/OgmaHook.lua")
 local socket = require("socket")
 cb.onSimulationFrame()

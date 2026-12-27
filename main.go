@@ -21,7 +21,7 @@ import (
 )
 
 const (
-	version = "0.34.4"
+	version = "0.34.5"
 	uiAddr  = "127.0.0.1:47810"
 )
 
@@ -106,7 +106,7 @@ type Config struct {
 	Chatter   bool    `json:"chatter"`   // entendre l'ATC parler aux autres avions
 	PlanDest  string  `json:"planDest"`  // plan de vol : terrain de destination
 	PlanLevel int     `json:"planLevel"` // niveau demandé, en pieds
-	Zones     []NoFly `json:"zones"`     // zones interdites
+	Areas     bool    `json:"areas"`     // tenir compte des zones de la mission
 	Updates   bool    `json:"updates"`   // chercher une nouvelle version chaque jour
 	School    bool    `json:"school"`    // souffler la prochaine phrase
 }
@@ -157,11 +157,15 @@ type App struct {
 	syn              *Synth
 	recName          string
 	recTune          Tune
-	tuning, tuneText string   // réglage sur la voix : avancement, résultat
-	online           *release // version plus récente publiée
-	upErr            string   // pourquoi la mise à jour a échoué
-	looked           bool     // recherche faite au moins une fois
-	upPart           float64  // part téléchargée de la mise à jour, 0 au repos
+	tuning, tuneText string            // réglage sur la voix : avancement, résultat
+	online           *release          // version plus récente publiée
+	upErr            string            // pourquoi la mise à jour a échoué
+	areas            map[int]exportMsg // zones de la mission, par numéro
+	areaEnd          bool              // liste complète reçue
+	areaAt           time.Time
+	areaSaid         string
+	looked           bool    // recherche faite au moins une fois
+	upPart           float64 // part téléchargée de la mise à jour, 0 au repos
 	talking          bool
 	calib            map[int]calibResult
 	calibRec         int    // phrase du calibrage en cours de lecture, à partir de 1
@@ -235,7 +239,7 @@ type speech struct {
 }
 
 func defaults() Config {
-	return Config{Callsign: "Colt 1-1", RealFreq: true, SrsKeys: true, Source: "sim", PTT: PTT{Key: 0x13}, Volume: 0.8, Radio: true, Chatter: true, Moods: true, Range: true, Coach: true, Slips: true, Transit: true, Relief: true, Missions: true, Presets: true, Updates: true, Model: "precis", Speed: 1.1, Subs: "haut", SrsAddr: "127.0.0.1:5002", SubsSize: "moyen", SubsMe: true, Threads: min(4, max(2, runtime.NumCPU()/3))}
+	return Config{Callsign: "Colt 1-1", RealFreq: true, SrsKeys: true, Source: "sim", PTT: PTT{Key: 0x13}, Volume: 0.8, Radio: true, Chatter: true, Moods: true, Range: true, Coach: true, Slips: true, Transit: true, Relief: true, Missions: true, Presets: true, Areas: true, Updates: true, Model: "precis", Speed: 1.1, Subs: "haut", SrsAddr: "127.0.0.1:5002", SubsSize: "moyen", SubsMe: true, Threads: min(4, max(2, runtime.NumCPU()/3))}
 }
 
 func (a *App) load() {
@@ -285,7 +289,8 @@ func (a *App) apply() {
 	} else if s != a.e.F {
 		a.e.setStrip(s)
 	}
-	a.e.NoFly, a.e.Moods, a.e.Missions = a.cfg.Zones, a.cfg.Moods, a.cfg.Missions
+	a.setAreas()
+	a.e.Moods, a.e.Missions = a.cfg.Moods, a.cfg.Missions
 	a.e.Slips, a.e.Relief = a.cfg.Slips, a.cfg.Relief
 	a.cfg.Awacs = awacsWord(a.cfg.Awacs)
 	a.setAwacs()
@@ -752,6 +757,7 @@ func (a *App) onExport(m exportMsg) {
 		a.staleWeather(now)
 		a.stalePresets(now)
 		a.staleAwacs(now)
+		a.staleAreas(now)
 		if m.WN != nil && m.WE != nil && !a.groundWind && (m.AGL < 150 || !a.e.WindOK) {
 			a.setWind(*m.WN, *m.WE)
 		}
@@ -1821,10 +1827,6 @@ func (a *App) command(body []byte) error {
 		a.e.toggleRwy()
 	case "kneeboard":
 		return a.writeBoard()
-	case "zone":
-		a.mu.Lock()
-		defer a.mu.Unlock()
-		return a.zoneCmd(c.Arg)
 	case "vols-zero":
 		a.mu.Lock()
 		defer a.mu.Unlock()

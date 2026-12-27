@@ -133,7 +133,7 @@ func TestNoFly(t *testing.T) {
 	r := newRig(t, "far")
 	o := r.e.Tr.Own
 	lat, lon := batumi.Geo(o.Pos.Add(dirVec(90).Mul(14 * nm)))
-	r.e.NoFly = []NoFly{{"Caucase", "Bravo", lat, lon, 5, 0, false}}
+	r.e.NoFly = []NoFly{{Map: "Caucase", Name: "Bravo", Lat: lat, Lon: lon, Radius: 5, Range: false}}
 	r.s.Own.q = []wp{{o.Pos.Add(dirVec(90).Mul(40 * nm)), 4000, 300, ""}}
 	r.until(60, "avertissement", r.said("restricted area Bravo ahead"))
 	r.until(200, "entrée", r.said("you have entered restricted area Bravo"))

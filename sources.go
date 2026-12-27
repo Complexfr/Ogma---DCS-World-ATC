@@ -191,6 +191,12 @@ type exportMsg struct {
 	Ch        [][]float64
 	Av        []float64 // fréquences des autres vols et navires
 	Dtc, File string
+
+	// Zone de la mission (OgmaHook.lua) : numéro, contour, ou rayon en mètres.
+	N      int
+	End    bool
+	Radius float64
+	Pts    [][2]float64
 }
 
 func listenExport(handle func(exportMsg)) (io.Closer, error) {

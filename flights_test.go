@@ -226,7 +226,7 @@ func TestGarbageInput(t *testing.T) {
 	}
 	args := []string{"", "x", "parking", "boat", "far", "none", "enemy", "-1", "999999999999", "{}", strings.Repeat("a", 5000), "é\xff", "0", "ifr", "vfr"}
 	for i := 0; i < 1500; i++ {
-		cmd := []string{"say", "config", "reset", "place", "scenario", "unbind", "calibrer", "calibrer-zero", "sous-titre", "atis", "exercice", "kneeboard", "zone", "vols-zero", "rien", "install", "uninstall"}[r.Intn(17)]
+		cmd := []string{"say", "config", "reset", "place", "scenario", "unbind", "calibrer", "calibrer-zero", "sous-titre", "atis", "exercice", "kneeboard", "vols-zero", "rien", "install", "uninstall"}[r.Intn(16)]
 		c := map[string]any{"Cmd": cmd, "Arg": args[r.Intn(len(args))]}
 		if cmd == "config" {
 			o := map[string]any{}

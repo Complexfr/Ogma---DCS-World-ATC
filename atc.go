@@ -174,6 +174,7 @@ type Engine struct {
 	cas      *Cas
 	lastPos  Vec
 	lastAt   time.Time
+	zoneHome map[string]bool                   // zones d'où l'on a décollé
 	zoneIn   time.Time                         // entrée dans une zone interdite
 	Order    func(verb string, args ...string) // ordres aux avions IA, nil si impossible
 	iaHolds  map[string]iaHold

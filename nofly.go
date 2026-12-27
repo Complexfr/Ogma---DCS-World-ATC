@@ -1,34 +1,255 @@
 package main
 
 import (
-	"errors"
 	"fmt"
 	"math"
+	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 )
 
-// NoFly est une zone interdite tracée par le joueur : DCS ne donne pas celles de
-// la mission.
+// NoFly est une zone interdite ou un champ de tir de la mission DCS : un cercle,
+// ou un contour. OgmaHook.lua les lit ; seul leur nom dit ce qu'elles sont.
 type NoFly struct {
-	Map    string  `json:"map"`
-	Name   string  `json:"name"`
-	Lat    float64 `json:"lat"`
-	Lon    float64 `json:"lon"`
-	Radius float64 `json:"radius"` // NM
-	Top    int     `json:"top"`    // pieds, 0 : sans plafond
-	Range  bool    `json:"range"`  // champ de tir, pas zone interdite
+	Map    string
+	Name   string
+	Lat    float64
+	Lon    float64
+	Radius float64 // NM ; avec un contour, distance du point le plus éloigné
+	Top    int     // pieds, 0 : sans plafond
+	Range  bool    // champ de tir, pas zone interdite
+	Pts    [][2]float64
+}
+
+var (
+	reNoFly    = regexp.MustCompile(`\bno ?fly(?:ing)?(?: ?zones?| ?area)?\b|\bnfz\b|\broz\b|\b(?:restricted|prohibited|forbidden)(?: (?:operating |operations |flying |air ?)?(?:zones?|areas?|space|airspace))?\b|\b(?:zones? |espace )?(?:interdite?s?|interdiction)(?: (?:de |au )?(?:vol|survol))?\b`)
+	reRangeIn  = regexp.MustCompile(`\b(?:bombing|gunnery|firing|live fire|weapons?|target|training|strafe|strafing|air to ground) range\b|\bchamps? de tir\b|\bzone de tir\b|^range\b|\brange$`)
+	reNotRange = regexp.MustCompile(`\b(?:sa ?\d*|sam|radar|radio|missile|engagement|detection|threat|max|maximum|min|minimum|long|short|medium|mid|out of|in) range\b|\brange \d+ ?(?:nm|km|m|miles)\b|\brange (?:ring|rings|limit|circle)\b|\b(?:enter|entered|exit|check|trigger|activate|spawn)\b`)
+	reTop      = regexp.MustCompile(`\b(?:below|under|up to|max|sous|jusqu a) (?:(fl|niveau) ?)?(\d{2,5}) ?(?:ft|feet|pieds)?\b`)
+	reSplitAN  = regexp.MustCompile(`([a-z])(\d)`)
+)
+
+// areaKind lit le nom d'une zone. ok est faux pour toutes les autres : une
+// mission en contient beaucoup, qui ne servent qu'à ses scripts.
+func areaKind(name string) (label string, top int, isRange, ok bool) {
+	s := strings.Map(func(r rune) rune {
+		if r >= 'a' && r <= 'z' || r >= '0' && r <= '9' {
+			return r
+		}
+		return ' '
+	}, strings.ToLower(noAccents(name)))
+	s = strings.Join(strings.Fields(reSplitAN.ReplaceAllString(s, "$1 $2")), " ")
+	s = strings.ReplaceAll(s, "nofly", "no fly")
+	if m := reTop.FindStringSubmatch(s); m != nil {
+		top, _ = strconv.Atoi(m[2])
+		if m[1] != "" {
+			top *= 100
+		}
+		s = strings.Join(strings.Fields(reTop.ReplaceAllString(s, " ")), " ")
+	}
+	re := reNoFly
+	if !re.MatchString(s) {
+		if re = reRangeIn; !re.MatchString(s) || reNotRange.MatchString(s) {
+			return "", 0, false, false
+		}
+		isRange = true
+	}
+	var w []string
+	n := 0
+	for _, x := range strings.Fields(re.ReplaceAllString(s, " ")) {
+		if n += len(x) + 1; n > 25 {
+			break
+		}
+		w = append(w, strings.ToUpper(x[:1])+x[1:])
+	}
+	return strings.Join(w, " "), top, isRange, true
+}
+
+// onArea reçoit une zone de la mission, ou la fin de la liste (verrou tenu par
+// l'appelant).
+func (a *App) onArea(m exportMsg) {
+	if a.cfg.Source != "dcs" || m.N < 0 || m.N > 60 {
+		return
+	}
+	a.areaAt = time.Now()
+	if m.End {
+		changed := !a.areaEnd
+		for n := range a.areas {
+			if n > m.N {
+				delete(a.areas, n)
+				changed = true
+			}
+		}
+		a.areaEnd = true
+		if changed {
+			a.setAreas()
+		}
+		return
+	}
+	if a.areas == nil {
+		a.areas = map[int]exportMsg{}
+	}
+	if x, ok := a.areas[m.N]; !ok || x.Text != m.Text || x.Lat != m.Lat || x.Lon != m.Lon {
+		a.areas[m.N], a.areaEnd = m, false
+	}
+}
+
+func (a *App) staleAreas(now time.Time) {
+	if len(a.areas) > 0 && now.Sub(a.areaAt) > 15*time.Second {
+		a.areas, a.areaEnd = nil, false
+		a.setAreas()
+	}
+	if l := a.e.NoFly; len(l) > 0 && l[0].Map != a.e.F.Map {
+		a.setAreas() // la carte a été corrigée après coup
+	}
+}
+
+// setAreas donne à l'ATC les zones reconnues, si l'option est cochée.
+func (a *App) setAreas() {
+	a.e.NoFly = nil
+	if !a.cfg.Areas || a.cfg.Source != "dcs" {
+		return
+	}
+	free := strings.Fields("Alpha Bravo Charlie Delta Echo Foxtrot Golf Hotel India Juliett")
+	seen := map[string]bool{}
+	taken := func(s string) bool {
+		return slices.ContainsFunc(a.e.NoFly, func(z NoFly) bool { return z.Name == s })
+	}
+	var unnamed []NoFly
+	for n := 1; n <= 60; n++ {
+		m, ok := a.areas[n]
+		if !ok || !onGlobe(m.Lat, m.Lon) {
+			continue
+		}
+		label, top, isRange, ok := areaKind(m.Text)
+		if !ok {
+			continue
+		}
+		z := NoFly{Map: a.e.F.Map, Name: label, Lat: m.Lat, Lon: m.Lon, Radius: m.Radius / nm, Top: top, Range: isRange}
+		if len(m.Pts) > 2 {
+			z.Pts, z.Radius = m.Pts, 0
+			// Le centre d'un contour dessiné est son premier point : prendre le milieu.
+			var c Vec
+			for _, p := range m.Pts {
+				c = c.Add(a.e.F.Local(p[0], p[1]))
+			}
+			c = c.Mul(1 / float64(len(m.Pts)))
+			z.Lat, z.Lon = a.e.F.Geo(c)
+			for _, p := range m.Pts {
+				z.Radius = math.Max(z.Radius, a.e.F.Local(p[0], p[1]).Sub(c).Len()/nm)
+			}
+		}
+		if z.Radius < 0.1 || z.Radius > 300 {
+			continue
+		}
+		if z.Name == "" {
+			unnamed = append(unnamed, z)
+			continue
+		}
+		key := fmt.Sprint(isRange, z.Name, math.Round(z.Lat*1000), math.Round(z.Lon*1000))
+		if !seen[key] { // même zone tracée et déclarée
+			seen[key] = true
+			a.e.NoFly = append(a.e.NoFly, z)
+		}
+	}
+	for _, z := range unnamed { // sans nom à elles : la première lettre libre
+		z.Name = free[len(free)-1]
+		for _, w := range free {
+			if !taken(w) {
+				z.Name = w
+				break
+			}
+		}
+		a.e.NoFly = append(a.e.NoFly, z)
+	}
+	if s := a.areaText(); s != a.areaSaid {
+		if a.areaSaid = s; s != "" {
+			a.logLine("info", "Zones lues dans la mission : "+s+".", "")
+		}
+	}
+}
+
+func (a *App) areaText() string {
+	var l []string
+	for _, z := range a.e.NoFly {
+		l = append(l, map[bool]string{true: "champ de tir ", false: "zone interdite "}[z.Range]+z.Name)
+	}
+	return strings.Join(l, ", ")
 }
 
 func (e *Engine) inZone(z NoFly, pos Vec, alt float64) bool {
-	return z.Map == e.F.Map && (z.Top == 0 || alt < float64(z.Top)) && pos.Sub(e.F.Local(z.Lat, z.Lon)).Len() < z.Radius*nm
+	if z.Map != e.F.Map || z.Top != 0 && alt >= float64(z.Top) || pos.Sub(e.F.Local(z.Lat, z.Lon)).Len() > z.Radius*nm {
+		return false
+	}
+	if len(z.Pts) < 3 {
+		return true
+	}
+	in := false
+	b := e.F.Local(z.Pts[len(z.Pts)-1][0], z.Pts[len(z.Pts)-1][1])
+	for _, q := range z.Pts {
+		a := b
+		b = e.F.Local(q[0], q[1])
+		if (a.Y > pos.Y) != (b.Y > pos.Y) && pos.X < (b.X-a.X)*(pos.Y-a.Y)/(b.Y-a.Y)+a.X {
+			in = !in
+		}
+	}
+	return in
+}
+
+// zoneAhead donne la distance d'entrée en suivant ce cap, -1 s'il n'y entre pas.
+func (e *Engine) zoneAhead(z NoFly, pos Vec, hdg, alt, far float64) float64 {
+	step := math.Max(150, far/400)
+	for d := step; d <= far; d += step {
+		if e.inZone(z, pos.Add(dirVec(hdg).Mul(d)), alt) {
+			return d
+		}
+	}
+	return -1
+}
+
+// zoneOut donne le cap de sortie le plus court.
+func (e *Engine) zoneOut(z NoFly, o *Track) float64 {
+	best, bd := o.Trk, math.Inf(1)
+	step := math.Max(100, z.Radius*nm/200)
+	for h := 0.0; h < 360; h += 5 {
+		for d := step; d < bd+step && d < 2.2*z.Radius*nm; d += step {
+			if !e.inZone(z, o.Pos.Add(dirVec(o.Trk+h).Mul(d)), o.AltFt) {
+				in := d - step // affiner : deux caps voisins se valent sinon
+				for range 8 {
+					if m := (in + d) / 2; e.inZone(z, o.Pos.Add(dirVec(o.Trk+h).Mul(m)), o.AltFt) {
+						in = m
+					} else {
+						d = m
+					}
+				}
+				if d < bd {
+					best, bd = norm360(o.Trk+h), d
+				}
+				break
+			}
+		}
+	}
+	return best
 }
 
 // zoneWatch prévient avant l'entrée, ordonne la sortie, puis annonce
 // l'interception sur la fréquence de détresse.
 func (e *Engine) zoneWatch(o *Track, quiet bool) {
-	if o == nil || o.Ground || o.GS < 60 {
+	if o == nil {
+		return
+	}
+	if o.Ground { // la zone d'où l'on décolle ne nous est pas interdite
+		e.zoneHome = map[string]bool{}
+		for _, z := range e.NoFly {
+			if e.inZone(z, o.Pos, o.AltFt) {
+				e.zoneHome[z.Name] = true
+			}
+		}
+		return
+	}
+	if o.GS < 60 {
 		return
 	}
 	g := e.sidePilot(svcGuard)
@@ -48,18 +269,14 @@ func (e *Engine) zoneWatch(o *Track, quiet bool) {
 		return
 	}
 	inside := false
-	for i, z := range e.NoFly {
-		if z.Map != e.F.Map || z.Range {
+	for _, z := range e.NoFly {
+		if z.Map != e.F.Map || z.Range || e.zoneHome[z.Name] {
 			continue
 		}
-		c := e.F.Local(z.Lat, z.Lon)
-		key := fmt.Sprintf("zone%d", i)
+		key := "zone" + z.Name
 		if e.inZone(z, o.Pos, o.AltFt) {
 			inside = true
-			out := norm360(o.Pos.Sub(c).Hdg())
-			if o.Pos.Sub(c).Len() < 500 {
-				out = o.Trk
-			}
+			out := e.zoneOut(z, o)
 			switch {
 			case e.zoneIn.IsZero():
 				e.zoneIn = e.Now()
@@ -78,17 +295,28 @@ func (e *Engine) zoneWatch(o *Track, quiet bool) {
 			continue
 		}
 		// Entrée prévue dans les deux minutes.
-		v := dirVec(o.Trk).Mul(o.GS * kt)
-		rel := c.Sub(o.Pos)
-		tm := clamp(rel.Dot(v)/math.Max(1, v.Dot(v)), 0, 120)
-		if rel.Sub(v.Mul(tm)).Len() < z.Radius*nm && e.once(g, key, 3*time.Minute) {
-			brg, half := rel.Hdg(), math.Asin(math.Min(1, (z.Radius+2)*nm/math.Max(rel.Len(), 1)))/rad
-			turn := norm360(brg + half)
-			if math.Abs(angDiff(norm360(brg-half), o.Trk)) < math.Abs(angDiff(turn, o.Trk)) {
-				turn = norm360(brg - half)
-			}
-			e.say(by, "", "", "restricted area %s ahead, %s, %s", z.Name, miles(rel.Len()-z.Radius*nm), e.turn(o, turn))
+		far := 120 * o.GS * kt
+		if o.Pos.Sub(e.F.Local(z.Lat, z.Lon)).Len() > far+z.Radius*nm {
+			continue
 		}
+		low := math.Min(o.AltFt, o.AltFt+o.VS*2)
+		d := e.zoneAhead(z, o.Pos, o.Trk, low, far)
+		if d < 0 || !e.once(g, key, 3*time.Minute) {
+			continue
+		}
+		turn := norm360(o.Trk + 180)
+		for x := 10.0; x < 180; x += 5 {
+			free := func(h float64) bool { return e.zoneAhead(z, o.Pos, h, low, d+2*z.Radius*nm) < 0 }
+			if free(o.Trk+x) && free(o.Trk+x+10) {
+				turn = norm360(o.Trk + x + 10)
+				break
+			}
+			if free(o.Trk-x) && free(o.Trk-x-10) {
+				turn = norm360(o.Trk - x - 10)
+				break
+			}
+		}
+		e.say(by, "", "", "restricted area %s ahead, %s, %s", z.Name, miles(d), e.turn(o, turn))
 	}
 	if !inside {
 		if !e.zoneIn.IsZero() && e.Now().Sub(e.zoneIn) > 45*time.Second {
@@ -108,50 +336,19 @@ func (e *Engine) interceptor(o *Track) *Track {
 	return nil
 }
 
-// zoneCmd ajoute "x,y,rayon,plafond,nom" (NM depuis le terrain) ou retire "-n"
-// (verrou tenu).
-func (a *App) zoneCmd(arg string) error {
-	if n, err := strconv.Atoi(strings.TrimPrefix(arg, "-")); err == nil && strings.HasPrefix(arg, "-") {
-		if n < 0 || n >= len(a.cfg.Zones) {
-			return errors.New("zone inconnue")
-		}
-		a.cfg.Zones = append(append([]NoFly{}, a.cfg.Zones[:n]...), a.cfg.Zones[n+1:]...)
-	} else {
-		arg, isRange := strings.CutPrefix(arg, "tir,")
-		w := strings.SplitN(arg, ",", 5)
-		if len(w) != 5 || len(a.cfg.Zones) >= 40 {
-			return errors.New("zone refusée")
-		}
-		var v [4]float64
-		for i := range v {
-			x, err := strconv.ParseFloat(strings.TrimSpace(w[i]), 64)
-			if err != nil || math.IsNaN(x) || math.Abs(x) > 100000 {
-				return errors.New("valeur de zone incorrecte")
-			}
-			v[i] = x
-		}
-		if v[2] < 0.5 || v[2] > 100 || v[3] < 0 {
-			return errors.New("rayon entre 0,5 et 100 milles")
-		}
-		name := strings.TrimSpace(w[4])
-		if name == "" {
-			name = strings.Fields("Alpha Bravo Charlie Delta Echo Foxtrot Golf Hotel India Juliett")[len(a.cfg.Zones)%10]
-		}
-		lat, lon := a.e.F.Geo(Vec{v[0] * nm, v[1] * nm})
-		a.cfg.Zones = append(a.cfg.Zones, NoFly{a.e.F.Map, name[:min(len(name), 24)], lat, lon, v[2], int(v[3]), isRange})
-	}
-	a.apply()
-	a.save()
-	return nil
-}
-
 func (a *App) zoneView() []map[string]any {
 	l := []map[string]any{}
-	for i, z := range a.cfg.Zones {
-		if z.Map == a.e.F.Map {
-			p := a.e.F.Local(z.Lat, z.Lon)
-			l = append(l, map[string]any{"i": i, "name": z.Name, "x": p.X / nm, "y": p.Y / nm, "r": z.Radius, "top": z.Top, "range": z.Range})
+	for _, z := range a.e.NoFly {
+		if z.Map != a.e.F.Map {
+			continue
 		}
+		p := a.e.F.Local(z.Lat, z.Lon)
+		pts := [][2]float64{}
+		for _, q := range z.Pts {
+			v := a.e.F.Local(q[0], q[1])
+			pts = append(pts, [2]float64{math.Round(v.X/nm*1000) / 1000, math.Round(v.Y/nm*1000) / 1000})
+		}
+		l = append(l, map[string]any{"name": z.Name, "x": p.X / nm, "y": p.Y / nm, "r": z.Radius, "top": z.Top, "range": z.Range, "pts": pts})
 	}
 	return l
 }

@@ -1,7 +1,7 @@
 -- Ogma : affiche dans DCS les sous-titres de l'ATC et transmet à Ogma les
 -- messages du chat qui commencent par « atc ». Échange en UDP sur ce PC
 -- seulement (127.0.0.1). Lit aussi la carte et la météo de la mission, les canaux
--- radio des avions et l'indicatif de l'AWACS. Ne modifie rien dans
+-- radio des avions, l'indicatif de l'AWACS et les zones interdites ou de tir. Ne modifie rien dans
 -- le jeu, ni dans la mission sauf si tu coches « Commander les avions IA » dans
 -- Ogma : il n'envoie alors que les ordres de la liste ORDERS, en solo ou sur ta
 -- propre partie.
@@ -303,6 +303,77 @@ local function load()
     send('{"k":"t","text":"' .. (ok and esc(name) or "") .. '"}')
   end
 
+  -- Zones de la mission dont le nom évoque une interdiction ou un champ de tir :
+  -- zones de déclenchement, et dessins communs, neutres ou de ton camp. Ogma
+  -- décide ensuite d'après le nom exact.
+  local areas, seen
+  local HINT = { "fly", "nfz", "roz", "restrict", "prohib", "forbid", "interdi", "range", "tir" }
+  local function camp()
+    local me = units and mine()
+    if me then return me.side end
+    local ok, n = pcall(function() return net.get_player_info(net.get_my_player_id(), "side") end)
+    return ok and ({ "red", "blue" })[tonumber(n) or 0] or ""
+  end
+  local function hinted(name)
+    name = tostring(name or ""):lower()
+    for _, w in ipairs(HINT) do if name:find(w, 1, true) then return true end end
+    return false
+  end
+  local function readAreas()
+    local geo = Export.LoLoCoordinatesToGeoCoordinates
+    local m, out = DCS.getCurrentMission().mission, {}
+    local function add(name, cx, cy, radius, pts)
+      if #out >= 60 or not cx or not cy then return end
+      local c = geo(cx, cy)
+      if type(c) ~= "table" or not c.latitude then return end
+      local l = {}
+      for i, p in ipairs(pts or {}) do
+        local g = i <= 80 and tonumber(p[1]) and tonumber(p[2]) and geo(p[1], p[2])
+        if g and g.latitude then l[#l + 1] = string.format("[%.6f,%.6f]", g.latitude, g.longitude) end
+      end
+      if not (radius and radius > 0) and #l < 3 then return end
+      out[#out + 1] = string.format('"text":"%s","lat":%.6f,"lon":%.6f,"radius":%.0f,"pts":[%s]', esc(name), c.latitude, c.longitude, #l < 3 and radius or 0, table.concat(l, ","))
+    end
+    for _, z in pairs(list(list(m.triggers).zones)) do
+      if hinted(z.name) then
+        local v = {}
+        for _, p in ipairs(z.type == 2 and list(z.verticies) or {}) do v[#v + 1] = { p.x, p.y } end
+        add(z.name, tonumber(z.x), tonumber(z.y), tonumber(z.radius), v)
+      end
+    end
+    local side = camp()
+    for _, layer in pairs(list(list(m.drawings).layers)) do
+      local who = tostring(layer.name):lower()
+      for _, o in pairs((who == "common" or who == "neutral" or who == side) and list(layer.objects) or {}) do
+        local x, y = tonumber(o.mapX), tonumber(o.mapY)
+        if x and y and o.visible ~= false and hinted(o.name) then
+          local kind, v = o.primitiveType == "Line" and o.closed and "free" or o.primitiveType == "Polygon" and o.polygonMode, {}
+          local a = math.rad(tonumber(o.angle) or 0)
+          local function turned(dx, dy) v[#v + 1] = { x + dx * math.cos(a) - dy * math.sin(a), y + dx * math.sin(a) + dy * math.cos(a) } end
+          if kind == "free" then
+            for _, p in ipairs(list(o.points)) do v[#v + 1] = { x + (tonumber(p.x) or 0), y + (tonumber(p.y) or 0) } end
+          elseif kind == "rect" then
+            local n, e = (tonumber(o.height) or 0) / 2, (tonumber(o.width) or 0) / 2
+            turned(-n, e) turned(n, e) turned(n, -e) turned(-n, -e)
+          elseif kind == "oval" then
+            for i = 0, 35 do turned((tonumber(o.r1) or 0) * math.cos(i * math.pi / 18), (tonumber(o.r2) or 0) * math.sin(i * math.pi / 18)) end
+          end
+          if kind == "circle" or #v > 2 then add(o.name, x, y, kind == "circle" and tonumber(o.radius) or 0, v) end
+        end
+      end
+    end
+    areas = out
+  end
+  local function sendAreas()
+    if not areas or seen ~= camp() then -- le camp n'est connu qu'une fois en place
+      seen = camp()
+      local ok, err = pcall(readAreas)
+      if not ok then areas = {} net.log("[Ogma] zones de la mission illisibles : " .. tostring(err)) end
+    end
+    for i, s in ipairs(areas) do send('{"k":"z","n":' .. i .. "," .. s .. "}") end
+    send('{"k":"z","n":' .. #areas .. ',"end":true}')
+  end
+
   local h = {}
   function h.onSimulationFrame()
     if not window and not failed then
@@ -320,6 +391,7 @@ local function load()
       pcall(sendTheatre)
       pcall(sendRights)
       pcall(sendPresets)
+      pcall(sendAreas)
     end
     for _ = 1, 5 do
       local s = rx:receive()
@@ -329,8 +401,8 @@ local function load()
     end
     if shown and now > untilT then pcall(hide) end
   end
-  function h.onSimulationStop() pcall(hide) wx, units = nil, nil end
-  function h.onMissionLoadEnd() wx, units = nil, nil end
+  function h.onSimulationStop() pcall(hide) wx, units, areas = nil, nil, nil end
+  function h.onMissionLoadEnd() wx, units, areas = nil, nil, nil end
 
   -- Seulement les messages adressés à l'ATC : « atc request taxi ».
   function h.onChatMessage(message, from)

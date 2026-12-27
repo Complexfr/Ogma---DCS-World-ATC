@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -39,10 +40,15 @@ func TestOverlayLua(t *testing.T) {
 		t.Fatal(err)
 	}
 	var got []string
+	var areas []exportMsg
 	for end := time.After(700 * time.Millisecond); ; {
 		select {
 		case m := <-port:
-			if m.K == "p" {
+			if m.K == "z" {
+				if !m.End {
+					areas = append(areas, m)
+				}
+			} else if m.K == "p" {
 				got = append(got, fmt.Sprintln(m.Type, *m.Own, m.Ch, m.Av))
 			} else if m.K == "e" {
 				got = append(got, fmt.Sprint("e:", *m.Own, *m.Obj, *m.MP, *m.Host))
@@ -59,6 +65,17 @@ func TestOverlayLua(t *testing.T) {
 	}
 	if strings.Join(got, ",") != "h:,m:,t:Caucasus,e:true false true false,UH-1H false [[251 264]] [305 251 127.5]\n,a:Overlord,FA-18C_hornet true [[305 264 0 256 254] [305 250]] [305 251 127.5]\n,c:request  taxi " {
 		t.Fatalf("%q", got)
+	}
+	// Zones de la mission : le camp rouge, un texte et « musique 1 » restent dehors.
+	var kept []string
+	for _, m := range areas {
+		kept = append(kept, fmt.Sprintf("%s %.0f %d", m.Text, m.Radius, len(m.Pts)))
+	}
+	if s := strings.Join(kept, ","); s != "NOFLY Bravo 9260 0,Bombing Range 0 4,Restricted area 0 4,Interdit 0 3" {
+		t.Error(s)
+	}
+	if p := areas[2].Pts; math.Abs((p[0][0]-42)*111000-8000) > 2 || math.Abs((p[0][1]-41)*83000-19000) > 2 { // rectangle tourné d'un quart
+		t.Error(p)
 	}
 	a.mu.Lock()
 	if w := trim(a.e.windText() + a.e.wxText()); !strings.HasPrefix(w, "wind 26") || !strings.HasSuffix(w, "8 knots, visibility 800 meters, fog, broken clouds 2500 feet, temperature 12") {

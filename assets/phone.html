@@ -41,7 +41,7 @@ function draw(){const c=$('map'),r=devicePixelRatio||1,w=c.clientWidth,h=c.clien
  const g=c.getContext('2d'),fl=st.field,rw=fl.rwy,cx=st.own?st.own.x:rw[0]/2,cy=st.own?st.own.y:rw[1]/2,k=Math.min(w,h)/2/range,X=x=>w/2+(x-cx)*k,Y=y=>h/2-(y-cy)*k;g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);g.font='13px system-ui,sans-serif';g.lineWidth=1;g.strokeStyle='#223036';g.fillStyle='#6f8389';
  for(const n of[2,5,10,20,40,80])if(n<range*1.5){g.beginPath();g.arc(w/2,h/2,n*k,0,7);g.stroke();g.fillText(n+' NM',w/2+4,h/2-n*k-4)}
  for(const p of fl.points){g.fillStyle=g.strokeStyle=p.next?'#f0b24a':'#8fa5ab';g.beginPath();g.arc(X(p.x),Y(p.y),4,0,7);p.next?g.fill():g.stroke();if(range<=25)g.fillText(p.name,X(p.x)+8,Y(p.y)+4)}
- for(const z of st.zones){g.strokeStyle=g.fillStyle=z.range?'#f0b24a':'#e2695a';g.beginPath();g.arc(X(z.x),Y(z.y),z.r*k,0,7);g.stroke();g.fillText(z.name,X(z.x)-20,Y(z.y))}
+ for(const z of st.zones){g.strokeStyle=g.fillStyle=z.range?'#f0b24a':'#e2695a';g.beginPath();if(z.pts.length){z.pts.forEach((p,i)=>g[i?'lineTo':'moveTo'](X(p[0]),Y(p[1])));g.closePath()}else g.arc(X(z.x),Y(z.y),z.r*k,0,7);g.stroke();g.fillText(z.name,X(z.x)-20,Y(z.y))}
  g.strokeStyle='#cfdadb';g.lineWidth=Math.max(3,.035*k);g.beginPath();g.moveTo(X(0),Y(0));g.lineTo(X(rw[0]),Y(rw[1]));g.stroke();
  const ac=(p,col)=>{const x=X(p.x),y=Y(p.y),a=p.trk*Math.PI/180;g.strokeStyle=g.fillStyle=col;g.lineWidth=1.5;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.sin(a)*p.gs/60*k,y-Math.cos(a)*p.gs/60*k);g.stroke();g.beginPath();g.arc(x,y,5,0,7);g.fill();g.fillText(p.name,x+9,y-4);g.fillText(p.alt+' ft',x+9,y+12)};
  st.traffic.forEach(p=>ac(p,'#9fb4ba'));st.ships.forEach(p=>ac(p,'#69c29a'));if(st.own)ac(st.own,'#f0b24a')}

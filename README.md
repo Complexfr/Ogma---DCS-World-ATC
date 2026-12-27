@@ -8,7 +8,7 @@ Gratuit, sans abonnement ni compte. Tout tourne sur ton PC, rien n'est à instal
 
 ### [⬇ Télécharger Ogma.exe](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
 
-Version 0.34.4 · Windows 10 ou 11, 64 bits · [Nouveautés](CHANGELOG.md)
+Version 0.34.5 · Windows 10 ou 11, 64 bits · [Nouveautés](CHANGELOG.md)
 
 ![La fenêtre d'Ogma : radios de l'avion, carte, échanges avec le sol de Batumi et menus](docs/images/fenetre.png)
 
@@ -31,6 +31,7 @@ Version 0.34.4 · Windows 10 ou 11, 64 bits · [Nouveautés](CHANGELOG.md)
 
 **Missions militaires**
 - AWACS, sous l'indicatif de la mission : image radar, interception guidée, missions à la radio.
+- Zones interdites et champs de tir lus dans la mission DCS, d'après leur nom.
 - JTAC, champ de tir avec score, ravitaillement, raid à plusieurs, alerte et sauvetage.
 - Porte-avions : départ, Case I, II et III, notation de l'appontage.
 - Avions IA mis en attente quand ils te gênent, escorte IA, entraîneur missile. Seulement si la partie tourne sur le PC d'un joueur qui a Ogma.

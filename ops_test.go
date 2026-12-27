@@ -27,7 +27,7 @@ func TestRange(t *testing.T) {
 	r := newRig(t, "far")
 	r.side1(svcRange, "Range Control, Colt 1-1, request range entry", "no range is open")
 	lat, lon := batumi.Geo(r.e.Tr.Own.Pos)
-	r.e.NoFly = []NoFly{{"Caucase", "Alpha", lat, lon, 5, 0, true}}
+	r.e.NoFly = []NoFly{{Map: "Caucase", Name: "Alpha", Lat: lat, Lon: lon, Radius: 5, Range: true}}
 	r.side1(svcRange, "Colt 1-1, in hot", "continue dry")
 	r.side1(svcRange, "Colt 1-1, request range entry", "is yours")
 	r.side1(svcRange, "Colt 1-1, in hot", "cleared hot")

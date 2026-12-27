@@ -1,5 +1,15 @@
 # Ogma, journal des modifications
 
+## 0.34.5 — 27/12/2026
+
+- Retiré : le tracé de zones sur la carte. Les zones déjà tracées, ou reçues d'un ami, n'ont plus aucun effet.
+- Nouveau : Ogma lit les zones interdites et les champs de tir dans la mission DCS, avec leur vrai contour. Il les reconnaît à leur nom : « No fly », « NFZ », « Restricted », « Range »…
+- L'option « Tenir compte des zones de la mission » est dans « Terrain, piste et zones », avec la liste des zones reconnues.
+- Le clic droit sur la carte ne sert plus qu'à choisir un objectif de raid.
+
+À savoir
+- Relance DCS une fois pour qu'Ogma lise les zones.
+
 ## 0.34.4 — 27/12/2026
 
 - Corrigé : « version publiée sans programme vérifiable ». La mise à jour en un clic ne dépend plus d'un fichier ajouté à la main sur GitHub. Le programme est toujours vérifié avant l'installation.

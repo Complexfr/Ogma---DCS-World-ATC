@@ -164,6 +164,8 @@ func (a *App) onOverlay(m exportMsg) bool {
 		a.mu.Lock()
 		a.onTheatre(m.Text)
 		a.mu.Unlock()
+	case "z":
+		a.onArea(m)
 	case "a":
 		a.mu.Lock()
 		a.onAwacs(m)

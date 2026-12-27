@@ -25,7 +25,6 @@ const (
 	shareTag  = "Ogma, réglages partagés"
 	shareMax  = 1 << 19
 	shareText = 1 << 17
-	maxZones  = 40
 )
 
 type shareFile struct {
@@ -35,7 +34,6 @@ type shareFile struct {
 	Lang      string          `json:"lang,omitempty"`
 	SrsAddr   string          `json:"srsAddr,omitempty"`
 	Real      map[string]bool `json:"realisme,omitempty"`
-	Zones     []NoFly         `json:"zones,omitempty"`
 	Auth      *Auth           `json:"codes,omitempty"`
 	Raid      *shareRaid      `json:"raid,omitempty"`
 	Checks    string          `json:"checklists,omitempty"`
@@ -73,7 +71,7 @@ func (a *App) shareAll() shareFile {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	c := a.cfg
-	s := shareFile{Ogma: shareTag, Version: version, Theatre: c.Field, Lang: c.Lang, SrsAddr: c.SrsAddr, Zones: c.Zones, Real: map[string]bool{}}
+	s := shareFile{Ogma: shareTag, Version: version, Theatre: c.Field, Lang: c.Lang, SrsAddr: c.SrsAddr, Real: map[string]bool{}}
 	b, _ := json.Marshal(c)
 	all := map[string]any{}
 	json.Unmarshal(b, &all)
@@ -117,9 +115,6 @@ func (s shareFile) keep(parts map[string]bool) shareFile {
 	}
 	if parts["realisme"] {
 		o.Real = s.Real
-	}
-	if parts["zones"] {
-		o.Zones = s.Zones
 	}
 	if parts["codes"] {
 		o.Auth = s.Auth
@@ -190,14 +185,6 @@ func readShare(b []byte) (s shareFile, err error) {
 	if s.Real = real; len(real) == 0 {
 		s.Real = nil
 	}
-	var z []NoFly
-	for _, x := range s.Zones {
-		x.Name = plainName(x.Name, 24)
-		if maps[x.Map] && x.Name != "" && onGlobe(x.Lat, x.Lon) && x.Radius >= 0.5 && x.Radius <= 100 && x.Top >= 0 && x.Top <= 100000 && len(z) < maxZones {
-			z = append(z, x)
-		}
-	}
-	s.Zones = z
 	if s.Auth != nil {
 		n, err := s.Auth.normal()
 		if err != nil {
@@ -249,13 +236,6 @@ func (s shareFile) parts() []sharePart {
 		}
 		add("realisme", "Réalisme", "", i...)
 	}
-	if len(s.Zones) > 0 {
-		var i []string
-		for _, z := range s.Zones {
-			i = append(i, fmt.Sprintf("%s, %s, %s NM", z.Name, z.Map, strings.TrimSuffix(comma(z.Radius), ",0")))
-		}
-		add("zones", "Zones et champs de tir", "", i...)
-	}
 	if s.Auth != nil {
 		add("codes", "Codes militaires", "Les codes sont lisibles dans le fichier.", "Table, mot RAMROD et mots de passe")
 	}
@@ -295,7 +275,6 @@ func (a *App) shareApply(s shareFile) (notes []string, err error) {
 	}
 	a.mu.Lock()
 	a.save()
-	zones := append([]NoFly{}, a.cfg.Zones...)
 	a.mu.Unlock()
 	if err := back("config.json"); err != nil {
 		return nil, errors.New("impossible de garder une copie de tes réglages : rien n'a changé")
@@ -335,27 +314,6 @@ func (a *App) shareApply(s shareFile) (notes []string, err error) {
 	}
 	for k, v := range s.Real {
 		c[k] = v
-	}
-	if len(s.Zones) > 0 { // même nom sur la même carte : remplacée ; sinon ajoutée
-		left := 0
-		for _, n := range s.Zones {
-			found := false
-			for i, z := range zones {
-				if z.Map == n.Map && strings.EqualFold(z.Name, n.Name) {
-					zones[i], found = n, true
-					break
-				}
-			}
-			if !found && len(zones) < maxZones {
-				zones = append(zones, n)
-			} else if !found {
-				left++
-			}
-		}
-		if left > 0 {
-			notes = append(notes, fmt.Sprintf("%d zones laissées de côté : %d au maximum.", left, maxZones))
-		}
-		c["zones"] = zones
 	}
 	if len(c) > 0 {
 		b, _ := json.Marshal(map[string]any{"cmd": "config", "config": c})
