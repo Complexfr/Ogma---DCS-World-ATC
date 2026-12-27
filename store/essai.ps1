@@ -14,7 +14,8 @@ New-Item -ItemType Directory "$dcs\Scripts", "$dcs\Config" -Force | Out-Null
 Set-Content "$dcs\Scripts\Export.lua" '-- script du joueur'
 $srs = "$env:RUNNER_TEMP\SRS"
 New-Item -ItemType Directory "$srs\Client" -Force | Out-Null
-Set-Content "$srs\Client\global.cfg" "[Client Settings]`r`nLastServer = 10.1.2.3:5002"
+Set-Content "$srs\Client\global.cfg" "[Client Settings]`r`nSettingsProfiles={default}`r`n"
+Set-Content "$srs\Client\default.cfg" "[Ptt]`r`nname=Keyboard`r`nbutton=57`r`nguid=6f1d2b61-d5a0-11cf-bfc7-444553540000`r`n"
 New-Item 'HKCU:\SOFTWARE\DCS-SR-Standalone' -Force | Out-Null
 Set-ItemProperty 'HKCU:\SOFTWARE\DCS-SR-Standalone' SRPathStandalone $srs
 $old = "$env:LOCALAPPDATA\Ogma"
@@ -72,6 +73,24 @@ Send @{ cmd = 'uninstall'; arg = $dcs } | ConvertTo-Json -Compress
 Start-Sleep 1
 $lua = Get-Content "$dcs\Scripts\Export.lua" -Raw
 Check 'désinstallation de la liaison' ($lua -match 'script du joueur' -and $lua -notmatch 'Ogma')
+$log = Get-Content "$data\ogma.log" -Encoding UTF8 -Raw
+Check 'réglages de SRS lus' ($log -match 'SRS, profil default')
+Send @{ cmd = 'config'; config = @{ phone = $true } } | ConvertTo-Json -Compress
+Start-Sleep 1
+Check 'accès téléphone, port 47813' (Get-NetTCPConnection -LocalPort 47813 -State Listen -ErrorAction SilentlyContinue)
+
+# Même contrôle automatique que celui de Microsoft.
+Get-Process Ogma | Stop-Process
+$kit = "${env:ProgramFiles(x86)}\Windows Kits\10\App Certification Kit\appcert.exe"
+if (Test-Path $kit) {
+  & $kit reset | Out-Null
+  & $kit test -appxpackagepath "$env:RUNNER_TEMP\essai.msix" -reportoutputpath "$env:RUNNER_TEMP\kit.xml" | Select-Object -Last 5
+  if (Test-Path "$env:RUNNER_TEMP\kit.xml") {
+    [xml]$x = Get-Content "$env:RUNNER_TEMP\kit.xml"
+    '--- kit de certification : ' + $x.REPORT.OVERALL_RESULT
+    foreach ($t in $x.SelectNodes('//TEST')) { if ($t.RESULT.InnerText -ne 'PASS') { "$($t.RESULT.InnerText) (facultatif : $($t.OPTIONAL)) $($t.NAME)"; $t.SelectNodes('.//MESSAGE') | ForEach-Object { '    ' + $_.TEXT } } }
+  }
+} else { '--- kit de certification absent' }
 '--- ogma.log'
 Get-Content "$data\ogma.log" -Encoding UTF8
 "$script:bad échec(s)"
