@@ -13,13 +13,14 @@ jobs:
       run:
         shell: pwsh
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
       - name: Fabriquer
         run: ./store/paquet.ps1 -Name OgmaEssai -Publisher CN=Ogma-Essai -PublisherName Essai
       - name: Essayer
+        shell: powershell
         run: ./store/essai.ps1
       - uses: actions/upload-artifact@v4
         if: always()

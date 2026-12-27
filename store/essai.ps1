@@ -1,4 +1,4 @@
-# Installe le paquet sur une machine de test jetable et vérifie qu'Ogma y marche.
+﻿# Installe le paquet sur une machine de test jetable et vérifie qu'Ogma y marche.
 # Ne pas lancer sur un PC personnel : le script ajoute un certificat d'essai.
 param([string]$Msix = 'Ogma.msix')
 $ErrorActionPreference = 'Stop'
@@ -62,8 +62,8 @@ Check 'profil de la fenêtre écrit au bon endroit' (Test-Path "$data\fenetre\Lo
 
 # Voix : bibliothèques lues dans le paquet, modèles téléchargés.
 Send @{ cmd = 'download'; arg = '' } | ConvertTo-Json -Compress
-for ($i = 0; $i -lt 100; $i++) { Start-Sleep 3; $s = Get-Json '/api/state'; if ($s.voice -eq 'prête' -or $s.voice -like 'erreur*') { break } }
-Check 'voix et reconnaissance chargées' ($s.voice -eq 'prête') $s.voice
+for ($i = 0; $i -lt 100; $i++) { Start-Sleep 3; $s = Get-Json '/api/state'; if ($s.voice -like 'pr*te' -or $s.voice -like 'erreur*') { break } }
+Check 'voix et reconnaissance chargées' ($s.voice -like 'pr*te') $s.voice
 Check 'bibliothèques non téléchargées' (-not (Get-ChildItem "$data\modeles" -Filter 'lib-*'))
 $dll = (Get-Process Ogma).Modules | Where-Object ModuleName -In 'onnxruntime.dll', 'sherpa-onnx-c-api.dll'
 Check 'bibliothèques prises dans le paquet' (@($dll | Where-Object FileName -Like '*WindowsApps*').Count -eq 2) ($dll.FileName -join ' ; ')
