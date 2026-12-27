@@ -21,7 +21,7 @@ import (
 )
 
 const (
-	version = "0.34.1"
+	version = "0.34.2"
 	uiAddr  = "127.0.0.1:47810"
 )
 
@@ -513,6 +513,9 @@ func (a *App) transmit(text string, tuned []float64, on bool) {
 			a.called = true
 		}
 	}()
+	if on {
+		a.remap(tuned)
+	}
 	p := a.own()
 	a.heardNote = ""
 	text = a.e.english(text)
@@ -597,10 +600,13 @@ func (a *App) keyRadio(radio int) (l []float64, on bool, why string) {
 	if len(l) == 0 {
 		return nil, true, "radio du cockpit éteinte"
 	}
+	a.remap(l)
 	if len(a.e.listeners(l)) == 0 {
-		why = "aucune station sur " + mhz(l)
+		why = a.e.deaf(l)
 		if c := &a.e.push; c.ch > 0 && a.e.Now().Sub(c.at) < 3*time.Minute {
 			why += fmt.Sprintf(" : le canal %d devait donner %s. Reviens sur la fréquence d'avant et dis « wrong preset, say frequency »", c.ch, freqWords(c.mhz))
+		} else {
+			why += a.deafHelp(l)
 		}
 	}
 	return
@@ -1457,7 +1463,7 @@ func (a *App) fieldChanged() {
 	if a.rec != nil {
 		a.rec.Expect(a.e.Words())
 	}
-	a.add("info", fmt.Sprintf("Terrain : %s. Sol %s, tour %s, approche %s.%s", f.Name, f.FreqText(svcGround), f.FreqText(svcTower), f.FreqText(svcApproach), routeInfo(f)), "")
+	a.add("info", fmt.Sprintf("Terrain : %s (%s). Sol %s, tour %s, approche %s.%s", f.Name, f.Map, f.FreqText(svcGround), f.FreqText(svcTower), f.FreqText(svcApproach), routeInfo(f)), "")
 }
 
 // fieldView décrit le terrain actif pour la carte de l'interface.

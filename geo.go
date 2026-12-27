@@ -335,18 +335,7 @@ func fieldNamed(m, name string) *Airfield {
 var batumi = fieldNamed("Caucase", "Batumi")
 
 // nearest renvoie le terrain le plus proche d'une position, et sa distance.
-func nearest(lat, lon float64) (*Airfield, float64) {
-	best, bd := batumi, math.Inf(1)
-	for _, f := range fields {
-		if math.Abs(lat-f.Lat) > 4 {
-			continue
-		}
-		if d := f.Local(lat, lon).Sub(f.Center()).Len(); d < bd {
-			best, bd = f, d
-		}
-	}
-	return best, bd
-}
+func nearest(lat, lon float64) (*Airfield, float64) { return nearestMap(lat, lon, "", "") }
 
 // Rel exprime une position dans le repère d'une piste : d = distance avant le
 // seuil (positive en approche), c = écart latéral (positif à droite de l'axe).

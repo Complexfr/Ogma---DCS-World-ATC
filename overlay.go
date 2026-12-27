@@ -160,6 +160,10 @@ func (a *App) onOverlay(m exportMsg) bool {
 		a.mu.Lock()
 		a.rights.set(m, time.Now())
 		a.mu.Unlock()
+	case "t":
+		a.mu.Lock()
+		a.onTheatre(m.Text)
+		a.mu.Unlock()
 	case "a":
 		a.mu.Lock()
 		a.onAwacs(m)

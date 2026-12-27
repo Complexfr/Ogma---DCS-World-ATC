@@ -8,7 +8,7 @@ Gratuit, sans abonnement ni compte. Tout tourne sur ton PC, rien n'est à instal
 
 ### [⬇ Télécharger Ogma.exe](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
 
-Version 0.34.1 · Windows 10 ou 11, 64 bits · [Nouveautés](CHANGELOG.md)
+Version 0.34.2 · Windows 10 ou 11, 64 bits · [Nouveautés](CHANGELOG.md)
 
 ![La fenêtre d'Ogma : radios de l'avion, carte, échanges avec le sol de Batumi et menus](docs/images/fenetre.png)
 
@@ -21,6 +21,7 @@ Version 0.34.1 · Windows 10 ou 11, 64 bits · [Nouveautés](CHANGELOG.md)
 - « Line up and wait », puis autorisation de décollage. Collationnements vérifiés, sans réponse inutile.
 - Réponse à tes demandes : QNH, piste en service, vent, météo, niveau de transition, fréquence d'une station.
 - Pression dans l'unité de ton avion, altitude et niveau de transition selon le terrain et le QNH du jour.
+- Carte de la mission reconnue, même quand un terrain existe sur deux cartes (Syrie et Sinaï, Normandie et La Manche).
 - Piste choisie selon le vent, ATIS, météo de la mission, plan de vol.
 - Séparation avec les avions que le serveur laisse voir. S'il les cache, Ogma te guide comme si tu étais seul.
 - Témoin qui montre ce qu'un serveur multijoueur autorise : ta position, les autres avions.

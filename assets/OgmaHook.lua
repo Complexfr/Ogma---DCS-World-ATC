@@ -1,6 +1,6 @@
 -- Ogma : affiche dans DCS les sous-titres de l'ATC et transmet à Ogma les
 -- messages du chat qui commencent par « atc ». Échange en UDP sur ce PC
--- seulement (127.0.0.1). Lit aussi la météo de la mission, les canaux
+-- seulement (127.0.0.1). Lit aussi la carte et la météo de la mission, les canaux
 -- radio des avions et l'indicatif de l'AWACS. Ne modifie rien dans
 -- le jeu, ni dans la mission sauf si tu coches « Commander les avions IA » dans
 -- Ogma : il n'envoie alors que les ordres de la liste ORDERS, en solo ou sur ta
@@ -297,6 +297,12 @@ local function load()
     if #part > 0 then send('{"k":"e",' .. table.concat(part, ",") .. "}") end
   end
 
+  -- Carte de la mission : deux cartes peuvent contenir le même terrain.
+  local function sendTheatre()
+    local ok, name = pcall(function() return DCS.getCurrentMission().mission.theatre end)
+    send('{"k":"t","text":"' .. (ok and esc(name) or "") .. '"}')
+  end
+
   local h = {}
   function h.onSimulationFrame()
     if not window and not failed then
@@ -311,6 +317,7 @@ local function load()
       beat = now
       send('{"k":"h","v":1,"ok":' .. tostring(not failed) .. "}")
       sendWeather()
+      pcall(sendTheatre)
       pcall(sendRights)
       pcall(sendPresets)
     end

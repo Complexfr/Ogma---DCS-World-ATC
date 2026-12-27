@@ -80,7 +80,7 @@ func TestHornetRadios(t *testing.T) {
 		t.Helper()
 		a.mu.Lock()
 		defer a.mu.Unlock()
-		if _, on, why := a.keyRadio(radio); !on || why != want {
+		if _, on, why := a.keyRadio(radio); !on || why != want && !(strings.HasPrefix(want, "aucune") && strings.HasPrefix(why, want+". Ici ")) {
 			t.Errorf("radio %d : %t %q, attendu %q", radio, on, why, want)
 		}
 	}

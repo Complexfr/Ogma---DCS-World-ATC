@@ -116,6 +116,7 @@ type Pilot struct {
 // Engine prend toutes les décisions par règles fixes.
 type Engine struct {
 	F       *Airfield
+	Theatre Theatre // carte de la mission
 	Tr      *Traffic
 	WindDir float64 // magnétique, d'où vient le vent
 	WindKt  float64
@@ -2518,13 +2519,13 @@ func (e *Engine) Follow() bool {
 	if o == nil {
 		return false
 	}
-	for _, p := range e.Pilots {
-		if p.contacted && p.Phase != phLeft && p.Phase != phEnroute && !(p.Phase == phNew && !p.greeted) {
-			return false
-		}
+	lat, lon := e.F.Geo(o.Pos)
+	f, d := nearestMap(lat, lon, e.Theatre.Map, e.F.Map)
+	if e.Theatre.Map != "" && e.F.Map != e.Theatre.Map && f.Map == e.Theatre.Map && (e.Theatre.Sure || !e.busy()) {
+		e.SetField(f) // mauvaise carte : toutes les fréquences seraient fausses
+		return true
 	}
-	f, d := nearest(e.F.Geo(o.Pos))
-	if f == e.F.main() || d > 80*nm || o.Pos.Sub(e.F.Center()).Len()-d < 2*nm {
+	if e.busy() || f == e.F.main() || d > 80*nm || o.Pos.Sub(e.F.Center()).Len()-d < 2*nm {
 		return false
 	}
 	e.SetField(f)

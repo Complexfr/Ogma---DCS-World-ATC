@@ -1,5 +1,16 @@
 # Ogma, journal des modifications
 
+## 0.34.2 — 27/12/2026
+
+- Corrigé : « aucune station sur 118.800 » à Ramat David. Ce terrain est sur les cartes Syrie et Sinaï, avec des fréquences différentes, et Ogma pouvait prendre la mauvaise. Entre amis, l'Ogma qui contrôle pouvait aussi y placer un ami. 23 terrains sont dans ce cas : Syrie, Sinaï, Irak, Normandie et La Manche.
+- Ogma lit maintenant la carte dans la mission. S'il ne peut pas, la fréquence que tu appelles lui indique la bonne carte.
+- Tous les amis d'un groupe sont placés sur la même carte.
+- « Aucune station » dit maintenant sur quel terrain et quelle carte Ogma est réglé, avec les fréquences du sol et de la tour. La carte est aussi écrite sous la fenêtre du trafic.
+
+À savoir
+- Relance DCS une fois pour qu'Ogma lise la carte. Sans cela, la fréquence suffit.
+- Entre amis, c'est surtout l'Ogma qui contrôle qui doit être à jour. Mettez-le à jour chacun.
+
 ## 0.34.1 — 27/12/2026
 
 - Corrigé : les voix ne se téléchargeaient plus chez un nouvel utilisateur (« fichier téléchargé non conforme »). L'éditeur des modèles « Précise » et français a remplacé ses fichiers le 25/12. Leur contenu a été comparé à l'ancien : il est identique, seul le rangement change.

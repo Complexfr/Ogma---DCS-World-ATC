@@ -162,7 +162,7 @@ func (s *Shared) seat(peer srsPeer) *seat {
 	f := a.e.F
 	for _, w := range s.world {
 		if x.is(w.o) {
-			f, _ = nearest(w.o.Lat, w.o.Lon)
+			f, _ = nearestMap(w.o.Lat, w.o.Lon, a.e.Theatre.Map, a.e.F.Map)
 		}
 	}
 	e := newEngine(f)
@@ -326,7 +326,9 @@ func (s *Shared) hear(t talk) {
 		if p.ClientGuid == t.guid && len(l) > 0 {
 			from = &p
 			// Hors de portée ou sur l'ATIS, personne n'écoute : ne rien transcrire.
-			if len(s.engine(s.seat(p)).listeners(l)) == 0 {
+			x := s.seat(p)
+			s.remap(x, l)
+			if len(s.engine(x).listeners(l)) == 0 {
 				from = nil
 			}
 		}
@@ -377,12 +379,29 @@ func (s *Shared) used(x *seat, on tuning, chat string) {
 	}
 }
 
+// remap met un joueur sur la bonne carte d'après sa fréquence. La carte trouvée
+// vaut pour tout le monde (verrou tenu).
+func (s *Shared) remap(x *seat, l []float64) {
+	a := s.a
+	if x.host {
+		a.remap(l)
+		return
+	}
+	if x.eng.remap(l) && !a.e.Theatre.Sure && a.cfg.Source == "dcs" && a.cfg.Field == "" {
+		a.e.Theatre = x.eng.Theatre
+		if a.e.Follow() {
+			a.fieldChanged()
+		}
+	}
+}
+
 // said donne au moteur d'un joueur ce qu'il a dit ; why dit pourquoi personne ne
 // l'a reçu (verrou tenu).
 func (s *Shared) said(p srsPeer, text, note string, l []float64, on tuning, chat string, m *voiceMeta) (why string) {
 	a, x := s.a, s.seat(p)
 	s.used(x, on, chat)
 	a.logLine("joueur", text, p.Name+" · "+note)
+	s.remap(x, l)
 	e, me := x.eng, x.eng.Pilots["own"]
 	text = e.english(text)
 	if c := learnCall(text); c != "" && !slices.Contains(me.Names, c) {
@@ -576,7 +595,7 @@ func (s *Shared) tick(now time.Time) {
 	// Ogma sur un serveur sans pilote : le théâtre vient du premier joueur vu.
 	if a.e.Tr.Own == nil && a.cfg.Source == "dcs" && a.cfg.Field == "" {
 		for _, w := range s.world {
-			if f, d := nearest(w.o.Lat, w.o.Lon); f.Map != a.e.F.Map && d < 200*nm {
+			if f, d := nearestMap(w.o.Lat, w.o.Lon, a.e.Theatre.Map, a.e.F.Map); f.Map != a.e.F.Map && d < 200*nm {
 				a.e.SetField(f)
 			}
 			break
@@ -611,6 +630,11 @@ func (s *Shared) tick(now time.Time) {
 			e.Plan = a.enginePlan(f)
 		}
 		e.Tick()
+		if a.e.Theatre.Sure { // tout le monde vole sur la même carte
+			e.Theatre = a.e.Theatre
+		} else if a.e.Tr.Own != nil {
+			e.Theatre = Theatre{Map: a.e.F.Map}
+		}
 		e.Follow()
 	}
 	for t, side := range atis {

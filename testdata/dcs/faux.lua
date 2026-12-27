@@ -25,7 +25,7 @@ local COALITION = { blue = { country = { { plane = { group = {
   helicopter = { group = { { frequency = 127.5, units = { { type = "UH-1H", skill = "Client", unitId = 12, Radio = { { channels = { 251, 264 } } } }, { type = "Ka-50", skill = "Client", unitId = 13 } } } } },
   ship = { group = { { units = { { type = "Stennis", skill = "High", frequency = 127500000, unitId = 20 } } } } } } } } }
 DCS = { setUserCallbacks = function(h) cb = h end, isServer = function() return false end, getModelTime = function() return 100 end,
-  getCurrentMission = function() return { mission = { coalition = COALITION, weather = { atmosphere_type = 0, qnh = 760, season = { temperature = 12 },
+  getCurrentMission = function() return { mission = { theatre = "Caucasus", coalition = COALITION, weather = { atmosphere_type = 0, qnh = 760, season = { temperature = 12 },
     wind = { atGround = { speed = 4.1, dir = 90 } }, visibility = { distance = 80000 }, enable_fog = false,
     fog2 = { mode = 4, manual = { { time = 0, visibility = 800, thickness = 200 }, { time = 3600, visibility = 6000, thickness = 100 } } },
     clouds = { base = 762, density = 0, thickness = 200, iprecptns = 0, preset = "Preset13" } } } } end }

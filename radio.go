@@ -111,7 +111,7 @@ func (e *Engine) Receive(p *Pilot, text string, tuned []float64) string {
 	e.onAir = true
 	l := e.listeners(tuned)
 	if len(l) == 0 {
-		return "aucune station sur " + mhz(tuned)
+		return e.deaf(tuned)
 	}
 	if len(l) == 1 && sideSvc(l[0].Svc) {
 		return e.HearSide(l[0].Svc, text)
