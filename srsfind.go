@@ -112,6 +112,11 @@ func (a *App) joinSRS() {
 		a.sh.net.Close()
 		a.sh = nil
 	}
+	if a.cfg.Group && (a.cfg.GroupAddr != "" || !groupReady(a.cfg.GroupCode)) {
+		a.srsJoin = false
+		a.setShared()
+		return
+	}
 	select {
 	case a.srsKick <- struct{}{}:
 	default:

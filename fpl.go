@@ -427,7 +427,7 @@ func (a *App) planView() map[string]any {
 		v["mine"] = row{f, f.Plan.line(), f.Plan.code()}
 	}
 	if a.sh != nil {
-		l, _ := a.sh.net.mates(time.Now())
+		l, _ := a.sh.mates(time.Now())
 		v["mates"], v["lead"] = len(l), a.sh.vote.lead
 	}
 	return v

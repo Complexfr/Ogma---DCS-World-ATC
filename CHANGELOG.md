@@ -1,5 +1,20 @@
 # Ogma, journal des modifications
 
+## 0.32.0 — 27/12/2026
+
+Mode « Entre amis » (nouveau)
+- Pour voler ensemble sur le serveur d'un autre. Seuls ceux qui ont Ogma et le même code parlent à l'ATC et l'entendent. Un seul contrôle pour le groupe, avec relais.
+- Aucune voix d'Ogma ne passe par SRS. Les positions et les messages passent par le serveur SRS, chiffrés. Les autres y voient une ligne « Ogma, sans voix » par ami.
+- Un autre serveur SRS peut servir de relais.
+
+Avions IA
+- L'ATC les commande aussi en mode Partagé, si la partie tourne sur le PC d'un joueur qui a Ogma et l'option cochée. Son Ogma prend alors le contrôle, sauf si une personne joue le contrôleur.
+- Jamais sur le serveur d'un autre, ni entre amis.
+
+À savoir
+- Tous les Ogma d'un même groupe doivent avoir cette version.
+- Essayé avec trois Ogma sur un vrai serveur SRS, pas dans DCS.
+
 ## 0.31.0 — 27/12/2026
 
 - Fenêtre : les options de droite sont rangées en dix sous-menus, chacun avec son état. L'en-tête est allégé.

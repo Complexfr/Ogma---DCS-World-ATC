@@ -21,7 +21,7 @@ import (
 )
 
 const (
-	version = "0.31.0"
+	version = "0.32.0"
 	uiAddr  = "127.0.0.1:47810"
 )
 
@@ -98,6 +98,9 @@ type Config struct {
 	Shared    bool    `json:"shared"`    // ATC pour tout le serveur SRS
 	SrsManual bool    `json:"srsManual"` // adresse écrite à la main
 	SrsAddr   string  `json:"srsAddr"`   // serveur SRS du mode Partagé
+	Group     bool    `json:"group"`     // avec Shared : entre amis, sans voix sur SRS
+	GroupCode string  `json:"groupCode"` // code commun aux amis
+	GroupAddr string  `json:"groupAddr"` // autre serveur SRS de relais, facultatif
 	Chatter   bool    `json:"chatter"`   // entendre l'ATC parler aux autres avions
 	PlanDest  string  `json:"planDest"`  // plan de vol : terrain de destination
 	PlanLevel int     `json:"planLevel"` // niveau demandé, en pieds
@@ -220,8 +223,10 @@ type speech struct {
 	who   string // station qui parle, pour les sous-titres
 	text  string
 	epoch int
-	by    string // membre de l'équipe, hors ATC
-	radio bool   // émis à la radio par le copilote
+	by    string    // membre de l'équipe, hors ATC
+	radio bool      // émis à la radio par le copilote
+	from  *groupMsg // dit par l'Ogma d'un ami
+	mine  bool
 }
 
 func defaults() Config {
@@ -260,6 +265,7 @@ func (a *App) apply() {
 	if a.cfg.SrsAddr = strings.TrimSpace(a.cfg.SrsAddr); a.cfg.SrsAddr == "" {
 		a.cfg.SrsAddr = "127.0.0.1:5002"
 	}
+	a.cfg.GroupCode, a.cfg.GroupAddr = groupCode(a.cfg.GroupCode), strings.TrimSpace(a.cfg.GroupAddr)
 	a.cfg.Volume, a.cfg.Speed = clamp(a.cfg.Volume, 0, 1.5), clamp(a.cfg.Speed, 0.7, 1.6)
 	a.cfg.Threads = int(clamp(float64(a.cfg.Threads), 1, 16))
 	if m, n, ok := strings.Cut(a.cfg.Field, "|"); ok && fieldNamed(m, n) != nil {
@@ -279,7 +285,7 @@ func (a *App) apply() {
 	a.cfg.Awacs = awacsWord(a.cfg.Awacs)
 	a.setAwacs()
 	a.setBook()
-	a.e.Range = a.cfg.Range && !a.cfg.Shared // en Partagé, SRS règle la portée
+	a.e.Range = a.cfg.Range && (!a.cfg.Shared || a.cfg.Group) // en Partagé, SRS règle la portée
 	if a.e.Auth = a.cfg.Auth; a.e.Auth.On {
 		if n, err := a.e.Auth.normal(); err == nil {
 			a.e.Auth = n
@@ -411,7 +417,10 @@ func newApp(dir string) *App {
 
 // emit fait entendre un message de l'ATC au joueur de ce PC (verrou tenu).
 func (a *App) emit(p *Pilot, text string) {
-	if a.sh != nil { // l'hôte entend l'ATC par SRS, comme les autres
+	if a.sh != nil && a.sh.grp != nil { // les amis sur la même fréquence l'entendent aussi
+		a.sh.groupSay(a.sh.hostSeat(), p, text)
+	}
+	if !a.alone() { // l'hôte entend l'ATC par SRS, comme les autres
 		svc := p.Svc
 		if svc == "" {
 			svc = svcTower
@@ -469,7 +478,7 @@ func (a *App) hearVoice(text, note string, tuned []float64, on bool, m *voiceMet
 	if m != nil {
 		a.voiced(*m)
 	}
-	if a.standby() {
+	if a.standby() && a.sh.grp == nil {
 		a.log[len(a.log)-1].Lost = "un autre Ogma contrôle, parle-lui sur SRS"
 		return
 	}
@@ -482,6 +491,13 @@ func (a *App) hearVoice(text, note string, tuned []float64, on bool, m *voiceMet
 
 // transmit donne un message à la position qui écoute (verrou tenu).
 func (a *App) transmit(text string, tuned []float64, on bool) {
+	if a.follower() {
+		if why := a.sh.toLead(text, tuned, on); why != "" {
+			a.log[len(a.log)-1].Lost = why
+			a.subtitle("", "Non reçu : "+why, 'r', 6*time.Second)
+		}
+		return
+	}
 	before := a.e.F
 	defer func() {
 		if a.e.F != before {
@@ -980,7 +996,10 @@ func (a *App) speakLoop() {
 		if syn == nil || !ok {
 			continue
 		}
-		if s.p == nil && isFrench(s.text) { // phrase du guide
+		if m := s.from; m != nil {
+			voice, mood = m.Voice, m.Mood
+		}
+		if s.p == nil && s.from == nil && isFrench(s.text) { // phrase du guide
 			voice = -2
 		}
 		if s.by != "" {
@@ -997,6 +1016,10 @@ func (a *App) speakLoop() {
 		}
 		if s.p != nil {
 			a.rxSvc = s.p.Svc
+			a.subtitle(s.who, s.text, 'a', time.Duration(float64(len(pcm))/float64(max(rate, 1))*1e9)+3*time.Second)
+		}
+		if s.from != nil {
+			a.rxSvc = s.from.Svc
 			a.subtitle(s.who, s.text, 'a', time.Duration(float64(len(pcm))/float64(max(rate, 1))*1e9)+3*time.Second)
 		}
 		q := 1.0
@@ -1020,6 +1043,8 @@ func (a *App) speakLoop() {
 			if s.epoch == a.epoch {
 				a.spoke(s.p)
 			}
+		} else if s.mine && s.epoch == a.epoch {
+			a.spoke(a.own())
 		}
 		a.mu.Unlock()
 	}
@@ -1052,7 +1077,7 @@ func (a *App) pttLoop() {
 	var press time.Time
 	for range time.Tick(15 * time.Millisecond) {
 		a.mu.Lock()
-		k, j, m, cap, rec, srs := a.cfg.PTT, a.cfg.JoyPTT, a.mic, a.capture != "" || a.calibRec > 0 || a.sh != nil, a.rec, a.srsProfile()
+		k, j, m, cap, rec, srs := a.cfg.PTT, a.cfg.JoyPTT, a.mic, a.capture != "" || a.calibRec > 0 || !a.alone(), a.rec, a.srsProfile()
 		a.mu.Unlock()
 		if cap || m == nil {
 			continue
@@ -1587,7 +1612,7 @@ func (a *App) command(body []byte) error {
 			}
 		}
 		switch {
-		case n.Shared && !old.Shared:
+		case n.Shared && (!old.Shared || n.Group != old.Group || n.Group && (n.GroupCode != old.GroupCode || n.GroupAddr != old.GroupAddr)):
 			a.joinSRS()
 		case n.Shared != old.Shared || n.Shared && n.SrsAddr != old.SrsAddr:
 			a.srsJoin = false

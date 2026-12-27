@@ -174,6 +174,7 @@ type Engine struct {
 	iaHolds  map[string]iaHold
 	iaAt     time.Time
 	iaLines  []Line
+	Human    func(*Track) bool     // avion d'un joueur, jamais commandé
 	chat     map[string]*chatState // ambiance radio
 	Peers    []*Engine             // moteurs des autres joueurs, mode Partagé
 	TOD      float64               // heure de la mission, en secondes

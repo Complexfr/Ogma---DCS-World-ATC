@@ -138,7 +138,7 @@ func (a *App) atisLoop() {
 	for range time.Tick(500 * time.Millisecond) {
 		a.mu.Lock()
 		busy := func() bool { return a.rxSvc != "" || len(a.speech) > 0 || a.talking || a.calibRec > 0 }
-		if a.syn == nil || a.sh != nil || !a.atisOn() || busy() {
+		if a.syn == nil || !a.alone() || !a.atisOn() || busy() {
 			a.mu.Unlock()
 			continue
 		}

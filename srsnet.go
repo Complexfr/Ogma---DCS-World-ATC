@@ -138,6 +138,7 @@ type srsNet struct {
 	onMsg func(talk)
 	all   bool // essais : entendre aussi la voix d'un Ogma
 	queue map[float64]chan func()
+	kick  chan struct{} // mode entre amis : du nouveau à lire
 }
 
 func newGuid() string {
@@ -155,6 +156,17 @@ func newSRSNet(addr string, on func(talk)) *srsNet {
 	n.link = &srsConn{net: n, guid: newGuid(), name: "Ogma, liaison", text: linkText(roleBusy, "", "", "")}
 	go n.link.run()
 	go n.watch()
+	return n
+}
+
+// newGroupNet n'ouvre que la connexion de liaison : ni écoute ni voix.
+func newGroupNet(addr string) *srsNet {
+	if _, _, err := net.SplitHostPort(addr); err != nil {
+		addr = net.JoinHostPort(strings.Trim(addr, "[]"), "5002")
+	}
+	n := &srsNet{addr: addr, peers: map[string]*srsPeer{}, seen: map[string]time.Time{}, stop: make(chan struct{}), kick: make(chan struct{}, 1)}
+	n.link = &srsConn{net: n, guid: newGuid(), name: groupName, text: groupTag + "|1|"}
+	go n.link.run()
 	return n
 }
 
@@ -255,6 +267,9 @@ func (n *srsNet) Peers() []srsPeer {
 func (n *srsNet) State() (ok bool, err string) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
+	if n.kick != nil {
+		return n.link.ready, n.err
+	}
 	return len(n.conns) > 0 && n.conns[0].ready, n.err
 }
 
@@ -389,7 +404,7 @@ func (c *srsConn) session() error {
 		switch m.MsgType {
 		case msgSync:
 			c.ready, n.err = true, ""
-			if c == n.conns[0] {
+			if n.kick != nil || c == n.conns[0] {
 				n.peers = map[string]*srsPeer{}
 			}
 			for _, p := range m.Clients {
@@ -415,6 +430,12 @@ func (c *srsConn) session() error {
 			}
 		case msgBadVer:
 			n.err = "version du serveur SRS incompatible"
+		}
+		if n.kick != nil {
+			select {
+			case n.kick <- struct{}{}:
+			default:
+			}
 		}
 		n.mu.Unlock()
 	}

@@ -4,13 +4,14 @@ import (
 	"fmt"
 	"math"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 )
 
 // Avions IA de la mission : l'ATC les met en attente pour toi, une escorte
-// t'obéit à la voix, les missiles s'arrêtent avant l'impact. En solo ou sur ta
-// propre partie, et seulement si l'option est cochée. Les ordres passent par
+// t'obéit à la voix, les missiles s'arrêtent avant l'impact. En solo, ou sur ta
+// propre partie même en Partagé, et seulement si l'option est cochée. Les ordres passent par
 // OgmaHook.lua, qui n'accepte que ceux de sa liste.
 
 type iaState struct {
@@ -40,10 +41,15 @@ func (a *App) iaLive() bool {
 	return a.cfg.AIOrders && a.cfg.Source == "dcs" && a.ia.state == "ok" && time.Since(a.ia.at) < 15*time.Second
 }
 
+// iaMay : jamais entre amis, la partie est celle d'un autre.
+func (a *App) iaMay() bool { return a.iaLive() && (a.sh == nil || a.sh.grp == nil) }
+
 func (a *App) iaText() string {
 	switch {
 	case !a.cfg.AIOrders:
 		return ""
+	case a.sh != nil && a.sh.grp != nil:
+		return "Coupé entre amis : sur le serveur d'un autre, les avions IA n'obéissent pas."
 	case a.cfg.Source != "dcs" || !a.overlayLive():
 		return "En attente de DCS."
 	case time.Since(a.ia.at) > 15*time.Second:
@@ -52,6 +58,9 @@ func (a *App) iaText() string {
 		return "Tu es sur le serveur d'un autre : impossible d'y commander les avions."
 	case a.ia.state == "ferme":
 		return "DCS interdit aux scripts de parler à la mission. Voir « Avions IA » dans le guide."
+	}
+	if a.standby() {
+		return "Prêt. Actif dès que ton Ogma contrôle."
 	}
 	return "Actif dans cette mission."
 }
@@ -62,9 +71,9 @@ func (a *App) iaTick(now time.Time) {
 		a.ia.asked = now
 		iaSend("ping")
 	}
-	live := a.iaLive()
+	live := a.iaMay()
 	a.e.Order = nil
-	if live && a.sh == nil {
+	if live && !a.standby() {
 		a.e.Order = iaSend
 	}
 	if !live {
@@ -124,7 +133,7 @@ func (e *Engine) iaTraffic() {
 		return
 	}
 	for _, t := range e.others(p) {
-		if _, ok := e.iaHolds[t.ID]; ok || t.Ground || t.Pilot == "" || helo(t.Type) || t.GS < 80 || t.agl(e.F) < 700 || e.sideOf(t) == "hostile" {
+		if _, ok := e.iaHolds[t.ID]; ok || t.Ground || t.Pilot == "" || helo(t.Type) || t.GS < 80 || t.agl(e.F) < 700 || e.sideOf(t) == "hostile" || e.heldBy(t) || e.Human != nil && e.Human(t) {
 			continue
 		}
 		leg, d := t.Leg(e.F, p.Rwy)
@@ -149,6 +158,11 @@ func (e *Engine) iaTraffic() {
 		e.iaSay(c, "orbit present position, priority traffic", "orbiting present position")
 		return
 	}
+}
+
+// heldBy : un autre joueur fait déjà attendre cet avion.
+func (e *Engine) heldBy(t *Track) bool {
+	return slices.ContainsFunc(e.Peers, func(x *Engine) bool { _, ok := x.iaHolds[t.ID]; return ok && x != e })
 }
 
 // iaSay fait entendre l'échange sur la fréquence de la tour.
@@ -183,7 +197,7 @@ func (a *App) escortHear(t string) bool {
 		return false
 	}
 	t = strings.TrimSpace(t[len(m):])
-	if !a.iaLive() || a.sh != nil {
+	if !a.iaMay() {
 		a.escortNo()
 		return true
 	}
@@ -208,14 +222,11 @@ func (a *App) escortNo() {
 	if a.cfg.AIOrders {
 		why = strings.ToLower(a.iaText()[:1]) + a.iaText()[1:]
 	}
-	if a.sh != nil {
-		why = "pas en mode Partagé"
-	}
 	a.add("info", "Escorte impossible : "+why, "")
 }
 
 func (a *App) escortCall() {
-	if !a.iaLive() || a.sh != nil {
+	if !a.iaMay() {
 		a.escortNo()
 		return
 	}

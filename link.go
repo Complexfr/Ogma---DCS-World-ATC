@@ -22,6 +22,7 @@ const (
 	roleATC   = "atc"    // contrôle
 	roleReady = "pret"   // peut prendre le relais
 	roleWant  = "veut"   // un contrôleur humain est ici : il demande la main
+	roleHost  = "hote"   // la partie tourne ici : cet Ogma peut commander les avions IA
 	roleBusy  = "attend" // voix ou reconnaissance pas encore chargées
 
 	linkBeat = 5 * time.Second  // un signe de vie, même sans avion
@@ -34,6 +35,8 @@ type mate struct {
 	guid, role, typ, pilot, id string
 	pos                        map[string]float64
 	plans                      string // plans de vol déposés, codés
+	side                       string
+	agl                        float64 // hauteur, négative si inconnue
 	seen                       time.Time
 }
 
@@ -61,7 +64,7 @@ func parseMate(p *srsPeer) (m mate, ok bool) {
 	if len(l) < 6 || l[0] != linkTag {
 		return m, false
 	}
-	m = mate{guid: p.ClientGuid, role: l[2], typ: l[3], pilot: l[4], id: l[5], pos: p.Pos}
+	m = mate{guid: p.ClientGuid, role: l[2], typ: l[3], pilot: l[4], id: l[5], pos: p.Pos, agl: -1}
 	if len(l) > 6 {
 		m.plans = l[6]
 	}
@@ -131,6 +134,7 @@ type election struct {
 	old   bool      // une version ancienne contrôle déjà
 	since time.Time // début de l'attente en cours
 	want  bool      // une personne tient une position ici
+	host  bool      // la partie tourne sur ce PC, et ses avions IA obéissent
 }
 
 // step fait avancer l'élection. took est vrai quand nous prenons le contrôle,
@@ -146,11 +150,17 @@ func (v *election) step(me string, on, ready bool, l []mate, old bool, now time.
 	mine := roleBusy
 	if ready {
 		mine = roleReady
+		if v.host {
+			mine = roleHost
+		}
 		if v.want {
 			mine = roleWant
 		}
 	}
-	asked := slices.ContainsFunc(l, func(m mate) bool { return m.role == roleWant && (!v.want || m.guid < me) })
+	// Une personne qui contrôle passe avant l'hôte de la partie, et lui avant les autres.
+	asked := slices.ContainsFunc(l, func(m mate) bool {
+		return m.role == roleWant && (!v.want || m.guid < me) || m.role == roleHost && !v.want && (!v.host || m.guid < me)
+	})
 	i := slices.IndexFunc(l, func(m mate) bool { return m.role == roleATC })
 	if v.role == roleATC {
 		// Deux à la fois : le premier dans l'ordre des identifiants garde la main.
@@ -168,7 +178,7 @@ func (v *election) step(me string, on, ready bool, l []mate, old bool, now time.
 		v.old, v.lead, v.since = true, "", now
 	case asked:
 		v.since = now
-	case v.want:
+	case v.want || v.host:
 		took = now.Sub(v.since) >= linkWait
 	case !ready || slices.ContainsFunc(l, func(m mate) bool { return m.role == roleReady && m.guid < me }):
 		// Un autre passe avant nous. Il a le temps de se déclarer, pas plus.
@@ -201,10 +211,10 @@ func (a *App) standby() bool { return a.sh != nil && !a.sh.active() }
 // linkTick entretient la liaison, une fois par seconde (verrou tenu).
 func (s *Shared) linkTick(now time.Time) {
 	a := s.a
-	l, old := s.net.mates(now)
+	l, old := s.mates(now)
 	on := s.net.linked()
 	was := s.vote.role
-	s.vote.want = a.controls()
+	s.vote.want, s.vote.host = a.controls(), a.iaMay()
 	took, relay := s.vote.step(s.net.linkGuid(), on, a.rec != nil && a.syn != nil, l, old, now)
 	switch {
 	case took:
@@ -214,10 +224,32 @@ func (s *Shared) linkTick(now time.Time) {
 	}
 	if s.vote.lead != s.told {
 		if s.told = s.vote.lead; s.told != "" {
-			a.logLine("info", "L'Ogma de "+s.told+" contrôle pour tout le monde. Le tien prendra le relais s'il se coupe.", "")
+			a.logLine("info", "L'Ogma de "+s.told+" contrôle pour "+s.whom()+". Le tien prendra le relais s'il se coupe.", "")
 		}
 	}
-	// Notre avion, pour les autres.
+	if s.grp != nil {
+		s.groupTick(now)
+		s.groupSend(now, false)
+	} else {
+		s.linkTell(now)
+	}
+	for _, m := range l {
+		a.planHear(m)
+	}
+	s.linkPlanes(l, now)
+}
+
+// whom nomme ceux que cet Ogma contrôle.
+func (s *Shared) whom() string {
+	if s.grp != nil {
+		return "ton groupe"
+	}
+	return "tout le monde"
+}
+
+// linkTell annonce notre avion aux autres (verrou tenu).
+func (s *Shared) linkTell(now time.Time) {
+	a := s.a
 	var own *Obs
 	typ, id := "", ""
 	if o := a.e.Tr.Own; o != nil && a.cfg.Source == "dcs" && now.Sub(o.Seen) < 5*time.Second {
@@ -229,10 +261,11 @@ func (s *Shared) linkTick(now time.Time) {
 		text += "|" + c
 	}
 	s.net.tell(text, own, now)
-	for _, m := range l {
-		a.planHear(m)
-	}
-	// Les avions des autres, quand DCS ne nous les montre pas.
+}
+
+// linkPlanes ajoute les avions des autres, quand DCS ne nous les montre pas.
+func (s *Shared) linkPlanes(l []mate, now time.Time) {
+	a := s.a
 	s.shared = 0
 	for _, m := range l {
 		lat, lon := m.pos["lat"], m.pos["lng"]
@@ -246,7 +279,7 @@ func (s *Shared) linkTick(now time.Time) {
 			known = known || !w.link && now.Sub(w.at) < 4*time.Second && (k == key || m.pilot != "" && pilotKey(w.o.Pilot) == pilotKey(m.pilot))
 		}
 		if !known {
-			a.put(Obs{ID: key, Pilot: m.pilot, Type: m.typ, Lat: lat, Lon: lon, AltM: m.pos["alt"], AGLm: -1}, m.seen, false)
+			a.put(Obs{ID: key, Pilot: m.pilot, Type: m.typ, Side: m.side, Lat: lat, Lon: lon, AltM: m.pos["alt"], AGLm: m.agl}, m.seen, false)
 			if w, ok := s.world[key]; ok {
 				w.link = true
 				s.world[key] = w
@@ -263,10 +296,21 @@ func (s *Shared) begin(relay bool) {
 	a.own()
 	s.runs = map[tuning]*atisRun{}
 	if !relay {
-		a.logLine("info", "Ton Ogma contrôle pour tout le serveur SRS.", "")
+		text := "Ton Ogma contrôle pour tout le serveur SRS."
+		if s.grp != nil {
+			text = "Ton Ogma contrôle pour ton groupe."
+		}
+		a.logLine("info", text, "")
 		return
 	}
 	a.logLine("info", "Tu prends le relais du contrôle.", "")
+	if s.grp != nil {
+		text := "All stations, controller change, say again your last request."
+		m := groupMsg{T: saidATC, Text: text, Who: "ATC", Svc: svcTower, Mood: 1}
+		s.cast(m)
+		s.groupPlay(m, true)
+		return
+	}
 	// Prévenir une fois sur chaque fréquence de tour, sol, approche ou en-route réglée.
 	done := map[tuning]bool{}
 	for _, p := range s.net.Peers() {
@@ -291,7 +335,7 @@ func (n *srsNet) linkGuid() string { return n.link.guid }
 
 // linkView résume la liaison pour la fenêtre (verrou tenu).
 func (s *Shared) linkView() map[string]any {
-	l, _ := s.net.mates(time.Now())
+	l, _ := s.mates(time.Now())
 	names := []string{}
 	for _, m := range l {
 		names = append(names, m.name())
@@ -310,6 +354,9 @@ func (s *Shared) linkView() map[string]any {
 		text = "En attente : la voix et la reconnaissance ne sont pas encore prêtes."
 	case v.role != "":
 		text = "Recherche des autres Ogma…"
+	}
+	if g := s.grp; g != nil && len(names) == 0 && g.foreign > 0 {
+		text += " Un autre groupe est aussi sur ce serveur : si c'est le tien, vérifiez que vous avez le même code."
 	}
 	return map[string]any{"text": text, "role": s.vote.role, "others": names, "positions": s.shared}
 }

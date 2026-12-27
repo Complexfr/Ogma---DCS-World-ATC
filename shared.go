@@ -50,8 +50,9 @@ type Shared struct {
 	runs  map[tuning]*atisRun
 
 	vote   election
-	told   string // dernier contrôleur annoncé
-	shared int    // avions connus par les autres Ogma
+	told   string   // dernier contrôleur annoncé
+	shared int      // avions connus par les autres Ogma
+	grp    *friends // mode entre amis, nil en Partagé
 }
 
 // setShared ouvre ou ferme le mode Partagé selon les réglages (verrou tenu).
@@ -64,6 +65,21 @@ func (a *App) setShared() {
 		return
 	}
 	s := &Shared{a: a, seats: map[string]*seat{}, world: map[string]seenObs{}, ships: map[string]seenObs{}, in: make(chan talk, 20), atis: map[*Airfield]*Engine{}, runs: map[tuning]*atisRun{}}
+	if a.cfg.Group {
+		g, err := newGroup(a.cfg.GroupCode)
+		if err != nil || !groupReady(a.cfg.GroupCode) {
+			return
+		}
+		at := a.cfg.SrsAddr
+		if a.cfg.GroupAddr != "" {
+			at = a.cfg.GroupAddr
+		}
+		s.grp = g
+		s.net = newGroupNet(at)
+		a.sh = s
+		go s.groupLoop()
+		return
+	}
 	s.net = newSRSNet(a.cfg.SrsAddr, func(t talk) {
 		select {
 		case s.in <- t:
@@ -129,7 +145,7 @@ func seatNames(name string) []string {
 
 // seat donne la place d'un joueur, en la créant au premier message (verrou tenu).
 func (s *Shared) seat(peer srsPeer) *seat {
-	k := pilotKey(peer.Name)
+	k := s.key(peer)
 	if x := s.seats[k]; x != nil {
 		if peer.ClientGuid != "" {
 			x.peer = peer
@@ -139,7 +155,7 @@ func (s *Shared) seat(peer srsPeer) *seat {
 	x := &seat{peer: peer}
 	s.seats[k] = x
 	a := s.a
-	x.host = a.isHost(peer)
+	x.host = s.grp == nil && a.isHost(peer)
 	if x.host {
 		return x
 	}
@@ -152,6 +168,15 @@ func (s *Shared) seat(peer srsPeer) *seat {
 	e := newEngine(f)
 	x.eng = e
 	n := seatNames(peer.Name)
+	if s.grp != nil {
+		if c := s.groupCall(peer.ClientGuid); c != "" {
+			n = append([]string{c}, n...)
+		}
+		e.Range = a.cfg.Range
+		e.Lost = func(p *Pilot) {
+			s.cast(groupMsg{T: saidNote, To: x.peer.ClientGuid, Text: e.station(p, p.Svc) + " t'a répondu, mais tu es " + tooFar})
+		}
+	}
 	e.Pilot("own", n[0]).Names = n
 	e.Out = func(p *Pilot, text string) {
 		if !a.propose(x, e, p, text) {
@@ -328,7 +353,21 @@ func (s *Shared) message(p srsPeer, text, note string, l []float64, on tuning, c
 		a.mu.Unlock()
 		return
 	}
-	x := s.seat(p)
+	if x := s.seat(p); x.host {
+		said := a.controlSaid(text, l)
+		s.used(x, on, chat)
+		a.mu.Unlock()
+		if !said {
+			a.hearVoice(text, note, l, len(l) > 0, m)
+		}
+		return
+	}
+	defer a.mu.Unlock()
+	s.said(p, text, note, l, on, chat, m)
+}
+
+// used retient par où un joueur vient de parler.
+func (s *Shared) used(x *seat, on tuning, chat string) {
 	x.talked = time.Now()
 	if on.Hz > 0 {
 		x.on = on
@@ -336,16 +375,13 @@ func (s *Shared) message(p srsPeer, text, note string, l []float64, on tuning, c
 	if chat != "" {
 		x.chat, x.chatAt = chat, time.Now()
 	}
-	if x.host && a.controlSaid(text, l) {
-		a.mu.Unlock()
-		return
-	}
-	if x.host {
-		a.mu.Unlock()
-		a.hearVoice(text, note, l, len(l) > 0, m)
-		return
-	}
-	defer a.mu.Unlock()
+}
+
+// said donne au moteur d'un joueur ce qu'il a dit ; why dit pourquoi personne ne
+// l'a reçu (verrou tenu).
+func (s *Shared) said(p srsPeer, text, note string, l []float64, on tuning, chat string, m *voiceMeta) (why string) {
+	a, x := s.a, s.seat(p)
+	s.used(x, on, chat)
 	a.logLine("joueur", text, p.Name+" · "+note)
 	e, me := x.eng, x.eng.Pilots["own"]
 	text = e.english(text)
@@ -353,21 +389,26 @@ func (s *Shared) message(p srsPeer, text, note string, l []float64, on tuning, c
 		me.Names = append(slices.Clip(me.Names[:min(len(me.Names), 5)]), c)
 	}
 	if len(l) > 0 {
-		if why := e.Receive(me, text, l); why != "" {
-			a.log[len(a.log)-1].Lost = why
+		k := len(a.log) - 1
+		why = e.Receive(me, text, l)
+		if k < len(a.log) {
+			a.log[k].Lost = why
 		}
 		return
 	}
 	if svc := e.addressed(text); svc != "" {
-		e.HearSide(svc, text)
-		return
+		return e.HearSide(svc, text)
 	}
 	me.Svc = ""
 	e.Hear(me, text)
+	return
 }
 
 // chat traite un message du chat du jeu écrit par un autre joueur.
 func (s *Shared) chat(name, id, text string) {
+	if s.grp != nil {
+		return // chaque ami a son Ogma, les autres joueurs ne sont pas écoutés
+	}
 	p := srsPeer{Name: name}
 	var l []float64
 	for _, x := range s.net.Peers() {
@@ -379,6 +420,30 @@ func (s *Shared) chat(name, id, text string) {
 		}
 	}
 	s.message(p, text, "chat du jeu", l, tuning{}, id, nil)
+}
+
+// key est la clé de la place d'un joueur.
+func (s *Shared) key(p srsPeer) string {
+	if s.grp != nil {
+		return p.ClientGuid
+	}
+	return pilotKey(p.Name)
+}
+
+// groupLoop traite les messages du groupe dès qu'ils arrivent.
+func (s *Shared) groupLoop() {
+	for {
+		select {
+		case <-s.net.stop:
+			return
+		case <-s.net.kick:
+			s.a.mu.Lock()
+			if s.a.sh == s {
+				s.groupRead()
+			}
+			s.a.mu.Unlock()
+		}
+	}
 }
 
 // tuned liste les fréquences de l'ATC réglées sur les radios d'un joueur.
@@ -409,6 +474,10 @@ func (e *Engine) svcFreqs(p *Pilot) []float64 {
 
 // say émet la réponse de l'ATC à un joueur (verrou tenu).
 func (s *Shared) say(x *seat, p *Pilot, text string) {
+	if s.grp != nil {
+		s.groupSay(x, p, text)
+		return
+	}
 	a, e := s.a, s.engine(x)
 	if !x.host {
 		a.logLine("atc", text, "à "+x.peer.Name)
@@ -467,14 +536,14 @@ func (s *Shared) speak(side int, on tuning, text string, voice int, done func())
 func (s *Shared) tick(now time.Time) {
 	a := s.a
 	s.linkTick(now)
-	peers := s.net.Peers()
+	peers := s.peers()
 	if !s.active() {
 		peers = nil // un autre contrôle : aucune radio écoutée
 	}
 	want := map[int][]tuning{}
 	atis := map[tuning]int{}
 	for _, p := range peers {
-		if x := s.seats[pilotKey(p.Name)]; x != nil {
+		if x := s.seats[s.key(p)]; x != nil {
 			x.peer, x.talked = p, later(x.talked, now.Add(-10*time.Minute))
 		}
 		for _, t := range s.tuned(p) {
@@ -489,7 +558,11 @@ func (s *Shared) tick(now time.Time) {
 	for _, l := range want {
 		sort.Slice(l, func(i, j int) bool { return l[i].Hz < l[j].Hz || l[i].Hz == l[j].Hz && l[i].Mod < l[j].Mod })
 	}
-	s.net.Listen(want)
+	if s.grp == nil {
+		s.net.Listen(want)
+	} else {
+		clear(atis) // chacun l'entend de son propre Ogma
+	}
 	for id, w := range s.world {
 		if now.Sub(w.at) > 15*time.Second {
 			delete(s.world, id)
@@ -521,6 +594,7 @@ func (s *Shared) tick(now time.Time) {
 	for _, x := range s.seats {
 		e := s.engine(x)
 		e.Peers = all
+		s.iaSeat(x, e)
 		if i := x.peer.RadioInfo; i != nil && i.IFF != nil && i.IFF.Control != 2 && e.WantXP() {
 			code := i.IFF.Mode3
 			if i.IFF.Status == 0 {
@@ -541,6 +615,32 @@ func (s *Shared) tick(now time.Time) {
 	}
 	for t, side := range atis {
 		s.atisOn(t, side, now)
+	}
+}
+
+// iaSeat laisse l'ATC d'un joueur commander les avions IA de la partie, quand
+// elle tourne sur ce PC, et fait entendre l'échange (verrou tenu).
+func (s *Shared) iaSeat(x *seat, e *Engine) {
+	e.Order, e.Human = nil, nil
+	if s.active() && s.a.iaMay() {
+		e.Order = iaSend
+		e.Human = func(t *Track) bool {
+			return slices.ContainsFunc(s.net.Peers(), func(p srsPeer) bool { return (&seat{peer: p}).is(Obs{ID: t.ID, Pilot: t.Pilot}) })
+		}
+	}
+	l := e.iaLines
+	e.iaLines = nil
+	if s.grp != nil {
+		return
+	}
+	for _, t := range s.tuned(x.peer) {
+		if slices.ContainsFunc(e.F.Freqs(svcTower), func(v float64) bool { return math.Abs(v-t.MHz()) < 0.012 }) {
+			for _, y := range l {
+				s.a.logLine("autre", y.Text, y.Who)
+				s.speak(x.peer.Coalition, t, y.Text, y.Voice, func() {})
+			}
+			return
+		}
 	}
 }
 
@@ -585,11 +685,11 @@ func (s *Shared) view() map[string]any {
 		Hot  bool   `json:"hot"`  // en contact
 	}
 	l := []pl{}
-	for _, p := range s.net.Peers() {
+	for _, p := range s.peers() {
 		v := pl{Name: p.Name}
 		var st []string
 		e := s.a.e
-		x := s.seats[pilotKey(p.Name)]
+		x := s.seats[s.key(p)]
 		if x != nil {
 			v.Hot = true
 			e = s.engine(x)
@@ -610,17 +710,23 @@ func (s *Shared) view() map[string]any {
 		v.On = strings.Join(st, ", ")
 		l = append(l, v)
 	}
-	return map[string]any{"ok": ok, "err": err, "players": l, "link": s.linkView()}
+	return map[string]any{"ok": ok, "err": err, "players": l, "link": s.linkView(), "group": s.grp != nil}
 }
 
 func (a *App) sharedView() any {
 	if a.sh == nil {
+		if a.cfg.Group && !groupReady(a.cfg.GroupCode) {
+			return map[string]any{"code": true}
+		}
 		if a.srsJoin {
 			return map[string]any{"wait": true}
 		}
 		return nil
 	}
 	v := a.sh.view()
+	if a.cfg.Group && a.cfg.GroupAddr != "" {
+		return v
+	}
 	v["at"] = a.cfg.SrsAddr
 	if a.srsAt != "" && a.srsAt != a.cfg.SrsAddr && !a.cfg.SrsManual {
 		v["other"] = a.srsAt

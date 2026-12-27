@@ -457,7 +457,7 @@ func (a *App) needSRS() bool {
 // needXP : l'ATC attend un code ou un ident (verrou tenu). Le port n'est pris
 // que pendant cette attente, pour ne pas gêner les autres panneaux.
 func (a *App) needXP() bool {
-	return a.cfg.Source == "dcs" && time.Since(a.lastOwn) < 5*time.Second && a.e.WantXP()
+	return a.cfg.Source == "dcs" && time.Since(a.lastOwn) < 5*time.Second && (a.e.WantXP() || a.follower() && time.Since(a.sh.grp.wantXP) < 4*time.Second)
 }
 
 // srsPortIn lit le port des panneaux dans les réglages de SRS.

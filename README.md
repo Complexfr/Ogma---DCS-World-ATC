@@ -21,6 +21,7 @@ Le **Guide**, en haut de la fenêtre, donne toutes les phrases, avec un bouton p
 
 - **Solo** : toi seul entends l'ATC, sur n'importe quel serveur.
 - **Partagé** : l'ATC parle à tous les joueurs d'un serveur [SRS](https://github.com/ciribob/DCS-SimpleRadioStandalone).
+- **Entre amis** : sur le serveur d'un autre, seuls ceux qui ont Ogma et le même code parlent à l'ATC et l'entendent.
 
 ## Ce qu'Ogma change sur ton PC
 
@@ -28,7 +29,7 @@ Le **Guide**, en haut de la fenêtre, donne toutes les phrases, avec un bouton p
 - Dans `Parties enregistrées\DCS` : un script dans `Scripts\Ogma`, un autre dans `Scripts\Hooks`, une ligne à la fin d'`Export.lua`, et une planche kneeboard si tu la demandes. Le bouton de désinstallation les retire.
 - Tes réglages, les voix et les journaux : `%LOCALAPPDATA%\Ogma`.
 
-Ton micro n'est écouté que pendant l'appui sur ta touche radio. Le son ne quitte pas ton PC, sauf en mode Partagé où tu parles par SRS.
+Ton micro n'est écouté que pendant l'appui sur ta touche radio. Le son ne quitte pas ton PC, sauf en mode Partagé où tu parles par SRS. Entre amis, le texte de tes messages et ta position passent, chiffrés, par le serveur SRS.
 
 ## Compiler
 
