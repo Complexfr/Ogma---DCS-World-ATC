@@ -21,7 +21,7 @@ import (
 )
 
 const (
-	version = "0.34.3"
+	version = "0.34.4"
 	uiAddr  = "127.0.0.1:47810"
 )
 
@@ -159,6 +159,7 @@ type App struct {
 	recTune          Tune
 	tuning, tuneText string   // réglage sur la voix : avancement, résultat
 	online           *release // version plus récente publiée
+	upErr            string   // pourquoi la mise à jour a échoué
 	looked           bool     // recherche faite au moins une fois
 	upPart           float64  // part téléchargée de la mise à jour, 0 au repos
 	talking          bool

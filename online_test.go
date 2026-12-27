@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -71,5 +72,65 @@ func TestOnlineUpdate(t *testing.T) {
 	updateRepo = "absent/ogma"
 	if _, err := lastRelease(); err == nil {
 		t.Error("dépôt absent")
+	}
+}
+
+// La version préparée suffit : rien à joindre à la main sur la page des versions.
+func TestBranchUpdate(t *testing.T) {
+	exe := []byte("MZ version préparée")
+	sum := sha256.Sum256(exe)
+	commit := strings.Repeat("ab", 20)
+	json, tag, dead := "", "v99.0.0", false
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case dead:
+			w.WriteHeader(500)
+		case r.URL.Path == "/x/ogma/telechargement/version.json" && json != "":
+			fmt.Fprint(w, json)
+		case r.URL.Path == "/x/ogma/"+commit+"/Ogma.exe":
+			w.Write(exe)
+		case r.URL.Path == "/repos/x/ogma/releases/latest":
+			fmt.Fprintf(w, `{"tag_name":%q,"assets":[]}`, tag) // le cas du 27/12
+		default:
+			w.WriteHeader(404)
+		}
+	}))
+	defer s.Close()
+	defer func(a, b, c string) { updateRepo, updateAPI, updateRaw = a, b, c }(updateRepo, updateAPI, updateRaw)
+	updateRepo, updateAPI, updateRaw = "x/ogma", s.URL, s.URL
+	line := func(v, c, h string) string {
+		return fmt.Sprintf(`{"version":%q,"commit":%q,"sha256":%q,"taille":%d}`, v, c, h, len(exe))
+	}
+	good := hex.EncodeToString(sum[:])
+	json = line("99.0.1", commit, good)
+	a := &App{}
+	if err := a.lookOnline(); err != nil || a.online == nil || a.online.Version != "99.0.1" || a.upErr != "" {
+		t.Fatal(err, a.online, a.upErr)
+	}
+	dst := filepath.Join(t.TempDir(), "Ogma-maj.exe")
+	if err := a.online.download(dst, func(int64) {}); err != nil {
+		t.Fatal(err)
+	}
+	json = line("99.0.1", commit, strings.Repeat("0", 64))
+	if v, err := lastVersion(); err != nil || v.download(dst+"2", func(int64) {}) == nil {
+		t.Error("programme non conforme accepté", err)
+	}
+	json = line(version, commit, good)
+	if v, err := lastVersion(); v != nil || err != nil {
+		t.Error("à jour :", v, err)
+	}
+	for _, bad := range []string{"", "{", line("99.0.1", "../autre", good), line("99.0.1", commit, "")} {
+		json = bad
+		a = &App{}
+		if a.lookOnline() == nil || !strings.Contains(a.upErr, "99.0.0 existe") {
+			t.Errorf("%q : %q", bad, a.upErr)
+		}
+		if l, _ := a.onlineView()["link"].(string); !strings.HasSuffix(l, "/raw/telechargement/Ogma.exe") {
+			t.Error("lien direct", l)
+		}
+	}
+	dead = true
+	if a = (&App{}); a.lookOnline() == nil || a.upErr == "" {
+		t.Error("panne non signalée")
 	}
 }

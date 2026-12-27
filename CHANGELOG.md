@@ -1,5 +1,14 @@
 # Ogma, journal des modifications
 
+## 0.34.4 — 27/12/2026
+
+- Corrigé : « version publiée sans programme vérifiable ». La mise à jour en un clic ne dépend plus d'un fichier ajouté à la main sur GitHub. Le programme est toujours vérifié avant l'installation.
+- Une nouvelle version s'affiche en haut à droite dès l'ouverture, avec un bouton pour l'installer.
+- Si la recherche ou l'installation échoue, Ogma dit pourquoi et donne le lien direct.
+
+À savoir
+- Avec une version plus ancienne, remplace Ogma.exe à la main une dernière fois.
+
 ## 0.34.3 — 27/12/2026
 
 - Entre amis et en Partagé, l'Ogma le plus récent prend le contrôle. Avant, un ami resté sur une vieille version pouvait garder la main avec ses défauts. Ogma indique aussi qui doit se mettre à jour.

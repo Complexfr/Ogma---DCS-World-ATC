@@ -16,15 +16,29 @@ import (
 	"time"
 )
 
-// Mise à jour en ligne : Ogma lit la dernière version publiée sur GitHub, une
-// fois par jour. Rien n'est envoyé, et rien ne s'installe sans un clic.
+// Mise à jour en ligne : Ogma lit une fois par jour version.json sur la branche
+// « telechargement », et sinon la page des versions de GitHub. Rien n'est
+// envoyé, et rien ne s'installe sans un clic.
 
 // updateRepo est le dépôt public, "compte/nom" ; vide, la recherche est coupée.
 var updateRepo = "Complexfr/Ogma---DCS-World-ATC"
 
-var updateAPI = "https://api.github.com"
+var (
+	updateAPI = "https://api.github.com"
+	updateRaw = "https://raw.githubusercontent.com"
+)
 
-const updateMax = 200 << 20
+const (
+	updateMax    = 200 << 20
+	updateBranch = "telechargement"
+)
+
+var reCommit = regexpMust(`^[0-9a-f]{40}$`)
+
+// directLink télécharge toujours la dernière version, à la main.
+func directLink() string {
+	return "https://github.com/" + updateRepo + "/raw/" + updateBranch + "/Ogma.exe"
+}
 
 type release struct {
 	Version string `json:"version"`
@@ -71,6 +85,46 @@ func getOnline(ctx context.Context, url string) (*http.Response, error) {
 	return r, nil
 }
 
+// lastVersion renvoie la version à installer, ou nil si celle-ci est à jour.
+func lastVersion() (*release, error) {
+	v, err := branchVersion()
+	if err == nil {
+		return v, nil
+	}
+	log.Print("version.json : ", err)
+	return lastRelease()
+}
+
+// branchVersion lit la dernière version préparée. Le programme est pris dans le
+// commit nommé par version.json : les deux vont toujours ensemble, même si
+// GitHub garde un moment l'ancien fichier en mémoire.
+func branchVersion() (*release, error) {
+	ctx, stop := context.WithTimeout(context.Background(), 20*time.Second)
+	defer stop()
+	r, err := getOnline(ctx, updateRaw+"/"+updateRepo+"/"+updateBranch+"/version.json")
+	if err != nil {
+		return nil, err
+	}
+	defer r.Body.Close()
+	var j struct {
+		Version string `json:"version"`
+		Commit  string `json:"commit"`
+		Sum     string `json:"sha256"`
+		Size    int64  `json:"taille"`
+	}
+	if err := json.NewDecoder(io.LimitReader(r.Body, 1<<16)).Decode(&j); err != nil {
+		return nil, errors.New("réponse illisible")
+	}
+	if len(j.Sum) != 64 || !reCommit.MatchString(j.Commit) || j.Size <= 0 || j.Size >= updateMax || !newer(j.Version, "0.0.0") {
+		return nil, errors.New("contenu incomplet")
+	}
+	if !newer(j.Version, version) {
+		return nil, nil
+	}
+	return &release{Version: j.Version, Page: "https://github.com/" + updateRepo + "/blob/main/CHANGELOG.md",
+		url: updateRaw + "/" + updateRepo + "/" + j.Commit + "/Ogma.exe", sum: j.Sum, size: j.Size}, nil
+}
+
 // lastRelease renvoie la version publiée si elle est plus récente, sinon nil.
 func lastRelease() (*release, error) {
 	ctx, stop := context.WithTimeout(context.Background(), 20*time.Second)
@@ -103,7 +157,7 @@ func lastRelease() (*release, error) {
 			return &release{Version: strings.TrimPrefix(j.Tag, "v"), Notes: j.Body, Page: j.Page, url: x.URL, sum: sum, size: x.Size}, nil
 		}
 	}
-	return nil, errors.New("version publiée sans programme vérifiable")
+	return nil, errors.New("la version " + strings.TrimPrefix(j.Tag, "v") + " existe, mais son programme manque sur GitHub")
 }
 
 // download écrit la nouvelle version dans dst après vérification de son empreinte.
@@ -144,6 +198,8 @@ func (a *App) watchOnline() {
 		if on {
 			if err := a.lookOnline(); err != nil {
 				log.Print("recherche de mise à jour : ", err)
+				time.Sleep(time.Hour) // hors ligne au lancement : réessayer plus tôt
+				continue
 			}
 		}
 		time.Sleep(24 * time.Hour)
@@ -154,14 +210,15 @@ func (a *App) lookOnline() error {
 	if updateRepo == "" {
 		return errors.New("aucune adresse de mise à jour dans cette version")
 	}
-	v, err := lastRelease()
-	if err != nil {
-		return err
-	}
+	v, err := lastVersion()
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	if a.upErr = ""; err != nil {
+		a.upErr = "Recherche impossible : " + err.Error() + "."
+		return err
+	}
 	if v != nil && (a.online == nil || a.online.Version != v.Version) {
-		a.add("info", "Ogma "+v.Version+" est disponible. Voir « Mise à jour » dans les réglages.", "")
+		a.add("info", "Ogma "+v.Version+" est disponible. Clique sur « Installer et relancer Ogma » en haut à droite, hors d'un vol.", "")
 	}
 	a.online, a.looked = v, true
 	return nil
@@ -182,7 +239,7 @@ func (a *App) upgrade() error {
 		a.mu.Unlock()
 		return errors.New("mise à jour déjà en cours")
 	}
-	a.upPart = 0.001
+	a.upPart, a.upErr = 0.001, ""
 	a.mu.Unlock()
 	go func() {
 		err := v.download(dst, func(n int64) {
@@ -200,6 +257,7 @@ func (a *App) upgrade() error {
 		log.Print("mise à jour : ", err)
 		a.mu.Lock()
 		a.upPart = 0
+		a.upErr = "Mise à jour impossible : " + err.Error() + "."
 		a.add("info", "Mise à jour impossible : "+err.Error()+".", "")
 		a.mu.Unlock()
 	}()
@@ -208,5 +266,5 @@ func (a *App) upgrade() error {
 
 // onlineView décrit la mise à jour pour la fenêtre (verrou tenu).
 func (a *App) onlineView() map[string]any {
-	return map[string]any{"on": updateRepo != "", "version": version, "new": a.online, "looked": a.looked, "part": a.upPart}
+	return map[string]any{"on": updateRepo != "", "version": version, "new": a.online, "looked": a.looked, "part": a.upPart, "err": a.upErr, "link": directLink()}
 }

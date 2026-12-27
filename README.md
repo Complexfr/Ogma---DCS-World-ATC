@@ -8,7 +8,7 @@ Gratuit, sans abonnement ni compte. Tout tourne sur ton PC, rien n'est à instal
 
 ### [⬇ Télécharger Ogma.exe](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
 
-Version 0.34.3 · Windows 10 ou 11, 64 bits · [Nouveautés](CHANGELOG.md)
+Version 0.34.4 · Windows 10 ou 11, 64 bits · [Nouveautés](CHANGELOG.md)
 
 ![La fenêtre d'Ogma : radios de l'avion, carte, échanges avec le sol de Batumi et menus](docs/images/fenetre.png)
 
@@ -75,7 +75,7 @@ N'utilise le mode Partagé que si l'hôte du serveur est d'accord.
 
 Il faut un micro. SRS n'est obligatoire que pour les modes Entre amis et Partagé.
 
-Pour mettre à jour, ferme Ogma et remplace `Ogma.exe` par le nouveau. Tes réglages sont gardés.
+Ogma cherche les nouvelles versions tout seul : clique sur « Installer et relancer Ogma » en haut à droite. Avant la version 0.34.4, ou si ça échoue, ferme Ogma et remplace `Ogma.exe` par [la dernière version](../../raw/telechargement/Ogma.exe). Tes réglages sont gardés.
 
 ## Où en sont les essais
 
