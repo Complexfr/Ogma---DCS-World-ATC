@@ -33,7 +33,7 @@ func TestFrequencies(t *testing.T) {
 	r.want("contact Batumi Tower")
 	say(260.0, "Batumi Tower, Colt 1-1, ready for departure") // même tour, en UHF
 	r.want("Batumi Tower, runway 31")
-	r.want("cleared for takeoff")
+	r.cleared()
 
 	r = fly(t, batumi, "", "far")
 	say(131.4, "Batumi Approach, Colt 1-1, request vectors for visual approach")

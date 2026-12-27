@@ -352,3 +352,47 @@ func radioName(s string) string {
 }
 
 var plain = map[rune]rune{'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e', 'à': 'a', 'â': 'a', 'ä': 'a', 'ç': 'c', 'î': 'i', 'ï': 'i', 'ô': 'o', 'ö': 'o', 'ù': 'u', 'û': 'u', 'ü': 'u', 'É': 'E', 'È': 'E', 'À': 'A', 'Ç': 'C'}
+
+var (
+	reAskMil  = regexpMust(`\b(?:military|tactical|oat|cam)\b`)
+	reAskCiv  = regexpMust(`\b(?:civil|civilian|control|radar|center|gat|cag)\b`)
+	reAskSide = regexpMust(`\b(?:awacs|magic|overlord|darkstar|wizard|focus|picture)\b`)
+)
+
+// freqAsk répond à « say Georgia Military frequency ».
+func (e *Engine) freqAsk(p *Pilot, q Parsed) {
+	n, z := q.Norm, zoneOf[e.F]
+	f := e.F
+	if d := anyDest(n, e.F); d != nil {
+		f = d
+	}
+	svc := q.Svc
+	switch {
+	case reAskSide.MatchString(n) && sideFreqs[e.F.Map] != nil && len(sideFreqs[e.F.Map][svcAwacs]) > 0:
+		e.say(p, "", "", "%s frequency %s", e.sideName(svcAwacs), freqWords(sideFreqs[e.F.Map][svcAwacs][0]))
+		return
+	case strings.Contains(n, "tower"):
+		svc = svcTower
+	case strings.Contains(n, "ground"):
+		svc = svcGround
+	case strings.Contains(n, "approach") || strings.Contains(n, "departure"):
+		svc = svcApproach
+	case strings.Contains(n, "atis") || strings.Contains(n, "information"):
+		e.say(p, "", "", "%s information frequency %s", f.Name, freqWords(f.AtisFreqs()[0]))
+		return
+	case z != nil && !z.Old && reAskMil.MatchString(n):
+		svc = svcMilitary
+	case z != nil && !z.Old && reAskCiv.MatchString(n):
+		svc = svcCivil
+	case f != e.F:
+		svc = svcTower
+	default:
+		e.say(p, "", "", "say again the station you need, tower, approach, control or military")
+		return
+	}
+	if routeSvc(svc) {
+		e.say(p, "", "", "%s frequency %s", z.station(svc), freqWords(e.zoneFreqs(z, svc)[0]))
+		return
+	}
+	e.say(p, "", "", "%s %s frequency %s", f.Name, svcNames[svc], freqWords(f.Freqs(svc)[0]))
+}

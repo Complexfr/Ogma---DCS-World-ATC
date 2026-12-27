@@ -183,7 +183,6 @@ func (s *Shared) seat(peer srsPeer) *seat {
 			s.say(x, p, text)
 		}
 	}
-	e.InHg = a.cfg.InHg
 	e.Tr.SeesOthers = true
 	e.Tr.OwnPilot = peer.Name
 	s.weather(e)
@@ -239,6 +238,7 @@ func (s *Shared) weather(e *Engine) {
 	e.French, e.NoFly, e.Air, e.Book, e.Auth = m.French, m.NoFly, m.Air, m.Book, m.Auth
 	e.Wx, e.Presets, e.Guest = m.Wx, m.Presets, true
 	e.Awacs = m.Awacs
+	e.InHg, e.HPa = m.InHg, m.HPa
 	e.WindOK, e.WindKt, e.QNH, e.TOD, e.TODAt = m.WindOK, m.WindKt, m.QNH, m.TOD, m.TODAt
 	e.WindDir = norm360(m.WindDir + m.F.GridVar - e.F.GridVar)
 }

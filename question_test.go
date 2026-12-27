@@ -9,7 +9,7 @@ func TestTargetedQuestions(t *testing.T) {
 	r.hear("Colt 1-1, banana helicopter spoon")
 	r.want("ready for departure")
 	r.hear("affirm")
-	r.want("cleared for takeoff")
+	r.cleared()
 	r = newRig(t, "inbound")
 	r.hear("inbound for landing")
 	r.hear("Colt 1-1, banana helicopter spoon")

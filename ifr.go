@@ -93,13 +93,6 @@ func levelOf(n string) int {
 	return 0
 }
 
-func levelText(v int) string {
-	if v >= 13000 {
-		return fmt.Sprintf("flight level %03d", round(float64(v), 500)/100)
-	}
-	return fmt.Sprintf("%d feet", round(float64(v), 100))
-}
-
 // destOf cherche le terrain cité dans la demande, autre que celui appelé.
 func destOf(n string, f *Airfield) *Airfield {
 	for _, w := range strings.Fields(n) {
@@ -178,9 +171,9 @@ func (e *Engine) clearance(p *Pilot, q Parsed) {
 	}
 	expect := ""
 	if i.Level > first {
-		expect = fmt.Sprintf(", expect %s with departure", levelText(i.Level))
+		expect = fmt.Sprintf(", expect %s with departure", e.lvl(i.Level))
 	}
-	e.say(p, "clearance", p.Rwy, "%scleared to %s, runway %s, %s, climb %s%s%s", as, limit, p.Rwy, e.depRoute(p.Rwy), levelText(first), expect, sq)
+	e.say(p, "clearance", p.Rwy, "%scleared to %s, runway %s, %s, climb %s%s%s", as, limit, p.Rwy, e.depRoute(p.Rwy), e.lvl(first), expect, sq)
 }
 
 // firstLevel est l'altitude initiale au départ.
@@ -238,7 +231,7 @@ func (e *Engine) ifrDepart(p *Pilot, o *Track) {
 	}
 	lv := ""
 	if i.Level > int(o.AltFt)+300 {
-		lv = "climb " + levelText(i.Level) + ", "
+		lv = "climb " + e.lvl(i.Level) + ", "
 	}
 	e.say(p, "", "", "identified, %s%s", lv, route)
 }
@@ -255,7 +248,7 @@ func (e *Engine) level(p *Pilot, q Parsed, o *Track) {
 		return
 	}
 	if low := e.lowest(o); v < low {
-		e.say(p, "", "", "unable, minimum %d feet due to terrain", low)
+		e.say(p, "", "", "unable, minimum %s due to terrain", e.safeLvl(low))
 		return
 	}
 	verb := "climb"
@@ -263,15 +256,21 @@ func (e *Engine) level(p *Pilot, q Parsed, o *Track) {
 		verb = "descend"
 	}
 	own := ""
+	if e.inLayer(v) {
+		own = fmt.Sprintf("%d feet not available, transition layer, ", v)
+		if v = e.tl() * 100; verb == "descend" {
+			v = e.ta()
+		}
+	}
 	if !p.IFR.On {
-		own = "remain V F R, "
+		own += "remain V F R, "
 	} else {
 		p.IFR.Level = v
 	}
 	if reliefs[e.F.Map] == nil && verb == "descend" {
 		own += "maintain own terrain separation, "
 	}
-	e.say(p, "", "", "%s%s %s%s", own, verb, levelText(v), e.trafficTail(p))
+	e.say(p, "", "", "%s%s %s%s%s", own, verb, e.lvl(v), e.down(p, o, v), e.trafficTail(p))
 }
 
 // ---- Arrivée et approche ---------------------------------------------------
@@ -400,12 +399,12 @@ func (e *Engine) holding(p *Pilot, q Parsed, o *Track) {
 	p.Vector, p.via, p.Phase = false, "", phInbound
 	p.IFR.Hold, p.IFR.App, p.IFR.Talk = true, "", false
 	if !e.F.CanVector(p.Rwy) {
-		e.say(p, "", "", "hold at present position, maintain %s, own terrain separation, report ready for approach", levelText(round(o.AltFt, 500)))
+		e.say(p, "", "", "hold at present position, maintain %s, own terrain separation, report ready for approach", e.lvl(round(o.AltFt, 500)))
 		return
 	}
 	fix := e.F.From(p.Rwy, 10*nm, 0)
 	v := fix.Sub(o.Pos)
-	e.say(p, "", "", "hold at 10 mile final runway %s, heading %s, %s, inbound track %s, %s turns, 1 minute legs, maintain %s, no delay expected, report ready for approach", p.Rwy, e.mag(v.Hdg()), miles(v.Len()), e.mag(e.F.RwyHdg(p.Rwy)), sideWord(e.F.PatternSide(p.Rwy)), levelText(e.above(fix, 8*nm, e.vecFt(4000))))
+	e.say(p, "", "", "hold at 10 mile final runway %s, heading %s, %s, inbound track %s, %s turns, 1 minute legs, maintain %s, no delay expected, report ready for approach", p.Rwy, e.mag(v.Hdg()), miles(v.Len()), e.mag(e.F.RwyHdg(p.Rwy)), sideWord(e.F.PatternSide(p.Rwy)), e.safeLvl(e.above(fix, 8*nm, e.vecFt(4000))))
 }
 
 // ifrFix donne le dernier cap vers l'axe.
@@ -413,10 +412,10 @@ func (e *Engine) ifrFix(p *Pilot, o *Track, h float64) {
 	p.Vector, p.IFR.Fix = false, true
 	p.vecHdg = h
 	if p.IFR.App == appILS {
-		e.say(p, "vector", p.Rwy, "%s, descend %d feet, cleared I L S approach runway %s, report established", e.turn(o, h), e.intercept(p, o), p.Rwy)
+		e.say(p, "vector", p.Rwy, "%s, descend %s, cleared I L S approach runway %s, report established", e.turn(o, h), e.interceptText(p, o), p.Rwy)
 		return
 	}
-	e.say(p, "vector", p.Rwy, "%s, descend %d feet, precision radar approach runway %s, check gear, do not acknowledge further instructions", e.turn(o, h), e.intercept(p, o), p.Rwy)
+	e.say(p, "vector", p.Rwy, "%s, descend %s, precision radar approach runway %s, check gear, do not acknowledge further instructions", e.turn(o, h), e.interceptText(p, o), p.Rwy)
 }
 
 func (e *Engine) onAxis(p *Pilot, o *Track, wide float64) bool {
@@ -644,7 +643,7 @@ func (e *Engine) missed(p *Pilot, pre string) {
 		i.App = ""
 		tail = ", " + e.handoff(p, svcApproach, "")
 	}
-	e.say(p, "goaround", p.Rwy, "%sgo around, climb %d feet, turn %s heading %s%s", pre, e.missedAlt(p.Rwy), sideWord(side), e.mag(h), tail)
+	e.say(p, "goaround", p.Rwy, "%sgo around, climb %s, turn %s heading %s%s", pre, e.safeLvl(e.missedAlt(p.Rwy)), sideWord(side), e.mag(h), tail)
 }
 
 func (p *Pilot) want0(intent, app string) *Parsed {

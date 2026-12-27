@@ -207,6 +207,11 @@ func (e *Engine) sidePilot(svc string) *Pilot {
 
 // HearSide traite un message fait à une station sans terrain. Renvoie une
 // explication si elle n'existe pas dans cette mission.
+// infoAsk : informations que n'importe quelle station peut donner.
+var infoAsk = map[string]bool{"altimeter": true, "wind": true, "info": true, "transq": true, "freqq": true}
+
+var reInfoAsk = regexpMust(`^(?:say|says|request\w*|what\w*|which|confirm|give|can|need)\b.*\b(?:altimeter|runway|wind|weather|visibility|transition|frequency|information)\b|^runway in use$`)
+
 func (e *Engine) HearSide(svc, text string) string {
 	if !ownStation(svc) && e.carrier() == nil {
 		return "aucun porte-avions visible dans cette mission"
@@ -242,6 +247,11 @@ func (e *Engine) HearSide(svc, text string) string {
 	defer func() { p.pre = "" }()
 	if done, why := e.authHear(p, svc, raw, in, func() { e.HearSide(svc, text) }); done {
 		return why
+	}
+	if r := parse(text, p.accepted(), nil, e.F); (in == "" || ownStation(svc) && reInfoAsk.MatchString(r.Norm)) && svc != svcGuard && infoAsk[r.Intent] && r.Score >= sureScore && (r.Request || len(strings.Fields(r.Norm)) < 12) && !(e.Now().Sub(p.lastAt) < 40*time.Second && reDigits.MatchString(r.Norm)) {
+		p.misses = 0
+		e.act(p, r) // QNH, vent, piste, fréquence : toutes les stations les donnent
+		return ""
 	}
 	if q.Score = 1; in == "" && !(e.Now().Sub(p.lastAt) < 20*time.Second && p.last != "") {
 		q.Score = 0

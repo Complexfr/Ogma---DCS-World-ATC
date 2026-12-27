@@ -23,6 +23,7 @@ func TestFlight(t *testing.T) {
 	r := newRig(t, "hold")
 	r.put("w", "FA-18C_hornet", "", r.e.Tr.Own.Pos.Add(Vec{60, 60}), 33, 0, 0)
 	r.hear("Batumi Tower, Colt 1-1, flight of two, ready for departure")
+	r.cleared()
 	r.want("flight of two, 20 seconds in trail")
 	r = newRig(t, "inbound")
 	o := r.e.Tr.Own

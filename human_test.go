@@ -40,7 +40,7 @@ func TestClosedDeparture(t *testing.T) {
 	r.e.Tr.Own.Seen = r.now
 	r.until(20, "réouverture", r.said("runway 31 open, report ready"))
 	r.hear("Colt 1-1, ready for departure")
-	r.want("cleared for takeoff")
+	r.cleared()
 }
 
 func TestBombedRunway(t *testing.T) {

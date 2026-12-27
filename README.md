@@ -8,7 +8,7 @@ Gratuit, sans abonnement ni compte. Tout tourne sur ton PC, rien n'est à instal
 
 ### [⬇ Télécharger Ogma.exe](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
 
-Version 0.32.0 · Windows 10 ou 11, 64 bits · [Nouveautés](CHANGELOG.md)
+Version 0.33.0 · Windows 10 ou 11, 64 bits · [Nouveautés](CHANGELOG.md)
 
 ![La fenêtre d'Ogma : radios de l'avion, carte, échanges avec le sol de Batumi et menus](docs/images/fenetre.png)
 
@@ -18,6 +18,8 @@ Version 0.32.0 · Windows 10 ou 11, 64 bits · [Nouveautés](CHANGELOG.md)
 
 **Contrôle aérien**
 - Mise en route, roulage, décollage, tour de piste, arrivée à vue, approche aux instruments ou guidée au radar.
+- « Line up and wait », puis autorisation de décollage. Collationnements vérifiés, sans réponse inutile.
+- Pression dans l'unité de ton avion, altitude et niveau de transition selon le terrain et le QNH du jour.
 - Piste choisie selon le vent, ATIS, météo de la mission, plan de vol.
 - Séparation avec les avions que le serveur laisse voir. S'il les cache, Ogma te guide comme si tu étais seul.
 - Fréquences lues dans le cockpit : chaque position n'entend que la sienne. Changements de fréquence et de code transpondeur en route.
@@ -74,9 +76,9 @@ Pour mettre à jour, ferme Ogma et remplace `Ogma.exe` par le nouveau. Tes régl
 
 Ogma est jeune. Voici ce qui a vraiment été vérifié :
 
-- **En vol dans DCS** : la liaison, la lecture des radios, l'ATIS, le vent et les changements de fréquence, en F/A-18C au Caucase, avec la version 0.19.0.
+- **En vol dans DCS** : la liaison, la lecture des radios, l'ATIS, le vent et les changements de fréquence, en F/A-18C au Caucase avec la version 0.19.0. La météo de la mission, les presets et les échanges avec le sol, la tour, l'approche et le contrôle militaire, en F-16C à Senaki avec la 0.32.0. La 0.33.0 corrige les défauts relevés pendant ce vol.
 - **Sur un vrai serveur SRS, hors DCS** : le contrôle partagé entre trois Ogma et le mode Entre amis.
-- **Par des tests automatiques et le simulateur intégré seulement** : tout le reste, dont le porte-avions, les avions IA, les presets et les missions.
+- **Par des tests automatiques et le simulateur intégré seulement** : tout le reste, dont la transition, le porte-avions, les avions IA, les presets et les missions.
 
 Quelque chose ne marche pas ? Écris-le dans [Issues](../../issues), avec l'avion, le théâtre et la phrase dite.
 

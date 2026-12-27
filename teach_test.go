@@ -34,7 +34,7 @@ func TestGrade(t *testing.T) {
 		}
 	}
 	try("Batumi Ground, Colt 1-1, request taxi", 10, "")
-	try("Colt 1-1", 8, "collationnement")
+	try("Colt 1-1", 6, "collationnement")
 	p.lastKind = ""
 	try("please can I taxi", 5, "indicatif")
 	p.last, p.lastKind, p.lastAt = "turn left heading 250, descend 3000 feet", "vector", time.Now()

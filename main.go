@@ -21,7 +21,7 @@ import (
 )
 
 const (
-	version = "0.32.0"
+	version = "0.33.0"
 	uiAddr  = "127.0.0.1:47810"
 )
 
@@ -67,7 +67,8 @@ type Config struct {
 	Threads   int     `json:"threads"`
 	Speed     float64 `json:"speed"`
 	Runway    string  `json:"runway"`
-	InHg      bool    `json:"inhg"`
+	InHg      bool    `json:"inhg,omitempty"` // avant la 0.33.0
+	Press     string  `json:"press"`          // unité de pression : "" les deux, "hpa" ou "inhg"
 	TacviewOn bool    `json:"tacviewOn"`
 	Tacview   string  `json:"tacview"`
 	TacviewPw string  `json:"tacviewPw"`
@@ -86,6 +87,7 @@ type Config struct {
 	Trainer   bool    `json:"trainer"`   // entraîneur missile
 	Tune      Tune    `json:"tune"`      // réglage sur ta voix
 	Coach     bool    `json:"coach"`     // instructeur, bilan parlé après le vol
+	Transit   bool    `json:"transit"`   // rappel du calage à la transition
 	Slips     bool    `json:"slips"`     // erreurs du contrôleur, vite corrigées
 	Relief    bool    `json:"relief"`    // relève des contrôleurs
 	Range     bool    `json:"range"`     // portée radio réaliste, relief compris
@@ -230,7 +232,7 @@ type speech struct {
 }
 
 func defaults() Config {
-	return Config{Callsign: "Colt 1-1", RealFreq: true, SrsKeys: true, Source: "sim", PTT: PTT{Key: 0x13}, Volume: 0.8, Radio: true, Chatter: true, Moods: true, Range: true, Coach: true, Slips: true, Relief: true, Missions: true, Presets: true, Updates: true, Model: "precis", Speed: 1.1, Subs: "haut", SrsAddr: "127.0.0.1:5002", SubsSize: "moyen", SubsMe: true, Threads: min(4, max(2, runtime.NumCPU()/3))}
+	return Config{Callsign: "Colt 1-1", RealFreq: true, SrsKeys: true, Source: "sim", PTT: PTT{Key: 0x13}, Volume: 0.8, Radio: true, Chatter: true, Moods: true, Range: true, Coach: true, Slips: true, Transit: true, Relief: true, Missions: true, Presets: true, Updates: true, Model: "precis", Speed: 1.1, Subs: "haut", SrsAddr: "127.0.0.1:5002", SubsSize: "moyen", SubsMe: true, Threads: min(4, max(2, runtime.NumCPU()/3))}
 }
 
 func (a *App) load() {
@@ -306,7 +308,11 @@ func (a *App) apply() {
 	if f := a.plans.Mine; f != nil {
 		a.e.Plan = a.enginePlan(f)
 	}
-	a.e.Force, a.e.InHg, a.e.Tr.OwnPilot = a.cfg.Runway, a.cfg.InHg, a.cfg.Pilot
+	if a.cfg.InHg {
+		a.cfg.Press, a.cfg.InHg = "inhg", false
+	}
+	a.e.InHg, a.e.HPa = a.cfg.Press == "inhg", a.cfg.Press == "hpa"
+	a.e.Force, a.e.Tr.OwnPilot = a.cfg.Runway, a.cfg.Pilot
 	p := a.e.Pilot("own", a.cfg.Callsign)
 	p.Names = []string{a.cfg.Callsign}
 	name := a.cfg.Pilot
@@ -917,6 +923,9 @@ func (a *App) ticks() {
 			a.loadTick(now)
 			a.controlTick(now)
 			a.coachTick(a.e.Tr.Own, now)
+			if en, fr := a.e.transition(a.own()); en != "" && a.cfg.Transit && !a.paused {
+				a.bord(byCopilot, en, fr)
+			}
 			if !a.paused {
 				a.copilotTick(now)
 				a.marshalTick(now)
@@ -1337,7 +1346,7 @@ func (a *App) state(since int) map[string]any {
 	}
 	return map[string]any{"version": version, "log": l, "last": a.n, "traffic": tr, "ships": ships, "own": own, "dcs": dcs, "dcsColor": color, "dcsHelp": help, "hooked": a.hooked, "sees": a.e.Tr.SeesOthers, "tacview": a.tacStatus,
 		"online": a.onlineView(), "phone": a.phoneView(), "check": a.checkView(), "copilot": a.cfg.Copilot, "awacs": a.e.sideName(svcAwacs), "mission": a.missionView(), "subs": a.overlayText(), "ia": a.iaText(), "hint": a.hint, "zones": a.zoneView(), "ex": a.exerciseView(), "path": a.pathView(), "shared": a.sharedView(), "voice": a.voiceOK, "dl": a.dl, "mic": a.micErr, "level": lvl, "talking": a.talking, "ptt": a.pttName, "joy": a.joyName, "joys": joys.names(), "capture": a.capture, "phase": p.Phase, "rwy": p.Rwy,
-		"tac": a.tacView(), "shut": a.e.shutView(), "arr": arr, "dep": dep, "wind": trim(a.e.windText()), "qnh": trim(a.e.qnhText()), "wx": trim(a.e.wxText()), "source": a.cfg.Source, "field": fieldView(a.e, a.e.F, p), "radio": a.radioView()}
+		"tac": a.tacView(), "shut": a.e.shutView(), "arr": arr, "dep": dep, "wind": trim(a.e.windText()), "qnh": trim(a.e.qnhText()), "trans": a.e.transView(), "wx": trim(a.e.wxText()), "source": a.cfg.Source, "field": fieldView(a.e, a.e.F, p), "radio": a.radioView()}
 }
 
 // radioView décrit ce qu'entend et ce qu'émet ta radio, pour l'interface.

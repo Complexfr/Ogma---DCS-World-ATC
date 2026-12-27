@@ -126,6 +126,20 @@ func (r *rig) hear(s string) {
 	fmt.Println("  PILOTE", s)
 	r.last = ""
 	r.e.Hear(r.p, s)
+	echo(r.e, r.p, &r.last)
+}
+
+// cleared : « line up and wait », puis l'autorisation une fois dans l'axe.
+func (r *rig) cleared() {
+	r.t.Helper()
+	r.want("line up and wait")
+	ok := r.said("cleared for takeoff")
+	r.until(400, "autorisation de décollage", ok)
+	for _, s := range r.out {
+		if strings.Contains(s, "cleared for takeoff") {
+			r.last = s
+		}
+	}
 }
 func (r *rig) want(sub string) {
 	r.t.Helper()
@@ -174,7 +188,7 @@ func TestDepartureAndUnauthorised(t *testing.T) {
 	r.run(10)
 	r.until(200, "arrêt", r.stopped)
 	r.hear("Colt 1-1 taking off")
-	r.want("cleared for takeoff")
+	r.cleared()
 	r.hear("taking off runway 31")
 	r.want("")
 	if r.last != "" {
@@ -296,7 +310,7 @@ func TestNoPosition(t *testing.T) {
 	r := newRig(t, "parking")
 	r.e.Tr.Own = nil
 	r.e.Out = func(p *Pilot, s string) { r.last = s; fmt.Println("  ATC", s) }
-	for _, x := range [][2]string{{"request taxi", "taxi to holding"}, {"ready for departure", "cleared for takeoff"}, {"taking off", ""}, {"Colt 1-1 leaving the frequency", "frequency change approved"},
+	for _, x := range [][2]string{{"request taxi", "taxi to holding"}, {"ready for departure", "line up and wait"}, {"immediate departure", "cleared for takeoff"}, {"taking off", ""}, {"Colt 1-1 leaving the frequency", "frequency change approved"},
 		{"Colt 1-1 8 miles north inbound for landing", "join right downwind"}, {"right downwind", "report base"}, {"turning final", "cleared to land"}, {"cleared to land runway 13", ""}, {"runway vacated", "taxi to parking"},
 		{"request traffic information", "not available"}} {
 		r.now = r.now.Add(50 * time.Second)
@@ -346,7 +360,7 @@ func TestCorrections(t *testing.T) {
 	r.hear("banana helicopter spoon")
 	r.want("say again")
 	r.hear("am I good to go")
-	r.want("cleared for takeoff")
+	r.cleared()
 	r = newRig(t, "hold")
 	r.hear("request ILS approach")
 	r.want("cleared to the training area")

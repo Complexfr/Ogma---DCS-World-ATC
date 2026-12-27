@@ -33,6 +33,7 @@ func TestIFRDeparture(t *testing.T) {
 	r.want("taxi to")
 	r.run(120)
 	r.tuned("tower", "Batumi Tower, Colt 1-1, ready for departure")
+	r.cleared()
 	r.want("when airborne contact Batumi Approach")
 	r.until(120, "décollage", func() bool { return !r.e.Tr.Own.Ground && r.e.Tr.Own.AltFt > 900 })
 	r.tuned("approach", "Batumi Approach, Colt 1-1, passing 1000 feet")

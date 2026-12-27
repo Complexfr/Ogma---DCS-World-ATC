@@ -44,7 +44,7 @@ func TestLocal(t *testing.T) {
 	try(b, "FYTTR departure approved runway 21 right, runway heading until past the golf course, Colt 1-1")
 	b = newBot(f, "hold", "F-16C_50")
 	b.p().Rwy = "21R"
-	try(b, "Nellis Tower, Colt 1-1, holding short runway 21 right, ready, craig departure", "cleared for takeoff, CRAIG departure")
+	try(b, "Nellis Tower, Colt 1-1, holding short runway 21 right, ready for immediate departure, craig departure", "cleared for takeoff, CRAIG departure")
 
 	b = newBot(f, "far", "F-16C_50")
 	try(b, "Nellis Approach, Colt 1-1, request strike recovery", "STRYK recovery approved runway 21R", "report point Apex", "4500 feet")

@@ -105,7 +105,7 @@ func TestBadWeather(t *testing.T) {
 func TestRealFlight(t *testing.T) {
 	r := newRig(t, "hold")
 	r.hear("Batumi Tower, Colt One One, ready for departure.")
-	r.want("cleared for takeoff")
+	r.cleared()
 	r.hear("Called One One, it is for a runway training mission.")
 	r.want("closed traffic approved, report downwind")
 	r.hear("Called one one request re-entering the pattern.")

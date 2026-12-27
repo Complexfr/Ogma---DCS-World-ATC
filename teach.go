@@ -19,16 +19,24 @@ var reItem = regexp.MustCompile(`start-up approved|taxi to (?:holding point \w+|
 
 var reIdle = regexp.MustCompile(`^report (?:ready|runway vacated|leaving|when|established)`)
 
+var rePressItem = regexp.MustCompile(`^(?:QNH|QFE|altimeter) `)
+
 // readbackText est le collationnement attendu d'un message de l'ATC.
 func readbackText(last string) string {
 	var l []string
-	rwy := false
+	rwy, press := false, false
 	for _, x := range reItem.FindAllString(stripAgain(last), -1) {
 		if strings.HasPrefix(x, "report ") {
 			continue // un « wilco » suffit
 		}
 		if strings.HasPrefix(x, "contact ") {
 			x = strings.TrimPrefix(x, "contact ")
+		}
+		if rePressItem.MatchString(x) { // une seule unité suffit
+			if press {
+				continue
+			}
+			press = true
 		}
 		if strings.HasPrefix(x, "runway ") {
 			if rwy {

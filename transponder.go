@@ -86,6 +86,15 @@ func (e *Engine) milModes(p *Pilot, ground bool) string {
 	return s
 }
 
+// groundCode donne le code au sol, une fois par terrain. L'approche le garde.
+func (e *Engine) groundCode(p *Pilot) string {
+	if p.Code != "" && p.CodeBy == e.org(p) || e.noXP(p) {
+		return ""
+	}
+	p.Code, p.CodeV, p.CodeBy = p.squawk(), false, e.org(p)
+	return "squawk " + p.Code + ", "
+}
+
 var (
 	reModeOnly = regexpMust(`\b(?:only (?:have |got )?mode ([1-4])|mode ([1-4]) only)\b`)
 	reModeOut  = regexpMust(`\bmode ([1-4])\b`)

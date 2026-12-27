@@ -77,7 +77,7 @@ func TestTwoPilots(t *testing.T) {
 		put(b, a, "xB", batumi.HoldPos(rwy).Add(Vec{0, 60}), 10, 1)
 	}
 	pa.Phase, pb.Phase = phHold, phHold
-	a.Hear(pa, "Batumi Tower, Viper 1-1, ready for departure")
+	a.Hear(pa, "Batumi Tower, Viper 1-1, ready for immediate departure")
 	b.Hear(pb, "Batumi Tower, Colt 1-1, ready for departure")
 	if !strings.Contains(*oa, "cleared for takeoff") || !strings.Contains(*ob, "hold short") {
 		t.Fatalf("%q / %q", *oa, *ob)

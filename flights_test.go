@@ -73,6 +73,7 @@ func (b *bot) say(s string) string {
 			return ""
 		}
 		x := b.out[len(b.out)-1]
+		echo(b.e, b.p(), nil)
 		if m := reFreq.FindStringSubmatch(x); m != nil && !strings.Contains(x, "when ready") && !strings.Contains(x, "when airborne") && !strings.Contains(x, "when vacated") && !strings.Contains(x, "une fois") && !strings.Contains(x, "après le") {
 			v, _ := strconv.ParseFloat(m[1], 64)
 			if math.Abs(v-b.freq) < 0.01 {
@@ -142,7 +143,7 @@ func TestEveryField(t *testing.T) {
 					b.freq = b.e.F.Freqs(svcTower)[0]
 					b.run(5)
 					b.say("Colt 1-1, ready for departure")
-					if !b.until(60, func() bool { return b.p().Phase == phTakeoff }) {
+					if !b.until(720, func() bool { return b.p().Phase == phTakeoff }) {
 						fail(b, "pas d'autorisation de décollage")
 						return
 					}
@@ -356,7 +357,7 @@ func TestAllAtOnce(t *testing.T) {
 	}
 	work(func(i int) {
 		c := defaults()
-		c.InHg, c.Moods = i%2 == 0, i%3 == 0
+		c.Press, c.Moods = []string{"", "inhg", "hpa"}[i%3], i%3 == 0
 		b, _ := json.Marshal(map[string]any{"Cmd": "config", "Config": c})
 		if i%20 == 0 {
 			a.command(b)

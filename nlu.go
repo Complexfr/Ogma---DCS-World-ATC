@@ -54,7 +54,7 @@ var rewrites = []struct {
 	{regexp.MustCompile(`\b(i dent|idents|identing|identify|identity|identical|indent|eye dent|iden)\b`), "ident"},
 	{regexp.MustCompile(`\b(o a t|oh a t|o 80|oh eighty)\b`), "oat"},
 	{regexp.MustCompile(`\b(g a t|gee a t|g 80)\b`), "gat"},
-	{regexp.MustCompile(`\b(c a m|kam|calm|come|camera|camp|can) (v|i|t|tango|india|victor|tactical|vfr|ifr|visual|instrument)\b`), "cam $2"},
+	{regexp.MustCompile(`\b(c a m|kam|calm|come|camera|camp|can) (v|t|tango|india|victor|tactical|vfr|ifr|visual|instrument)\b`), "cam $2"},
 	{regexp.MustCompile(`\b(c a g|kag|cage|cab|cake|gag) (v|i|india|victor|vfr|ifr|visual|instrument)\b`), "cag $2"},
 	{regexp.MustCompile(`\b(militaries|militarie|milit[ae]r)\b`), "military"},
 	{regexp.MustCompile(`\b(i f r|eye f r|i fr|if r|if4|if are|instrument flight rules)\b`), "ifr"},
@@ -105,6 +105,13 @@ var rewrites = []struct {
 	{regexp.MustCompile(`\b(batoumi|batoomi|patumi|batum|but to me|bathumi|vatumi|batu me|batsumi)\b`), "batumi"},
 	{regexp.MustCompile(`\b(say it again|come again|repeat|please repeat)\b`), "say again"},
 	{regexp.MustCompile(`\b(will comply|wilko|will co|willco|we'll co)\b`), "wilco"},
+	// « runway in use » et « QNH », tels que la reconnaissance les a écrits en vol.
+	{regexp.MustCompile(`\b(?:run ?ways?|anyway|renewing|rain ?way|one ?way|runaway|railway|run away|on way|runny) (?:in |and |is |en |a |of )?(?:news|nuse|youth|used|use|yews|hues|views)\b`), "runway in use"},
+	{regexp.MustCompile(`\bin (?:news|nuse|yews)\b`), "in use"},
+	{regexp.MustCompile(`\b(?:active runway|runway active|the active)$`), "runway in use"},
+	{regexp.MustCompile(`\b(?:queen|quinn|(?:q|queue|cue|kew|k) ?(?:and|n|en|in|an|m)) ?(?:h|age|ages|each|aitch|ache|eight|8|hr|nh)\b|\bq ?n ?age\b|\b(?:cunha|qnage|kunh|qmh|q m h|qnh s)\b`), "qnh"},
+	{regexp.MustCompile(`\b(?:altimetre|altimeters|ultimeter|al timer|alt ?i ?meter|altometer|ultimate her)\b`), "altimeter"},
+	{regexp.MustCompile(`\b(?:v f r|vfr) (?:entrance|entry|arrival|joining)\b`), "vfr inbound"},
 	{regexp.MustCompile(`\b(q f e|qfe|queue f e|q fe)\b`), "qfe altimeter"},
 	{regexp.MustCompile(`\b(q n h|qnh|queue n h|altimeter setting|altimeter)\b`), "altimeter"},
 	{regexp.MustCompile(`\b(finals)\b`), "final"},
@@ -185,6 +192,7 @@ func fixWord(w string) string {
 }
 
 var (
+	reNoAsk = regexp.MustCompile(`\b(leav\w*|quit\w*|chang\w*|switch\w*|living)\b.*\bfreq|\brequest\w* .*\bapproach (frequency|freq)\b`)
 	reClean = regexp.MustCompile(`[^a-z0-9.']+`)
 	reDot   = regexp.MustCompile(`\.(\D|$)`)
 	reNumTk = regexp.MustCompile(`^\d+(\.\d+)?$`)
@@ -504,7 +512,17 @@ func closest(heard string, f *Airfield, limit float64) *Airfield {
 }
 
 // station1 repère le terrain appelé en tête de message et le retire.
+// notCall : mots qui ouvrent une consigne, jamais un appel.
+var notCall = map[string]bool{"contact": true, "contacting": true, "enter": true, "join": true, "report": true, "taxi": true, "push": true, "after": true, "when": true, "expect": true, "hold": true, "holding": true, "continue": true, "climb": true, "descend": true, "maintain": true, "turn": true, "squawk": true, "will": true, "switching": true, "transition": true}
+
 func station1(t []string, f *Airfield) ([]string, *Airfield, string) {
+	k := 0
+	for k < len(t)-1 && (t[k] == "roger" || t[k] == "wilco" || t[k] == "copy" || t[k] == "ok" || t[k] == "okay") {
+		k++
+	}
+	if len(t) > 0 && notCall[t[k]] {
+		return t, nil, "" // « contact Kutaisi Tower on 134.0 » : une consigne répétée, pas un appel
+	}
 	for i := 0; i < len(t) && i < 6 && !(t[i][0] >= '0' && t[i][0] <= '9'); i++ {
 		if !stationWords[t[i]] {
 			continue
@@ -666,7 +684,7 @@ var rules = []rule{
 	rl("notready", 1.15, `\b(not|isnt|arent) (yet )?ready\b|\bneed (more|some|a) (time|minutes?)\b|\bnot ready\b`),
 	rl("lineup", 0.96, `\blineup\b|\benter(ing)? (the )?(active |)runway\b|\bbacktrack\b`),
 	rl("ready", 1, `\bready\b|\bholding short\b|\bat (the )?hold(ing)?\b|\bhold(ing)? (point|position|short)\b|\bat (alpha|bravo)\b|\bwaiting (for )?(takeoff|departure)\b|\bnumber 1 (for|at)\b`),
-	rl("takeoff", 1.02, `\btakeoff\b|\brolling\b|\bdeparting\b|\brequest (immediate )?departure\b|\bcleared (for )?departure\b|\bcleared to go\b|\bcan (i|we) go\b|\bon the roll\b|\bbrakes? release`),
+	rl("takeoff", 1.02, `\bimmediate departure\b|\bexpedit\w+ (the |our |my )?departure\b|\btakeoff\b|\brolling\b|\bdeparting\b|\brequest (immediate )?departure\b|\bcleared (for )?departure\b|\bcleared to go\b|\bcan (i|we) go\b|\bon the roll\b|\bbrakes? release`),
 	rl("airborne", 1.05, `\bairborne\b|\bwheels up\b|\b(in the air|passing \d+|climbing (through|out))\b|\boff the ground\b`),
 	rl("leave", 1.03, `\bfrequency change\b|\b(switch|switching|change|changing|leaving|leave) (to |the |your )?(frequency|freq|channel|tactical|awacs|zone|control|area|airspace)\b|\bgood ?(day|bye|night)\b|\bleaving (the )?(zone|control|area|airspace|frequency)\b|\bsee you\b|\bso long\b`),
 	rl("overhead", 1.08, `\boverhead\b|\bfor (the )?(initial|break)\b|\brequest (the )?(initial|break)\b|\brun and break\b`),
@@ -704,7 +722,11 @@ var rules = []rule{
 	rl("heading", 1.02, `\b(where (is|are|am)|which way|direction to|heading to|steer|bearing to|bearing|lost|position of|find) ?(the |your |you )?(airfield|airport|field|\w{5,}|point_\w+|runway|base|you|i|we)?\b`),
 	rl("wind", 1, `\bwind\b`),
 	rl("msa", 1.15, `\b(minimum|lowest) (safe |sector |vectoring |radar |flight |usable )?(altitude|level)\b|\bmsa\b|\b(high|highest) (ground|terrain)\b|\bterrain (information|info|around|height|elevation)\b`),
+	rl("transq", 1.2, `\btransition (level|altitude|layer)\b|\bstandard (pressure|setting)\b`),
+	rl("freqq", 1.19, `\b(say|gives?|what is|whats|request|need|confirm|which|have|looking for|want|tell)\b.*\b(frequency|frequencies|freq)( (for|of|to|on)\b.*| please)?$`),
 	rl("altimeter", 1, `\baltimeter\b|\bpressure\b`),
+	rl("info", 1.12, `\b(say|says|request\w*|what|whats|which|confirm|give|need|tell|have) (again |or |me |is |the |your |landing |departure |active |current )*runway( in use| information| please| now)?$`),
+	rl("info", 1.04, `\b(ceiling|visibility|cloud base|clouds|temperature|metar|weather)\b`),
 	rl("info", 1, `\b(airfield|airport|field|landing|departure|weather|latest|request) (information|info|weather|conditions|atis)\b|\b(weather|atis)\b|\b(active runway|runway in use|which runway|what runway|runway is active)\b`),
 	rl("trafficq", 1.03, `\b(any|other|request|what|say|is there|show|where) (\w+ )?traffic\b|\btraffic (information|info|picture|report|around|update)\b|\banyone (else|around)\b`),
 	rl("sight", 1.05, `\b(in sight|visual (with|on)( the)?|tally|contact traffic|have (the )?traffic|have visual|see (the|him|them|it)|got (him|it|the traffic))\b`),
@@ -905,6 +927,14 @@ func parseText(text, callsign string, prior map[string]float64, f *Airfield) Par
 			}
 			score[r.intent] = math.Max(score[r.intent], r.w)
 		}
+	}
+	for _, in := range []string{"altimeter", "wind", "info", "transq", "freqq"} {
+		if score[in] > 0 {
+			delete(score, "sayagain") // « say again the QNH » : une information, pas tout le message
+		}
+	}
+	if reNoAsk.MatchString(n) {
+		delete(score, "freqq") // il quitte la fréquence, il ne la demande pas
 	}
 	for in, l := range examples {
 		for _, e := range l {

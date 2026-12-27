@@ -184,7 +184,7 @@ func (e *Engine) safeAlt(p *Pilot) {
 		return
 	}
 	v := at.Sub(pos)
-	e.say(p, "", "", "minimum safe altitude %d feet within 25 miles %s, highest ground %d feet, %s %s", up500(top+1000), from, round(top, 100), miles(v.Len()), cardinal(v.Hdg()))
+	e.say(p, "", "", "minimum safe altitude %s within 25 miles %s, highest ground %d feet, %s %s", e.safeLvl(up500(top+1000)), from, round(top, 100), miles(v.Len()), cardinal(v.Hdg()))
 }
 
 // lowAlert prévient un avion guidé ou aux instruments qui descend vers le relief.
@@ -206,5 +206,5 @@ func (e *Engine) lowAlert(p *Pilot, o *Track) {
 	if !ok || low > top+300 || !e.once(p, "low", time.Minute) {
 		return
 	}
-	e.say(p, "", "", "low altitude alert, check your altitude immediately, climb %s", levelText(up500(top+1000)))
+	e.say(p, "", "", "low altitude alert, check your altitude immediately, climb %s", e.safeLvl(up500(top+1000)))
 }

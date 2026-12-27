@@ -57,7 +57,7 @@ func TestHandoffs(t *testing.T) {
 		}
 	}
 	say(131.0, "Colt 1-1 ready for departure")
-	r.want("cleared for takeoff")
+	r.cleared()
 }
 
 func TestFlight24Dec(t *testing.T) {

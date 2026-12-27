@@ -117,7 +117,7 @@ func TestEveryCaucasusField(t *testing.T) {
 					t.Error("point d'arrêt sur la piste")
 				}
 				r.hear("Colt 1-1 ready for departure")
-				r.want("cleared for takeoff")
+				r.cleared()
 				r.until(400, "envol", func() bool { return r.p.Phase == phDep })
 				for _, pt := range f.Points {
 					if !f.Allowed(pt, rwy) {

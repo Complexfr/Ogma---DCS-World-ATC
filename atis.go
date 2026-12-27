@@ -40,7 +40,7 @@ type Atis struct {
 func (e *Engine) atis() (letter, text string) {
 	a, now := &e.Atis, e.Now()
 	arr, dep := e.Runways()
-	key := arr + dep + e.qnhText() + e.wxText() + e.Air.atisText(e) + e.closedAtis()
+	key := arr + dep + hpa(e.QNH) + e.wxText() + e.Air.atisText(e) + e.closedAtis()
 	moved := a.windOK != e.WindOK || e.WindOK && (math.Abs(a.kt-e.WindKt) > 5 || math.Max(a.kt, e.WindKt) > 6 && math.Abs(angDiff(a.dir, e.WindDir)) > 30)
 	switch {
 	case a.f != e.F:
@@ -84,6 +84,9 @@ func (e *Engine) atisText() string {
 	}
 	if q := trim(e.qnhText()); q != "" {
 		s += ". " + strings.ToUpper(q[:1]) + q[1:]
+	}
+	if t := e.tlText(); t != "" {
+		s += ". T" + t[1:]
 	}
 	s += fmt.Sprintf(". Circuit altitude %d feet", e.F.CircuitFt)
 	return s + e.closedAtis() + e.Air.atisText(e) + ". On first contact advise you have information " + a.name() + "."

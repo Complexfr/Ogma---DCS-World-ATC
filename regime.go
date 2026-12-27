@@ -151,7 +151,7 @@ func (e *Engine) regime(p *Pilot, q Parsed) {
 		return
 	}
 	if o != nil && rule == "V" && o.AltFt > float64(z.VFRMax)+300 {
-		e.say(p, "", "", "unable V F R above %s, descend or request I F R", levelText(z.VFRMax))
+		e.say(p, "", "", "unable V F R above %s, descend or request I F R", e.lvl(z.VFRMax))
 		return
 	}
 	if svc := regimeSvc(reg); p.Svc != "" && p.Svc != svc {
@@ -192,7 +192,7 @@ func (e *Engine) regime(p *Pilot, q Parsed) {
 	case rule == "T":
 		tail = "operate at own discretion, own separation, " + e.qnhText() + "report operations complete"
 	case rule == "V":
-		tail = "maintain V M C, own navigation, maximum " + levelText(z.VFRMax)
+		tail = "maintain V M C, own navigation, maximum " + e.lvl(z.VFRMax)
 	case o == nil:
 		tail = "no radar contact, own navigation"
 	default:
@@ -217,10 +217,10 @@ func (e *Engine) routeText(p *Pilot, o *Track) string {
 		lv = "descend own terrain separation "
 	}
 	if i.Dest == nil {
-		return lv + levelText(i.Level) + ", own navigation, say destination"
+		return lv + e.lvl(i.Level) + ", own navigation, say destination"
 	}
 	v := e.toField(i.Dest).Sub(o.Pos)
-	return fmt.Sprintf("cleared direct %s, heading %s, %s, %s%s", i.Dest.Name, e.mag(v.Hdg()), miles(v.Len()), lv, levelText(i.Level))
+	return fmt.Sprintf("cleared direct %s, heading %s, %s, %s%s", i.Dest.Name, e.mag(v.Hdg()), miles(v.Len()), lv, e.lvl(i.Level))
 }
 
 func (e *Engine) toField(f *Airfield) Vec { return e.F.Local(f.Geo(f.Center())) }
@@ -300,7 +300,7 @@ func (e *Engine) enroute(p *Pilot, q Parsed) bool {
 		return true
 	case "holding":
 		if o != nil {
-			e.say(p, "", "", "hold at present position, right turns, maintain %s, report ready to proceed", levelText(round(o.AltFt, 500)))
+			e.say(p, "", "", "hold at present position, right turns, maintain %s, report ready to proceed", e.lvl(round(o.AltFt, 500)))
 			return true
 		}
 	case "vectors", "landing", "overhead", "initial", "final", "downwind", "base":
@@ -347,7 +347,7 @@ func (e *Engine) routeWatch(p *Pilot, o *Track, quiet bool) {
 	}
 	z = e.zone(p)
 	if p.Rule == "V" && o.AltFt > float64(z.VFRMax)+500 && e.once(p, "fl195", 3*time.Minute) {
-		e.say(p, "", "", "maximum %s for V F R, descend or request I F R", levelText(z.VFRMax))
+		e.say(p, "", "", "maximum %s for V F R, descend or request I F R", e.lvl(z.VFRMax))
 		return
 	}
 	d := p.IFR.Dest

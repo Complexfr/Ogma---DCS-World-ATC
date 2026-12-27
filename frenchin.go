@@ -232,6 +232,8 @@ var frIn = []frRewrite{
 	frRe(`(je |on |nous )?(quitte|quittons|quitter|sortie de|sors de|sort de|change|changer|changement)( (de|la|le|votre|vos))* (zone|frequence)|(je |on )?(quitte|sors)|au revoir|bonne (journee|soiree|nuit)|a (plus|bientot|la prochaine)|salut|adieu`, "leaving frequency"),
 	frRe(`vol pour`, "destination"),
 	// Informations
+	frRe(`(niveau|altitude|couche) de transition`, "transition level"),
+	frRe(`(donne|donnez|dites|dis|quelle est|rappelle|rappelez|confirme|confirmez|je veux|il me faut)( moi)? (la |une )?frequence( (de|du|des|la|le|d'))*`, "say frequency for"),
 	frRe(`(je |on |nous )?(ne |n')?(le |l'|les )?(vois|voit|voyons|ai|a|avons)( toujours| encore)? (pas|rien|aucun)( (le |de |du |en )*(trafic|visuel|contact|vue))?`, "negative contact"),
 	frRe(`(trafic|avion|visuel|terrain|piste|contact)( est| sont)? en vue|en vue|(je )?(le |l'ai |les )?(vois|voit|voyons|ai en visuel)( le trafic)?|visuel( sur)?( le)?( trafic)?|contact visuel`, "in sight"),
 	frRe(`(pas (de |en )?|aucun )(visuel|contact|en vue|vue|in sight)( du trafic)?|(je )?(ne )?(le |l'|les )?(vois|voit) pas|negative (visuel|contact|in sight)|(je |on )?(cherche|recherche|cherchons)`, "negative contact"),

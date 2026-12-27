@@ -132,7 +132,7 @@ func (e *Engine) planAsk(p *Pilot, q Parsed) {
 			to = " to " + d.Name
 		}
 		if f.Plan.Level > 0 {
-			lvl = ", " + levelText(f.Plan.Level)
+			lvl = ", " + e.lvl(f.Plan.Level)
 		}
 		if f.Plan.Off != "" {
 			off = ", estimated off-block time " + strings.Replace(f.Plan.Off, ":", "", 1)

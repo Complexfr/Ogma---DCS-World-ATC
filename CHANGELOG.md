@@ -1,5 +1,30 @@
 # Ogma, journal des modifications
 
+## 0.33.0 — 27/12/2026
+
+Corrigé, d'après ton vol en F-16C à Senaki
+- Une consigne bien répétée ne reçoit plus de réponse. « Contact Tower » n'est plus redit. Un code transpondeur faux est corrigé une fois.
+- « Report operations complete » répété n'est plus pris pour « opération terminée ». Même correction pour toutes les consignes « report… ».
+- QNH, piste en service, vent, météo, niveau de transition : compris par le sol, la tour, l'approche, les contrôles en route, l'AWACS, Warrior et le champ de tir. « Runway news » ou « Queen H », écrits par la reconnaissance, sont compris.
+- « Give me Georgia Military frequency » reçoit la fréquence, comme pour les autres stations et terrains.
+- « Contact Kutaisi Tower on 134.0 » répété ne fait plus changer Ogma de terrain.
+- « Confirm overhead break ? » reste en suspens si ta réponse est mal entendue.
+- « Can I… » n'est plus pris pour la CAM India, « VFR entrance » est compris comme une arrivée.
+- 28 terrains avaient le contrôle d'un autre pays (Bandar Abbas, Ramat David, Bardufoss, Mount Pleasant...).
+
+Décollage
+- La tour dit d'abord « line up and wait », puis autorise une fois l'avion aligné. « Request immediate departure » donne l'autorisation directe.
+- Le code transpondeur est donné au roulage.
+
+Pression et transition (nouveau)
+- La pression est dite dans l'unité de l'avion, puis dans l'autre. Réglage pour n'en garder qu'une.
+- Altitude et niveau de transition, publiés ou calculés selon le terrain, le relief et la pression. Annoncés par l'ATIS, à l'arrivée et en descente.
+- Altitudes en pieds en dessous, niveaux de vol au-dessus, aucun palier entre les deux. L'équipage rappelle le calage au passage, désactivable.
+
+À savoir
+- Pas besoin de relancer DCS.
+- Pour chercher ce genre de défaut, un pilote automatique a répété chaque message de l'ATC dans tous les essais, y compris un départ et une arrivée sur 346 terrains. La version n'a pas encore volé dans DCS.
+
 ## 0.32.0 — 27/12/2026
 
 Mode « Entre amis » (nouveau)
