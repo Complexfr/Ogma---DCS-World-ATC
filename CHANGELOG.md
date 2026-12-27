@@ -1,5 +1,14 @@
 # Ogma, journal des modifications
 
+## 0.34.1 — 27/12/2026
+
+- Corrigé : les voix ne se téléchargeaient plus chez un nouvel utilisateur (« fichier téléchargé non conforme »). L'éditeur des modèles « Précise » et français a remplacé ses fichiers le 25/12. Leur contenu a été comparé à l'ancien : il est identique, seul le rangement change.
+- Si un fichier est encore remplacé, Ogma retrouve la bonne version sans être réinstallé, une fois la liste corrigée sur GitHub. En attendant, il prend le modèle « Légère » au lieu de rester sans voix.
+- Le message d'erreur dit maintenant si le fichier a été remplacé, abîmé en route, ou bloqué par le réseau ou un antivirus.
+
+À savoir
+- Si tes voix sont déjà installées, rien n'est à retélécharger.
+
 ## 0.34.0 — 27/12/2026
 
 - Témoin du serveur (nouveau) : sous le voyant DCS, une ligne montre si le serveur autorise l'export de ta position et celui des autres avions, avec ce que cela change pour Ogma.

@@ -2,12 +2,16 @@ package main
 
 import (
 	"archive/tar"
+	"bufio"
 	"compress/bzip2"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -35,21 +39,25 @@ func suffix(l ...string) func(string) bool {
 	}
 }
 
+// hearing : depuis le 25/12/2026, l'encodeur des modèles « 0.6b » range ses
+// poids dans un fichier .weights à côté du .onnx.
+var hearing = suffix(".onnx", ".weights", "/tokens.txt", "/README.md")
+
 // Versions et empreintes figées : un fichier modifié est refusé.
 var packs = map[string]pack{
 	"lib": {"lib-2.0.4", ghRel + "v2.0.4/sherpa-onnx-v2.0.4-win-x64-shared-MT-Release.tar.bz2", "111d4a471e049b65137bef589837f4fdcab4d4732cc4e4a7f2412f16063d41bc", 33731595,
 		suffix("/onnxruntime.dll", "/sherpa-onnx-c-api.dll")},
 	"tts": {"voix-libritts", ghRel + "tts-models/vits-piper-en_US-libritts_r-medium.tar.bz2", "10dc268f3e371696d721486123e2705a9fc1faa113491979fde4d88dba1f1b1c", 82038311,
 		suffix("medium.onnx", "/tokens.txt", "/MODEL_CARD")},
-	"precis": {"ecoute-parakeet-0.6b-v2", ghRel + "asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8.tar.bz2", "a9f4d77966a4e739464084347424dbaf284f905534cf9864b76bdeb684de4bcc", 482499464,
-		suffix(".onnx", "/tokens.txt", "/README.md")},
+	"precis": {"ecoute-parakeet-0.6b-v2", ghRel + "asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8.tar.bz2", "32138e576b4f074155bb3c51f3a7c242c741948b5fce2c6e670cfbf43ccd4775", 482423982,
+		hearing},
 	// Vingt-cinq langues d'Europe, dont le français et l'anglais.
-	"francais": {"ecoute-parakeet-0.6b-v3", ghRel + "asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2", "daf34ca320386195087cf4a8fe1080b50cc3da2a5648a6a06291f69be5ca18e8", 488343609,
-		suffix(".onnx", "/tokens.txt", "/README.md")},
+	"francais": {"ecoute-parakeet-0.6b-v3", ghRel + "asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2", "45894326b0394a80b928be7f80dad937e94275acd0ebbd8de356c95f4d539f9d", 488140948,
+		hearing},
 	"voix-fr": {"voix-upmc", ghRel + "tts-models/vits-piper-fr_FR-upmc-medium.tar.bz2", "e9830a331a16f6cc5ef3116a287065e015d3495c3f56b974889a266da7f89a7f", 80422639,
 		suffix("medium.onnx", "/tokens.txt", "/MODEL_CARD")},
 	"leger": {"ecoute-parakeet-110m", ghRel + "asr-models/sherpa-onnx-nemo-parakeet_tdt_ctc_110m-en-36000-int8.tar.bz2", "17f945007b52ccd8b7200ffc7c5652e9e8e961dfdf479cefcabd06cf5703630b", 104337827,
-		suffix(".onnx", "/tokens.txt", "/README.md")},
+		hearing},
 }
 
 func init() {
@@ -70,6 +78,46 @@ type counter struct {
 }
 
 func (c *counter) Write(b []byte) (int, error) { c.n += int64(len(b)); c.fn(c.n); return len(b), nil }
+
+var (
+	errOther    = errors.New("ton réseau ou ton antivirus a remplacé le fichier par autre chose, essaie une autre connexion")
+	errReplaced = errors.New("ce modèle vient d'être remplacé par son éditeur, mets Ogma à jour ou réessaie demain")
+)
+
+// packsURL donne les empreintes à jour. Quand un éditeur remplace un fichier,
+// il suffit de corriger cette liste : les Ogma déjà installés la relisent.
+var packsURL = "https://raw.githubusercontent.com/" + updateRepo + "/main/assets/paquets.json"
+
+type packSum struct {
+	URL  string `json:"url"`
+	Sum  string `json:"sha256"`
+	Size int64  `json:"taille"`
+}
+
+// current applique la liste en ligne au paquet k ; sans réponse ou si la ligne
+// est douteuse, les valeurs du programme restent.
+func (p pack) current(k string) pack {
+	if k == "lib" && runtime.GOOS != "windows" {
+		return p
+	}
+	ctx, stop := context.WithTimeout(context.Background(), 10*time.Second)
+	defer stop()
+	r, err := getOnline(ctx, packsURL)
+	if err != nil {
+		return p
+	}
+	defer r.Body.Close()
+	var l map[string]packSum
+	if json.NewDecoder(io.LimitReader(r.Body, 1<<16)).Decode(&l) != nil {
+		return p
+	}
+	n := l[k]
+	if !strings.HasPrefix(n.URL, ghRel) || len(n.Sum) != 64 || n.Size <= 0 || n.Size > 1<<30 {
+		return p
+	}
+	p.URL, p.Sum, p.Size = n.URL, n.Sum, n.Size
+	return p
+}
 
 // fetch télécharge, vérifie puis décompresse un paquet.
 func (p pack) fetch(root string, progress func(done int64, step string)) error {
@@ -95,7 +143,9 @@ func (p pack) fetch(root string, progress func(done int64, step string)) error {
 		return err
 	}
 	h := sha256.New()
-	_, err = io.Copy(io.MultiWriter(f, h, &counter{fn: func(n int64) { progress(n, "téléchargement") }}), io.LimitReader(r.Body, p.Size+1))
+	body := bufio.NewReader(r.Body)
+	head, _ := body.Peek(3)
+	got, err := io.Copy(io.MultiWriter(f, h, &counter{fn: func(n int64) { progress(n, "téléchargement") }}), io.LimitReader(body, p.Size+1))
 	if e := f.Close(); err == nil {
 		err = e
 	}
@@ -103,7 +153,14 @@ func (p pack) fetch(root string, progress func(done int64, step string)) error {
 		return errors.New("téléchargement interrompu, relance-le")
 	}
 	if hex.EncodeToString(h.Sum(nil)) != p.Sum {
-		return errors.New("fichier téléchargé non conforme, relance le téléchargement")
+		log.Printf("modèles : %s refusé, %d octets reçus pour %d attendus, annoncés %d, début %q", p.Dir, got, p.Size, r.ContentLength, head)
+		if string(head) != "BZh" {
+			return errOther
+		}
+		if r.ContentLength > 0 && r.ContentLength != p.Size {
+			return errReplaced
+		}
+		return errors.New("fichier abîmé pendant le téléchargement, relance-le")
 	}
 	progress(p.Size, "décompression")
 	part := p.path(root) + ".partiel"

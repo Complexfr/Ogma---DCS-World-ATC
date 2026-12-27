@@ -21,7 +21,7 @@ import (
 )
 
 const (
-	version = "0.34.0"
+	version = "0.34.1"
 	uiAddr  = "127.0.0.1:47810"
 )
 
@@ -1236,12 +1236,23 @@ func (a *App) voices(download bool) {
 		if p.ready(a.dir) {
 			continue
 		}
+		p = p.current(k)
 		set("téléchargement")
 		err := p.fetch(a.dir, func(n int64, step string) {
 			a.mu.Lock()
 			a.dl = map[string]any{"done": base + n, "total": total, "step": step}
 			a.mu.Unlock()
 		})
+		if err == errReplaced && k == "precis" {
+			log.Print("modèles : « Précise » remplacé en ligne, passage à « Légère »")
+			a.mu.Lock()
+			a.cfg.Model, a.busy, a.dl = "leger", false, nil
+			a.save()
+			a.add("info", "Le modèle « Précise » a changé chez son éditeur. Ogma prend « Légère » en attendant sa mise à jour.", "")
+			a.mu.Unlock()
+			a.voices(true)
+			return
+		}
 		if err != nil {
 			set("erreur : " + err.Error())
 			log.Print("modèles : ", err)
