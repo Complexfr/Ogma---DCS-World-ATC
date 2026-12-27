@@ -19,6 +19,7 @@ Version 0.33.0 · Windows 10 ou 11, 64 bits · [Nouveautés](CHANGELOG.md)
 **Contrôle aérien**
 - Mise en route, roulage, décollage, tour de piste, arrivée à vue, approche aux instruments ou guidée au radar.
 - « Line up and wait », puis autorisation de décollage. Collationnements vérifiés, sans réponse inutile.
+- Réponse à tes demandes : QNH, piste en service, vent, météo, niveau de transition, fréquence d'une station.
 - Pression dans l'unité de ton avion, altitude et niveau de transition selon le terrain et le QNH du jour.
 - Piste choisie selon le vent, ATIS, météo de la mission, plan de vol.
 - Séparation avec les avions que le serveur laisse voir. S'il les cache, Ogma te guide comme si tu étais seul.
