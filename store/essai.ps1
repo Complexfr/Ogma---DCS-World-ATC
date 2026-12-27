@@ -24,7 +24,7 @@ Set-Content "$old\vols\ancien.json" '{}'
 
 # Certificat jetable : sur le Store, c'est Microsoft qui signe.
 $c = New-SelfSignedCertificate -Type Custom -Subject 'CN=Ogma-Essai' -KeyUsage DigitalSignature -CertStoreLocation Cert:\CurrentUser\My -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
-Export-Certificate $c -FilePath "$env:RUNNER_TEMP\e.cer" | Out-Null
+Export-Certificate -Cert $c -FilePath "$env:RUNNER_TEMP\e.cer" | Out-Null
 Import-Certificate "$env:RUNNER_TEMP\e.cer" -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
 $st = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\signtool.exe" | Select-Object -Last 1
 Copy-Item $Msix "$env:RUNNER_TEMP\essai.msix"
