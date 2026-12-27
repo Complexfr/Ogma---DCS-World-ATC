@@ -1,27 +1,84 @@
-# Ogma
+# Ogma, contrôleur aérien vocal pour DCS World
 
-Un contrôleur aérien vocal pour DCS World. Tu parles à la radio, il comprend et répond : sol, tour, approche, AWACS, porte-avions, JTAC. En anglais, ou en français en option.
+**Tu parles à la radio, Ogma comprend et te répond de vive voix.** Il tient le sol, la tour, l'approche, le contrôle en route, l'AWACS, le JTAC et le porte-avions, à vue comme aux instruments. Il te guide, te sépare des autres avions et t'aide à apprendre la phraséologie.
 
-Gratuit, sans abonnement. Une fois les voix téléchargées, la reconnaissance et la synthèse tournent sur ton PC.
+Gratuit, sans abonnement ni compte. Tout tourne sur ton PC, rien n'est à installer sur le serveur DCS. En anglais par défaut, en français en option.
 
-> Version jeune : les essais ont été faits surtout avec le simulateur intégré. Signale ce qui ne marche pas dans l'onglet « Issues ».
+*Ogma is a free voice ATC for DCS World. You talk on the radio, it understands and answers in English. Everything runs on your PC. The app window and the guide are in French.*
+
+### [⬇ Télécharger Ogma.exe](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
+
+Version 0.32.0 · Windows 10 ou 11, 64 bits · [Nouveautés](CHANGELOG.md)
+
+![La fenêtre d'Ogma : radios de l'avion, carte, échanges avec le sol de Batumi et menus](docs/images/fenetre.png)
+
+*La fenêtre d'Ogma, avec un vol d'exemple.*
+
+## Ce qu'il sait faire
+
+**Contrôle aérien**
+- Mise en route, roulage, décollage, tour de piste, arrivée à vue, approche aux instruments ou guidée au radar.
+- Piste choisie selon le vent, ATIS, météo de la mission, plan de vol.
+- Séparation avec les avions que le serveur laisse voir. S'il les cache, Ogma te guide comme si tu étais seul.
+- Fréquences lues dans le cockpit : chaque position n'entend que la sienne. Changements de fréquence et de code transpondeur en route.
+- Contrôle civil et militaire selon le théâtre. Les militaires peuvent donner un canal de tes presets (« push channel 5 »).
+
+**Missions militaires**
+- AWACS, sous l'indicatif de la mission : image radar, interception guidée, missions à la radio.
+- JTAC, champ de tir avec score, ravitaillement, raid à plusieurs, alerte et sauvetage.
+- Porte-avions : départ, Case I, II et III, notation de l'appontage.
+- Avions IA mis en attente quand ils te gênent, escorte IA, entraîneur missile. Seulement si la partie tourne sur le PC d'un joueur qui a Ogma.
+
+**Apprendre**
+- « Phraseology training » : un avion virtuel, sans lancer DCS, et neuf exercices notés.
+- Mode école, qui souffle la prochaine phrase. Note de chaque message et débriefing avec graphiques.
+- Guide intégré, avec toutes les phrases à écouter.
+
+**Confort**
+- Sous-titres dans DCS et demandes par le chat du jeu.
+- Touches radio reprises de SRS, ou bouton de joystick.
+- Copilote, checklists vocales, affichage sur téléphone ou tablette.
+- Page « Contrôleur », pour qu'une personne tienne une position elle-même.
+
+**Théâtres :** Caucase, Syrie, Golfe Persique, Nevada, Sinaï, Kola, Afghanistan, Irak, Allemagne, Atlantique Sud, Normandie et La Manche. Le détail du roulage n'existe que pour le Caucase.
+
+## Quel mode choisir
+
+| Mode | Où | Qui entend l'ATC |
+| --- | --- | --- |
+| **Solo** | Partout, même sur un serveur public | Toi seul |
+| **Entre amis** | Sur le serveur d'un autre | Ceux qui ont Ogma et votre code |
+| **Partagé** | Sur votre serveur privé, avec [SRS](https://github.com/ciribob/DCS-SimpleRadioStandalone) | Tous les joueurs réglés sur l'ATC. Un seul Ogma suffit |
+
+N'utilise le mode Partagé que si l'hôte du serveur est d'accord.
+
+## Ce que tu télécharges
+
+- **`Ogma.exe`** : tout le programme, en un seul fichier d'environ 14 Mo.
+- **Les voix et la reconnaissance vocale** : environ 600 Mo, téléchargés une seule fois depuis Ogma. Ensuite, tout fonctionne hors ligne.
+- **Le code source** : dans ce dépôt, pour ceux qui veulent le lire ou le compiler. Il n'est pas nécessaire pour voler.
 
 ## Installer
 
-1. Télécharge `Ogma.exe` depuis la [dernière version](../../releases/latest) et mets-le dans un dossier à toi.
+1. [Télécharge `Ogma.exe`](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe) et mets-le dans un dossier à toi.
 2. Lance-le. Windows peut afficher un avertissement, car le programme n'est pas signé : « Informations complémentaires », puis « Exécuter quand même ».
-3. Clique sur **Télécharger les voix** (environ 600 Mo, une seule fois).
+3. Clique sur **Télécharger les voix**.
 4. Clique sur **Installer la liaison**, puis redémarre DCS.
+5. En vol, règle une fréquence de l'ATC, garde ta touche radio enfoncée et parle : « Batumi Ground, Colt 1-1, request taxi ».
 
-Il faut Windows 10 ou 11, 64 bits, et un micro. Ogma se met ensuite à jour en un clic.
+Il faut un micro. SRS n'est obligatoire que pour les modes Entre amis et Partagé.
 
-## Utiliser
+Pour mettre à jour, ferme Ogma et remplace `Ogma.exe` par le nouveau. Tes réglages sont gardés.
 
-Le **Guide**, en haut de la fenêtre, donne toutes les phrases, avec un bouton pour les écouter. Tu peux t'entraîner sans lancer DCS, avec « Phraseology training » et neuf exercices notés.
+## Où en sont les essais
 
-- **Solo** : toi seul entends l'ATC, sur n'importe quel serveur.
-- **Partagé** : l'ATC parle à tous les joueurs d'un serveur [SRS](https://github.com/ciribob/DCS-SimpleRadioStandalone).
-- **Entre amis** : sur le serveur d'un autre, seuls ceux qui ont Ogma et le même code parlent à l'ATC et l'entendent.
+Ogma est jeune. Voici ce qui a vraiment été vérifié :
+
+- **En vol dans DCS** : la liaison, la lecture des radios, l'ATIS, le vent et les changements de fréquence, en F/A-18C au Caucase, avec la version 0.19.0.
+- **Sur un vrai serveur SRS, hors DCS** : le contrôle partagé entre trois Ogma et le mode Entre amis.
+- **Par des tests automatiques et le simulateur intégré seulement** : tout le reste, dont le porte-avions, les avions IA, les presets et les missions.
+
+Quelque chose ne marche pas ? Écris-le dans [Issues](../../issues), avec l'avion, le théâtre et la phrase dite.
 
 ## Ce qu'Ogma change sur ton PC
 
