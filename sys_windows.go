@@ -301,14 +301,6 @@ func savedGamesDirs() []string {
 	return l
 }
 
-func dataDir() string {
-	d := os.Getenv("LOCALAPPDATA")
-	if d == "" {
-		d, _ = os.UserConfigDir()
-	}
-	return filepath.Join(d, "Ogma")
-}
-
 // openWindow ouvre l'interface dans une fenêtre Edge sans barre d'adresse.
 func openWindow(url, dir, size string) {
 	edge := ""

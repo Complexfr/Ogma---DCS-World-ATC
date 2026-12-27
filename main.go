@@ -2059,6 +2059,7 @@ func main() {
 		log.SetOutput(f)
 	}
 	log.Print("Ogma ", version)
+	initStore(*dir)
 	a := newApp(*dir)
 	if _, err := listenExport(a.onExport); err != nil {
 		log.Print("UDP : ", err)

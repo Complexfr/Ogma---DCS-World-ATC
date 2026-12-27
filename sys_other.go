@@ -23,6 +23,7 @@ func runJoysticks()                 {}
 func keyName(p PTT) string          { return "" }
 func dataDir() string               { return "/tmp/ogma-data" }
 func fatalBox(string)               {}
+func initStore(string)              {}
 func srsDirs() []string             { return []string{os.Getenv("OGMA_SRS")} } // essais
 func dikToVK(int) int               { return 0 }
 func controllerModel(string) string { return "" }

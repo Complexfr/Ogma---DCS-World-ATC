@@ -66,7 +66,13 @@ func init() {
 	}
 }
 
-func (p pack) path(root string) string { return filepath.Join(root, "modeles", p.Dir) }
+func (p pack) path(root string) string {
+	if bundled != "" && strings.HasPrefix(p.Dir, "lib-") {
+		return bundled // version du Store : livrées dans le paquet
+	}
+	return filepath.Join(root, "modeles", p.Dir)
+}
+
 func (p pack) ready(root string) bool {
 	_, err := os.Stat(filepath.Join(p.path(root), "ok"))
 	return err == nil

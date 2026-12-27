@@ -1,0 +1,28 @@
+name: Paquet Microsoft Store
+on:
+  push:
+    branches: [essai-microsoft-store]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  paquet:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Fabriquer
+        run: ./store/paquet.ps1 -Name OgmaEssai -Publisher CN=Ogma-Essai -PublisherName Essai
+      - name: Essayer
+        run: ./store/essai.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Ogma-msix-essai
+          path: Ogma.msix
