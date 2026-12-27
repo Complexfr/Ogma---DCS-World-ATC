@@ -124,6 +124,7 @@ type entry struct {
 }
 
 type App struct {
+	seen    string // dernière version dont les nouveautés ont été vues
 	awacs   string // indicatif de l'AWACS dans la mission
 	awacsAt time.Time
 	srsKick chan struct{}
@@ -415,6 +416,7 @@ func newApp(dir string) *App {
 		f.Write(append(b, '\n'))
 	}
 	a.loadPlans()
+	a.loadSeen()
 	a.load()
 	a.loadCalib()
 	a.sim = newSim(a.e.F)
@@ -1594,6 +1596,10 @@ func (a *App) command(body []byte) error {
 		a.mu.Lock()
 		defer a.mu.Unlock()
 		return a.controlCmd(c.Arg)
+	case "vu":
+		a.mu.Lock()
+		a.markSeen()
+		a.mu.Unlock()
 	case "check":
 		a.mu.Lock()
 		a.checkCmd(c.Arg)
@@ -1838,7 +1844,7 @@ func (a *App) serve(l net.Listener) {
 	}
 	mux.HandleFunc("GET /{$}", guard(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Write(uiHTML)
+		w.Write(windowPage())
 	}))
 	mux.HandleFunc("GET /radios", guard(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -1968,6 +1974,12 @@ func (a *App) serve(l net.Listener) {
 		n := 0
 		fmt.Sscan(r.URL.Query().Get("since"), &n)
 		js(w, a.state(n))
+	}))
+	mux.HandleFunc("GET /api/nouveautes", guard(func(w http.ResponseWriter, r *http.Request) {
+		a.mu.Lock()
+		v := a.news()
+		a.mu.Unlock()
+		js(w, v)
 	}))
 	mux.HandleFunc("GET /api/setup", guard(func(w http.ResponseWriter, r *http.Request) { js(w, a.setup()) }))
 	mux.HandleFunc("POST /api/cmd", guard(func(w http.ResponseWriter, r *http.Request) {

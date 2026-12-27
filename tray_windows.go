@@ -59,7 +59,7 @@ const (
 	mfSep       = 0x800
 	wmClose     = 0x10
 	uiClass     = "Chrome_WidgetWin_1"
-	uiTitle     = "Ogma"
+	uiTitle     = winTitle
 	radiosTitle = "Ogma radios"
 	newExe      = "Ogma-maj.exe"
 	afterArg    = "-apres-maj"

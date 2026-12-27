@@ -42,6 +42,7 @@ Version 0.34.0 · Windows 10 ou 11, 64 bits · [Nouveautés](CHANGELOG.md)
 - Sous-titres dans DCS et demandes par le chat du jeu.
 - Touches radio reprises de SRS, ou bouton de joystick.
 - Copilote, checklists vocales, affichage sur téléphone ou tablette.
+- Après chaque mise à jour, une page présente les nouveautés. La version est affichée en haut de la fenêtre.
 - Page « Contrôleur », pour qu'une personne tienne une position elle-même.
 
 **Théâtres :** Caucase, Syrie, Golfe Persique, Nevada, Sinaï, Kola, Afghanistan, Irak, Allemagne, Atlantique Sud, Normandie et La Manche. Le détail du roulage n'existe que pour le Caucase.

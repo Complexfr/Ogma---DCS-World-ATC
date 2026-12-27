@@ -4,6 +4,8 @@
 
 - Témoin du serveur (nouveau) : sous le voyant DCS, une ligne montre si le serveur autorise l'export de ta position et celui des autres avions, avec ce que cela change pour Ogma.
 - Le voyant distingue « position bloquée » et « pas encore dans un avion ».
+- Après une mise à jour, Ogma s'ouvre sur une page qui montre la nouvelle version et ses nouveautés. Elle se relit dans « Partage et mise à jour ».
+- Le numéro de version est affiché dans le titre de la fenêtre et à côté du nom Ogma.
 
 À savoir
 - Relance DCS une fois pour qu'Ogma sache si tu es en solo, sur ton serveur ou sur celui d'un autre. Sans cela, le témoin marche déjà mais dit « Cette partie ».
