@@ -52,7 +52,7 @@ func (e *Engine) sideListener(tuned []float64) string {
 }
 
 var (
-	reMagic   = regexp.MustCompile(`\b(magic|magick|majic|magique|awacs|a wax|overlord)\b`)
+	reMagic   = regexp.MustCompile(`\b(magic|magick|majic|magique|awacs|a wax|overlord|over lord|wizard|focus|dark ?star)\b`)
 	reMarshal = regexp.MustCompile(`\b(marshal|marshall|martial|marshals|marcial)\b`)
 	reBoat    = regexp.MustCompile(`\b(carrier|career|boat|mother) tower\b|\b(air boss|paddles)\b`)
 	reGuard   = regexp.MustCompile(`\b(on guard|guard frequency)\b`)
@@ -90,7 +90,7 @@ func (e *Engine) addressed(text string) string {
 		return svcRange
 	case reMarshal.MatchString(head):
 		return svcMarshal
-	case reMagic.MatchString(head):
+	case reMagic.MatchString(head), e.Awacs != "" && strings.Contains(head+" ", strings.ToLower(e.Awacs)+" "):
 		return svcAwacs
 	}
 	q := Parsed{}
@@ -231,7 +231,7 @@ func (e *Engine) HearSide(svc, text string) string {
 	if q.Callsign != "" {
 		p.Callsign = q.Callsign
 	}
-	first := !p.greeted
+	first := !p.greeted && !(svc == svcAwacs && e.Awacs != "" && strings.Contains(plainText(text), strings.ToLower(e.Awacs)))
 	p.contacted, e.sideLast, e.sideAt = true, svc, e.Now()
 	if svc != svcGuard && e.presetTalk(p, q.Norm, text, raw) {
 		return ""

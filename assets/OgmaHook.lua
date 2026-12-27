@@ -1,7 +1,7 @@
 -- Ogma : affiche dans DCS les sous-titres de l'ATC et transmet à Ogma les
 -- messages du chat qui commencent par « atc ». Échange en UDP sur ce PC
--- seulement (127.0.0.1). Lit aussi la météo de la mission et les
--- canaux radio des avions. Ne modifie rien dans
+-- seulement (127.0.0.1). Lit aussi la météo de la mission, les canaux
+-- radio des avions et l'indicatif de l'AWACS. Ne modifie rien dans
 -- le jeu, ni dans la mission sauf si tu coches « Commander les avions IA » dans
 -- Ogma : il n'envoie alors que les ordres de la liste ORDERS, en solo ou sur ta
 -- propre partie.
@@ -182,7 +182,7 @@ local function load()
 
   -- Canaux radio préréglés des avions pilotables, lus dans la mission chargée.
   -- Un message par type si tous ses avions ont les mêmes, un pour ton avion.
-  local units, kinds, busy
+  local units, kinds, busy, eyes
   local function list(v) return type(v) == "table" and v or {} end
   local function channels(u)
     local out = {}
@@ -210,22 +210,27 @@ local function load()
     return out
   end
   local function readUnits()
-    units, kinds, busy = {}, {}, ""
+    units, kinds, busy, eyes = {}, {}, "", {}
     local seen, av = {}, {}
     local function take(f)
       f = tonumber(f)
       if f and f > 1e6 then f = f / 1e6 end
       if f and f >= 100 and f <= 400 and not seen[f] and #av < 80 then seen[f] = true av[#av + 1] = string.format("%.3f", f) end
     end
-    for _, side in pairs(list(DCS.getCurrentMission().mission.coalition)) do
+    for name, side in pairs(list(DCS.getCurrentMission().mission.coalition)) do
       for _, country in pairs(list(list(side).country)) do
         for _, cat in ipairs({ "plane", "helicopter", "ship" }) do
           for _, g in pairs(list(list(country[cat]).group)) do
             take(g.frequency)
             for _, u in pairs(list(g.units)) do
               if cat == "ship" then take(u.frequency) end
+              -- Indicatif de l'AWACS : « Overlord11 ». Les Russes n'ont qu'un numéro.
+              local call = g.task == "AWACS" and type(u.callsign) == "table" and tostring(u.callsign.name or ""):match("^%a+")
+              if call and u.skill ~= "Client" and u.skill ~= "Player" then
+                eyes[#eyes + 1] = { name = call, side = name, late = g.lateActivation and 1 or 0 }
+              end
               if u.skill == "Player" or u.skill == "Client" then
-                local c = { type = tostring(u.type), ch = channels(u), dtc = "", player = u.skill == "Player" }
+                local c = { type = tostring(u.type), ch = channels(u), dtc = "", player = u.skill == "Player", side = name }
                 if type(u.DTC) == "table" and u.DTC.AutoLoad then c.dtc = table.concat(names(u.DTC.Cartridges, {}, 0), "|") end
                 units[tostring(u.unitId)] = c
                 if kinds[c.type] == nil then kinds[c.type] = c.ch elseif kinds[c.type] ~= c.ch then kinds[c.type] = false end
@@ -259,6 +264,14 @@ local function load()
     end
     for kind, ch in pairs(kinds) do one(kind, ch, false) end
     local me, more = mine(), ""
+    local best, mixed
+    for _, a in ipairs(eyes or {}) do
+      if not me or a.side == me.side then
+        mixed = mixed or best and best.side ~= a.side
+        if not best or a.late < best.late then best = a end
+      end
+    end
+    if best and not mixed then send('{"k":"a","text":"' .. esc(best.name) .. '"}') end
     if me then
       if me.dtc ~= "" then
         local ok, file = pcall(DCS.getMissionFilename)

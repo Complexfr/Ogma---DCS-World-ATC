@@ -331,7 +331,7 @@ func (a *App) shareApply(s shareFile) (notes []string, err error) {
 		c["lang"] = s.Lang
 	}
 	if s.SrsAddr != "" {
-		c["srsAddr"] = s.SrsAddr
+		c["srsAddr"], c["srsManual"] = s.SrsAddr, true
 	}
 	for k, v := range s.Real {
 		c[k] = v

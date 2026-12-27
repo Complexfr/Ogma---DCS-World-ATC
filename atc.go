@@ -146,6 +146,7 @@ type Engine struct {
 	Presets  *presetBook // canaux de l'avion, nil si inconnus ou option coupée
 	Guest    bool        // joueur d'un autre PC, mode Partagé
 	push     pushed
+	Awacs    string           // indicatif de l'AWACS, vide : Magic
 	badCh    map[float64]bool // canaux signalés faux par le pilote
 	Auth     Auth             // authentification militaire
 	auth     authState
@@ -2380,7 +2381,7 @@ func (e *Engine) Words() []string {
 			add(hotName, w[0])
 		}
 	}
-	add(hotName, e.F.Name+" Tower", e.F.Name+" Ground", e.F.Name+" Approach", e.F.Name, zoneOf[e.F].Civ, zoneOf[e.F].Mil, "Magic", "bogey dope", "picture", "declare", "Marshal", "Hornet ball")
+	add(hotName, e.F.Name+" Tower", e.F.Name+" Ground", e.F.Name+" Approach", e.F.Name, zoneOf[e.F].Civ, zoneOf[e.F].Mil, e.sideName(svcAwacs), "bogey dope", "picture", "declare", "Marshal", "Hornet ball")
 	for _, f := range fields {
 		if f.Map == e.F.Map && f != e.F.main() && f.Local(e.F.Lat, e.F.Lon).Len() < 150*nm && len(l) < 40 {
 			add(hotName, f.Name)

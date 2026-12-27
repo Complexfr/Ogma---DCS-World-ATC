@@ -411,7 +411,7 @@ func (e *Engine) channelList() []map[string]any {
 				if who != "" {
 					who += ", "
 				}
-				who += heardName(h)
+				who += e.heardName(h)
 			}
 			out = append(out, map[string]any{"radio": r + 1, "ch": i + 1, "freq": fmt.Sprintf("%.3f", x), "heard": who, "bad": e.badCh[x]})
 		}

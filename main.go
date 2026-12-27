@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	_ "embed"
 	"encoding/binary"
 	"encoding/json"
@@ -20,7 +21,7 @@ import (
 )
 
 const (
-	version = "0.30.0"
+	version = "0.31.0"
 	uiAddr  = "127.0.0.1:47810"
 )
 
@@ -81,6 +82,7 @@ type Config struct {
 	Missions  bool    `json:"missions"`  // missions proposées à la radio
 	AIOrders  bool    `json:"aiOrders"`  // commander les avions IA de la mission
 	Presets   bool    `json:"presets"`   // canaux de l'avion chez les militaires
+	Awacs     string  `json:"awacs"`     // indicatif de l'AWACS, vide : celui de la mission
 	Trainer   bool    `json:"trainer"`   // entraîneur missile
 	Tune      Tune    `json:"tune"`      // réglage sur ta voix
 	Coach     bool    `json:"coach"`     // instructeur, bilan parlé après le vol
@@ -94,6 +96,7 @@ type Config struct {
 	SubsSize  string  `json:"subsSize"`  // "petit", "moyen" ou "grand"
 	SubsMe    bool    `json:"subsMe"`    // montrer aussi ce qu'Ogma a compris
 	Shared    bool    `json:"shared"`    // ATC pour tout le serveur SRS
+	SrsManual bool    `json:"srsManual"` // adresse écrite à la main
 	SrsAddr   string  `json:"srsAddr"`   // serveur SRS du mode Partagé
 	Chatter   bool    `json:"chatter"`   // entendre l'ATC parler aux autres avions
 	PlanDest  string  `json:"planDest"`  // plan de vol : terrain de destination
@@ -116,6 +119,11 @@ type entry struct {
 }
 
 type App struct {
+	awacs   string // indicatif de l'AWACS dans la mission
+	awacsAt time.Time
+	srsKick chan struct{}
+	srsJoin bool   // attend que SRS soit connecté
+	srsAt   string // serveur où SRS est connecté
 	presets presetBook
 	dtcKey  string
 	dtcCh   [][]float64
@@ -268,6 +276,8 @@ func (a *App) apply() {
 	}
 	a.e.NoFly, a.e.Moods, a.e.Missions = a.cfg.Zones, a.cfg.Moods, a.cfg.Missions
 	a.e.Slips, a.e.Relief = a.cfg.Slips, a.cfg.Relief
+	a.cfg.Awacs = awacsWord(a.cfg.Awacs)
+	a.setAwacs()
 	a.setBook()
 	a.e.Range = a.cfg.Range && !a.cfg.Shared // en Partagé, SRS règle la portée
 	if a.e.Auth = a.cfg.Auth; a.e.Auth.On {
@@ -350,7 +360,7 @@ func (a *App) reset() {
 
 func newApp(dir string) *App {
 	loadLocal(filepath.Join(dir, "procedures.txt"))
-	a := &App{dir: dir, e: newEngine(batumi), sim: newSim(batumi), srsPort: 7082, txRadio: -1, speech: make(chan speech, 20), voiceOK: "absente", tacStatus: "désactivé"}
+	a := &App{dir: dir, e: newEngine(batumi), sim: newSim(batumi), srsPort: 7082, srsKick: make(chan struct{}, 1), txRadio: -1, speech: make(chan speech, 20), voiceOK: "absente", tacStatus: "désactivé"}
 	a.book = loadBook(dir)
 	a.e.Book = a.book
 	a.e.Light = func(color, mean string) {
@@ -709,6 +719,7 @@ func (a *App) onExport(m exportMsg) {
 		// Le vent exporté est celui à l'avion : on ne le retient qu'à basse altitude.
 		a.staleWeather(now)
 		a.stalePresets(now)
+		a.staleAwacs(now)
 		if m.WN != nil && m.WE != nil && !a.groundWind && (m.AGL < 150 || !a.e.WindOK) {
 			a.setWind(*m.WN, *m.WE)
 		}
@@ -1300,7 +1311,7 @@ func (a *App) state(since int) map[string]any {
 		lvl = a.mic.Level()
 	}
 	return map[string]any{"version": version, "log": l, "last": a.n, "traffic": tr, "ships": ships, "own": own, "dcs": dcs, "dcsColor": color, "dcsHelp": help, "hooked": a.hooked, "sees": a.e.Tr.SeesOthers, "tacview": a.tacStatus,
-		"online": a.onlineView(), "phone": a.phoneView(), "check": a.checkView(), "copilot": a.cfg.Copilot, "mission": a.missionView(), "subs": a.overlayText(), "ia": a.iaText(), "hint": a.hint, "zones": a.zoneView(), "ex": a.exerciseView(), "path": a.pathView(), "shared": a.sharedView(), "voice": a.voiceOK, "dl": a.dl, "mic": a.micErr, "level": lvl, "talking": a.talking, "ptt": a.pttName, "joy": a.joyName, "joys": joys.names(), "capture": a.capture, "phase": p.Phase, "rwy": p.Rwy,
+		"online": a.onlineView(), "phone": a.phoneView(), "check": a.checkView(), "copilot": a.cfg.Copilot, "awacs": a.e.sideName(svcAwacs), "mission": a.missionView(), "subs": a.overlayText(), "ia": a.iaText(), "hint": a.hint, "zones": a.zoneView(), "ex": a.exerciseView(), "path": a.pathView(), "shared": a.sharedView(), "voice": a.voiceOK, "dl": a.dl, "mic": a.micErr, "level": lvl, "talking": a.talking, "ptt": a.pttName, "joy": a.joyName, "joys": joys.names(), "capture": a.capture, "phase": p.Phase, "rwy": p.Rwy,
 		"tac": a.tacView(), "shut": a.e.shutView(), "arr": arr, "dep": dep, "wind": trim(a.e.windText()), "qnh": trim(a.e.qnhText()), "wx": trim(a.e.wxText()), "source": a.cfg.Source, "field": fieldView(a.e, a.e.F, p), "radio": a.radioView()}
 }
 
@@ -1310,7 +1321,7 @@ func (a *App) radioView() map[string]any {
 	svcs := []string{}
 	if on {
 		for _, h := range a.e.listeners(tuned) {
-			svcs = append(svcs, heardName(h))
+			svcs = append(svcs, a.e.heardName(h))
 		}
 	}
 	note := a.heardNote
@@ -1342,7 +1353,7 @@ func (a *App) radioView() map[string]any {
 			default:
 				var l []string
 				for _, h := range a.e.listeners([]float64{r.MHz}) {
-					l = append(l, heardName(h))
+					l = append(l, a.e.heardName(h))
 					v.Rx = v.Rx || a.rxSvc != "" && h.Svc == a.rxSvc && h.F == a.e.F
 				}
 				v.Heard = strings.Join(l, ", ")
@@ -1452,7 +1463,7 @@ func fieldView(e *Engine, f *Airfield, p *Pilot) map[string]any {
 	}
 	if s := sideFreqs[f.Map]; s != nil {
 		for _, svc := range append(slices.Clip(sideSvcs), svcGuard) {
-			freqs = append(freqs, map[string]any{"svc": svc, "l": e.stationFreqs(svc), "n": sideNames[svc]})
+			freqs = append(freqs, map[string]any{"svc": svc, "l": e.stationFreqs(svc), "n": e.sideName(svc)})
 		}
 	}
 	return map[string]any{"map": f.Map, "name": f.Name, "freqs": freqs, "elev": f.ElevFt, "rwys": f.runwayNames(), "rwy": [2]float64{end.X, end.Y}, "ils": arr, "points": pts}
@@ -1566,7 +1577,7 @@ func (a *App) command(body []byte) error {
 		a.apply()
 		a.save()
 		n := a.cfg
-		if n.Callsign != old.Callsign && a.rec != nil {
+		if (n.Callsign != old.Callsign || n.Awacs != old.Awacs) && a.rec != nil {
 			a.rec.Expect(a.e.Words())
 		}
 		if n.Source != old.Source {
@@ -1575,7 +1586,11 @@ func (a *App) command(body []byte) error {
 				a.sim = newSim(a.e.F)
 			}
 		}
-		if n.Shared != old.Shared || n.Shared && n.SrsAddr != old.SrsAddr {
+		switch {
+		case n.Shared && !old.Shared:
+			a.joinSRS()
+		case n.Shared != old.Shared || n.Shared && n.SrsAddr != old.SrsAddr:
+			a.srsJoin = false
 			a.setShared()
 		}
 		if n.Phone != old.Phone {
@@ -1591,6 +1606,10 @@ func (a *App) command(body []byte) error {
 		if n.Model != old.Model || n.Lang != old.Lang {
 			go a.voices(false)
 		}
+	case "srs-suivre":
+		a.mu.Lock()
+		a.joinSRS()
+		a.mu.Unlock()
 	case "reset":
 		a.mu.Lock()
 		a.reset()
@@ -1801,7 +1820,12 @@ func (a *App) serve(l net.Listener) {
 			w.Write(b)
 		})
 	}
-	mux.HandleFunc("GET /guide", page(guideHTML))
+	mux.HandleFunc("GET /guide", func(w http.ResponseWriter, r *http.Request) {
+		a.mu.Lock()
+		n := a.e.sideName(svcAwacs)
+		a.mu.Unlock()
+		page(bytes.ReplaceAll(guideHTML, []byte("Magic"), []byte(n)))(w, r)
+	})
 	mux.HandleFunc("GET /calibrage", page(calibHTML))
 	mux.HandleFunc("GET /api/calib", guard(func(w http.ResponseWriter, r *http.Request) {
 		a.mu.Lock()
@@ -1976,6 +2000,7 @@ func main() {
 	go a.ambiance()
 	go runJoysticks()
 	go a.watchSRS()
+	go a.followSRS()
 	go a.watchOnline()
 	go a.watchSRSState()
 	go a.pttLoop()

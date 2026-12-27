@@ -4,6 +4,7 @@ package main
 
 import (
 	"errors"
+	"net/netip"
 	"os"
 	"time"
 )
@@ -35,3 +36,11 @@ func cleanUpdate()       {}
 func updateReady() bool  { return false }
 func applyUpdate() error { return nil }
 func updateFile() string { return "" }
+
+func srsRemotes() []netip.AddrPort { // essais
+	a, err := netip.ParseAddrPort(os.Getenv("OGMA_SRS_AT"))
+	if err != nil {
+		return nil
+	}
+	return []netip.AddrPort{a}
+}

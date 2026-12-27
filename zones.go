@@ -141,7 +141,7 @@ func (e *Engine) zone(p *Pilot) *Zone {
 // station nomme la position qui parle au pilote.
 func (e *Engine) station(p *Pilot, svc string) string {
 	if sideSvc(svc) {
-		return sideNames[svc]
+		return e.sideName(svc)
 	}
 	if routeSvc(svc) {
 		return e.zone(p).station(svc)
@@ -183,9 +183,9 @@ func (z *Zone) vfrCode(altFt float64) string {
 	return "7000"
 }
 
-func heardName(h Heard) string {
+func (e *Engine) heardName(h Heard) string {
 	if sideSvc(h.Svc) {
-		return sideNames[h.Svc]
+		return e.sideName(h.Svc)
 	}
 	if h.Zone != nil {
 		return h.Zone.station(h.Svc)

@@ -21,7 +21,7 @@ local function hornet(id, skill, second)
   return { type = "FA-18C_hornet", skill = skill, unitId = id, Radio = { { channels = { 305, 264, 265, 256, 254 }, modulations = { [1] = 0, [3] = 1 } }, { channels = { 305, second } } } }
 end
 local COALITION = { blue = { country = { { plane = { group = {
-  { frequency = 305, units = { hornet(7, "Client", 264), hornet(8, "Client", 250) } }, { frequency = 251, units = { { type = "E-3A", skill = "High", unitId = 9 } } } } },
+  { frequency = 305, units = { hornet(7, "Client", 264), hornet(8, "Client", 250) } }, { frequency = 251, task = "AWACS", units = { { type = "E-3A", skill = "High", unitId = 9, callsign = { 1, 1, 1, name = "Overlord11" } } } } } },
   helicopter = { group = { { frequency = 127.5, units = { { type = "UH-1H", skill = "Client", unitId = 12, Radio = { { channels = { 251, 264 } } } }, { type = "Ka-50", skill = "Client", unitId = 13 } } } } },
   ship = { group = { { units = { { type = "Stennis", skill = "High", frequency = 127500000, unitId = 20 } } } } } } } } }
 DCS = { setUserCallbacks = function(h) cb = h end, isServer = function() return false end, getModelTime = function() return 100 end,

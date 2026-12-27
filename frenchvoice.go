@@ -80,10 +80,10 @@ var frLetters = strings.Fields("a bé cé dé e effe gé ache i ji ka elle emme 
 var frCodes = map[string]string{
 	"braa": "bra", "hot": "hotte", "flank": "flanque", "beam": "bime", "drag": "drague", "bogey": "bogui", "tally": "tali", "shack": "chaque",
 	"clean": "cline", "angels": "énjeulse", "ball": "bôle", "bolter": "bolteur", "paddles": "padeulse", "marshal": "marchal", "warrior": "ouarior", "case": "quéïsse",
-	"charlie": "charli", "platform": "platforme", "break": "bréque", "parrot": "parotte", "sweet": "souite", "sour": "saoueur", "declare": "dicleur", "dope": "dope", "magic": "madjique",
+	"charlie": "charli", "platform": "platforme", "break": "bréque", "parrot": "parotte", "sweet": "souite", "sour": "saoueur", "declare": "dicleur", "dope": "dope", "magic": "madjique", "overlord": "oveurlorde", "wizard": "ouizarde", "darkstar": "darkstar",
 }
 
-var frCode = regexp.MustCompile(`(?i)\b(braa|hot|flank|beam|drag|bogey|tally|shack|clean|angels|ball|bolter|paddles|marshal|warrior|case|charlie|platform|parrot|sweet|sour|declare|magic)\b`)
+var frCode = regexp.MustCompile(`(?i)\b(braa|hot|flank|beam|drag|bogey|tally|shack|clean|angels|ball|bolter|paddles|marshal|warrior|case|charlie|platform|parrot|sweet|sour|declare|magic|overlord|wizard|darkstar)\b`)
 
 // spokenFr transforme le texte français affiché en texte à prononcer.
 func spokenFr(s string) string {

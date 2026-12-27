@@ -213,6 +213,7 @@ func (s *Shared) weather(e *Engine) {
 	e.Missions, e.Slips, e.Relief = m.Missions, m.Slips, m.Relief
 	e.French, e.NoFly, e.Air, e.Book, e.Auth = m.French, m.NoFly, m.Air, m.Book, m.Auth
 	e.Wx, e.Presets, e.Guest = m.Wx, m.Presets, true
+	e.Awacs = m.Awacs
 	e.WindOK, e.WindKt, e.QNH, e.TOD, e.TODAt = m.WindOK, m.WindKt, m.QNH, m.TOD, m.TODAt
 	e.WindDir = norm360(m.WindDir + m.F.GridVar - e.F.GridVar)
 }
@@ -602,7 +603,7 @@ func (s *Shared) view() map[string]any {
 		}
 		for _, t := range s.tuned(p) {
 			for _, h := range e.listeners([]float64{t.MHz()}) {
-				st = append(st, heardName(h))
+				st = append(st, e.heardName(h))
 				break
 			}
 		}
@@ -614,9 +615,17 @@ func (s *Shared) view() map[string]any {
 
 func (a *App) sharedView() any {
 	if a.sh == nil {
+		if a.srsJoin {
+			return map[string]any{"wait": true}
+		}
 		return nil
 	}
-	return a.sh.view()
+	v := a.sh.view()
+	v["at"] = a.cfg.SrsAddr
+	if a.srsAt != "" && a.srsAt != a.cfg.SrsAddr && !a.cfg.SrsManual {
+		v["other"] = a.srsAt
+	}
+	return v
 }
 
 // hostSeat est la place du joueur de ce PC (verrou tenu).

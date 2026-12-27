@@ -121,6 +121,8 @@ func frPart(s string) (string, bool) {
 	return "", false
 }
 
+var reAwacsName = regexp.MustCompile(`^(Magic|Overlord|Wizard|Focus|Darkstar)$`)
+
 var reStationName = regexp.MustCompile(`^(.+) (Tower|Ground|Approach|Control|Military|Center|Radar)$`)
 
 // toFrench traduit un message de l'ATC. missed reçoit les fragments inconnus.
@@ -136,7 +138,7 @@ func toFrench(text, callsign string, missed func(string)) string {
 				l = append(l, x)
 				continue
 			}
-			if reStationName.MatchString(x) {
+			if reStationName.MatchString(x) || reAwacsName.MatchString(x) {
 				l = append(l, frWordsOf(x))
 				continue
 			}

@@ -17,7 +17,7 @@ Il faut Windows 10 ou 11, 64 bits, et un micro. Ogma se met ensuite à jour en u
 
 ## Utiliser
 
-Le **Guide**, en haut de la fenêtre, donne toutes les phrases, avec un bouton pour les écouter. Tu peux t'entraîner sans lancer DCS, avec le simulateur et neuf exercices notés.
+Le **Guide**, en haut de la fenêtre, donne toutes les phrases, avec un bouton pour les écouter. Tu peux t'entraîner sans lancer DCS, avec « Phraseology training » et neuf exercices notés.
 
 - **Solo** : toi seul entends l'ATC, sur n'importe quel serveur.
 - **Partagé** : l'ATC parle à tous les joueurs d'un serveur [SRS](https://github.com/ciribob/DCS-SimpleRadioStandalone).

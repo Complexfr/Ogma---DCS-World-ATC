@@ -55,7 +55,7 @@ func TestOverlayLua(t *testing.T) {
 		}
 		break
 	}
-	if strings.Join(got, ",") != "h:,m:,UH-1H false [[251 264]] [305 251 127.5]\n,FA-18C_hornet true [[305 264 0 256 254] [305 250]] [305 251 127.5]\n,c:request  taxi " {
+	if strings.Join(got, ",") != "h:,m:,UH-1H false [[251 264]] [305 251 127.5]\n,a:Overlord,FA-18C_hornet true [[305 264 0 256 254] [305 250]] [305 251 127.5]\n,c:request  taxi " {
 		t.Fatalf("%q", got)
 	}
 	a.mu.Lock()

@@ -473,7 +473,7 @@ func srsPortIn(dir string) int {
 func (a *App) radioState() (source, why string) {
 	switch {
 	case a.cfg.Source != "dcs":
-		return "", "Simulateur : pas de radio à lire, toutes les positions t'entendent."
+		return "", "Phraseology training : pas de radio à lire, toutes les positions t'entendent."
 	case a.cockpit() && a.radioSrc == "SRS":
 		return "SRS", ""
 	case a.cockpit():

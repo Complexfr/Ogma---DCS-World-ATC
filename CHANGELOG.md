@@ -1,5 +1,17 @@
 # Ogma, journal des modifications
 
+## 0.31.0 — 27/12/2026
+
+- Fenêtre : les options de droite sont rangées en dix sous-menus, chacun avec son état. L'en-tête est allégé.
+- Partagé (SRS) : Ogma rejoint tout seul le serveur où ton SRS est connecté. Si SRS n'est pas connecté, il attend.
+- Si SRS change de serveur, Ogma te le dit et ne le suit que si tu cliques de nouveau sur Partagé.
+- L'AWACS prend son indicatif dans la mission (Overlord, Magic, Wizard...). Tu peux aussi l'écrire toi-même. Il suit partout : voix, phrases soufflées, guide.
+- La source « Simulateur » s'appelle maintenant « Phraseology training », dans la fenêtre, le guide et le débriefing.
+
+À savoir
+- DCS est à relancer une fois après l'installation.
+- Rien de cela n'a été essayé dans DCS ni avec le vrai client SRS.
+
 ## 0.30.0 — 27/12/2026
 
 Presets chez les contrôleurs militaires (nouveau)
