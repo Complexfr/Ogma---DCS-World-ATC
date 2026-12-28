@@ -3,9 +3,11 @@ package main
 import (
 	"archive/zip"
 	"bytes"
+	"fmt"
 	"io"
 	"math"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -183,6 +185,79 @@ func TestCreatePlanes(t *testing.T) {
 			if !strings.Contains(mizPart(t, b, "mission"), c) {
 				t.Error(n, c)
 			}
+		}
+	}
+}
+
+// Une mission à héberger : que des places multijoueur, un avion par joueur.
+func TestCreateHosted(t *testing.T) {
+	q := fullAsk("Caucase", "Kutaisi")
+	q.Seats, q.Mates = 5, []string{"", "F-16C_50", "UH-1H", "F-16C_50"}
+	b, brief, _, err := makeMiz(q, fr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := mizPart(t, b, "mission")
+	if n := strings.Count(m, `"Client"`); n != 5 || strings.Contains(m, `"Player"`) {
+		t.Error("places :", n)
+	}
+	if !strings.Contains(brief, "Places : Colt 1-1 … 2 (F/A-18C Hornet), Colt 2-1 (F-16C Viper), Colt 3-1 (UH-1H), Colt 4-1 (F-16C Viper)") {
+		t.Error(brief)
+	}
+	// Seul, mais hébergé ; puis seul sur son PC.
+	q = fullAsk("Caucase", "Kutaisi")
+	for host, want := range map[bool]string{true: `"Client"`, false: `"Player"`} {
+		q.Seats, q.Host = 1, host
+		if b, _, _, err = makeMiz(q, fr); err != nil || strings.Count(mizPart(t, b, "mission"), want) != 1 {
+			t.Error(host, err)
+		}
+	}
+	// Sur le pont, chacun sa place ; l'avion terrestre part du terrain.
+	q.Seats, q.Mates, q.Boat, q.Start = 7, []string{"", "", "", "", "F-14B", "F-16C_50"}, "Stennis", "bateau"
+	b, _, notes, err := makeMiz(q, fr)
+	if err != nil || len(notes) == 0 || !strings.Contains(strings.Join(notes, " "), "F-16C") {
+		t.Fatal(notes, err)
+	}
+	m = mizPart(t, b, "mission")
+	if strings.Count(m, `["helipadId"]`) != 3 {
+		t.Error("départs du pont :", strings.Count(m, `["helipadId"]`))
+	}
+}
+
+// Le trafic continu, douze heures dans un faux DCS : il ne s'arrête jamais et
+// ne dépasse pas le nombre d'avions demandé.
+func TestCreateFlow(t *testing.T) {
+	lua, err := exec.LookPath("lua5.1")
+	if err != nil {
+		t.Skip("lua5.1 absent")
+	}
+	for _, x := range [][2]string{{"Caucase", "Batumi"}, {"Nevada", "Nellis"}, {"Syrie", "Incirlik"}, {"Kola", "Bodo"}} {
+		q := fullAsk(x[0], x[1])
+		q.Flow, q.Every, q.Most = true, 3, 6
+		b, brief, notes, err := makeMiz(q, fr)
+		if err != nil || !strings.Contains(brief, "Trafic : continu, un mouvement toutes les 3 minutes, 6 avions au plus") {
+			t.Fatal(x, err, brief)
+		}
+		m := mizPart(t, b, "mission")
+		if strings.Contains(m, `"Arrival`) || !strings.Contains(m, `"triggerStart"`) || strings.Count(m, "SetUnlimitedFuel") != 2 {
+			t.Error(x, "mission", notes)
+		}
+		f := filepath.Join(t.TempDir(), "d.lua")
+		os.WriteFile(f, []byte(mizPart(t, b, "l10n/DEFAULT/dictionary")+"\nio.write(dictionary.DictKey_ActionText_6)"), 0o644)
+		src, err := exec.Command(lua, f).Output()
+		if err != nil {
+			t.Fatal(err)
+		}
+		os.WriteFile(f, src, 0o644)
+		out, err := exec.Command(lua, "testdata/dcs/trafic.lua", f).CombinedOutput()
+		if err != nil {
+			t.Fatal(x, string(out))
+		}
+		var arr, dep, loc, most, bad int
+		fmt.Sscan(string(out), &arr, &dep, &loc, &most, &bad)
+		t.Log(x, arr, dep, loc, most, bad)
+		if arr < 60 || dep < 40 || loc < 5 || most != 6 || bad != 0 {
+			t.Error(x, string(out))
 		}
 	}
 }

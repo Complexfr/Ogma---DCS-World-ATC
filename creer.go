@@ -12,6 +12,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"sort"
 	"strconv"
@@ -22,6 +23,9 @@ import (
 
 // Créateur de missions : un fichier .miz de DCS à partir des paramètres choisis
 // dans la page /mission. Rien n'est lu dans le dossier de DCS.
+
+//go:embed assets/OgmaTraffic.lua
+var trafficLua string
 
 //go:embed assets/creer.html
 var createHTML []byte
@@ -87,6 +91,18 @@ var mizAll = sync.OnceValue(func() *mizTables {
 	return t
 })
 
+func (p *mizPlane) uhf() bool {
+	for _, r := range p.Radio {
+		if slices.ContainsFunc(r, func(f float64) bool { return band(f) == 3 }) {
+			return true
+		}
+	}
+	return false
+}
+
+// reDeck : avions et hélicoptères qui partent d'un pont.
+var reDeck = regexp.MustCompile(`^(?:FA-18|F-14|Su-33|AV8|UH-|Mi-|SA342|AH-|OH-?58|Ka-|CH-|SH-|T-45|A-4E)`)
+
 func (t *mizTables) plane(id string) *mizPlane {
 	for _, p := range t.Planes {
 		if p.ID == id {
@@ -119,7 +135,9 @@ type mizWind struct{ Dir, Kt float64 } // d'où vient le vent, cap vrai
 type mizAsk struct {
 	Name, Map, From, To, Plane, Side string
 	Seats                            int
-	Start                            string // froid, chaud, piste, vol, bateau
+	Mates                            []string // avion des joueurs 2 à 8, vide : le même
+	Host                             bool     // mission à héberger : toutes les places sont multijoueur
+	Start                            string   // froid, chaud, piste, vol, bateau
 	Az, Dist, Alt                    float64
 	Fuel                             float64
 	Call, CallN                      int
@@ -138,6 +156,8 @@ type mizAsk struct {
 
 	Arr, Dep, Loc int
 	Every         float64 // minutes
+	Flow          bool    // trafic continu : départs et arrivées sans fin
+	Most          int     // avions du trafic continu en même temps, au plus
 	Kind          string  // mixte, transport, chasse, helico, ancien
 
 	Foes             int
@@ -307,6 +327,10 @@ type mizMaker struct {
 	f, to        *Airfield
 	g, gto       *mizField
 	pl           *mizPlane
+	seats        []*mizPlane // avion de chaque joueur
+	script       string      // trafic continu
+	pads         int         // places prises sur le pont
+	who          []string    // indicatif et avion de chaque place, pour le briefing
 	rel          *reliefMap
 	unit, group  int
 	air, copter  map[string]tl // par camp
@@ -509,7 +533,8 @@ func (k *mizMaker) fly(f mizFlight) {
 		if f.park != nil {
 			u["parking"], u["parking_id"] = strconv.Itoa(f.park[i].Idx), f.park[i].Name
 		} else if f.ship != 0 {
-			u["parking"], u["parking_id"] = strconv.Itoa(i+1), strconv.Itoa(i+1)
+			k.pads++
+			u["parking"], u["parking_id"] = strconv.Itoa(k.pads), strconv.Itoa(k.pads)
 		}
 		units = append(units, u)
 	}
@@ -583,11 +608,11 @@ func (k *mizMaker) channels() []mizChan {
 
 // radios remplit les canaux préréglés de l'avion, chaque radio dans ses bandes.
 // Sans cela, il garde ceux de DCS.
-func (k *mizMaker) radios(l []mizChan) (tb, map[string]string) {
+func (k *mizMaker) radios(pl *mizPlane, l []mizChan) (tb, map[string]string) {
 	where := map[string]string{}
 	out := map[int]any{}
 	for i := 1; i <= 4; i++ {
-		def := k.pl.Radio[strconv.Itoa(i)]
+		def := pl.Radio[strconv.Itoa(i)]
 		if len(def) == 0 {
 			continue
 		}
@@ -662,13 +687,24 @@ func (k *mizMaker) check() error {
 		q.Start = "froid"
 	}
 	q.Seats = inRange(q.Seats, 1, 8, 1)
+	q.Host = q.Host || q.Seats > 1
+	k.seats = []*mizPlane{k.pl}
+	for i := 1; i < q.Seats; i++ {
+		p := k.pl
+		if i <= len(q.Mates) && q.Mates[i-1] != "" {
+			if p = k.t.plane(q.Mates[i-1]); p == nil || !p.Fly {
+				return bad("Avion inconnu.")
+			}
+		}
+		k.seats = append(k.seats, p)
+	}
 	q.Fuel = inRange(q.Fuel, 10, 100, 100)
 	q.Alt = inRange(q.Alt, 500, 45000, 10000)
 	q.Dist = inRange(q.Dist, 5, 80, 20)
 	q.Call, q.CallN = inRange(q.Call, 1, 8, 4), inRange(q.CallN, 1, 9, 1)
 	q.AwacsCall = inRange(q.AwacsCall, 1, 5, 2)
 	q.Arr, q.Dep, q.Loc = max(0, min(q.Arr, 12)), max(0, min(q.Dep, 12)), max(0, min(q.Loc, 6))
-	q.Every = inRange(q.Every, 1, 60, 5)
+	q.Every, q.Most = inRange(q.Every, 1, 60, 5), inRange(q.Most, 2, 20, 8)
 	if mizKinds[q.Kind] == nil {
 		q.Kind = "mixte"
 	}
@@ -832,6 +868,9 @@ func (k *mizMaker) support() {
 		if p.Eplrs {
 			tasks = append(tasks, wrapped(2, "EPLRS", tb{"value": true, "groupId": k.group}))
 		}
+		if q.Flow {
+			tasks = append(tasks, wrapped(len(tasks)+1, "SetUnlimitedFuel", tb{"value": true}))
+		}
 		tasks = append(tasks, k.orbit(len(tasks)+1, 9144, 200))
 		k.fly(mizFlight{name: mizAwacs[q.AwacsCall-1], side: q.Side, task: "AWACS", skill: "High", p: p, call: q.AwacsCall, num: 1, calls: mizAwacs, n: 1, fuel: 100, mhz: 251, gid: k.group,
 			at: [][3]float64{{x, y, 9144}}, hdg: hdgTo(x, y, x2, y2),
@@ -861,11 +900,14 @@ func (k *mizMaker) support() {
 		}
 		tasks := tl{tb{"number": 1, "auto": true, "id": "Tanker", "enabled": true, "params": tb{}},
 			wrapped(2, "ActivateBeacon", tb{"type": 4, "AA": false, "callsign": "TKR", "modeChannel": "Y", "channel": q.TankCh, "system": 5, "unitId": k.unit, "bearing": true, "frequency": f * 1e6})}
+		if q.Flow { // la partie dure : il reste en l'air
+			tasks = append(tasks, wrapped(3, "SetUnlimitedFuel", tb{"value": true}))
+		}
 		o := k.orbit(1, alt, v)
 		call := 1 + slices.Index(mizTanks, q.Tanker)%3
 		k.fly(mizFlight{name: mizTCall[call-1], side: q.Side, task: "Refueling", skill: "High", p: p, call: call, num: 1, calls: mizTCall, n: 1, fuel: 100, mhz: k.tankMhz, first: k.unit, gid: k.group,
 			at: [][3]float64{{x, y, alt}}, hdg: hdgTo(x, y, x2, y2),
-			pts: tl{mizPoint("Turning Point", "Turning Point", x, y, alt, v, append(tasks, renum(o, 3))), mizPoint("Turning Point", "Turning Point", x2, y2, alt, v, nil)}})
+			pts: tl{mizPoint("Turning Point", "Turning Point", x, y, alt, v, append(tasks, renum(o, len(tasks)+1))), mizPoint("Turning Point", "Turning Point", x2, y2, alt, v, nil)}})
 		k.say("Ravitailleur", fmt.Sprintf("%s 1-1 (%s), TACAN %dY, %.3f MHz, %.0f ft, %.0f kt, %.0f NM / %03.0f°", mizTCall[call-1], q.Tanker, q.TankCh, k.tankMhz, math.Round(alt/ft/100)*100, q.TankKt, dist, norm360(math.Round(az-k.f.MagVar))))
 		k.wps = append(k.wps, mizWp{"TANKER", a1, o1, max(alt-300, 300)})
 	}
@@ -1022,17 +1064,24 @@ func (k *mizMaker) traffic() {
 		}
 		return max(alt, h+500), v
 	}
-	// Où mènent les départs : le terrain le plus proche au-delà de 25 NM.
-	var dest *mizField
-	var destF *Airfield
-	bd := math.Inf(1)
+	// Où mènent les départs : les trois terrains les plus proches au-delà de 25 NM.
+	type goal struct {
+		g *mizField
+		f *Airfield
+		d float64
+	}
+	var goals []goal
 	for n, g := range k.m.Air {
 		f := fieldNamed(q.Map, n)
-		if d := math.Hypot(g.X-k.g.X, g.Y-k.g.Y); f != nil && d > 25*nm && d < bd && len(g.P) >= 6 {
-			dest, destF, bd = g, f, d
+		if d := math.Hypot(g.X-k.g.X, g.Y-k.g.Y); f != nil && d > 25*nm && len(g.P) >= 6 {
+			goals = append(goals, goal{g, f, d})
 		}
 	}
-	full := false
+	sort.Slice(goals, func(i, j int) bool { return goals[i].d < goals[j].d })
+	if goals = goals[:min(3, len(goals))]; !q.Flow {
+		goals = goals[:min(1, len(goals))]
+	}
+	full, taken := false, []int(nil)
 	for i := range q.Arr {
 		p, c, n := next()
 		az := k.open(k.f.Lat, k.f.Lon, 35) + []float64{0, 35, -35, 70, -70}[i%5]
@@ -1050,15 +1099,27 @@ func (k *mizMaker) traffic() {
 			p, c, n = next()
 			s = k.spots(k.g, p, 1)
 		}
+		if s == nil && len(taken) > 0 { // trafic continu : les places resservent, une fois libres
+			for _, n := range taken {
+				delete(k.used[k.g.ID], n)
+			}
+			taken = nil
+			s = k.spots(k.g, p, 1)
+		}
 		if s == nil {
 			full = true
 			break
+		}
+		if q.Flow {
+			taken = append(taken, s[0].Idx)
 		}
 		name, el := fmt.Sprintf("Departure %d", i+1), k.f.ElevFt*ft
 		start := mizPoint("TakeOffParkingHot", "From Parking Area Hot", s[0].X, s[0].Y, el, 138.88888888889, nil)
 		start["airdromeId"] = k.g.ID
 		pts := tl{start}
-		if i < q.Dep && dest != nil {
+		if i < q.Dep && len(goals) > 0 {
+			to := goals[i%len(goals)]
+			dest, destF, bd := to.g, to.f, to.d
 			h, _ := k.top(k.f.Lat, k.f.Lon, k.f.Local(destF.Lat, destF.Lon).Hdg(), bd/nm)
 			alt, v := cruise(p, h)
 			la, lo := (k.f.Lat+destF.Lat)/2, (k.f.Lon+destF.Lon)/2
@@ -1083,40 +1144,81 @@ func (k *mizMaker) traffic() {
 	if full {
 		k.note("Plus de place de parking à %s : une partie des départs IA est retirée.", k.f.Name)
 	}
-	if q.Arr+q.Dep+q.Loc > 0 {
+	if q.Arr+q.Dep+q.Loc > 0 && !q.Flow {
 		k.say("Trafic", fmt.Sprintf(k.tr("arrivées %d, départs %d, vols locaux %d, un toutes les %.0f minutes"), q.Arr, q.Dep, q.Loc, q.Every))
 	}
+}
+
+// flow prépare le trafic continu : une réserve de vols dans un script de la
+// mission, qui les fait partir et arriver sans fin.
+func (k *mizMaker) flow() {
+	q := &k.q
+	q.Arr, q.Dep, q.Loc = 10, 8, 2
+	air, copter := k.air, k.copter
+	k.air, k.copter = map[string]tl{}, map[string]tl{}
+	k.traffic()
+	pool := tb{"arr": tl{}, "dep": tl{}, "loc": tl{}}
+	for cat, l := range map[string]tl{"AIRPLANE": k.air[q.Side], "HELICOPTER": k.copter[q.Side]} {
+		for _, x := range l {
+			g := x.(tb)
+			kind := map[byte]string{'A': "arr", 'D': "dep", 'L': "loc"}[g["name"].(string)[0]]
+			g["route"].(tb)["points"].(tl)[0].(tb)["ETA"] = 0
+			g["name"] = map[string]string{"arr": "Arrival", "dep": "Departure", "loc": "Local"}[kind]
+			pool[kind] = append(pool[kind].(tl), tb{"cat": cat, "country": map[string]int{"blue": 80, "red": 81}[q.Side], "data": g})
+		}
+	}
+	k.air, k.copter = air, copter
+	k.script = fmt.Sprintf("local every, most = %d, %d\n%s%s", int(q.Every*60), q.Most, "local "+luaFile("pool", pool), trafficLua)
+	k.say("Trafic", fmt.Sprintf(k.tr("continu, un mouvement toutes les %.0f minutes, %d avions au plus"), q.Every, q.Most))
 }
 
 // players place les avions des joueurs.
 func (k *mizMaker) players() error {
 	q := &k.q
 	skill := "Client"
-	if q.Seats == 1 {
+	if !q.Host {
 		skill = "Player"
 	}
 	ch := k.channels()
-	radio, where := k.radios(ch)
 	el := k.f.ElevFt * ft
-	v := min(k.pl.V/3.6*0.6, 230)
-	from, lat0, lon0 := k.f, k.f.Lat, k.f.Lon
-	if q.Start == "bateau" {
-		lat0, lon0 = k.blat, k.blon
-	}
-	for g, left := 0, q.Seats; left > 0; g++ {
-		n := min(4, left)
-		left -= n
-		f := mizFlight{name: fmt.Sprintf("%s %d", mizCalls[q.Call-1], q.CallN+g), side: q.Side, task: "Nothing", skill: skill, p: k.pl, call: q.Call, num: 1 + (q.CallN-1+g)%9, calls: mizCalls,
-			n: n, fuel: q.Fuel, gun: 100, mhz: k.pl.Mhz, radio: radio}
+	var where map[string]string
+	for g, i := 0, 0; i < len(k.seats); g++ {
+		// Un vol : jusqu'à quatre avions du même type.
+		pl, n := k.seats[i], 1
+		for n < 4 && i+n < len(k.seats) && k.seats[i+n] == pl {
+			n++
+		}
+		start := q.Start
+		if start == "bateau" && i > 0 && !reDeck.MatchString(pl.ID) {
+			start = "froid"
+			k.note("%s ne se pose pas sur un porte-avions : il part du parking de %s.", planeName(pl.ID), k.f.Name)
+		}
+		i += n
+		radio, w := k.radios(pl, ch)
+		if where == nil {
+			where = w
+		}
+		v := min(pl.V/3.6*0.6, 230)
+		lat0, lon0 := k.f.Lat, k.f.Lon
+		if start == "bateau" {
+			lat0, lon0 = k.blat, k.blon
+		}
+		f := mizFlight{side: q.Side, task: "Nothing", skill: skill, p: pl, call: q.Call, num: 1 + (q.CallN-1+g)%9, calls: mizCalls,
+			n: n, fuel: q.Fuel, gun: 100, mhz: pl.Mhz, radio: radio}
 		f.name = fmt.Sprintf("%s %d", mizCalls[q.Call-1], f.num)
+		if n == 1 {
+			k.who = append(k.who, fmt.Sprintf("%s-1 (%s)", f.name, planeName(pl.ID)))
+		} else {
+			k.who = append(k.who, fmt.Sprintf("%s-1 … %d (%s)", f.name, n, planeName(pl.ID)))
+		}
 		var p0 tb
-		switch q.Start {
+		switch start {
 		case "froid", "chaud":
-			if f.park = k.spots(k.g, k.pl, n); f.park == nil {
-				return fmt.Errorf(k.tr("%s n'a pas assez de places pour cet avion : demande moins de joueurs, un départ sur la piste ou un autre terrain."), from.Name)
+			if f.park = k.spots(k.g, pl, n); f.park == nil {
+				return fmt.Errorf(k.tr("%s n'a pas assez de places pour cet avion : demande moins de joueurs, un départ sur la piste ou un autre terrain."), k.f.Name)
 			}
 			t := [2]string{"TakeOffParking", "From Parking Area"}
-			if q.Start == "chaud" {
+			if start == "chaud" {
 				t = [2]string{"TakeOffParkingHot", "From Parking Area Hot"}
 			}
 			for _, s := range f.park {
@@ -1173,6 +1275,10 @@ func (k *mizMaker) players() error {
 		}
 		f.pts = append(f.pts, landing(k.gto, k.to.ElevFt*ft))
 		k.fly(f)
+	}
+	if q.Host {
+		k.brief = append(k.brief, [2]string{"", ""})
+		k.say("Places", strings.Join(k.who, ", "))
 	}
 	k.brief = append(k.brief, [2]string{"", ""})
 	for _, c := range ch {
@@ -1249,15 +1355,15 @@ func makeMiz(q mizAsk, tr func(string) string) (file []byte, brief string, notes
 		q0.FoeAz = k.open(k.f.Lat, k.f.Lon, q0.FoeDist)
 	}
 	k.tankMhz = 133
-	for _, r := range k.pl.Radio {
-		for _, f := range r {
-			if band(f) == 3 {
-				k.tankMhz = 253
-			}
-		}
+	if !slices.ContainsFunc(k.seats, func(p *mizPlane) bool { return !p.uhf() }) {
+		k.tankMhz = 253 // chaque joueur a une radio UHF
 	}
 	seats := map[string]string{"froid": "Parking, moteurs éteints", "chaud": "Parking, moteurs en marche", "piste": "Aligné sur la piste", "vol": "Déjà en vol", "bateau": "Pont du porte-avions"}
-	k.say("Avion", fmt.Sprintf("%s × %d, %s %d-1", planeName(q0.Plane), q0.Seats, mizCalls[q0.Call-1], q0.CallN))
+	if q0.Host {
+		k.say("Joueurs", strconv.Itoa(q0.Seats))
+	} else {
+		k.say("Avion", fmt.Sprintf("%s, %s %d-1", planeName(q0.Plane), mizCalls[q0.Call-1], q0.CallN))
+	}
 	k.say("Aérodrome de départ", q0.From)
 	k.say("Aérodrome d'arrivée", q0.To)
 	k.say("Position de départ", tr(seats[q0.Start]))
@@ -1281,7 +1387,11 @@ func makeMiz(q mizAsk, tr func(string) string) (file []byte, brief string, notes
 	}
 	last := k.brief
 	k.brief = held
-	k.traffic()
+	if q0.Flow {
+		k.flow()
+	} else {
+		k.traffic()
+	}
 	k.brief = append(k.brief, last...)
 
 	nm0 := q0.Name
@@ -1349,6 +1459,15 @@ func makeMiz(q mizAsk, tr func(string) string) (file []byte, brief string, notes
 		"descriptionNeutralsTask": "DictKey_descriptionNeutralsTask_4", "sortie": "DictKey_sortie_5",
 		"weather": w, "triggers": tb{"zones": k.zones}, "map": tb{"centerX": k.g.X, "centerY": k.g.Y, "zoom": 200000}, "coalitions": coal, "coalition": sides}
 	dict := tb{"DictKey_descriptionText_1": brief, "DictKey_descriptionBlueTask_3": "", "DictKey_descriptionRedTask_2": "", "DictKey_descriptionNeutralsTask_4": "", "DictKey_sortie_5": nm0}
+	if k.script != "" {
+		const key = "DictKey_ActionText_6"
+		dict[key], mis["maxDictId"] = k.script, 6
+		mis["trig"].(tb)["actions"] = tl{`a_do_script(getValueDictByKey("` + key + `"));`}
+		mis["trig"].(tb)["conditions"] = tl{"return(true)"}
+		mis["trig"].(tb)["flag"] = tl{true}
+		mis["trig"].(tb)["funcStartup"] = tl{"if mission.trig.conditions[1]() then mission.trig.actions[1]() end"}
+		mis["trigrules"] = tl{tb{"actions": tl{tb{"KeyDict_text": key, "text": key, "predicate": "a_do_script"}}, "comment": "Ogma", "eventlist": "", "predicate": "triggerStart", "rules": tb{}, "colorItem": "0xffffffff"}}
+	}
 
 	stock := func() tb {
 		full := func() tb { return tb{"InitFuel": 100} }
@@ -1420,40 +1539,68 @@ func (a *App) createMission(q mizAsk) (map[string]any, error) {
 	base := mizFile(n)
 	v := map[string]any{"brief": brief, "notes": notes, "file": base + ".miz"}
 	l := dcsProfiles()
-	sort.SliceStable(l, func(i, j int) bool { return mizUsed(l[i]).After(mizUsed(l[j])) })
+	sort.SliceStable(l, func(i, j int) bool {
+		if a, b := dedicated(l[i]), dedicated(l[j]); a != b {
+			return b // le DCS où l'on vole d'abord
+		}
+		return mizUsed(l[i]).After(mizUsed(l[j]))
+	})
 	if len(l) > 0 {
-		dir := filepath.Join(l[0], "Missions")
-		if err := os.MkdirAll(dir, 0o755); err != nil {
+		path, err := writeMission(l[0], base, b)
+		if err != nil {
 			return nil, err
 		}
-		for i := 1; ; i++ {
-			name := base + ".miz"
-			if i > 1 {
-				name = fmt.Sprintf("%s (%d).miz", base, i)
+		v["path"], v["file"] = path, filepath.Base(path)
+		// Serveur dédié sur ce PC : il lit son propre dossier de missions.
+		if q.Host || q.Seats > 1 {
+			for _, d := range l[1:] {
+				if dedicated(d) {
+					if p, err := writeMission(d, base, b); err == nil {
+						v["server"] = p
+					}
+				}
 			}
-			f, err := os.OpenFile(filepath.Join(dir, name), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
-			if os.IsExist(err) && i < 1000 {
-				continue
-			}
-			if err != nil {
-				return nil, err
-			}
-			_, err = f.Write(b)
-			if e := f.Close(); err == nil {
-				err = e
-			}
-			if err != nil {
-				os.Remove(f.Name())
-				return nil, err
-			}
-			v["path"], v["file"] = f.Name(), name
-			break
 		}
 	}
 	a.mu.Lock()
 	a.miz = mizMade{v["file"].(string), b}
 	a.mu.Unlock()
 	return v, nil
+}
+
+// dedicated reconnaît le profil d'un serveur dédié.
+func dedicated(profile string) bool {
+	return strings.Contains(strings.ToLower(filepath.Base(profile)), "server")
+}
+
+// writeMission range la mission dans un profil DCS, sous un nom encore libre.
+func writeMission(profile, base string, b []byte) (string, error) {
+	dir := filepath.Join(profile, "Missions")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return "", err
+	}
+	for i := 1; ; i++ {
+		name := base + ".miz"
+		if i > 1 {
+			name = fmt.Sprintf("%s (%d).miz", base, i)
+		}
+		f, err := os.OpenFile(filepath.Join(dir, name), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+		if os.IsExist(err) && i < 1000 {
+			continue
+		}
+		if err != nil {
+			return "", err
+		}
+		_, err = f.Write(b)
+		if e := f.Close(); err == nil {
+			err = e
+		}
+		if err != nil {
+			os.Remove(f.Name())
+			return "", err
+		}
+		return f.Name(), nil
+	}
 }
 
 // mizUsed : le profil DCS le plus récemment utilisé reçoit la mission.

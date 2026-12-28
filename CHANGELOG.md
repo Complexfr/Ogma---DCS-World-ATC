@@ -1,5 +1,12 @@
 # Ogma, journal des modifications
 
+## 0.43.0 — 28/12/2026
+
+- Nouveau : un assistant de premier lancement. Langue, voix, micro, touche, liaison DCS, puis un essai radio sans lancer DCS.
+- Nouveau : « Pourquoi l'ATC ne répond pas », dans le menu. Ogma suit ta dernière émission, du micro à la réponse, et donne la cause la plus probable avec la solution.
+- Nouveau : le créateur de missions prépare une mission à héberger sur un serveur privé, seul ou jusqu'à huit, avec un avion différent par joueur et la marche à suivre.
+- Nouveau : « Trafic continu » dans le créateur de missions. Des avions partent et arrivent sans fin, pour voler aussi longtemps que tu veux.
+
 ## 0.42.0 — 28/12/2026
 
 - Nouveau : Ogma apprend de tes phrases. Quand il ne comprend pas, redis la phrase autrement ou réponds « affirm » à sa question : il retient les mots entendus. À voir, corriger ou couper dans le nouveau menu « Apprentissage ».

@@ -1874,7 +1874,7 @@ Número de adversarios
 Tipo
 Nivel
 Medio
-Bueno
+Bien
 Alto
 Excelente
 Distancia (NM)
@@ -2062,3 +2062,131 @@ La próxima vez pregunta «confirm…». Responde «affirm»: la frase queda apr
 Las emergencias, el transpondedor, el JTAC y el campo de tiro mantienen sus reglas fijas: ahí no se adivina nada.
 El menú <b>Aprendizaje</b> muestra cada frase aprendida, con un botón para olvidarla.
 Para compartirlas con todos, abre este menú y pulsa <b>Abrir la página de GitHub</b>. Revisas el texto y lo publicas. Contiene palabras y peticiones: ni voz, ni nombre, ni posición.
+Nuevo: un asistente de primer inicio. Idioma, voces, micrófono, tecla, enlace con DCS y una prueba de radio sin abrir DCS.
+Nuevo: «Por qué no responde el ATC», en el menú. Ogma sigue tu última transmisión, del micrófono a la respuesta, y da la causa más probable y la solución.
+Nuevo: el creador de misiones prepara una misión para alojar en un servidor privado, solo o hasta ocho, con un avión distinto por jugador y los pasos a seguir.
+Nuevo: «Tráfico continuo» en el creador de misiones. Salen y llegan aviones sin fin, para volar todo el tiempo que quieras.
+Por qué no responde el ATC
+Ogma sigue tu última transmisión, del micrófono a la respuesta. Habla con el ATC y mira aquí.
+Causa más probable
+Todo en orden. Si el ATC sigue callado, informa de un fallo: Ogma guarda los últimos mensajes.
+Todo en orden
+Abrir el asistente de inicio
+Bienvenido a Ogma
+Ogma es tu controlador aéreo para DCS. Unos ajustes y una prueba de radio, sin abrir DCS.
+Las voces
+Sirven para oírte y responderte. Todo se queda en tu PC.
+Puedes seguir durante la descarga.
+El micrófono
+Habla: la barra debe moverse.
+La tecla para hablar
+El enlace con DCS
+Da a Ogma tu posición y tus frecuencias. No se cambia nada en la carpeta de DCS: todo está en tus Partidas guardadas.
+Prueba de radio
+Mantén la tecla, di esta frase y suelta:
+Esta prueba se hace en «Phraseology training», sin DCS. Después vuelve tu fuente actual.
+Listo
+«Phraseology training»: un avión virtual, para aprender sin DCS.
+«DCS»: tu vuelo real. Entra en misión y llama a tierra.
+La guía da todas las frases que decir.
+Volar en DCS
+Más tarde
+Anterior
+Siguiente
+Terminar
+Paso %s de %s
+✓ Instaladas.
+Instaladas.
+✓ Instalado.
+Aún no instalado.
+No se ha encontrado DCS en este PC. Puedes seguir sin él.
+✗ Ningún micrófono utilizable.
+✓ Micrófono listo.
+✓ Tus teclas de SRS ya funcionan. Puedes añadir otra.
+Elige un botón del joystick o una tecla del teclado.
+Las voces aún no están listas. Puedes volver a esta prueba más tarde.
+✓ El ATC te ha respondido. Todo funciona.
+Inténtalo de nuevo.
+Ogma te escucha…
+Esperando tu voz.
+Queda por ajustar: %s. El menú «Por qué no responde el ATC» te ayudará.
+Todo está ajustado.
+Por comprobar
+Fallo
+En espera
+%s: por ajustar
+%s: por comprobar
+Voces
+Tecla para hablar
+Control
+Última frase
+Sonido del ATC
+Instalándose.
+Espera a que termine: Ogma aún no te oye.
+La instalación ha fallado.
+Reinicia la descarga. Si vuelve el error, prueba otra conexión.
+No instaladas: Ogma no puede oírte ni hablar.
+Descárgalas, una sola vez.
+Ogma no está conectado al servidor SRS.
+Conecta SRS a tu servidor y comprueba la dirección en el inicio.
+Conectado. Ogma te oye por SRS, no por tu micrófono.
+Ningún micrófono utilizable.
+Conéctalo o elige otro. Comprueba también que Windows permite a las aplicaciones usar el micrófono.
+No ha captado casi nada.
+¿Tiene un botón de silencio? Si no, elige otro dispositivo y mira cómo se mueve el nivel al hablar.
+Sonido, pero ninguna palabra reconocida.
+Habla más cerca del micrófono, sin música ni ventilador al lado.
+Ninguna.
+Aún no usada desde el inicio.
+Púlsala, habla y suelta. Si aquí no cambia nada, elígela de nuevo.
+Soltada demasiado pronto.
+Mantenla pulsada hasta la última palabra.
+Reconocida.
+Otro Ogma ya controla.
+Háblale en su frecuencia: el tuyo queda mudo y toma el relevo si se corta.
+Pon tu radio en una frecuencia del ATC. Están en «Frecuencias y radios».
+Radio de cabina apagada.
+Enciéndela y pon una frecuencia del ATC.
+Ninguna estación escucha tus frecuencias.
+Radios no leídas: todas las estaciones te oyen.
+Una estación te escucha.
+Oída, pero no entendida.
+Dilo más sencillo: tu indicativo y tu petición. Ogma recuerda la corrección.
+Entendida, el ATC ha respondido.
+Entendida. Algunos mensajes, como una colación, no esperan respuesta.
+Windows rechaza la salida de audio.
+Elige otra salida de audio.
+El volumen del ATC está a cero.
+Sube el volumen.
+El ATC respondió, pero no podías oírlo.
+Vuelve a su frecuencia o acércate: quizá estés fuera de alcance.
+Listo.
+Ir al inicio
+Abrir «Voz, micrófono y teclas»
+Abrir «Frecuencias y radios»
+Abrir «Aprendizaje»
+Dónde se juega la misión
+Solo, en mi PC
+En un servidor privado
+Número de jugadores
+Avión del jugador %s
+El mismo que yo
+También puedes alojar para ti solo. Cada jugador elige su plaza en DCS y puede volver a tomarla tras un accidente.
+Alojar la misión
+En DCS, abre Multijugador y luego Nuevo servidor. Añade la misión, pon una contraseña y arranca.
+Servidor dedicado encontrado en este PC: la misión también está en su carpeta. Añádela a su lista desde su página de gestión.
+En las opciones avanzadas del servidor, permite la exportación del jugador y de los objetos. Sin eso, Ogma no ve los aviones.
+Tus amigos entran desde la lista de servidores o con tu dirección. El puerto 10308 (TCP y UDP) debe estar abierto en tu router.
+Para que todos hablen con el ATC: arranca un servidor SRS y elige «Compartido (SRS)» en Ogma. Basta un solo Ogma. Si estás solo, deja «Solo».
+Misión creada. Sigue los pasos de abajo para alojarla.
+Tráfico continuo
+Salen y llegan aviones sin fin mientras la misión está en marcha. AWACS y cisterna siguen en el aire.
+Aviones a la vez, como máximo
+Baja este número si DCS se ralentiza: tu PC los calcula todos.
+Plazas
+continuo, un movimiento cada %.0f minutos, %d aviones como máximo
+%s no aterriza en un portaaviones: sale del aparcamiento de %s.
+En el primer inicio, un asistente ajusta idioma, voces, micrófono, tecla y enlace con DCS, y hace una prueba de radio. Para reabrirlo: <b>Por qué no responde el ATC</b> y luego <b>Abrir el asistente de inicio</b>.
+Habla con el ATC y abre <b>Por qué no responde el ATC</b> en el menú. Ogma comprueba cada paso de tu última transmisión: voces, micrófono, tecla, DCS, frecuencia, frase entendida, sonido de la respuesta. El primer fallo aparece arriba, con un botón para resolverlo.
+<b>En un servidor privado.</b> Elige «En un servidor privado» en <b>Jugadores</b>, el número de jugadores, de uno a ocho, y el avión de cada uno. Tras crearla, la página da los pasos para alojar la misión desde tu DCS. El briefing dice quién tiene cada indicativo.
+<b>Tráfico continuo.</b> Márcalo en <b>Tráfico IA</b>: salidas, llegadas y vuelos locales se renuevan sin fin. Un avión aterrizado y parado desaparece a los tres minutos y libera su plaza. Los adversarios no vuelven.

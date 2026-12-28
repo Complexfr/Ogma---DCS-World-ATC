@@ -2062,3 +2062,131 @@ Next time, it asks “confirm…”. Answer “affirm”: the phrase is learned.
 Emergencies, transponder, JTAC and the range keep their fixed rules: nothing is guessed there.
 The <b>Learning</b> menu shows each learned phrase, with a button to forget it.
 To share them with everyone, open this menu and click <b>Open the GitHub page</b>. You check the text and publish it. It contains words and requests: no voice, no name, no position.
+New: a first-launch assistant. Language, voices, microphone, key, DCS link, then a radio check without starting DCS.
+New: “Why ATC does not answer”, in the menu. Ogma follows your last transmission, from microphone to answer, and gives the most likely cause and the fix.
+New: the mission creator prepares a mission to host on a private server, alone or up to eight, with a different aircraft per player and the steps to follow.
+New: “Continuous traffic” in the mission creator. Aircraft depart and arrive endlessly, so you can fly as long as you like.
+Why ATC does not answer
+Ogma follows your last transmission, from microphone to answer. Talk to ATC, then look here.
+Most likely cause
+All in order. If ATC is still silent, report a problem: Ogma keeps the last messages.
+All in order
+Open the setup assistant
+Welcome to Ogma
+Ogma is your air traffic controller for DCS. A few settings, then a radio check, without starting DCS.
+Voices
+They let Ogma hear you and answer you. Everything stays on your PC.
+You can go on during the download.
+Microphone
+Speak: the bar should move.
+Push-to-talk key
+The DCS link
+It gives Ogma your position and frequencies. Nothing is changed in the DCS folder: everything is in your Saved Games.
+Radio check
+Hold the key, say this phrase, then release:
+This check runs in “Phraseology training”, without DCS. Your current source comes back afterwards.
+Ready
+“Phraseology training”: a virtual aircraft, to learn without DCS.
+“DCS”: your real flight. Enter a mission and call ground.
+The guide gives every phrase to say.
+Fly in DCS
+Later
+Back
+Next
+Finish
+Step %s of %s
+✓ Installed.
+Installed.
+✓ Installed.
+Not installed yet.
+DCS was not found on this PC. You can go on without it.
+✗ No usable microphone.
+✓ Microphone ready.
+✓ Your SRS keys already work. You can add another one.
+Choose a joystick button or a keyboard key.
+The voices are not ready yet. You can come back to this check later.
+✓ ATC answered you. Everything works.
+Try again.
+Ogma is listening…
+Waiting for your voice.
+Still to fix: %s. The “Why ATC does not answer” menu will help.
+Everything is set.
+To check
+Fault
+Waiting
+%s: to fix
+%s: to check
+Voices
+Push-to-talk key
+Control
+Last phrase
+ATC sound
+Being installed.
+Wait for it to finish: Ogma cannot hear you yet.
+Installation failed.
+Restart the download. If the error comes back, try another connection.
+Not installed: Ogma can neither hear you nor speak.
+Download them, only once.
+Ogma is not connected to the SRS server.
+Connect SRS to your server, then check the address on the home page.
+Connected. Ogma hears you through SRS, not your microphone.
+No usable microphone.
+Plug it in or choose another. Also check that Windows lets apps use the microphone.
+It picked up almost nothing.
+Does it have a mute button? If not, choose another device and watch the level move as you speak.
+Sound, but no speech recognised.
+Speak closer to the microphone, with no music or fan nearby.
+None.
+Not used since launch.
+Press it, speak, then release. If nothing changes here, choose it again.
+Released too soon.
+Hold it until the last word.
+Recognised.
+Another Ogma is already controlling.
+Talk to it on its frequency: yours stays silent and takes over if it stops.
+Tune your radio to an ATC frequency. They are in “Frequencies and radios”.
+Cockpit radio off.
+Turn it on and tune an ATC frequency.
+No station is listening on your frequencies.
+Radios not read: every station hears you.
+A station is listening.
+Heard, but not understood.
+Say it more simply: your callsign, then your request. Ogma remembers the correction.
+Understood, ATC answered.
+Understood. Some messages, such as a readback, expect no answer.
+Windows refuses the audio output.
+Choose another audio output.
+The ATC volume is at zero.
+Turn up the volume.
+ATC answered, but you could not hear it.
+Go back to its frequency, or get closer: you may be out of range.
+Ready.
+Go to home
+Open “Voice, microphone and keys”
+Open “Frequencies and radios”
+Open “Learning”
+Where the mission is played
+Alone, on my PC
+On a private server
+Number of players
+Aircraft of player %s
+Same as mine
+You can also host for yourself alone. Each player picks a slot in DCS, and can take it again after a crash.
+Host the mission
+In DCS, open Multiplayer, then New server. Add the mission, set a password and start.
+Dedicated server found on this PC: the mission is also in its folder. Add it to its list from its management page.
+In the server's advanced options, allow player export and object export. Without this, Ogma cannot see the aircraft.
+Your friends join from the server list, or by your address. Port 10308 (TCP and UDP) must be open on your router.
+For everyone to talk to ATC: start an SRS server, then choose “Shared (SRS)” in Ogma. One Ogma is enough. Alone, keep “Solo”.
+Mission created. Follow the steps below to host it.
+Continuous traffic
+Aircraft depart and arrive endlessly while the mission runs. AWACS and tanker stay airborne.
+Aircraft at the same time, at most
+Lower this if DCS slows down: your PC computes them all.
+Slots
+continuous, one movement every %.0f minutes, %d aircraft at most
+%s cannot land on a carrier: it starts from the parking at %s.
+At first launch, an assistant sets the language, voices, microphone, key and DCS link, then runs a radio check. To open it again: <b>Why ATC does not answer</b>, then <b>Open the setup assistant</b>.
+Talk to ATC, then open <b>Why ATC does not answer</b> in the menu. Ogma checks each step of your last transmission: voices, microphone, key, DCS, frequency, phrase understood, sound of the answer. The first fault found is shown at the top, with a button to fix it.
+<b>On a private server.</b> Choose “On a private server” in <b>Players</b>, the number of players, from one to eight, and each aircraft. After creation, the page gives the steps to host the mission from your DCS. The briefing says who has which callsign.
+<b>Continuous traffic.</b> Tick it in <b>AI traffic</b>: departures, arrivals and local flights are renewed endlessly. An aircraft that has landed and stopped disappears after three minutes and frees its spot. Adversaries do not come back.

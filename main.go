@@ -22,7 +22,7 @@ import (
 )
 
 const (
-	version = "0.42.0"
+	version = "0.43.0"
 	uiAddr  = "127.0.0.1:47810"
 )
 
@@ -114,6 +114,7 @@ type Config struct {
 	PlanDest  string   `json:"planDest"`  // plan de vol : terrain de destination
 	PlanLevel int      `json:"planLevel"` // niveau demandé, en pieds
 	Areas     bool     `json:"areas"`     // tenir compte des zones de la mission
+	Welcomed  bool     `json:"welcomed"`  // assistant de premier lancement vu
 	Learn     bool     `json:"learn"`     // retenir les phrases mal comprises
 	Common    bool     `json:"common"`    // liste commune, relue chaque jour
 	Updates   bool     `json:"updates"`   // chercher une nouvelle version chaque jour
@@ -232,6 +233,8 @@ type App struct {
 	missed                      time.Time
 	heardNote                   string // pourquoi le dernier message n'a pas été reçu
 	heardAt                     time.Time
+	last                        attempt // ta dernière émission, pour le diagnostic
+	soundErr                    string
 	dcsLive, dcsRunning, hooked bool
 	tacLive                     bool // position reçue du Tacview de ce PC
 	lastTacSeen                 time.Time
@@ -261,6 +264,7 @@ func defaults() Config {
 func (a *App) load() {
 	a.cfg = defaults()
 	if b, err := os.ReadFile(filepath.Join(a.dir, "config.json")); err == nil {
+		a.cfg.Welcomed = true // déjà utilisé avant l'assistant
 		json.Unmarshal(b, &a.cfg)
 	}
 	a.apply()
@@ -440,6 +444,9 @@ func newApp(dir string) *App {
 		}
 	}
 	a.e.Miss = func(p *Pilot, heard, norm string) {
+		if !a.crew.quiet {
+			a.last.missed = true
+		}
 		f, err := os.OpenFile(filepath.Join(a.dir, "phrases-incomprises.jsonl"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
 		if err != nil {
 			return
@@ -462,6 +469,7 @@ func newApp(dir string) *App {
 
 // emit fait entendre un message de l'ATC au joueur de ce PC (verrou tenu).
 func (a *App) emit(p *Pilot, text string) {
+	a.last.answer = time.Now()
 	if a.sh != nil && a.sh.grp != nil { // les amis sur la même fréquence l'entendent aussi
 		a.sh.groupSay(a.sh.hostSeat(), p, text)
 	}
@@ -520,6 +528,15 @@ func (a *App) hearVoice(text, note string, tuned []float64, on bool, m *voiceMet
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.add("moi", text, note)
+	if m == nil {
+		a.last = attempt{press: time.Now()} // message écrit
+	}
+	a.last.heard = text
+	defer func() {
+		if x := a.log[len(a.log)-1]; x.Who == "moi" && x.Lost != "" {
+			a.last.why = x.Lost
+		}
+	}()
 	if m != nil {
 		a.voiced(*m)
 	}
@@ -1098,7 +1115,9 @@ func (a *App) speakLoop() {
 			return s.epoch != a.epoch
 		})
 		a.mu.Lock()
+		a.soundErr = ""
 		if err != nil {
+			a.soundErr = err.Error()
 			a.add("info", "Son : "+err.Error(), "")
 		}
 		a.rxSvc = ""
@@ -1169,7 +1188,9 @@ func (a *App) pttLoop() {
 			if sending = why == ""; sending {
 				a.talking = true
 				press, over = time.Now(), a.rxSvc != "" && a.rxSvc != "bord"
+				a.last = attempt{press: press}
 			} else { // personne à l'écoute : rien n'est enregistré
+				a.last = attempt{press: time.Now(), why: why}
 				a.heardNote, a.heardAt = why, time.Now()
 				a.subtitle("", "Non reçu : "+why, 'r', 6*time.Second)
 				log.Print("émission sans destinataire : ", why)
@@ -1189,6 +1210,9 @@ func (a *App) pttLoop() {
 		time.Sleep(120 * time.Millisecond) // fin du dernier mot
 		pcm := m.Stop()
 		if len(pcm) < micRate*7/10 || rec == nil {
+			a.mu.Lock()
+			a.last.short = rec != nil
+			a.mu.Unlock()
 			continue
 		}
 		meta := measureVoice(pcm, micRate, press)
@@ -1199,6 +1223,7 @@ func (a *App) pttLoop() {
 			a.keepVoice(pcm, text)
 			if text == "" {
 				a.mu.Lock()
+				a.last.empty, a.last.weak = true, rmsOf(pcm) < weakSound
 				a.add("info", "Rien entendu. Vérifie le micro.", "")
 				a.mu.Unlock()
 				return
@@ -1413,7 +1438,7 @@ func (a *App) state(since int) map[string]any {
 	}
 	return map[string]any{"version": version, "log": l, "last": a.n, "traffic": tr, "ships": ships, "own": own, "dcs": dcs, "dcsColor": color, "dcsHelp": help, "hooked": a.hooked, "sees": a.e.Tr.SeesOthers, "tacview": a.tacStatus,
 		"online": a.onlineView(), "phone": a.phoneView(), "check": a.checkView(), "copilot": a.cfg.Copilot, "awacs": a.e.sideName(svcAwacs), "mission": a.missionView(), "subs": a.overlayText(), "ia": a.iaText(), "hint": a.hint, "zones": a.zoneView(), "ex": a.exerciseView(), "path": a.pathView(), "shared": a.sharedView(), "voice": a.voiceOK, "dl": a.dl, "mic": a.micErr, "level": lvl, "talking": a.talking, "ptt": a.pttName, "joy": a.joyName, "joys": joys.names(), "capture": a.capture, "phase": p.Phase, "rwy": p.Rwy,
-		"tac": a.tacView(), "shut": a.e.shutView(), "arr": arr, "dep": dep, "wind": trim(a.e.windText()), "qnh": trim(a.e.qnhText()), "trans": a.e.transView(), "rights": a.rightsView(time.Now()), "wx": trim(a.e.wxText()), "source": a.cfg.Source, "field": fieldView(a.e, a.e.F, p), "look": a.lookView(), "radio": a.radioView(), "defects": len(a.defects), "learned": learned.count()}
+		"tac": a.tacView(), "shut": a.e.shutView(), "arr": arr, "dep": dep, "wind": trim(a.e.windText()), "qnh": trim(a.e.qnhText()), "trans": a.e.transView(), "rights": a.rightsView(time.Now()), "wx": trim(a.e.wxText()), "source": a.cfg.Source, "field": fieldView(a.e, a.e.F, p), "look": a.lookView(), "radio": a.radioView(), "defects": len(a.defects), "learned": learned.count(), "diag": a.diagnose(time.Now())}
 }
 
 // radioView décrit ce qu'entend et ce qu'émet ta radio, pour l'interface.

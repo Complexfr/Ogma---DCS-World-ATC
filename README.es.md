@@ -10,7 +10,7 @@ La ventana y la guía están en español, inglés, francés, alemán y chino.
 
 ### [⬇ Descargar Ogma.exe](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
 
-Versión 0.42.0 · Windows 10 u 11, 64 bits · [Novedades (en francés)](CHANGELOG.md)
+Versión 0.43.0 · Windows 10 u 11, 64 bits · [Novedades (en francés)](CHANGELOG.md)
 
 ![La ventana de Ogma: radios del avión, mapa, conversación con Batumi Ground y menús](docs/images/window.es.png)
 
@@ -41,6 +41,7 @@ Versión 0.42.0 · Windows 10 u 11, 64 bits · [Novedades (en francés)](CHANGEL
 
 **Aprender**
 - Creador de misiones: mapa, avión, meteorología, tráfico IA, adversarios, AWACS, cisterna, portaaviones, polígono de tiro. Tú eliges y Ogma escribe el archivo .miz. Todos los mapas salvo Irak.
+- Misión para alojar en un servidor privado, solo o hasta ocho, con un avión por jugador. Tráfico IA continuo opcional: salidas y llegadas sin fin.
 - «Phraseology training»: un avión virtual, sin abrir DCS, y nueve ejercicios con nota.
 - Modo escuela, que te sopla la próxima frase. Nota de cada mensaje y debriefing con gráficos.
 - Guía integrada, con todas las frases para escuchar.
@@ -50,6 +51,7 @@ Versión 0.42.0 · Windows 10 u 11, 64 bits · [Novedades (en francés)](CHANGEL
 - Aprende: una frase mal entendida y luego dicha de otra forma se recuerda. Una lista común, releída cada día desde GitHub, beneficia a todos. Puedes proponer tus frases: revisas el texto y lo publicas tú.
 
 **Comodidad**
+- Asistente de primer inicio con prueba de radio. «Por qué no responde el ATC»: la causa más probable y su solución.
 - Ventana y guía en cinco idiomas, a elegir en la parte superior de la ventana. Las traducciones las hizo una IA y no las han revisado hablantes nativos.
 - Subtítulos en DCS y peticiones por el chat del juego.
 - Ventana de Ogma dentro de DCS, con un atajo: último mensaje, frase que decir, frecuencias, botones de petición. No se modifica ningún archivo de la carpeta de DCS.
