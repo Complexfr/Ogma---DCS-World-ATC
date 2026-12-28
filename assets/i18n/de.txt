@@ -2208,3 +2208,63 @@ Echtes Wetter nicht verfügbar: %s. Deine Einstellungen sind unverändert.
 Neu: „Echtes aktuelles Wetter übernehmen“ im Missionsersteller. Wind, Wolken, Druck und Temperatur am Startplatz, kostenlos und ohne Konto. Ohne Internet bleiben deine Einstellungen, wie sie sind.
 unvollständige Daten
 Verbindung fehlgeschlagen
+Unerwartetes<small>Flugzeug in Not, blockierte Piste, geschlossener Platz. Von Ogma erfunden, nur im Funk.</small>
+Ein Ereignis alle
+etwa 10 Minuten
+etwa 20 Minuten
+etwa 40 Minuten
+etwa 60 Minuten
+Ogma-Ereignis
+Flugzeug in Not
+Trümmer auf der Piste
+Staffel
+Staffel, Ogma
+Qualifikationen und Fortschritte aller auf einer Seite.
+Staffelseite öffnen
+Staffel ansehen
+Name der Staffel
+Dein Name, für andere sichtbar
+Du bist noch allein. Bitte die anderen Piloten um ihre Karte und füge sie unten ein.
+Deine Karte weitergeben
+Kopiere sie und verschicke sie, etwa über Discord. Sie enthält, was deine Tabellenzeile zeigt: Name, Qualifikationen, Funknote und die letzten sechs Versuche.
+Meine Karte kopieren
+Karte hinzufügen
+Füge den erhaltenen Text ein. Eine neuere Karte ersetzt die alte.
+Erhaltene Karte
+Karte hinzufügen
+Karten unter Freunden automatisch austauschen<small>Im Modus „Unter Freunden“ geht deine Karte verschlüsselt an alle, die euren Code haben und dieses Feld angehakt haben, und du bekommst ihre.</small>
+Karten werden nicht geprüft: Jeder ist für seine eigene verantwortlich. Nur Flüge in DCS zählen. Die Einzelheiten deiner Noten stehen in der <a href="/debrief" style="color:var(--a)">Nachbesprechung</a>.
+Aufzufrischen
+Karte vom %s
+stabil
+besser, +%s
+schwächer, −%s
+Noch kein bewerteter Versuch.
+Aus der Staffel entfernen
+Entfernen bestätigen
+Karte entfernt.
+Flüge
+Karte hinzugefügt.
+Karte kopiert. Füge sie in eine Nachricht ein.
+Kopieren nicht möglich: Deine Karte steht im Feld, kopiere sie von Hand.
+Dieser Text ist keine Ogma-Karte.
+Das ist deine eigene Karte. Schick sie den anderen.
+Du hast schon eine neuere Karte dieses Piloten.
+Die Staffel ist voll: höchstens sechzig Piloten.
+Unerwartetes im Flug
+Standardmäßig ausgeschaltete Option unter <b>Realismus der Lotsen</b>. Ab und zu stört etwas deinen Flug. Du stellst die mittlere Wartezeit ein, von zehn Minuten bis zu einer Stunde.
+<b>Flugzeug in Not.</b> Du hörst seinen Ruf, die Piste ist für es reserviert, dann meldet sich der ATC wieder bei dir.
+<b>Blockierte Piste.</b> Trümmer, Fahrzeug oder liegengebliebenes Flugzeug, für einige Minuten.
+<b>Geschlossener Platz.</b> Der ATC schlägt dir einen nahen Ausweichplatz vor.
+Auf die Wiedereröffnung der Piste warten
+Zum Ausweichplatz fliegen
+Alles ist von Ogma erfunden: In DCS erscheint nichts. Nie im kurzen Endanflug, beim Aufstellen oder beim Start und nie während einer Übung. Meldest du einen Notfall oder „minimum fuel“, oder landet ein echtes Flugzeug, endet das Ereignis sofort.
+Staffelseite
+Öffne <b>Teilen und Update</b>, dann <a href="/escadrille">die Staffelseite</a>. Sie zeigt Qualifikationen, Funknote, Zahl der Flüge und letzte Versuche jedes Piloten.
+Klicke auf <b>Meine Karte kopieren</b> und schicke den Text den anderen, etwa über Discord.
+Füge erhaltene Karten unter <b>Karte hinzufügen</b> ein. Eine neuere Karte ersetzt die alte.
+Im Modus <b>Unter Freunden</b> hake <b>Karten automatisch austauschen</b> an: Sie gehen verschlüsselt zwischen allen hin und her, die es auch angehakt haben. Karten werden nicht geprüft.
+Neu: Unerwartetes im Flug, standardmäßig ausgeschaltet. Ein anderes Flugzeug meldet Not, die Piste ist einige Minuten blockiert, oder der Platz schließt und du musst ausweichen. Die Häufigkeit stellst du unter „Realismus der Lotsen“ ein.
+Die Ereignisse sind erfunden und gibt es nur im Funk. Nie im kurzen Endanflug oder beim Start, und sie enden, sobald du einen Notfall oder Mindestkraftstoff meldest.
+Neu: eine Staffelseite unter „Teilen und Update“. Qualifikationen, Noten und letzte Versuche aller auf einer Seite. Eine Karte wird kopiert und eingefügt, ohne Konto oder Server. Unter Freunden können sie automatisch ausgetauscht werden, wenn jeder das Feld anhakt.
+Behoben: Bei geschlossener Piste führte „holding“ oder „I'll wait“ zu „say your position“. Der ATC lässt dich jetzt warten und meldet sich wieder.

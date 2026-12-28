@@ -246,6 +246,20 @@ func (e *Engine) closedDep(p *Pilot, o *Track, c *Closure) {
 	e.say(p, "", "", "%s, remain on stand, I will call you", why)
 }
 
+// reWaiting : « hold », réponse à « say intentions, hold or divert ».
+var reWaiting = regexp.MustCompile(`^(?:roger |okay |ok )?(?:we |i |we'?ll |i'?ll |we are |i am |i'm |will |can |going to |prefer to )*(?:hold|holding|wait|waiting|orbit|orbiting|stand by|standing by)(?: (?:here|present position|for now|overhead|for runway|please))?$`)
+
+// waits : le pilote choisit d'attendre la réouverture de la piste.
+func (e *Engine) waits(p *Pilot, q Parsed) bool {
+	o := e.track(p)
+	if o == nil || o.Ground || p.told["shut"].IsZero() || e.shut(e.F) == nil || q.Intent != "standby" && !reWaiting.MatchString(q.Norm) {
+		return false
+	}
+	p.Phase, p.misses = phInbound, 0
+	e.say(p, "", "", "roger, hold clear of runway %s, I will call you", p.Rwy)
+	return true
+}
+
 // closed passe avant une demande de piste : vrai si la fermeture y répond.
 func (e *Engine) closed(p *Pilot, q Parsed, o *Track) bool {
 	c := e.shut(e.F)
@@ -307,7 +321,7 @@ func (e *Engine) closedAtis() string {
 	return s
 }
 
-var shutFrench = map[string]string{shutBomb: "touchée par une bombe", shutWreck: "avion immobilisé", shutCar: "véhicule sur la piste", shutWork: "travaux"}
+var shutFrench = map[string]string{shutBomb: "touchée par une bombe", shutWreck: "avion immobilisé", shutCar: "véhicule sur la piste", shutWork: "travaux", shutMayday: "avion en détresse", shutTrash: "débris sur la piste"}
 
 func (e *Engine) shutView() string {
 	c := e.shut(e.F)
@@ -317,6 +331,9 @@ func (e *Engine) shutView() string {
 	s := "Piste " + e.F.RwyA + "/" + e.F.RwyB + " fermée : " + shutFrench[c.Why]
 	if !c.Until.IsZero() {
 		s += fmt.Sprintf(", encore %d min", int(math.Ceil(c.Until.Sub(e.Now()).Minutes())))
+	}
+	if e.Air.sur.strip == e.F && e.Air.sur.why == c.Why {
+		s += ". Imprévu d'Ogma"
 	}
 	return s + "."
 }

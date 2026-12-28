@@ -10,7 +10,7 @@ The window and the guide are available in English, French, German, Spanish and C
 
 ### [⬇ Download Ogma.exe](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
 
-Version 0.44.0 · Windows 10 or 11, 64-bit · [Changelog (in French)](CHANGELOG.md)
+Version 0.45.0 · Windows 10 or 11, 64-bit · [Changelog (in French)](CHANGELOG.md)
 
 ![The Ogma window: aircraft radios, map, exchanges with Batumi Ground and menus](docs/images/window.en.png)
 
@@ -54,6 +54,8 @@ Version 0.44.0 · Windows 10 or 11, 64-bit · [Changelog (in French)](CHANGELOG.
 **Comfort**
 - First-launch assistant with a radio check. “Why ATC does not answer”: the most likely cause and its fix.
 - AI aircraft talk to ATC on the right frequency, according to what they are really doing, alone or with others.
+- Optional in-flight surprises: aircraft in distress, blocked runway, closed field.
+- Squadron page: everyone's qualifications and progress, without account or server.
 - Window and guide in five languages, chosen at the top of the window. Translations were made by an AI and have not been proofread by native speakers.
 - Subtitles in DCS and requests through the game chat.
 - Ogma window inside DCS, opened with a shortcut: last message, what to say, frequencies, request buttons. No file in the DCS folder is changed.

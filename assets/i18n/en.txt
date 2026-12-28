@@ -2208,3 +2208,63 @@ Real weather unavailable: %s. Your settings have not changed.
 New: “Use the real current weather” in the mission creator. Wind, clouds, pressure and temperature at the departure field, free and without an account. Without Internet, your settings stay as they are.
 incomplete data
 connection failed
+Surprises<small>Aircraft in distress, blocked runway, closed field. Invented by Ogma, on the radio only.</small>
+One surprise every
+10 minutes or so
+20 minutes or so
+40 minutes or so
+60 minutes or so
+Ogma surprise
+aircraft in distress
+debris on the runway
+Squadron
+Squadron, Ogma
+Everyone's qualifications and progress, on one page.
+Open the squadron page
+See the squadron
+Squadron name
+Your name, as others see it
+You are alone for now. Ask the other pilots for their card and paste it below.
+Give your card
+Copy it and send it, for example on Discord. It contains what your row in the table shows: name, qualifications, radio score and last six attempts.
+Copy my card
+Add a card
+Paste the text you received. A more recent card replaces the old one.
+Card received
+Add the card
+Exchange cards automatically, among friends<small>In “Friends only” mode, your card is sent encrypted to those who have your code and ticked this box, and you receive theirs.</small>
+Cards are not verified: everyone is in charge of their own. Only flights in DCS count. The details of your scores are in the <a href="/debrief" style="color:var(--a)">Debriefing</a>.
+To be refreshed
+Card of %s
+stable
+improving, +%s
+declining, −%s
+No scored attempt yet.
+Remove from the squadron
+Confirm removal
+Card removed.
+Flights
+Card added.
+Card copied. Paste it in a message.
+Copy failed: your card is in the box, copy it by hand.
+This text is not an Ogma card.
+This is your own card. Send it to the others.
+You already have a more recent card from this pilot.
+The squadron is full: sixty pilots at most.
+In-flight surprises
+Option unticked by default, in <b>Control realism</b>. From time to time, something disturbs your flight. You set the average wait, from ten minutes to one hour.
+<b>Aircraft in distress.</b> You hear it call, the runway is reserved for it, then ATC gets back to you.
+<b>Blocked runway.</b> Debris, a vehicle or a disabled aircraft, for a few minutes.
+<b>Closed field.</b> ATC offers you a nearby alternate.
+Wait for the runway to reopen
+Go to the alternate
+Everything is invented by Ogma: nothing appears in DCS. Never on short final, when lined up or on takeoff, nor during an exercise. If you declare an emergency or “minimum fuel”, or if a real aircraft lands, the surprise ends at once.
+Squadron page
+Open <b>Sharing and updates</b>, then <a href="/escadrille">the squadron page</a>. It shows each pilot's qualifications, radio score, number of flights and last attempts.
+Click <b>Copy my card</b> and send the text to the others, for example on Discord.
+Paste the cards you receive into <b>Add a card</b>. A more recent card replaces the old one.
+In <b>Friends only</b> mode, tick <b>Exchange cards automatically</b>: they travel encrypted between those who ticked it too. Cards are not verified.
+New: in-flight surprises, unticked by default. Another aircraft declares distress, the runway is blocked for a few minutes, or the field closes and you must divert. You set how often in “Control realism”.
+Surprises are invented and exist only on the radio. Never on short final or takeoff, and they vanish as soon as you declare an emergency or minimum fuel.
+New: a squadron page, in “Sharing and updates”. Everyone's qualifications, scores and last attempts, on one page. A card is copied and pasted, without account or server. Among friends, cards can be exchanged automatically if everyone ticks the box.
+Fixed: with the runway closed, answering “holding” or “I'll wait” gave “say your position”. ATC now tells you to wait and calls you back.

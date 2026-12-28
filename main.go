@@ -22,7 +22,7 @@ import (
 )
 
 const (
-	version = "0.44.0"
+	version = "0.45.0"
 	uiAddr  = "127.0.0.1:47810"
 )
 
@@ -110,6 +110,8 @@ type Config struct {
 	Group     bool     `json:"group"`     // avec Shared : entre amis, sans voix sur SRS
 	GroupCode string   `json:"groupCode"` // code commun aux amis
 	GroupAddr string   `json:"groupAddr"` // autre serveur SRS de relais, facultatif
+	Surprise  bool     `json:"surprise"`  // imprévus en vol, coupés par défaut
+	Often     int      `json:"often"`     // minutes entre deux imprévus, en moyenne
 	Chatter   bool     `json:"chatter"`   // entendre l'ATC parler aux autres avions
 	PlanDest  string   `json:"planDest"`  // plan de vol : terrain de destination
 	PlanLevel int      `json:"planLevel"` // niveau demandé, en pieds
@@ -137,6 +139,8 @@ type App struct {
 	look    lookState
 	panel   panelState // fenêtre dans DCS
 	lb      *Logbook
+	squad   *Squad
+	cards   cardCast
 	leg     leg
 	miz     mizMade // dernière mission créée
 	seen    string  // dernière version dont les nouveautés ont été vues
@@ -258,7 +262,7 @@ type speech struct {
 }
 
 func defaults() Config {
-	return Config{Callsign: "Colt 1-1", RealFreq: true, SrsKeys: true, Source: "sim", PTT: PTT{Key: 0x13}, Volume: 0.8, Radio: true, Chatter: true, Moods: true, Range: true, Coach: true, Slips: true, Transit: true, Relief: true, Slots: true, Panel: "Ctrl+Shift+o", Missions: true, Presets: true, Areas: true, Learn: true, Common: true, Updates: true, Model: "precis", Speed: 1.1, Subs: "haut", SrsAddr: "127.0.0.1:5002", SubsSize: "moyen", SubsMe: true, Threads: min(4, max(2, runtime.NumCPU()/3))}
+	return Config{Callsign: "Colt 1-1", RealFreq: true, SrsKeys: true, Source: "sim", PTT: PTT{Key: 0x13}, Volume: 0.8, Radio: true, Chatter: true, Often: 20, Moods: true, Range: true, Coach: true, Slips: true, Transit: true, Relief: true, Slots: true, Panel: "Ctrl+Shift+o", Missions: true, Presets: true, Areas: true, Learn: true, Common: true, Updates: true, Model: "precis", Speed: 1.1, Subs: "haut", SrsAddr: "127.0.0.1:5002", SubsSize: "moyen", SubsMe: true, Threads: min(4, max(2, runtime.NumCPU()/3))}
 }
 
 func (a *App) load() {
@@ -312,6 +316,7 @@ func (a *App) apply() {
 	a.setAreas()
 	a.e.Moods, a.e.Missions = a.cfg.Moods, a.cfg.Missions
 	a.e.Slips, a.e.Relief = a.cfg.Slips, a.cfg.Relief
+	a.e.Surprise, a.e.Often = a.cfg.Surprise, surpriseEvery(a.cfg.Often)
 	a.cfg.Awacs = awacsWord(a.cfg.Awacs)
 	a.setAwacs()
 	a.setBook()
@@ -412,6 +417,7 @@ func newApp(dir string) *App {
 	a := &App{dir: dir, e: newEngine(batumi), sim: newSim(batumi), srsPort: 7082, srsKick: make(chan struct{}, 1), txRadio: -1, speech: make(chan speech, 20), voiceOK: "absente", tacStatus: "désactivé"}
 	a.book = loadBook(dir)
 	a.lb = loadLogbook(dir)
+	a.squad = loadSquad(dir)
 	a.panel = loadPanel(dir)
 	a.e.Book = a.book
 	a.e.Light = func(color, mean string) {
@@ -2111,6 +2117,28 @@ func (a *App) serve(l net.Listener) {
 			return
 		}
 		js(w, map[string]string{"ok": t})
+	}))
+	mux.HandleFunc("GET /escadrille", page(squadHTML))
+	mux.HandleFunc("GET /api/escadrille", guard(func(w http.ResponseWriter, r *http.Request) {
+		a.mu.Lock()
+		v := a.squadView(time.Now())
+		a.mu.Unlock()
+		js(w, v)
+	}))
+	mux.HandleFunc("POST /api/escadrille", guard(func(w http.ResponseWriter, r *http.Request) {
+		var c struct{ Do, Arg string }
+		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16)).Decode(&c) != nil {
+			http.Error(w, "refusé", 400)
+			return
+		}
+		a.mu.Lock()
+		err := a.squadDo(c.Do, c.Arg, time.Now())
+		a.mu.Unlock()
+		if err != nil {
+			js(w, map[string]string{"error": err.Error()})
+			return
+		}
+		js(w, map[string]bool{"ok": true})
 	}))
 	mux.HandleFunc("GET /partage", page(shareHTML))
 	mux.HandleFunc("GET /api/partage", guard(func(w http.ResponseWriter, r *http.Request) { js(w, map[string]any{"parts": a.shareAll().parts()}) }))

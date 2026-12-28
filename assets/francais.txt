@@ -2,6 +2,16 @@
 confirm a frequency | confirmez une fréquence
 confirm the transition level | confirmez le niveau de transition
 # La première ligne qui correspond gagne.
+hold clear of runway # | attendez à l'écart de la piste #
+mayday mayday mayday | mayday mayday mayday
+engine failure | panne moteur
+hydraulic failure | panne hydraulique
+electrical failure | panne électrique
+fire warning light | alarme incendie
+request immediate landing | demande atterrissage immédiat
+emergency services will meet you | les secours vous attendent
+emergency traffic on the runway | avion en détresse sur la piste
+debris on the runway | débris sur la piste
 inbound for landing | pour atterrissage
 cleared to land runway # | autorisé atterrissage piste #
 cleared for takeoff runway # | autorisé décollage piste #

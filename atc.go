@@ -70,6 +70,7 @@ type Pilot struct {
 	lastAt    time.Time
 	misses    int
 	talkAt    time.Time // dernier message du pilote
+	urgentAt  time.Time // détresse ou carburant minimum annoncé
 	confirm   *Parsed
 	unclear   []unclear // phrases manquées, à relier à la suivante
 	taught    taught    // dernière phrase comprise par apprentissage
@@ -190,6 +191,9 @@ type Engine struct {
 	iaHolds  map[string]iaHold
 	iaAt     time.Time
 	iaLines  []Line
+	talks    []*Talk               // échanges inventés, à faire entendre
+	Surprise bool                  // imprévus
+	Often    time.Duration         // attente moyenne entre deux imprévus
 	Human    func(*Track) bool     // avion d'un joueur, jamais commandé
 	chat     map[string]*chatState // ambiance radio
 	Slots    bool                  // créneaux entre joueurs
@@ -649,6 +653,9 @@ func (e *Engine) hear(p *Pilot, text string) Parsed {
 		}
 	}
 	if p.lastKind == "clearance" && e.Now().Sub(p.lastAt) < time.Minute && e.clearanceReadback(p, &q) {
+		return q
+	}
+	if e.waits(p, q) {
 		return q
 	}
 	if e.repeated(p, &q) {
@@ -1113,6 +1120,9 @@ func (e *Engine) act(p *Pilot, q Parsed) {
 	// Au sol, « when airborne, request to re-enter the pattern » demande des tours de piste.
 	if ground && reRePattern.MatchString(q.Norm) && (q.Intent == "inbound" || q.Intent == "airborne") {
 		q.Intent = "circuits"
+	}
+	if q.Intent == "mayday" || q.Intent == "pan" || q.Intent == "minfuel" {
+		e.urgent(p)
 	}
 	if e.closed(p, q, o) || e.local(p, q, o) || e.plainTalk(p, q, o) {
 		return
@@ -2276,6 +2286,7 @@ func (e *Engine) Tick() {
 	e.authTick()
 	e.iaTraffic()
 	e.pickStrip()
+	e.surpriseTick()
 	e.closedTick()
 	if len(e.NoFly) > 0 {
 		p := e.Pilots["own"]

@@ -179,6 +179,7 @@ type AirReports struct {
 	l      []airNote
 	raid   *Raid
 	shut   map[*Airfield]*Closure // pistes fermées
+	sur    surprise               // imprévu en cours
 	shifts map[string]*shift      // relèves, par poste
 	held   map[string]bool        // positions tenues par une personne
 }

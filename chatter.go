@@ -116,6 +116,7 @@ func (e *Engine) chatter(idle bool, skip func(*Track) bool) (out []*Talk) {
 		out = append(out, &Talk{F: e.F, Svc: svcTower, Lines: e.iaLines, At: now})
 		e.iaLines = nil
 	}
+	out, e.talks = append(out, e.talks...), nil
 	if idle {
 		return
 	}
@@ -154,14 +155,7 @@ func (e *Engine) chatOf(p *Pilot, t *Track, c *chatState) (out []*Talk) {
 		out = append(out, k)
 	}
 	add := func(who, text string, pilot bool, voice int) {
-		if e.speaksFrench(k.Svc) {
-			if voice = -1 - voice%6; pilot {
-				text = frSay(text, c.call) + "."
-			} else {
-				who, text = frWordsOf(who), e.french(k.Svc, text, c.call)
-			}
-		}
-		k.Lines = append(k.Lines, Line{Who: who, Text: text, Pilot: pilot, Voice: voice})
+		k.Lines = append(k.Lines, e.lineOf(k.Svc, who, c.call, text, pilot, voice))
 	}
 	name := func() string { return e.F.Name + " " + svcNames[k.Svc] }
 	say := func(text string) {
@@ -283,6 +277,18 @@ func (e *Engine) chatOf(p *Pilot, t *Track, c *chatState) (out []*Talk) {
 		c.still = time.Time{}
 	}
 	return
+}
+
+// lineOf met une phrase dans la langue de la position.
+func (e *Engine) lineOf(svc, who, call, text string, pilot bool, voice int) Line {
+	if e.speaksFrench(svc) {
+		if voice = -1 - voice%6; pilot {
+			text = frSay(text, call) + "."
+		} else {
+			who, text = frWordsOf(who), e.french(svc, text, call)
+		}
+	}
+	return Line{Who: who, Text: text, Pilot: pilot, Voice: voice}
 }
 
 // legRwy donne la piste dont l'avion suit cette branche.

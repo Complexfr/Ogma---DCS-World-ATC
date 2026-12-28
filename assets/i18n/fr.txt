@@ -2208,3 +2208,63 @@ Météo réelle indisponible : %s. Tes réglages n'ont pas changé.
 Nouveau : « Mettre la météo réelle du moment » dans le créateur de missions. Vent, nuages, pression et température au terrain de départ, gratuitement et sans compte. Sans Internet, tes réglages restent tels quels.
 données incomplètes
 connexion impossible
+Imprévus<small>Avion en détresse, piste occupée, terrain fermé. Inventés par Ogma, à la radio seulement.</small>
+Un imprévu toutes les
+10 minutes environ
+20 minutes environ
+40 minutes environ
+60 minutes environ
+Imprévu d'Ogma
+avion en détresse
+débris sur la piste
+Escadrille
+Escadrille, Ogma
+Qualifications et progrès de chacun, sur une page.
+Ouvrir la page d'escadrille
+Voir l'escadrille
+Nom de l'escadrille
+Ton nom, vu par les autres
+Tu es seul pour l'instant. Demande leur fiche aux autres pilotes et colle-la ci-dessous.
+Donner ta fiche
+Copie-la et envoie-la, par exemple sur Discord. Elle contient ce que montre ta ligne du tableau : nom, qualifications, note radio et six derniers essais.
+Copier ma fiche
+Ajouter une fiche
+Colle le texte reçu. Une fiche plus récente remplace l'ancienne.
+Fiche reçue
+Ajouter la fiche
+Échanger les fiches tout seul, entre amis<small>En mode « Entre amis », ta fiche part chiffrée à ceux qui ont votre code et qui ont coché cette case, et tu reçois la leur.</small>
+Les fiches ne sont pas vérifiées : chacun reste maître de la sienne. Seuls les vols dans DCS comptent. Le détail de tes notes est dans le <a href="/debrief" style="color:var(--a)">Débriefing</a>.
+À entretenir
+Fiche du %s
+stable
+en progrès, +%s
+en baisse, −%s
+Aucun essai noté pour l'instant.
+Retirer de l'escadrille
+Confirmer le retrait
+Fiche retirée.
+Vols
+Fiche ajoutée.
+Fiche copiée. Colle-la dans un message.
+Copie impossible : ta fiche est dans la case, copie-la à la main.
+Ce texte n'est pas une fiche d'Ogma.
+C'est ta propre fiche. Envoie-la aux autres.
+Tu as déjà une fiche plus récente de ce pilote.
+L'escadrille est complète : soixante pilotes au plus.
+Imprévus en vol
+Option décochée par défaut, dans <b>Réalisme du contrôle</b>. De temps en temps, quelque chose dérange ton vol. Tu règles l'attente moyenne, de dix minutes à une heure.
+<b>Avion en détresse.</b> Tu l'entends appeler, la piste lui est réservée, puis l'ATC te rend la main.
+<b>Piste occupée.</b> Débris, véhicule ou avion immobilisé, pour quelques minutes.
+<b>Terrain fermé.</b> L'ATC te propose un terrain de dégagement proche.
+Attendre la réouverture de la piste
+Partir vers le terrain de dégagement
+Tout est inventé par Ogma : rien n'apparaît dans DCS. Jamais en courte finale, à l'alignement ou au décollage, ni pendant un exercice. Si tu annonces une urgence ou « minimum fuel », ou si un vrai avion se pose, l'imprévu s'arrête aussitôt.
+Page d'escadrille
+Ouvre <b>Partage et mise à jour</b>, puis <a href="/escadrille">la page d'escadrille</a>. Elle montre les qualifications, la note radio, le nombre de vols et les derniers essais de chaque pilote.
+Clique sur <b>Copier ma fiche</b> et envoie le texte aux autres, par exemple sur Discord.
+Colle les fiches reçues dans <b>Ajouter une fiche</b>. Une fiche plus récente remplace l'ancienne.
+En mode <b>Entre amis</b>, coche <b>Échanger les fiches tout seul</b> : elles passent chiffrées entre ceux qui l'ont cochée aussi. Les fiches ne sont pas vérifiées.
+Nouveau : des imprévus en vol, décochés par défaut. Un autre avion se déclare en détresse, la piste est occupée quelques minutes, ou le terrain ferme et il faut se dérouter. Tu règles leur fréquence dans « Réalisme du contrôle ».
+Les imprévus sont inventés et n'existent qu'à la radio. Jamais en courte finale ni au décollage, et ils s'effacent dès que tu annonces une urgence ou un carburant minimum.
+Nouveau : une page d'escadrille, dans « Partage et mise à jour ». Qualifications, notes et derniers essais de chacun, sur une page. Une fiche se copie et se colle, sans compte ni serveur. Entre amis, elles peuvent s'échanger toutes seules, si chacun coche la case.
+Corrigé : piste fermée, répondre « holding » ou « I'll wait » donnait « say your position ». L'ATC te dit maintenant d'attendre et te rappelle.

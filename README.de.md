@@ -10,7 +10,7 @@ Fenster und Handbuch gibt es auf Deutsch, Englisch, Französisch, Spanisch und C
 
 ### [⬇ Ogma.exe herunterladen](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
 
-Version 0.44.0 · Windows 10 oder 11, 64 Bit · [Änderungen (auf Französisch)](CHANGELOG.md)
+Version 0.45.0 · Windows 10 oder 11, 64 Bit · [Änderungen (auf Französisch)](CHANGELOG.md)
 
 ![Das Ogma-Fenster: Funkgeräte des Flugzeugs, Karte, Gespräch mit Batumi Ground und Menüs](docs/images/window.de.png)
 
@@ -54,6 +54,8 @@ Version 0.44.0 · Windows 10 oder 11, 64 Bit · [Änderungen (auf Französisch)]
 **Komfort**
 - Assistent für den ersten Start mit Funktest. „Warum der ATC nicht antwortet“: wahrscheinlichste Ursache und Lösung.
 - KI-Flugzeuge sprechen mit dem ATC auf der richtigen Frequenz, je nachdem, was sie wirklich tun, allein oder zu mehreren.
+- Unerwartetes im Flug, auf Wunsch: Flugzeug in Not, blockierte Piste, geschlossener Platz.
+- Staffelseite: Qualifikationen und Fortschritte aller, ohne Konto oder Server.
 - Fenster und Handbuch in fünf Sprachen, wählbar oben im Fenster. Die Übersetzungen stammen von einer KI und wurden nicht von Muttersprachlern geprüft.
 - Untertitel in DCS und Anfragen über den Spielchat.
 - Ogma-Fenster in DCS, per Tastenkürzel geöffnet: letzte Meldung, nächster Satz, Frequenzen, Anfrageknöpfe. Keine Datei im DCS-Ordner wird geändert.

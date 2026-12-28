@@ -1,5 +1,12 @@
 # Ogma, journal des modifications
 
+## 0.45.0 — 28/12/2026
+
+- Nouveau : des imprévus en vol, décochés par défaut. Un autre avion se déclare en détresse, la piste est occupée quelques minutes, ou le terrain ferme et il faut se dérouter. Tu règles leur fréquence dans « Réalisme du contrôle ».
+- Les imprévus sont inventés et n'existent qu'à la radio. Jamais en courte finale ni au décollage, et ils s'effacent dès que tu annonces une urgence ou un carburant minimum.
+- Nouveau : une page d'escadrille, dans « Partage et mise à jour ». Qualifications, notes et derniers essais de chacun, sur une page. Une fiche se copie et se colle, sans compte ni serveur. Entre amis, elles peuvent s'échanger toutes seules, si chacun coche la case.
+- Corrigé : piste fermée, répondre « holding » ou « I'll wait » donnait « say your position ». L'ATC te dit maintenant d'attendre et te rappelle.
+
 ## 0.44.0 — 28/12/2026
 
 - Nouveau : les avions IA parlent à l'ATC selon ce qu'ils font vraiment, chacun sur la bonne fréquence : roulage au sol, départ et finale à la tour, arrivée et sortie de zone à l'approche. Règle ta radio sur une position pour les entendre.

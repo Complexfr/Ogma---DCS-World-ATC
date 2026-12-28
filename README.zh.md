@@ -10,7 +10,7 @@
 
 ### [⬇ 下载 Ogma.exe](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
 
-版本 0.44.0 · Windows 10 或 11，64 位 · [更新日志（法语）](CHANGELOG.md)
+版本 0.45.0 · Windows 10 或 11，64 位 · [更新日志（法语）](CHANGELOG.md)
 
 ![Ogma 窗口：飞机电台、地图、与 Batumi Ground 的通话和菜单](docs/images/window.zh.png)
 
@@ -54,6 +54,8 @@
 **便利功能**
 - 首次启动助手，含无线电测试。“ATC 为什么不回答”：给出最可能的原因和解决办法。
 - AI 飞机按实际动作在相应频率上与 ATC 通话，单人或多人均可。
+- 可选的飞行突发情况：遇险飞机、跑道被占、机场关闭。
+- 中队页面：查看每个人的资格和进步，无需账号或服务器。
 - 窗口和指南有五种语言，可在窗口顶部选择。译文由 AI 完成，未经母语人士校对。
 - DCS 内字幕，并可通过游戏聊天提出请求。
 - DCS 内的 Ogma 窗口，用快捷键打开：最新消息、该说的话、频率和请求按钮。不修改 DCS 文件夹中的任何文件。

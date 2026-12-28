@@ -71,6 +71,7 @@ type groupState struct {
 	Ask   []string    `json:"ask,omitempty"` // l'ATC veut lire ces transpondeurs
 	Wind  *groupWind  `json:"wind,omitempty"`
 	Plans string      `json:"plans,omitempty"`
+	Card  string      `json:"card,omitempty"` // fiche d'escadrille, si partagée
 	Out   []groupMsg  `json:"out,omitempty"`
 }
 
@@ -190,6 +191,7 @@ func (s *Shared) groupRead() {
 			g.got[id] = p
 		}
 		p.unit, p.st, p.at = u, st, seen[id]
+		s.a.squadHear(id, st.Card, time.Now())
 		for _, m := range st.Out {
 			if m.N <= p.last {
 				continue
@@ -347,7 +349,7 @@ func (s *Shared) groupSend(now time.Time, force bool) {
 			st.Wind = &groupWind{norm360(a.e.WindDir + a.e.F.GridVar), a.e.WindKt, a.e.QNH, a.e.Wx}
 		}
 	}
-	st.Plans = a.planCast()
+	st.Plans, st.Card = a.planCast(), a.squadCast(now)
 	g.out = slices.DeleteFunc(g.out, func(m groupMsg) bool { return now.Sub(m.at) > groupKeep })
 	st.Out = g.out
 	if s.net.post(func(guid string) string { return g.lock(guid, st) }) {

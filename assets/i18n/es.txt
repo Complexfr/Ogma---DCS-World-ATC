@@ -2208,3 +2208,63 @@ Meteorología real no disponible: %s. Tus ajustes no han cambiado.
 Nuevo: «Poner la meteorología real del momento» en el creador de misiones. Viento, nubes, presión y temperatura en el campo de salida, gratis y sin cuenta. Sin Internet, tus ajustes se quedan como están.
 datos incompletos
 conexión imposible
+Imprevistos<small>Avión en emergencia, pista ocupada, campo cerrado. Inventados por Ogma, solo en la radio.</small>
+Un imprevisto cada
+10 minutos aprox.
+20 minutos aprox.
+40 minutos aprox.
+60 minutos aprox.
+Imprevisto de Ogma
+avión en emergencia
+restos en la pista
+Escuadrón
+Escuadrón, Ogma
+Calificaciones y progreso de cada uno, en una página.
+Abrir la página de escuadrón
+Ver el escuadrón
+Nombre del escuadrón
+Tu nombre, visto por los demás
+Por ahora estás solo. Pide su ficha a los demás pilotos y pégala abajo.
+Dar tu ficha
+Cópiala y envíala, por ejemplo por Discord. Contiene lo que muestra tu fila de la tabla: nombre, calificaciones, nota de radio y los seis últimos intentos.
+Copiar mi ficha
+Añadir una ficha
+Pega el texto recibido. Una ficha más reciente sustituye a la antigua.
+Ficha recibida
+Añadir la ficha
+Intercambiar las fichas solas, entre amigos<small>En el modo «Entre amigos», tu ficha sale cifrada hacia quienes tienen vuestro código y han marcado esta casilla, y recibes la suya.</small>
+Las fichas no se verifican: cada uno responde de la suya. Solo cuentan los vuelos en DCS. El detalle de tus notas está en el <a href="/debrief" style="color:var(--a)">Informe</a>.
+Por mantener
+Ficha del %s
+estable
+mejorando, +%s
+bajando, −%s
+Ningún intento puntuado por ahora.
+Quitar del escuadrón
+Confirmar la retirada
+Ficha retirada.
+Vuelos
+Ficha añadida.
+Ficha copiada. Pégala en un mensaje.
+No se puede copiar: tu ficha está en la casilla, cópiala a mano.
+Este texto no es una ficha de Ogma.
+Es tu propia ficha. Envíala a los demás.
+Ya tienes una ficha más reciente de este piloto.
+El escuadrón está completo: sesenta pilotos como máximo.
+Imprevistos en vuelo
+Opción desmarcada por defecto, en <b>Realismo del control</b>. De vez en cuando, algo altera tu vuelo. Tú ajustas la espera media, de diez minutos a una hora.
+<b>Avión en emergencia.</b> Lo oyes llamar, la pista queda reservada para él y luego el ATC te vuelve a llamar.
+<b>Pista ocupada.</b> Restos, un vehículo o un avión inmovilizado, durante unos minutos.
+<b>Campo cerrado.</b> El ATC te propone un alternativo cercano.
+Esperar a que reabra la pista
+Ir al campo alternativo
+Todo es inventado por Ogma: no aparece nada en DCS. Nunca en final corta, al alinearse o al despegar, ni durante un ejercicio. Si declaras una emergencia o «minimum fuel», o si aterriza un avión real, el imprevisto termina al instante.
+Página de escuadrón
+Abre <b>Compartir y actualizar</b> y luego <a href="/escadrille">la página de escuadrón</a>. Muestra las calificaciones, la nota de radio, el número de vuelos y los últimos intentos de cada piloto.
+Haz clic en <b>Copiar mi ficha</b> y envía el texto a los demás, por ejemplo por Discord.
+Pega las fichas recibidas en <b>Añadir una ficha</b>. Una ficha más reciente sustituye a la antigua.
+En el modo <b>Entre amigos</b>, marca <b>Intercambiar las fichas solas</b>: pasan cifradas entre quienes también lo han marcado. Las fichas no se verifican.
+Nuevo: imprevistos en vuelo, desmarcados por defecto. Otro avión se declara en emergencia, la pista queda ocupada unos minutos, o el campo cierra y hay que desviarse. Ajustas su frecuencia en «Realismo del control».
+Los imprevistos son inventados y solo existen en la radio. Nunca en final corta ni al despegar, y desaparecen en cuanto declaras una emergencia o combustible mínimo.
+Nuevo: una página de escuadrón, en «Compartir y actualizar». Calificaciones, notas y últimos intentos de cada uno, en una página. Una ficha se copia y se pega, sin cuenta ni servidor. Entre amigos pueden intercambiarse solas, si todos marcan la casilla.
+Corregido: con la pista cerrada, responder «holding» o «I'll wait» daba «say your position». Ahora el ATC te dice que esperes y te vuelve a llamar.
