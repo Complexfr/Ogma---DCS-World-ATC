@@ -39,6 +39,7 @@ type groupMsg struct {
 	N     int64     `json:"n"`
 	T     string    `json:"t"`
 	To    string    `json:"to,omitempty"` // connexion visée
+	Crew  []string  `json:"cr,omitempty"` // autres membres du même équipage
 	Name  string    `json:"nm,omitempty"` // pilote visé, pour l'affichage
 	F     []float64 `json:"f,omitempty"`  // fréquences ; vide : toutes
 	On    bool      `json:"on,omitempty"` // les fréquences comptent
@@ -219,7 +220,7 @@ func (s *Shared) groupHear(from string, p *groupPeer, m groupMsg) {
 			s.cast(groupMsg{T: saidNote, To: from, Text: why, Ref: m.Ref})
 		}
 	case m.T == saidATC && p.st.Role == roleATC && !s.active():
-		s.groupPlay(m, m.To == me)
+		s.groupPlay(m, m.To == me || slices.Contains(m.Crew, me))
 	case m.T == saidNote && m.To == me:
 		// Il nous répond « personne ici » alors que notre Ogma connaît cette fréquence.
 		if l, on := a.tuned(); on && strings.HasPrefix(m.Text, a.e.deaf(l)) && len(a.e.listeners(l)) > 0 {
@@ -276,6 +277,9 @@ func (s *Shared) groupSay(x *seat, p *Pilot, text string) {
 		svc = svcTower
 	}
 	m := groupMsg{T: saidATC, F: e.svcFreqs(p), Text: text, Who: e.shown(p, svc), Svc: svc, Voice: e.voiceOf(p), Mood: e.persona(p).Speed}
+	for _, p := range x.mates {
+		m.Crew = append(m.Crew, p.ClientGuid)
+	}
 	if x.host {
 		m.Name = s.a.own().Callsign
 		s.cast(m) // ce PC le dit lui-même
@@ -342,7 +346,9 @@ func (s *Shared) groupSend(now time.Time, force bool) {
 	if s.active() {
 		for _, x := range s.seats {
 			if !x.host && x.eng.WantXP() {
-				st.Ask = append(st.Ask, x.peer.ClientGuid)
+				for _, p := range x.all() {
+					st.Ask = append(st.Ask, p.ClientGuid)
+				}
 			}
 		}
 		if a.e.WindOK {

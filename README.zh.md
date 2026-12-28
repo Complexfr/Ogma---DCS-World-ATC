@@ -10,7 +10,7 @@
 
 ### [⬇ 下载 Ogma.exe](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
 
-版本 0.46.0 · Windows 10 或 11，64 位 · [更新日志（法语）](CHANGELOG.md)
+版本 0.47.0 · Windows 10 或 11，64 位 · [更新日志（法语）](CHANGELOG.md)
 
 ![Ogma 窗口：飞机电台、地图、与 Batumi Ground 的通话和菜单](docs/images/window.zh.png)
 
@@ -31,6 +31,7 @@
 - 从座舱读取频率：每个席位只听自己的频率。航路上会更换频率和应答机代码。
 - 根据战区提供民用和军用管制。军方管制员可以给出你预设的频道（“push channel 5”）。
 - 多名玩家使用同一机场时，提供起飞和到达时隙。
+- 多人机组：同一架飞机上的玩家算作一个航班，每个人都可以与 ATC 通话。适用于共享和好友模式。
 
 **军事任务**
 - AWACS 使用任务中的呼号：空情、引导拦截、无线电任务。

@@ -19,8 +19,10 @@ type seat struct {
 	peer   srsPeer
 	id     string // identifiant de l'avion chez DCS, une fois trouvé
 	eng    *Engine
-	host   bool   // le joueur de ce PC : son moteur est celui de la fenêtre
-	on     tuning // dernière fréquence employée
+	unit   uint32    // numéro de l'avion chez DCS
+	mates  []srsPeer // autres joueurs du même avion
+	host   bool      // le joueur de ce PC : son moteur est celui de la fenêtre
+	on     tuning    // dernière fréquence employée
 	talked time.Time
 	chat   string // identifiant dans le chat du jeu
 	chatAt time.Time
@@ -121,7 +123,7 @@ func (x *seat) is(o Obs) bool {
 	if i := x.peer.RadioInfo; i != nil && i.UnitID > 0 && o.ID == "x"+itoa(i.UnitID) {
 		return true
 	}
-	return o.Pilot != "" && pilotKey(o.Pilot) == pilotKey(x.peer.Name)
+	return o.Pilot != "" && slices.ContainsFunc(x.all(), func(p srsPeer) bool { return pilotKey(o.Pilot) == pilotKey(p.Name) })
 }
 
 func itoa(n uint32) string { return strconv.FormatUint(uint64(n), 10) }
@@ -149,12 +151,22 @@ func seatNames(name string) []string {
 func (s *Shared) seat(peer srsPeer) *seat {
 	k := s.key(peer)
 	if x := s.seats[k]; x != nil {
-		if peer.ClientGuid != "" {
-			x.peer = peer
+		if peer.ClientGuid != "" && k == s.base(peer) {
+			x.peer, x.unit = peer, planeOf(peer)
+		} else if !slices.ContainsFunc(x.all(), func(p srsPeer) bool { return s.base(p) == s.base(peer) }) {
+			x.mates = append(x.mates, peer)
 		}
 		return x
 	}
-	x := &seat{peer: peer}
+	if s.withHost(peer) { // dans l'avion de l'hôte, qui n'a pas encore parlé
+		x := s.hostSeat()
+		if h := s.key(x.peer); s.seats[h] != x {
+			s.seats[hostKey] = x
+		}
+		x.mates = append(x.mates, peer)
+		return x
+	}
+	x := &seat{peer: peer, unit: planeOf(peer), mates: s.crewOf(peer)}
 	s.seats[k] = x
 	a := s.a
 	x.host = s.grp == nil && a.isHost(peer)
@@ -170,6 +182,11 @@ func (s *Shared) seat(peer srsPeer) *seat {
 	e := newEngine(f)
 	x.eng = e
 	n := seatNames(peer.Name)
+	for _, p := range x.mates { // un vrai indicatif, s'il y en a un à bord
+		if l := seatNames(p.Name); !strings.ContainsAny(n[0], "0123456789") && strings.ContainsAny(l[0], "0123456789") {
+			n = append(l[:1:1], n...)
+		}
+	}
 	if s.grp != nil {
 		if c := s.groupCall(peer.ClientGuid); c != "" {
 			n = append([]string{c}, n...)
@@ -199,11 +216,20 @@ func (s *Shared) seat(peer srsPeer) *seat {
 
 // isHost reconnaît le joueur assis devant ce PC.
 func (a *App) isHost(p srsPeer) bool {
-	if i := p.RadioInfo; i != nil && i.UnitID > 0 && a.ownID != "" && itoa(i.UnitID) == a.ownID {
+	named := func(p srsPeer) bool {
+		k := pilotKey(p.Name)
+		return k != "" && (k == pilotKey(a.player) || k == pilotKey(a.cfg.Pilot))
+	}
+	if named(p) {
 		return true
 	}
+	if u := planeOf(p); u == 0 || u != a.ownPlane() {
+		return false
+	}
+	// Dans mon avion sous un autre nom : c'est moi, sauf si SRS m'a déjà trouvé
+	// ailleurs, ou si DCS y voit quelqu'un d'autre.
 	k := pilotKey(p.Name)
-	return k != "" && (k == pilotKey(a.player) || k == pilotKey(a.cfg.Pilot))
+	return !slices.ContainsFunc(a.aboard, func(n string) bool { return pilotKey(n) == k }) && (a.sh == nil || !slices.ContainsFunc(a.sh.net.Peers(), named))
 }
 
 func (s *Shared) feed(x *seat, o Obs, at time.Time) {
@@ -358,7 +384,12 @@ func (s *Shared) message(p srsPeer, text, note string, l []float64, on tuning, c
 		a.mu.Unlock()
 		return
 	}
-	if x := s.seat(p); x.host {
+	if x := s.seat(p); x.host && s.withHost(p) {
+		defer a.mu.Unlock()
+		s.used(x, on, chat)
+		s.crewSaid(p, text, note, l, len(l) > 0)
+		return
+	} else if x.host {
 		said := a.controlSaid(text, l)
 		s.used(x, on, chat)
 		a.mu.Unlock()
@@ -403,6 +434,9 @@ func (s *Shared) remap(x *seat, l []float64) {
 func (s *Shared) said(p srsPeer, text, note string, l []float64, on tuning, chat string, m *voiceMeta) (why string) {
 	a, x := s.a, s.seat(p)
 	s.used(x, on, chat)
+	if x.host {
+		return s.crewSaid(p, text, note, l, len(l) > 0)
+	}
 	a.logLine("joueur", text, p.Name+" · "+note)
 	s.remap(x, l)
 	e, me := x.eng, x.eng.Pilots["own"]
@@ -442,14 +476,6 @@ func (s *Shared) chat(name, id, text string) {
 		}
 	}
 	s.message(p, text, "chat du jeu", l, tuning{}, id, nil)
-}
-
-// key est la clé de la place d'un joueur.
-func (s *Shared) key(p srsPeer) string {
-	if s.grp != nil {
-		return p.ClientGuid
-	}
-	return pilotKey(p.Name)
 }
 
 // groupLoop traite les messages du groupe dès qu'ils arrivent.
@@ -511,7 +537,7 @@ func (s *Shared) say(x *seat, p *Pilot, text string) {
 	in := func(t tuning) bool {
 		return slices.ContainsFunc(fs, func(v float64) bool { return math.Abs(v-t.MHz()) < 0.012 })
 	}
-	on, l := tuning{}, s.tuned(x.peer)
+	on, l := tuning{}, s.ears(x)
 	switch i := slices.IndexFunc(l, in); {
 	case in(x.on) && (len(l) == 0 || slices.Contains(l, x.on)):
 		on = x.on
@@ -562,12 +588,10 @@ func (s *Shared) tick(now time.Time) {
 	if !s.active() {
 		peers = nil // un autre contrôle : aucune radio écoutée
 	}
+	s.crewTick(peers, now)
 	want := map[int][]tuning{}
 	atis := map[tuning]int{}
 	for _, p := range peers {
-		if x := s.seats[s.key(p)]; x != nil {
-			x.peer, x.talked = p, later(x.talked, now.Add(-10*time.Minute))
-		}
 		for _, t := range s.tuned(p) {
 			if !slices.Contains(want[p.Coalition], t) {
 				want[p.Coalition] = append(want[p.Coalition], t)
@@ -617,19 +641,19 @@ func (s *Shared) tick(now time.Time) {
 		e := s.engine(x)
 		e.Peers, e.Slots = all, s.a.cfg.Slots
 		s.iaSeat(x, e)
-		if i := x.peer.RadioInfo; i != nil && i.IFF != nil && i.IFF.Control != 2 && e.WantXP() {
-			code := i.IFF.Mode3
-			if i.IFF.Status == 0 {
+		if i := x.iff(); i != nil && e.WantXP() {
+			code := i.Mode3
+			if i.Status == 0 {
 				code = -1
 			}
-			e.SetXP(code, i.IFF.Status == 2)
+			e.SetXP(code, i.Status == 2)
 		}
 		if x.host {
 			continue
 		}
 		s.weather(e)
 		e.Plan = FlightPlan{}
-		if f := a.plans.planOf(e.F.Map, append([]string{x.peer.Name}, e.Pilots["own"].Names...)); f != nil {
+		if f := a.plans.planOf(e.F.Map, x.named(e.Pilots["own"])); f != nil {
 			e.Plan = a.enginePlan(f)
 		}
 		e.Tick()
@@ -694,9 +718,10 @@ func (s *Shared) view() map[string]any {
 	ok, err := s.net.State()
 	type pl struct {
 		Name string `json:"name"`
-		On   string `json:"on"`   // positions à l'écoute de ses radios
-		Seen bool   `json:"seen"` // avion trouvé dans DCS
-		Hot  bool   `json:"hot"`  // en contact
+		On   string `json:"on"`             // positions à l'écoute de ses radios
+		Seen bool   `json:"seen"`           // avion trouvé dans DCS
+		Hot  bool   `json:"hot"`            // en contact
+		With string `json:"with,omitempty"` // même avion que
 	}
 	l := []pl{}
 	for _, p := range s.peers() {
@@ -706,6 +731,11 @@ func (s *Shared) view() map[string]any {
 		x := s.seats[s.key(p)]
 		if x != nil {
 			v.Hot = true
+			if s.base(p) != s.base(x.peer) {
+				if v.With = x.peer.Name; x.host {
+					v.With = s.a.player
+				}
+			}
 			e = s.engine(x)
 			v.Seen = e.Tr.Own != nil
 		} else {

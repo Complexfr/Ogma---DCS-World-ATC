@@ -28,6 +28,7 @@ const (
 type Pilot struct {
 	ID, Callsign string   // Callsign : l'indicatif que l'ATC utilise
 	Names        []string // autres indicatifs acceptés, dont le nom du joueur
+	Crew         []string // noms des autres membres de l'équipage
 	Svc          string   // position en contact ; "" : une seule pour tout
 	Phase        string
 	gaAt         time.Time // dernière remise de gaz ordonnée
@@ -2602,7 +2603,7 @@ func (e *Engine) SetField(f *Airfield) {
 	for id, p := range e.Pilots {
 		delete(e.Pilots, id)
 		n := e.Pilot(id, p.Callsign)
-		n.Flight, n.Names, n.Svc, n.IFR = p.Flight, p.Names, p.Svc, p.IFR
+		n.Flight, n.Names, n.Crew, n.Svc, n.IFR = p.Flight, p.Names, p.Crew, p.Svc, p.IFR
 		n.Reg, n.Rule, n.Code, n.XP, n.told = p.Reg, p.Rule, p.Code, p.XP, p.told
 		n.CodeBy, n.M1, n.M4, n.NoMode = p.CodeBy, p.M1, p.M4, p.NoMode
 		n.Zone, n.CodeV, n.newZone = p.Zone, p.CodeV, p.newZone
@@ -2680,7 +2681,7 @@ func (e *Engine) Words() []string {
 		}
 	}
 	for _, p := range e.Pilots {
-		for _, n := range p.Names {
+		for _, n := range slices.Concat(p.Names, p.Crew) {
 			add(hotName, spoken(n))
 		}
 		add(hotName, spoken(p.Callsign))
@@ -2719,7 +2720,7 @@ func (e *Engine) whenReady(p *Pilot) string {
 
 // accepted réunit les indicatifs que le pilote peut employer.
 func (p *Pilot) accepted() string {
-	return strings.Join(append([]string{p.Callsign}, p.Names...), "|")
+	return strings.Join(slices.Concat([]string{p.Callsign}, p.Names, p.Crew), "|")
 }
 
 // question choisit, quand la phrase reste obscure, la question la plus courte

@@ -22,7 +22,7 @@ import (
 )
 
 const (
-	version = "0.46.0"
+	version = "0.47.0"
 	uiAddr  = "127.0.0.1:47810"
 )
 
@@ -196,10 +196,11 @@ type App struct {
 
 	overlayAt, chatAt time.Time // dernier signe du script d'affichage, dernier message du chat
 	overlayOK         bool
-	sh                *Shared // nil en mode Solo
-	ownID             string  // identifiant de l'avion du joueur dans DCS
-	run               *Run    // exercice noté
-	fl                *Flight // séance en cours, pour le débriefing
+	sh                *Shared  // nil en mode Solo
+	aboard            []string // autres joueurs du même avion, d'après DCS
+	ownID             string   // identifiant de l'avion du joueur dans DCS
+	run               *Run     // exercice noté
+	fl                *Flight  // séance en cours, pour le débriefing
 	coach             coachState
 	control           controlState
 	plans             planBook

@@ -2358,3 +2358,16 @@ With several players, whoever hosts the mission keeps the campaign on their PC. 
 New: a campaign, in “School and exercises”. Missions follow one another, and each result changes the next: enemy strength, departure airfield, remaining aircraft and front line.
 New: four kinds of missions: airfield defence, patrol, attack on a column and change of airfield. Alone or up to eight players, on three levels.
 New: the AWACS gives the campaign mission and announces when the objective is met. After landing, ATC sums up the flight. Ogma proposes the result from what it saw, and you confirm it.
+Several players in the same aircraft
+same aircraft as %s
+In your aircraft: %s
+In Shared and Friends only modes, players sitting in the same aircraft form a single flight: one callsign, one flight plan, one slot. This applies to every multicrew aircraft, from the C-130J to the F-14, Apache and Chinook. Nothing to set up.
+Anyone can talk: one makes the request, another reads back.
+The callsign is that of the first to call. In Shared mode, an SRS name containing a real callsign, such as “Viper 1-1”, takes precedence.
+If one changes aircraft, the other keeps the current conversation. Exception: the player whose Ogma is in control. If they leave, their crew must call ATC again.
+In Solo mode, each player has their own ATC, which does not hear the other. For a single flight together, choose Shared or Friends only.
+Ogma relies on the aircraft number DCS gives each seat. If your two names do not appear as “same aircraft” in the player list, let us know on GitHub.
+New: multicrew. In Shared and Friends only modes, players in the same aircraft form a single flight, with one callsign, one flight plan and one slot. C-130J, F-14, F-15E, Apache, Chinook and the others.
+New: anyone can talk. One makes the request, another reads back, and ATC follows the same conversation. If one changes aircraft, the other keeps it.
+Fixed: in the back seat, your own aircraft could be reported as another one when Tacview named it after your crewmate.
+position unknown

@@ -174,6 +174,10 @@ func (a *App) onOverlay(m exportMsg) bool {
 		a.chatAt, a.chatID = time.Now(), m.ID
 		a.mu.Unlock()
 		a.hear(strings.Join(strings.Fields(m.Text), " "), "chat du jeu")
+	case "y":
+		a.mu.Lock()
+		a.onCrew(m.Who)
+		a.mu.Unlock()
 	case "w", "q":
 		a.mu.Lock()
 		a.panel.on(m)

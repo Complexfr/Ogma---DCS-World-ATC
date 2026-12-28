@@ -197,7 +197,7 @@ func (e *Engine) sidePilot(svc string) *Pilot {
 		e.Side[id] = p
 	}
 	if own := e.Pilots["own"]; own != nil {
-		p.Names, p.Flight = own.Names, own.Flight
+		p.Names, p.Crew, p.Flight = own.Names, own.Crew, own.Flight
 		if p.Callsign == "" {
 			p.Callsign = own.Callsign
 		}

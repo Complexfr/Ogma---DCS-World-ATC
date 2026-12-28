@@ -50,7 +50,7 @@ DCS = { setUserCallbacks = function(h) cb = h end, isServer = function() return 
     fog2 = { mode = 4, manual = { { time = 0, visibility = 800, thickness = 200 }, { time = 3600, visibility = 6000, thickness = 100 } } },
     clouds = { base = 762, density = 0, thickness = 200, iprecptns = 0, preset = "Preset13" } } } } end }
 net = { log = function(s) log[#log + 1] = s end, get_my_player_id = function() return 3 end,
-  get_player_info = function(id, k) return id == 3 and k == "slot" and "8_1" end, get_name = function() return "Bob" end,
+  get_player_info = function(id, k) return k == "slot" and ({ [3] = "8_2", [4] = "8", [5] = "7", [6] = "81" })[id] end, get_player_list = function() return { 3, 4, 5, 6 } end, get_name = function() return "Bob" end,
   recv_chat = function(t, f) log[#log + 1] = "chat " .. t end }
 DCS.isMultiplayer = function() return true end
 Export = { LoLoCoordinatesToGeoCoordinates = function(x, z) return { latitude = 42 + x / 111000, longitude = 41 + z / 83000 } end, LoIsOwnshipExportAllowed = function() return true end, LoIsObjectExportAllowed = function() return false end }

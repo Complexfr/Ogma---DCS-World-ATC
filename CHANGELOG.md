@@ -1,5 +1,11 @@
 # Ogma, journal des modifications
 
+## 0.47.0 — 28/12/2026
+
+- Nouveau : le multi-équipage. En Partagé et entre amis, les joueurs du même avion forment un seul vol, avec un indicatif, un plan de vol et un créneau. C-130J, F-14, F-15E, Apache, Chinook et les autres.
+- Nouveau : chacun peut parler. L'un demande, l'autre collationne, et l'ATC suit la même conversation. Si l'un change d'avion, l'autre la garde.
+- Corrigé : en siège arrière, ton propre avion pouvait être annoncé comme un autre quand Tacview le nommait d'après ton équipier.
+
 ## 0.46.0 — 28/12/2026
 
 - Nouveau : une campagne, dans « École et exercices ». Des missions s'enchaînent, et le résultat de chacune change la suivante : force de l'ennemi, terrain de départ, avions restants et ligne de front.

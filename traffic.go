@@ -2,6 +2,7 @@ package main
 
 import (
 	"math"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -169,6 +170,7 @@ type Traffic struct {
 	Ships      map[string]*Track
 	SeesOthers bool
 	OwnPilot   string
+	Crew       []string // autres joueurs du même avion
 }
 
 func newTraffic(f *Airfield) *Traffic {
@@ -224,6 +226,12 @@ func (tr *Traffic) Prune(now time.Time) {
 	}
 }
 
+// mine dit si un nom est celui du joueur ou de son équipage : DCS et Tacview
+// nomment l'avion d'après un seul de ses occupants.
+func (tr *Traffic) mine(name string) bool {
+	return name != "" && (strings.EqualFold(name, tr.OwnPilot) || slices.ContainsFunc(tr.Crew, func(n string) bool { return pilotKey(n) == pilotKey(name) }))
+}
+
 // List renvoie les autres aéronefs, du plus proche au plus éloigné du terrain,
 // sans le double du joueur que deux sources peuvent produire.
 func (tr *Traffic) List() []*Track {
@@ -233,7 +241,7 @@ func (tr *Traffic) List() []*Track {
 			continue
 		}
 		if o := tr.Own; o != nil {
-			if tr.OwnPilot != "" && strings.EqualFold(t.Pilot, tr.OwnPilot) {
+			if tr.mine(t.Pilot) {
 				continue
 			}
 			lag := math.Abs(o.Seen.Sub(t.Seen).Seconds()) + 0.7
@@ -244,7 +252,7 @@ func (tr *Traffic) List() []*Track {
 			if t.Type == o.Type && o.Type != "" && t.Pos.Sub(o.Pos).Len() < 12+o.GS*kt*lag*0.6 && math.Abs(t.AltFt-o.AltFt) < 60 && math.Abs(t.GS-o.GS) < 15 {
 				continue
 			}
-		} else if tr.OwnPilot != "" && strings.EqualFold(t.Pilot, tr.OwnPilot) {
+		} else if tr.mine(t.Pilot) {
 			continue
 		}
 		l = append(l, t)

@@ -2358,3 +2358,16 @@ Zu mehreren führt der Gastgeber der Mission die Kampagne auf seinem PC. Das Flu
 Neu: eine Kampagne unter „Schule und Übungen“. Missionen folgen aufeinander, und jedes Ergebnis verändert die nächste: Stärke des Feindes, Startflugplatz, verbleibende Flugzeuge und Frontlinie.
 Neu: vier Missionsarten: Flugplatzverteidigung, Patrouille, Angriff auf eine Kolonne und Flugplatzwechsel. Allein oder mit bis zu acht Spielern, in drei Stufen.
 Neu: Das AWACS nennt die Kampagnenmission und meldet das erreichte Ziel. Nach der Landung fasst die Flugsicherung den Flug zusammen. Ogma schlägt das Ergebnis nach dem Gesehenen vor, und du bestätigst es.
+Zu mehreren im selben Flugzeug
+selbes Flugzeug wie %s
+In deinem Flugzeug: %s
+In den Modi Geteilt und Unter Freunden bilden Spieler im selben Flugzeug einen einzigen Flug: ein Rufzeichen, ein Flugplan, ein Slot. Das gilt für alle Mehrsitzer, von der C-130J bis zu F-14, Apache und Chinook. Nichts einzustellen.
+Jeder kann sprechen: Einer fragt an, ein anderer liest zurück.
+Das Rufzeichen ist das des ersten Anrufers. Im Modus Geteilt hat ein SRS-Name mit echtem Rufzeichen wie „Viper 1-1“ Vorrang.
+Wechselt einer das Flugzeug, führt der andere das laufende Gespräch weiter. Ausnahme: der Spieler, dessen Ogma kontrolliert. Steigt er aus, ruft seine Besatzung den ATC erneut.
+Im Modus Solo hat jeder seinen eigenen ATC, der den anderen nicht hört. Für einen gemeinsamen Flug wählt Geteilt oder Unter Freunden.
+Ogma verlässt sich auf die Flugzeugnummer, die DCS jedem Sitz gibt. Erscheinen eure Namen in der Spielerliste nicht als „selbes Flugzeug“, melde es auf GitHub.
+Neu: Mehrpersonenbesatzung. In den Modi Geteilt und Unter Freunden bilden Spieler im selben Flugzeug einen einzigen Flug mit einem Rufzeichen, einem Flugplan und einem Slot. C-130J, F-14, F-15E, Apache, Chinook und die anderen.
+Neu: Jeder kann sprechen. Einer fragt an, ein anderer liest zurück, und der ATC folgt demselben Gespräch. Wechselt einer das Flugzeug, behält es der andere.
+Behoben: Auf dem Rücksitz konnte dein eigenes Flugzeug als fremdes gemeldet werden, wenn Tacview es nach deinem Mitflieger benannte.
+Position unbekannt

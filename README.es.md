@@ -10,7 +10,7 @@ La ventana y la guía están en español, inglés, francés, alemán y chino.
 
 ### [⬇ Descargar Ogma.exe](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
 
-Versión 0.46.0 · Windows 10 u 11, 64 bits · [Novedades (en francés)](CHANGELOG.md)
+Versión 0.47.0 · Windows 10 u 11, 64 bits · [Novedades (en francés)](CHANGELOG.md)
 
 ![La ventana de Ogma: radios del avión, mapa, conversación con Batumi Ground y menús](docs/images/window.es.png)
 
@@ -31,6 +31,7 @@ Versión 0.46.0 · Windows 10 u 11, 64 bits · [Novedades (en francés)](CHANGEL
 - Frecuencias leídas en la cabina: cada posición solo oye la suya. Cambios de frecuencia y de código de transpondedor en ruta.
 - Control civil y militar según el teatro. Los militares pueden darte un canal de tus presets («push channel 5»).
 - Slots de salida y llegada cuando varios jugadores usan el mismo aeródromo.
+- Multitripulación: los jugadores del mismo avión forman un solo vuelo y cada uno puede hablar con el ATC. En los modos Compartido y Entre amigos.
 
 **Misiones militares**
 - AWACS, con el indicativo de la misión: imagen radar, interceptación guiada, misiones por radio.

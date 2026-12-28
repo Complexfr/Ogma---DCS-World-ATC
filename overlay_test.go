@@ -50,6 +50,8 @@ func TestOverlayLua(t *testing.T) {
 				}
 			} else if m.K == "p" {
 				got = append(got, fmt.Sprintln(m.Type, *m.Own, m.Ch, m.Av))
+			} else if m.K == "y" {
+				got = append(got, "y:"+strings.Join(m.Who, "+"))
 			} else if m.K == "e" {
 				got = append(got, fmt.Sprint("e:", *m.Own, *m.Obj, *m.MP, *m.Host))
 			} else {
@@ -63,7 +65,7 @@ func TestOverlayLua(t *testing.T) {
 		}
 		break
 	}
-	if strings.Join(got, ",") != "h:,m:,t:Caucasus,e:true false true false,UH-1H false [[251 264]] [305 251 127.5]\n,a:Overlord,FA-18C_hornet true [[305 264 0 256 254] [305 250]] [305 251 127.5]\n,c:request  taxi " {
+	if strings.Join(got, ",") != "h:,m:,t:Caucasus,e:true false true false,UH-1H false [[251 264]] [305 251 127.5]\n,a:Overlord,FA-18C_hornet true [[305 264 0 256 254] [305 250]] [305 251 127.5]\n,y:Bob,c:request  taxi " {
 		t.Fatalf("%q", got)
 	}
 	// Zones de la mission : le camp rouge, un texte et « musique 1 » restent dehors.

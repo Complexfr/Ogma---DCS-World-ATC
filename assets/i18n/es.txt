@@ -2358,3 +2358,16 @@ Con varios jugadores, quien aloja la misión lleva la campaña en su PC. El avi�
 Nuevo: una campaña, en «Escuela y ejercicios». Las misiones se encadenan y cada resultado cambia la siguiente: fuerza del enemigo, aeródromo de salida, aviones restantes y línea del frente.
 Nuevo: cuatro tipos de misión: defensa del aeródromo, patrulla, ataque a una columna y cambio de aeródromo. Solo o hasta ocho jugadores, en tres niveles.
 Nuevo: el AWACS da la misión de la campaña y anuncia el objetivo cumplido. Tras aterrizar, el ATC te resume el vuelo. Ogma propone el resultado según lo que ha visto y tú lo confirmas.
+Varios en el mismo avión
+mismo avión que %s
+En tu avión: %s
+En los modos Compartido y Entre amigos, los jugadores sentados en el mismo avión forman un solo vuelo: un indicativo, un plan de vuelo, un slot. Vale para todos los aviones multitripulados, del C-130J al F-14, el Apache y el Chinook. No hay nada que ajustar.
+Cualquiera puede hablar: uno pide y otro colaciona.
+El indicativo es el del primero que llama. En modo Compartido, un nombre SRS con un indicativo real, como «Viper 1-1», tiene prioridad.
+Si uno cambia de avión, el otro conserva la conversación en curso. Excepción: el jugador cuyo Ogma controla. Si se baja, su tripulación vuelve a llamar al ATC.
+En Solo, cada uno tiene su propio ATC, que no oye al otro. Para un solo vuelo juntos, elegid Compartido o Entre amigos.
+Ogma se basa en el número de avión que DCS da a cada asiento. Si vuestros nombres no aparecen como «mismo avión» en la lista de jugadores, avísanos en GitHub.
+Nuevo: multitripulación. En los modos Compartido y Entre amigos, los jugadores del mismo avión forman un solo vuelo, con un indicativo, un plan de vuelo y un slot. C-130J, F-14, F-15E, Apache, Chinook y los demás.
+Nuevo: cualquiera puede hablar. Uno pide, otro colaciona y el ATC sigue la misma conversación. Si uno cambia de avión, el otro la conserva.
+Corregido: en el asiento trasero, tu propio avión podía anunciarse como otro cuando Tacview lo nombraba según tu compañero.
+posición desconocida

@@ -2358,3 +2358,16 @@ De retour sur la page, vérifie le résultat proposé, corrige-le si besoin et v
 Nouveau : une campagne, dans « École et exercices ». Des missions s'enchaînent, et le résultat de chacune change la suivante : force de l'ennemi, terrain de départ, avions restants et ligne de front.
 Nouveau : quatre genres de missions, défense du terrain, patrouille, attaque d'une colonne et changement de terrain. Seul ou jusqu'à huit, sur trois niveaux.
 Nouveau : l'AWACS donne la mission de la campagne et annonce l'objectif atteint. Après l'atterrissage, l'ATC te résume le vol. Ogma propose le résultat d'après ce qu'il a vu, et tu le valides.
+À plusieurs dans le même avion
+même avion que %s
+Dans ton avion : %s
+En Partagé et entre amis, les joueurs assis dans le même avion forment un seul vol : un indicatif, un plan de vol, un créneau. Ça vaut pour tous les avions multi-équipage, du C-130J au F-14, à l'Apache et au Chinook. Rien à régler.
+Chacun peut parler : l'un demande, l'autre collationne.
+L'indicatif est celui du premier qui appelle. En Partagé, un pseudo SRS qui contient un vrai indicatif, comme « Viper 1-1 », passe devant.
+Si l'un change d'avion, l'autre garde la conversation en cours. Exception : celui dont l'Ogma contrôle. S'il descend, son équipage rappelle l'ATC.
+En Solo, chacun a son propre ATC, qui n'entend pas l'autre. Pour un seul vol à deux, choisissez Partagé ou Entre amis.
+Ogma se fie au numéro d'avion que DCS donne à chaque siège. Si vos deux noms n'apparaissent pas comme « même avion » dans la liste des joueurs, préviens-nous sur GitHub.
+Nouveau : le multi-équipage. En Partagé et entre amis, les joueurs du même avion forment un seul vol, avec un indicatif, un plan de vol et un créneau. C-130J, F-14, F-15E, Apache, Chinook et les autres.
+Nouveau : chacun peut parler. L'un demande, l'autre collationne, et l'ATC suit la même conversation. Si l'un change d'avion, l'autre la garde.
+Corrigé : en siège arrière, ton propre avion pouvait être annoncé comme un autre quand Tacview le nommait d'après ton équipier.
+position inconnue

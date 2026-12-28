@@ -271,6 +271,18 @@ local function load()
     for _, u in pairs(units) do if u.player then one, n = u, n + 1 end end
     if n == 1 then return one end
   end
+  -- Joueurs du même avion : leur place porte le même numéro, « 2744 » puis « 2744_2 ».
+  local crewed = false
+  local function sendCrew()
+    local me = net.get_my_player_id()
+    local function plane(id) return tostring(net.get_player_info(id, "slot") or ""):match("^(%d+)") end
+    local at, l = plane(me), {}
+    for _, id in pairs(at and list(net.get_player_list()) or {}) do
+      if id ~= me and plane(id) == at then l[#l + 1] = '"' .. esc(net.get_name(id)) .. '"' end
+    end
+    if #l > 0 or crewed then send('{"k":"y","who":[' .. table.concat(l, ",") .. "]}") end
+    crewed = #l > 0
+  end
   local function sendPresets()
     if not units then
       local ok, err = pcall(readUnits)
@@ -410,6 +422,7 @@ local function load()
       pcall(sendTheatre)
       pcall(sendRights)
       pcall(sendPresets)
+      pcall(sendCrew)
       pcall(sendAreas)
     end
     for _ = 1, 5 do

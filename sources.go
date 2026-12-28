@@ -193,6 +193,7 @@ type exportMsg struct {
 	Ch        [][]float64
 	Av        []float64 // fréquences des autres vols et navires
 	Dtc, File string
+	Who       []string // autres joueurs du même avion
 
 	// Zone de la mission (OgmaHook.lua) : numéro, contour, ou rayon en mètres.
 	N      int

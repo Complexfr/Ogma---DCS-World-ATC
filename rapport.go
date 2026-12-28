@@ -48,9 +48,12 @@ func (a *App) newScrubber(more []string) scrubber {
 	for _, t := range a.e.Tr.Others {
 		l = append(l, t.Pilot, radioName(t.Pilot))
 	}
+	l = append(l, a.aboard...)
 	if a.sh != nil {
 		for _, x := range a.sh.seats {
-			l = append(l, x.peer.Name, radioName(x.peer.Name))
+			for _, p := range x.all() {
+				l = append(l, p.Name, radioName(p.Name))
+			}
 		}
 	}
 	// L'indicatif sert à comprendre la radio : on ne l'enlève que s'il est le pseudo.
