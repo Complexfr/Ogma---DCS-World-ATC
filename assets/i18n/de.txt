@@ -1991,3 +1991,31 @@ Neu: Rollwege im Detail auf 73 weiteren Plätzen: Nevada, Sinai, Irak, Afghanist
 Neu: Slots für Start und Landung, im geteilten Modus und unter Freunden, sobald zwei Spieler denselben Platz benutzen. Sag „say my slot“ oder „request new slot“. Abschaltbar unter „Realismus der Lotsen“.
 Behoben: Manche Landungen wurden im Debriefing nicht bewertet, wenn das Flugzeug nahe der Schwelle aufsetzte.
 Bewertete Versuche und Qualifikationen
+Anzeige in DCS
+<b>Untertitel.</b> Die Nachrichten des ATC erscheinen oben auf dem Bildschirm. Die Schaltfläche <b>DCS-Untertitel</b> oben im Ogma-Fenster schaltet sie aus oder ein. Position und Größe stellst du unter <b>Anzeige in DCS</b> ein.
+Fenster in DCS
+Es zeigt die Station, die letzte Meldung, den nächsten Satz und die Frequenzen. Seine Knöpfe sprechen für dich. Verschiebe es an der Titelleiste.
+Tastenkürzel zum Öffnen
+Strg + Umschalt + O
+Strg + Umschalt + G
+Strg + Alt + O
+Strg + Alt + G
+Kein Fenster
+Ogma mit DCS starten
+Ohne sein Fenster zu öffnen: Es bleibt neben der Uhr.
+Ogma kann nicht mit DCS starten: %s
+der Ogma-Ordner enthält ein Sonderzeichen, das DCS nicht lesen kann: verschiebe ihn
+Ogma ist geschlossen.
+Keine Station auf deiner Frequenz
+Slot
+Fenster in DCS
+Das Ogma-Fenster in DCS
+Im Flug öffnet oder schließt <b>Strg + Umschalt + O</b> ein kleines Fenster im Spiel. Es zeigt die Station, die du hörst, die letzte Meldung des ATC, den nächsten Satz, deinen Slot und die Frequenzen des Platzes.
+<b>Knöpfe.</b> Ein Klick sendet den Satz an den ATC, als hättest du ihn gesagt: oben der empfohlene Satz, dann die üblichen Anfragen des Augenblicks. „Fehler melden“ speichert die Situation für einen Bericht.
+<b>Verschieben.</b> Ziehe das Fenster an der Titelleiste. Ogma merkt sich seinen Platz. Seine Größe richtet sich nach den Untertiteln.
+<b>Tastenkürzel ändern</b> oder Fenster entfernen: Menü <b>Anzeige in DCS</b>.
+<b>Ogma mit DCS starten.</b> Dieses Kästchen im selben Menü startet Ogma zusammen mit dem Spiel, ohne sein Fenster zu öffnen: Es bleibt neben der Uhr. Beim Start kann kurz ein schwarzes Fenster erscheinen.
+Alles liegt in Gespeicherte Spiele\Scripts. Ogma ändert keine Datei im DCS-Ordner, den die Integritätsprüfung der Server kontrolliert. Wer die Verbindung deinstalliert, entfernt auch das Fenster.
+Neu: ein Ogma-Fenster in DCS. Strg + Umschalt + O öffnet es im Flug: Station, letzte Meldung, nächster Satz, Frequenzen und Knöpfe, um mit dem ATC zu sprechen oder ein Problem zu melden. Im DCS-Ordner wird nichts geändert.
+Neu: „Ogma mit DCS starten“, ankreuzbar im Menü „Anzeige in DCS“.
+Schließe DCS und starte es einmal neu, um das Fenster zu laden.

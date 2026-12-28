@@ -1,5 +1,11 @@
 # Ogma, journal des modifications
 
+## 0.41.0 — 28/12/2026
+
+- Nouveau : une fenêtre d'Ogma dans DCS. Ctrl + Maj + O l'ouvre en vol : station, dernier message, phrase à dire, fréquences, et des boutons pour parler à l'ATC ou signaler un défaut. Rien n'est modifié dans le dossier de DCS.
+- Nouveau : « Démarrer Ogma avec DCS », à cocher dans le menu « Affichage dans DCS ».
+- Ferme DCS et relance-le une fois pour charger la fenêtre.
+
 ## 0.40.0 — 28/12/2026
 
 - Nouveau : un carnet dans le débriefing, avec quatre qualifications : VFR, IFR, porte-avions, ravitaillement. Il se remplit tout seul d'après tes vols dans DCS.

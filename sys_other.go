@@ -56,3 +56,5 @@ func runSelf(args ...string) error {
 	}
 	return exec.Command(p, args...).Run()
 }
+
+func plainPath(p string) string { return p }

@@ -1991,3 +1991,31 @@ Nuevo: rodaje detallado en 73 aeródromos más: Nevada, Sinaí, Irak, Afganistá
 Nuevo: slots de salida y llegada, en Compartido y entre amigos, en cuanto dos jugadores usan el mismo aeródromo. Di «say my slot» o «request new slot». Se desactivan en «Realismo del control».
 Corregido: algunos aterrizajes no se puntuaban en el debriefing cuando el avión tocaba cerca del umbral.
 Intentos puntuados y cualificaciones
+Pantalla en DCS
+<b>Subtítulos.</b> Los mensajes del ATC aparecen arriba en la pantalla. El botón <b>Subtítulos DCS</b>, arriba en la ventana de Ogma, los quita o los pone. Posición y tamaño se ajustan en <b>Pantalla en DCS</b>.
+Ventana en DCS
+Muestra la estación, el último mensaje, la frase que decir y las frecuencias. Sus botones hablan por ti. Muévela por su barra de título.
+Atajo para abrirla
+Ctrl + Mayús + O
+Ctrl + Mayús + G
+Ctrl + Alt + O
+Ctrl + Alt + G
+Sin ventana
+Iniciar Ogma con DCS
+Sin abrir su ventana: se queda junto al reloj.
+Ogma no puede iniciarse con DCS: %s
+la carpeta de Ogma contiene un acento o un signo que DCS no sabe leer: muévela
+Ogma está cerrado.
+Ninguna estación en tu frecuencia
+Slot
+ventana en DCS
+La ventana de Ogma en DCS
+En vuelo, <b>Ctrl + Mayús + O</b> abre o cierra una pequeña ventana en el juego. Muestra la estación que oyes, el último mensaje del ATC, la frase que decir, tu slot y las frecuencias del aeródromo.
+<b>Botones.</b> Un clic envía la frase al ATC como si la hubieras dicho: arriba la frase aconsejada, luego las peticiones habituales del momento. «Señalar un fallo» guarda la situación para un informe.
+<b>Mover.</b> Arrastra la ventana por su barra de título. Ogma recuerda su posición. Su tamaño sigue el de los subtítulos.
+<b>Cambiar el atajo</b>, o quitar la ventana: menú <b>Pantalla en DCS</b>.
+<b>Iniciar Ogma con DCS.</b> Esta casilla del mismo menú inicia Ogma junto con el juego, sin abrir su ventana: se queda junto al reloj. Puede aparecer un instante una ventana negra al arrancar.
+Todo está en Partidas guardadas\Scripts. Ogma no modifica ningún archivo de la carpeta de DCS, la que verifica el control de integridad de los servidores. Desinstalar el enlace quita también la ventana.
+Nuevo: una ventana de Ogma en DCS. Ctrl + Mayús + O la abre en vuelo: estación, último mensaje, frase que decir, frecuencias y botones para hablar con el ATC o señalar un problema. No se modifica nada en la carpeta de DCS.
+Nuevo: «Iniciar Ogma con DCS», una casilla en el menú «Pantalla en DCS».
+Cierra DCS y vuelve a abrirlo una vez para cargar la ventana.

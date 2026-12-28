@@ -1991,3 +1991,31 @@ New: detailed taxi routes at 73 more airfields: Nevada, Sinai, Iraq, Afghanistan
 New: departure and arrival slots, in Shared mode and with friends, as soon as two players use the same airfield. Say “say my slot” or “request new slot”. Turn them off in “Control realism”.
 Fixed: some landings were not graded in the debriefing when the aircraft touched down near the threshold.
 Graded attempts and qualifications
+Display in DCS
+<b>Subtitles.</b> ATC messages appear at the top of the screen. The <b>DCS subtitles</b> button, at the top of the Ogma window, turns them off or on. Position and size are set in <b>Display in DCS</b>.
+Window in DCS
+It shows the station, the last message, what to say and the frequencies. Its buttons speak for you. Move it by its title bar.
+Shortcut to open it
+Ctrl + Shift + O
+Ctrl + Shift + G
+Ctrl + Alt + O
+Ctrl + Alt + G
+No window
+Start Ogma with DCS
+Without opening its window: it stays near the clock.
+Ogma cannot start with DCS: %s
+the Ogma folder contains an accent or a character DCS cannot read: move it
+Ogma is closed.
+No station on your frequency
+Slot
+window in DCS
+The Ogma window in DCS
+In flight, <b>Ctrl + Shift + O</b> opens or closes a small window in the game. It shows the station you hear, the last ATC message, what to say, your slot and the airfield frequencies.
+<b>Buttons.</b> One click sends the phrase to ATC as if you had said it: the suggested phrase at the top, then the usual requests of the moment. “Report a fault” keeps the situation for a report.
+<b>Moving.</b> Drag the window by its title bar. Ogma remembers its position. Its size follows that of the subtitles.
+<b>Change the shortcut</b>, or remove the window: <b>Display in DCS</b> menu.
+<b>Start Ogma with DCS.</b> This box in the same menu starts Ogma along with the game, without opening its window: it stays near the clock. A black window may appear for a moment at startup.
+Everything is in Saved Games\Scripts. Ogma changes no file in the DCS folder, the one that servers' integrity check verifies. Uninstalling the link also removes the window.
+New: an Ogma window in DCS. Ctrl + Shift + O opens it in flight: station, last message, what to say, frequencies, and buttons to talk to ATC or report a problem. Nothing is changed in the DCS folder.
+New: “Start Ogma with DCS”, a box to tick in the “Display in DCS” menu.
+Close DCS and start it again once to load the window.

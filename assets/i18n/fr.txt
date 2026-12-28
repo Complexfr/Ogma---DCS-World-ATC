@@ -1991,3 +1991,31 @@ Nouveau : le roulage détaillé sur 73 terrains de plus : Nevada, Sinaï, Irak, 
 Nouveau : des créneaux de départ et d'arrivée, en Partagé et entre amis, dès que deux joueurs utilisent le même terrain. Dis « say my slot » ou « request new slot ». À couper dans « Réalisme du contrôle ».
 Corrigé : certains atterrissages n'étaient pas notés dans le débriefing, quand l'avion touchait près du seuil.
 Essais notés et qualifications
+Affichage dans DCS
+<b>Sous-titres.</b> Les messages de l'ATC s'affichent en haut de l'écran. Le bouton <b>Sous-titres DCS</b>, en haut de la fenêtre d'Ogma, les coupe ou les remet. Position et taille se règlent dans <b>Affichage dans DCS</b>.
+Fenêtre dans DCS
+Elle montre la station, le dernier message, la phrase à dire et les fréquences. Ses boutons parlent à ta place. Déplace-la par sa barre de titre.
+Raccourci pour l'ouvrir
+Ctrl + Maj + O
+Ctrl + Maj + G
+Ctrl + Alt + O
+Ctrl + Alt + G
+Pas de fenêtre
+Démarrer Ogma avec DCS
+Sans ouvrir sa fenêtre : il reste près de l'horloge.
+Ogma ne peut pas démarrer avec DCS : %s
+le dossier d'Ogma contient un accent ou un signe que DCS ne sait pas lire : déplace-le
+Ogma est fermé.
+Aucune station sur ta fréquence
+Créneau
+fenêtre dans DCS
+La fenêtre d'Ogma dans DCS
+En vol, <b>Ctrl + Maj + O</b> ouvre ou ferme une petite fenêtre dans le jeu. Tu y vois la station que tu entends, le dernier message de l'ATC, la phrase à dire, ton créneau et les fréquences du terrain.
+<b>Boutons.</b> Un clic envoie la phrase à l'ATC, comme si tu l'avais dite : la phrase conseillée en haut, puis les demandes courantes du moment. « Signaler un défaut » garde la situation pour un rapport.
+<b>Déplacer.</b> Tire la fenêtre par sa barre de titre. Ogma retient sa place. Sa taille suit celle des sous-titres.
+<b>Changer le raccourci</b>, ou retirer la fenêtre : menu <b>Affichage dans DCS</b>.
+<b>Démarrer Ogma avec DCS.</b> Cette case du même menu lance Ogma en même temps que le jeu, sans ouvrir sa fenêtre : il reste près de l'horloge. Une fenêtre noire peut apparaître un instant au démarrage.
+Tout est dans Parties enregistrées\Scripts. Ogma ne modifie aucun fichier du dossier de DCS, celui que vérifie le contrôle d'intégrité des serveurs. « Désinstaller » la liaison retire aussi la fenêtre.
+Nouveau : une fenêtre d'Ogma dans DCS. Ctrl + Maj + O l'ouvre en vol : station, dernier message, phrase à dire, fréquences, et des boutons pour parler à l'ATC ou signaler un défaut. Rien n'est modifié dans le dossier de DCS.
+Nouveau : « Démarrer Ogma avec DCS », à cocher dans le menu « Affichage dans DCS ».
+Ferme DCS et relance-le une fois pour charger la fenêtre.

@@ -437,3 +437,19 @@ var sysLang = sync.OnceValue(func() string {
 	}
 	return l[0]
 })
+
+// plainPath rend le nom court d'un chemin qui a des accents, si Windows en a un.
+func plainPath(p string) string {
+	if startPath.MatchString(p) {
+		return p
+	}
+	l, err := windows.UTF16PtrFromString(p)
+	if err != nil {
+		return p
+	}
+	b := make([]uint16, 1024)
+	if n, err := windows.GetShortPathName(l, &b[0], uint32(len(b))); err == nil && n > 0 && int(n) < len(b) {
+		return windows.UTF16ToString(b[:n])
+	}
+	return p
+}

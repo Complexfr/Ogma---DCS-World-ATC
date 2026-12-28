@@ -22,7 +22,7 @@ import (
 )
 
 const (
-	version = "0.40.0"
+	version = "0.41.0"
 	uiAddr  = "127.0.0.1:47810"
 )
 
@@ -92,6 +92,8 @@ type Config struct {
 	Coach     bool     `json:"coach"`     // instructeur, bilan parlé après le vol
 	Transit   bool     `json:"transit"`   // rappel du calage à la transition
 	Slips     bool     `json:"slips"`     // erreurs du contrôleur, vite corrigées
+	Panel     string   `json:"panel"`     // touche de la fenêtre dans DCS, vide : pas de fenêtre
+	WithDCS   bool     `json:"withDcs"`   // démarrer Ogma avec DCS
 	Slots     bool     `json:"slots"`     // créneaux entre joueurs
 	Relief    bool     `json:"relief"`    // relève des contrôleurs
 	Range     bool     `json:"range"`     // portée radio réaliste, relief compris
@@ -128,6 +130,7 @@ type entry struct {
 }
 
 type App struct {
+	panel   panelState // fenêtre dans DCS
 	lb      *Logbook
 	leg     leg
 	miz     mizMade // dernière mission créée
@@ -248,7 +251,7 @@ type speech struct {
 }
 
 func defaults() Config {
-	return Config{Callsign: "Colt 1-1", RealFreq: true, SrsKeys: true, Source: "sim", PTT: PTT{Key: 0x13}, Volume: 0.8, Radio: true, Chatter: true, Moods: true, Range: true, Coach: true, Slips: true, Transit: true, Relief: true, Slots: true, Missions: true, Presets: true, Areas: true, Updates: true, Model: "precis", Speed: 1.1, Subs: "haut", SrsAddr: "127.0.0.1:5002", SubsSize: "moyen", SubsMe: true, Threads: min(4, max(2, runtime.NumCPU()/3))}
+	return Config{Callsign: "Colt 1-1", RealFreq: true, SrsKeys: true, Source: "sim", PTT: PTT{Key: 0x13}, Volume: 0.8, Radio: true, Chatter: true, Moods: true, Range: true, Coach: true, Slips: true, Transit: true, Relief: true, Slots: true, Panel: "Ctrl+Shift+o", Missions: true, Presets: true, Areas: true, Updates: true, Model: "precis", Speed: 1.1, Subs: "haut", SrsAddr: "127.0.0.1:5002", SubsSize: "moyen", SubsMe: true, Threads: min(4, max(2, runtime.NumCPU()/3))}
 }
 
 func (a *App) load() {
@@ -311,6 +314,9 @@ func (a *App) apply() {
 		} else {
 			a.e.Auth.On = false
 		}
+	}
+	if !slices.Contains(panelKeys, a.cfg.Panel) {
+		a.cfg.Panel = panelKeys[0]
 	}
 	if a.cfg.Copilot != copRead && a.cfg.Copilot != copAll {
 		a.cfg.Copilot = ""
@@ -395,6 +401,7 @@ func newApp(dir string) *App {
 	a := &App{dir: dir, e: newEngine(batumi), sim: newSim(batumi), srsPort: 7082, srsKick: make(chan struct{}, 1), txRadio: -1, speech: make(chan speech, 20), voiceOK: "absente", tacStatus: "désactivé"}
 	a.book = loadBook(dir)
 	a.lb = loadLogbook(dir)
+	a.panel = loadPanel(dir)
 	a.e.Book = a.book
 	a.e.Light = func(color, mean string) {
 		text := "Signal de la tour : " + color + ", " + mean + "."
@@ -952,6 +959,7 @@ func (a *App) ticks() {
 			}
 			a.fieldChanged()
 			a.teach(now)
+			a.panelTick(now)
 			a.loadTick(now)
 			a.controlTick(now)
 			a.coachTick(a.e.Tr.Own, now)
@@ -1730,6 +1738,14 @@ func (a *App) command(body []byte) error {
 			a.srsJoin = false
 			a.setShared()
 		}
+		if n.WithDCS != old.WithDCS {
+			if err := a.setWithDCS(); err != nil {
+				a.cfg.WithDCS = false
+				a.save()
+				a.setWithDCS()
+				a.add("info", "Ogma ne peut pas démarrer avec DCS : "+err.Error()+".", "")
+			}
+		}
 		if n.Phone != old.Phone {
 			a.setPhone()
 		}
@@ -1821,11 +1837,19 @@ func (a *App) command(body []byte) error {
 				return err
 			}
 		}
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		return a.setWithDCS()
 	case "install", "uninstall":
 		for _, d := range dcsProfiles() {
 			if d == c.Arg {
 				if c.Cmd == "install" {
-					return installHook(d)
+					if err := installHook(d); err != nil {
+						return err
+					}
+					a.mu.Lock()
+					defer a.mu.Unlock()
+					return a.setWithDCS()
 				}
 				return uninstallHook(d)
 			}
@@ -2157,6 +2181,7 @@ func main() {
 	noWin := flag.Bool("sans-fenetre", false, "ne pas ouvrir l'interface")
 	dir := flag.String("donnees", dataDir(), "dossier de données")
 	after := flag.Bool("apres-maj", false, "relance après une mise à jour")
+	quiet := flag.Bool("avec-dcs", false, "lancé par DCS : pas de fenêtre")
 	redo := flag.Bool("rejouer", false, "rejoue les vols enregistrés avec cette version, puis s'arrête")
 	flag.Parse()
 	if *redo {
@@ -2169,6 +2194,9 @@ func main() {
 	for i := 0; err != nil && *after && i < 40; i++ { // l'ancienne version se ferme
 		time.Sleep(250 * time.Millisecond)
 		l, err = net.Listen("tcp4", uiAddr)
+	}
+	if err != nil && *quiet {
+		return
 	}
 	if err != nil {
 		// Ogma tourne sans doute déjà : on lui demande d'afficher sa fenêtre.
@@ -2203,7 +2231,7 @@ func main() {
 		log.Print("UDP : ", err)
 		a.add("info", "Liaison avec DCS impossible : le port local 47811 n'est pas disponible. Ferme le programme qui l'utilise, puis relance Ogma.", "")
 	}
-	refreshHooks()
+	refreshHooks(a.cfg.WithDCS)
 	go a.ticks()
 	go a.watchDCS()
 	go a.watchReruns()
@@ -2223,7 +2251,7 @@ func main() {
 	a.startTacview()
 	a.mu.Unlock()
 	go a.serve(l)
-	if !*noWin {
+	if !*noWin && !*quiet {
 		go showUI(*dir)
 	}
 	// Fermer la fenêtre n'arrête pas Ogma : il reste près de l'horloge.

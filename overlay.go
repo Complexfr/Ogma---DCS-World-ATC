@@ -22,6 +22,12 @@ var missionLua []byte
 //go:embed assets/OgmaSubtitles.dlg
 var subsDlg []byte
 
+//go:embed assets/OgmaPanel.lua
+var panelLua []byte
+
+//go:embed assets/OgmaPanel.dlg
+var panelDlg []byte
+
 const overlayPort = 47812
 
 func overlayFiles(profile string) map[string][]byte {
@@ -29,6 +35,8 @@ func overlayFiles(profile string) map[string][]byte {
 		filepath.Join(profile, "Scripts", "Hooks", "OgmaHook.lua"):     hookLua,
 		filepath.Join(profile, "Scripts", "Ogma", "OgmaSubtitles.dlg"): subsDlg,
 		filepath.Join(profile, "Scripts", "Ogma", "OgmaMission.lua"):   missionLua,
+		filepath.Join(profile, "Scripts", "Ogma", "OgmaPanel.lua"):     panelLua,
+		filepath.Join(profile, "Scripts", "Ogma", "OgmaPanel.dlg"):     panelDlg,
 	}
 }
 
@@ -51,6 +59,7 @@ func uninstallOverlay(profile string) {
 	for f := range overlayFiles(profile) {
 		os.Remove(f)
 	}
+	os.Remove(startFile(profile))
 }
 
 // wrap coupe un texte en lignes, sans couper les mots.
@@ -165,6 +174,12 @@ func (a *App) onOverlay(m exportMsg) bool {
 		a.chatAt, a.chatID = time.Now(), m.ID
 		a.mu.Unlock()
 		a.hear(strings.Join(strings.Fields(m.Text), " "), "chat du jeu")
+	case "w", "q":
+		a.mu.Lock()
+		a.panel.on(m)
+		a.mu.Unlock()
+	case "b":
+		a.panelClick(m.ID, m.Text)
 	case "x":
 		a.mu.Lock()
 		a.ia.state, a.ia.at = m.Text, time.Now()

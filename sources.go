@@ -109,13 +109,14 @@ func installHook(profile string) error {
 
 // refreshHooks met à jour le script d'Ogma là où la liaison est déjà installée.
 // L'Export.lua de l'utilisateur n'est pas touché.
-func refreshHooks() {
+func refreshHooks(start bool) {
 	for _, d := range dcsProfiles() {
 		b, err := os.ReadFile(filepath.Join(d, "Scripts", "Export.lua"))
 		if err != nil || !strings.Contains(string(b), markBegin) {
 			continue
 		}
 		installOverlay(d)
+		writeStart(d, start)
 		if hookInstalled(d) {
 			continue
 		}
@@ -171,6 +172,7 @@ type exportMsg struct {
 	MmHg               float64
 	WN, WE             *float64
 	Side               string
+	X, Y               float64 // place de la fenêtre d'Ogma dans DCS
 	TOD                float64 // heure de la mission, en secondes
 	Own, OK            *bool
 	Obj, MP, Host      *bool // droits d'export, partie multijoueur, partie hébergée ici

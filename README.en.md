@@ -10,7 +10,7 @@ The window and the guide are available in English, French, German, Spanish and C
 
 ### [⬇ Download Ogma.exe](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
 
-Version 0.40.0 · Windows 10 or 11, 64-bit · [Changelog (in French)](CHANGELOG.md)
+Version 0.41.0 · Windows 10 or 11, 64-bit · [Changelog (in French)](CHANGELOG.md)
 
 ![The Ogma window: aircraft radios, map, exchanges with Batumi Ground and menus](docs/images/window.en.png)
 
@@ -51,6 +51,7 @@ Version 0.40.0 · Windows 10 or 11, 64-bit · [Changelog (in French)](CHANGELOG.
 **Comfort**
 - Window and guide in five languages, chosen at the top of the window. Translations were made by an AI and have not been proofread by native speakers.
 - Subtitles in DCS and requests through the game chat.
+- Ogma window inside DCS, opened with a shortcut: last message, what to say, frequencies, request buttons. No file in the DCS folder is changed.
 - Radio keys taken from SRS, or a joystick button.
 - On the home page, the frequencies, runways and beacons of any airfield.
 - Kneeboard pages: one per chosen airfield, written in one go and deleted with one click.

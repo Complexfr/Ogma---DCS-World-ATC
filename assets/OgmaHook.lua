@@ -1,4 +1,4 @@
--- Ogma : affiche dans DCS les sous-titres de l'ATC et transmet à Ogma les
+-- Ogma : affiche dans DCS les sous-titres de l'ATC et sa fenêtre, et transmet à Ogma les
 -- messages du chat qui commencent par « atc ». Échange en UDP sur ce PC
 -- seulement (127.0.0.1). Lit aussi la carte et la météo de la mission, les canaux
 -- radio des avions, l'indicatif de l'AWACS et les zones interdites ou de tir. Ne modifie rien dans
@@ -24,6 +24,23 @@ local function load()
   local tx = socket.udp()
   tx:settimeout(0)
   local function send(s) tx:sendto(s, "127.0.0.1", 47811) end
+
+  -- La fenêtre d'Ogma est à part : une erreur chez elle laisse les sous-titres.
+  local panel
+  local fine, why = pcall(function() panel = assert(loadfile(lfs.writedir() .. "Scripts\\Ogma\\OgmaPanel.lua"))()(send) end)
+  if not fine then net.log("[Ogma] fenêtre d'Ogma : " .. tostring(why)) end
+
+  -- « Démarrer Ogma avec DCS » : Ogma écrit lui-même son chemin dans ce fichier
+  -- quand la case est cochée, et l'efface sinon.
+  pcall(function()
+    local f = io.open(lfs.writedir() .. "Scripts\\Ogma\\demarrer.txt", "r")
+    if not f then return end
+    local exe = f:read("*l")
+    f:close()
+    if exe and exe:match('^%a:\\[^"%%%c]+%.[eE][xX][eE]$') and lfs.attributes(exe, "mode") == "file" then
+      os.execute('start "" "' .. exe .. '" -avec-dcs')
+    end
+  end)
 
   local window, failed, skins, rows = nil, false, {}, {}
   local shown, untilT, beat = false, 0, -10
@@ -112,6 +129,8 @@ local function load()
       local lines = {}
       for l in (body .. "\n"):gmatch("([^\n]*)\n") do if l ~= "" then lines[#lines + 1] = l end end
       show(tonumber(part[2]) or 5, part[3], tonumber(part[4]) or 20, lines)
+    elseif part[1] == "W" then
+      if panel then panel.update(part, body) end
     elseif part[1] == "X" then
       order(part[2], part[3], part[4])
     elseif part[1] == "H" then
@@ -399,9 +418,10 @@ local function load()
       local ok, err = pcall(handle, s)
       if not ok then net.log("[Ogma] message : " .. tostring(err)) end
     end
+    if panel then pcall(panel.frame, now) end
     if shown and now > untilT then pcall(hide) end
   end
-  function h.onSimulationStop() pcall(hide) wx, units, areas = nil, nil, nil end
+  function h.onSimulationStop() pcall(hide) if panel then pcall(panel.stop) end wx, units, areas = nil, nil, nil end
   function h.onMissionLoadEnd() wx, units, areas = nil, nil, nil end
 
   -- Seulement les messages adressés à l'ATC : « atc request taxi ».
