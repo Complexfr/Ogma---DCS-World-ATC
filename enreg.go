@@ -1,0 +1,631 @@
+package main
+
+import (
+	"bytes"
+	"compress/gzip"
+	"encoding/json"
+	"io"
+	"log"
+	"math"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"sort"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// Enregistrement d'un vol : tout ce que l'ATC a su, pour pouvoir rejouer le vol
+// avec une autre version d'Ogma et comparer ses réponses. Une ligne JSON par
+// évènement, compressée, à côté de la transcription.
+
+const (
+	recNear  = 5 * nm
+	recFar   = 40 * nm
+	recFlush = time.Minute
+	recMax   = 40 << 20 // octets avant compression
+)
+
+type recEvent struct {
+	K    string    `json:"k"` // "env", "o" toi, "a" avion, "m" message, "r" réponse, "n" défaut signalé
+	T    float64   `json:"t"` // secondes depuis le début
+	ID   string    `json:"id,omitempty"`
+	Type string    `json:"type,omitempty"`
+	Side string    `json:"side,omitempty"`
+	P    []float64 `json:"p,omitempty"` // latitude, longitude, mètres, 1 au sol, train
+	Text string    `json:"text,omitempty"`
+	F    []float64 `json:"f,omitempty"` // fréquences émises
+	On   bool      `json:"on,omitempty"`
+	Env  *recEnv   `json:"env,omitempty"`
+}
+
+// recEnv est la situation générale, écrite quand elle change.
+type recEnv struct {
+	V       string      `json:"v"` // version d'Ogma
+	T0      string      `json:"t0,omitempty"`
+	Map     string      `json:"map"`
+	Field   string      `json:"field"`
+	Lock    bool        `json:"lock,omitempty"` // terrain choisi à la main
+	Theatre Theatre     `json:"theatre"`
+	Plane   string      `json:"plane,omitempty"`
+	Call    string      `json:"call"`
+	Names   []string    `json:"names,omitempty"`
+	Force   string      `json:"force,omitempty"`
+	WindDir float64     `json:"windDir"`
+	WindKt  float64     `json:"windKt"`
+	WindOK  bool        `json:"windOK"`
+	QNH     float64     `json:"qnh"`
+	InHg    bool        `json:"inhg,omitempty"`
+	HPa     bool        `json:"hpa,omitempty"`
+	Wx      Weather     `json:"wx"`
+	French  bool        `json:"french,omitempty"`
+	Range   bool        `json:"range,omitempty"`
+	Moods   bool        `json:"moods,omitempty"`
+	Awacs   string      `json:"awacs,omitempty"`
+	Own     [][]float64 `json:"own,omitempty"` // canaux préréglés
+	OwnType string      `json:"ownType,omitempty"`
+	Busy    []float64   `json:"busy,omitempty"`
+	Sees    bool        `json:"sees"`
+}
+
+type recorder struct {
+	t0    time.Time
+	pre   []recEvent // les dernières secondes avant le premier message
+	buf   bytes.Buffer
+	env   string
+	size  int
+	flush time.Time
+	far   map[string]time.Time
+	id    string // vol en cours d'écriture
+}
+
+func recPath(dir, id string) string { return filepath.Join(flightDir(dir), id+".enreg") }
+
+func (a *App) recEnv() *recEnv {
+	e := a.e
+	v := &recEnv{V: version, Map: e.F.Map, Field: e.F.main().Name, Lock: a.cfg.Field != "", Theatre: e.Theatre, Plane: a.plane, Call: a.cfg.Callsign, Force: e.Force,
+		WindDir: math.Round(e.WindDir), WindKt: math.Round(e.WindKt), WindOK: e.WindOK, QNH: math.Round(e.QNH*10) / 10, InHg: e.InHg, HPa: e.HPa, Wx: e.Wx, French: e.French, Range: e.Range, Moods: e.Moods, Awacs: e.Awacs, Sees: e.Tr.SeesOthers}
+	if p := e.Pilots["own"]; p != nil {
+		v.Names = p.Names
+	}
+	if b := e.Presets; b != nil {
+		v.Own, v.OwnType, v.Busy = b.Own, b.Type, b.Busy
+	}
+	return v
+}
+
+func (r *recorder) at(now time.Time) float64 {
+	return math.Round(now.Sub(r.t0).Seconds()*10) / 10
+}
+
+// recording ouvre l'enregistrement du vol en cours, nil s'il n'y a pas lieu
+// (verrou tenu).
+func (a *App) recording() *recorder {
+	r := &a.recd
+	if a.cfg.Source != "dcs" || a.fl == nil || a.fl.Sim {
+		return nil
+	}
+	if r.id != a.fl.ID {
+		a.recSave()
+		pre := r.pre
+		*r = recorder{id: a.fl.ID, t0: a.e.Now(), flush: a.e.Now(), far: map[string]time.Time{}}
+		if len(pre) > 0 {
+			r.t0 = r.t0.Add(-time.Duration(len(pre)) * time.Second)
+		}
+		a.recNote(r, 0)
+		n := map[float64]int{}
+		for _, x := range pre { // chaque seconde passée garde son rang
+			if _, ok := n[x.T]; !ok {
+				n[x.T] = len(n)
+			}
+			x.T = float64(n[x.T])
+			r.put(x)
+		}
+	}
+	if r.size > recMax {
+		return nil
+	}
+	return r
+}
+
+func (r *recorder) put(x recEvent) {
+	b, err := json.Marshal(x)
+	if err != nil {
+		return
+	}
+	r.size += len(b) + 1
+	r.buf.Write(append(b, '\n'))
+}
+
+// recNote écrit la situation générale si elle a changé.
+func (a *App) recNote(r *recorder, t float64) {
+	v := a.recEnv()
+	b, _ := json.Marshal(v)
+	if string(b) == r.env {
+		return
+	}
+	first := r.env == ""
+	r.env = string(b)
+	if first {
+		v.T0 = r.t0.Format("15:04:05")
+	}
+	r.put(recEvent{K: "env", T: t, Env: v})
+}
+
+func obsOf(k string, t *Track, at float64) recEvent {
+	g := 0.0
+	if t.Ground {
+		g = 1
+	}
+	r6 := func(v float64) float64 { return math.Round(v*1e6) / 1e6 }
+	return recEvent{K: k, T: at, ID: t.ID, Type: t.Type, Side: t.Side, P: []float64{r6(t.raw[0]), r6(t.raw[1]), math.Round(t.raw[2]*10) / 10, g}}
+}
+
+// recTick garde la position de chacun, chaque seconde (verrou tenu).
+func (a *App) recTick(now time.Time) {
+	o := a.e.Tr.Own
+	if a.recd.id != "" && (a.fl == nil || a.fl.ID != a.recd.id) { // vol fini
+		a.recSave()
+		a.recd = recorder{}
+	}
+	if a.cfg.Source != "dcs" || o == nil || a.paused || now.Sub(o.Seen) > 3*time.Second {
+		return
+	}
+	r := a.recording()
+	frame := func(at float64, far bool) []recEvent {
+		me := obsOf("o", o, at)
+		if a.e.gearSeen {
+			me.P = append(me.P, a.e.Gear)
+		}
+		l := []recEvent{me}
+		for _, t := range a.e.Tr.List() {
+			d := t.Pos.Sub(o.Pos).Len()
+			if d > recFar || d > recNear && !far {
+				continue
+			}
+			l = append(l, obsOf("a", t, at))
+		}
+		return l
+	}
+	if r == nil {
+		if a.fl == nil {
+			p := &a.recd
+			at := float64(now.Unix())
+			for len(p.pre) > 0 && at-p.pre[0].T > 3 {
+				p.pre = p.pre[1:]
+			}
+			p.pre = append(p.pre, frame(at, true)...)
+		}
+		return
+	}
+	a.recNote(r, r.at(now))
+	for _, x := range frame(r.at(now), now.Unix()%5 == 0) {
+		r.put(x)
+	}
+	if now.Sub(r.flush) > recFlush {
+		a.recSave()
+	}
+}
+
+// recSave ajoute au fichier ce qui attend en mémoire (verrou tenu).
+func (a *App) recSave() {
+	r := &a.recd
+	r.flush = a.e.Now()
+	if r.id == "" || r.buf.Len() == 0 || os.MkdirAll(flightDir(a.dir), 0o755) != nil {
+		return
+	}
+	f, err := os.OpenFile(recPath(a.dir, r.id), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
+	if err != nil {
+		return
+	}
+	defer f.Close()
+	var z bytes.Buffer
+	w, _ := gzip.NewWriterLevel(&z, gzip.BestCompression)
+	w.Write(r.buf.Bytes())
+	w.Close()
+	f.Write(z.Bytes()) // un bloc complet à la fois : une coupure ne perd que le dernier
+	r.buf.Reset()
+}
+
+func (a *App) recSaid(text string, tuned []float64, on bool) {
+	if r := a.recording(); r != nil {
+		t := r.at(a.e.Now())
+		a.recNote(r, t)
+		r.put(recEvent{K: "m", T: t, Text: text, F: tuned, On: on})
+	}
+}
+
+func (a *App) recReply(text string) {
+	if a.fl == nil {
+		return
+	}
+	if r := a.recording(); r != nil {
+		r.put(recEvent{K: "r", T: r.at(a.e.Now()), Text: text})
+	}
+}
+
+// readRec lit un enregistrement, même coupé.
+func readRec(f string) ([]recEvent, error) {
+	b, err := os.ReadFile(f)
+	if err != nil {
+		return nil, err
+	}
+	z, err := gzip.NewReader(bytes.NewReader(b))
+	if err != nil {
+		return nil, err
+	}
+	b, _ = io.ReadAll(io.LimitReader(z, 4*recMax))
+	var l []recEvent
+	for _, x := range bytes.Split(b, []byte("\n")) {
+		var v recEvent
+		if len(x) > 0 && json.Unmarshal(x, &v) == nil {
+			l = append(l, v)
+		}
+	}
+	return l, nil
+}
+
+// ---- Rejeu avec cette version ----------------------------------------------------
+
+const (
+	gotOK   = "compris"
+	gotLost = "incompris" // « say again »
+	gotNone = "muet"
+)
+
+type recMsg struct {
+	T    float64  `json:"t"`
+	Said string   `json:"said"`
+	Got  []string `json:"got"`
+	Kind string   `json:"kind"`
+}
+
+type recResult struct {
+	Version string   `json:"version"`
+	Msgs    []recMsg `json:"msgs"`
+	Auto    []string `json:"auto"` // messages venus de l'ATC sans demande
+	when    []int    // leur heure, en secondes
+}
+
+type recDiff struct {
+	T        float64 `json:"t"`
+	Said     string  `json:"said"`
+	Old      string  `json:"old"`
+	New      string  `json:"new"`
+	Verdict  string  `json:"verdict"` // "mieux", "moins bien" ou "autre"
+	WhenText string  `json:"time,omitempty"`
+}
+
+type recReport struct {
+	Result recResult `json:"result"`
+	Before string    `json:"before,omitempty"` // version comparée
+	Same   int       `json:"same"`
+	Diffs  []recDiff `json:"diffs,omitempty"`
+}
+
+var reAskAgain = regexp.MustCompile(`(?i)\bsay again\b|did not understand|répétez|repetez|pas compris|say your position and intentions`)
+
+func kindOf(got []string) string {
+	switch {
+	case len(got) == 0:
+		return gotNone
+	case reAskAgain.MatchString(strings.Join(got, " ")):
+		return gotLost
+	}
+	return gotOK
+}
+
+// rerun rejoue un vol : mêmes positions, même météo, mêmes phrases.
+func rerun(l []recEvent) recResult {
+	res := recResult{Version: version, Msgs: []recMsg{}, Auto: []string{}}
+	var e *Engine
+	t0 := time.Date(2001, 1, 1, 12, 0, 0, 0, time.UTC)
+	now := t0
+	var lock, sees bool
+	call := ""
+	own := func() *Pilot {
+		if p := e.Pilots["own"]; p != nil {
+			return p
+		}
+		return e.Pilot("own", call)
+	}
+	last := math.Inf(-1) // dernier message du pilote
+	env := func(v *recEnv) {
+		f := fieldNamed(v.Map, v.Field)
+		if f == nil {
+			return
+		}
+		if e == nil {
+			e = newEngine(f)
+			e.Now = func() time.Time { return now }
+			e.Out = func(p *Pilot, s string) {
+				if n := len(res.Msgs); n > 0 && now.Sub(t0).Seconds()-last < 1.5 {
+					res.Msgs[n-1].Got = append(res.Msgs[n-1].Got, s)
+				} else {
+					res.Auto, res.when = append(res.Auto, s), append(res.when, int(now.Sub(t0).Seconds()))
+				}
+			}
+		} else if v.Lock && f != e.F.main() {
+			e.SetField(f)
+		}
+		lock, sees = v.Lock, v.Sees
+		e.Theatre, e.Force, e.Awacs = v.Theatre, v.Force, v.Awacs
+		e.WindDir, e.WindKt, e.WindOK, e.QNH, e.InHg, e.HPa = v.WindDir, v.WindKt, v.WindOK, v.QNH, v.InHg, v.HPa
+		if e.Wx = v.Wx; !e.Wx.At.IsZero() {
+			e.Wx.At = now
+		}
+		e.French, e.Range, e.Moods = v.French, v.Range, v.Moods
+		if v.Own != nil && e.Presets == nil {
+			e.Presets = &presetBook{Own: v.Own, Type: v.OwnType, Busy: v.Busy}
+		}
+		if e.Presets != nil {
+			e.Presets.At = now
+		}
+		call = v.Call
+		own().Names = append([]string{v.Call}, v.Names...)
+	}
+	sec := 0
+	for _, x := range l {
+		if x.K == "env" && x.Env != nil {
+			now = t0.Add(time.Duration(x.T * float64(time.Second)))
+			env(x.Env)
+			continue
+		}
+		if e == nil {
+			continue
+		}
+		for ; float64(sec+1) <= x.T; sec++ {
+			now = t0.Add(time.Duration(sec+1) * time.Second)
+			e.Tr.SeesOthers = sees
+			e.Tick()
+			if !lock {
+				e.Follow()
+			}
+		}
+		now = t0.Add(time.Duration(x.T * float64(time.Second)))
+		switch x.K {
+		case "o", "a":
+			if len(x.P) < 4 {
+				continue
+			}
+			o := Obs{ID: x.ID, Type: x.Type, Side: x.Side, Lat: x.P[0], Lon: x.P[1], AltM: x.P[2], AGLm: 1000 * (1 - x.P[3])}
+			if x.K == "a" {
+				e.Tr.Put(o, now)
+				continue
+			}
+			e.Tr.SetOwn(o, now)
+			if len(x.P) > 4 {
+				e.SetGear(x.P[4])
+			}
+		case "m":
+			last = x.T
+			res.Msgs = append(res.Msgs, recMsg{T: x.T, Said: x.Text})
+			p, text := own(), e.english(x.Text)
+			switch {
+			case !x.On:
+				e.onAir = false
+				if svc := e.addressed(text); svc != "" {
+					e.HearSide(svc, text)
+				} else {
+					p.Svc = ""
+					e.Hear(p, text)
+				}
+			case len(x.F) > 0:
+				if !lock {
+					e.remap(x.F)
+				}
+				e.Receive(own(), text, x.F)
+			}
+		}
+	}
+	for i := range res.Msgs {
+		res.Msgs[i].Kind = kindOf(res.Msgs[i].Got)
+	}
+	return res
+}
+
+// flown donne les réponses reçues en vol, dans la même forme.
+func flown(l []recEvent) recResult {
+	res := recResult{}
+	for _, x := range l {
+		switch x.K {
+		case "env":
+			if x.Env != nil && res.Version == "" {
+				res.Version = x.Env.V
+			}
+		case "m":
+			res.Msgs = append(res.Msgs, recMsg{T: x.T, Said: x.Text})
+		case "r":
+			if n := len(res.Msgs); n > 0 && x.T-res.Msgs[n-1].T < 1.5 {
+				res.Msgs[n-1].Got = append(res.Msgs[n-1].Got, x.Text)
+			} else {
+				res.Auto = append(res.Auto, x.Text)
+			}
+		}
+	}
+	for i := range res.Msgs {
+		res.Msgs[i].Kind = kindOf(res.Msgs[i].Got)
+	}
+	return res
+}
+
+var (
+	reDrawn  = regexp.MustCompile(`(squawk|transpondeur|mode 1 code|mode 1) \d+`) // tirés au sort
+	reSpaces = regexp.MustCompile(`\s+`)
+)
+
+func sameSay(s string) string {
+	s = strings.NewReplacer("good day, ", "", "welcome, ", "", "bonjour, ", "").Replace(s) // selon le contrôleur
+	s = reDrawn.ReplaceAllString(strings.ToLower(s), "$1 #")
+	return reSpaces.ReplaceAllString(s, " ")
+}
+
+// against compare deux rejeux du même vol.
+func (n recResult) against(o recResult) recReport {
+	r := recReport{Result: n, Before: o.Version}
+	for i, m := range n.Msgs {
+		if i >= len(o.Msgs) || o.Msgs[i].Said != m.Said {
+			break
+		}
+		a, b := strings.Join(o.Msgs[i].Got, " / "), strings.Join(m.Got, " / ")
+		if sameSay(a) == sameSay(b) {
+			r.Same++
+			continue
+		}
+		v, w := "autre", o.Msgs[i].Kind
+		if m.Kind == gotOK && w == gotLost {
+			v = "mieux"
+		} else if m.Kind == gotLost && w != gotLost || m.Kind == gotNone && w == gotOK {
+			v = "moins bien"
+		}
+		r.Diffs = append(r.Diffs, recDiff{T: m.T, Said: m.Said, Old: a, New: b, Verdict: v})
+	}
+	left := map[string]int{}
+	for _, x := range o.Auto {
+		left[sameSay(x)]++
+	}
+	for _, x := range n.Auto {
+		if k := sameSay(x); left[k] > 0 {
+			left[k]--
+		} else {
+			r.Diffs = append(r.Diffs, recDiff{New: x, Verdict: "autre"})
+		}
+	}
+	for _, x := range o.Auto {
+		if k := sameSay(x); left[k] > 0 {
+			left[k]--
+			r.Diffs = append(r.Diffs, recDiff{Old: x, Verdict: "autre"})
+		}
+	}
+	return r
+}
+
+func rerunPath(dir, id string) string { return filepath.Join(flightDir(dir), id+".rejoue") }
+
+func readRerun(f string) (r recReport, ok bool) {
+	b, err := os.ReadFile(f)
+	return r, err == nil && json.Unmarshal(b, &r) == nil
+}
+
+// rerunAll rejoue les vols que cette version n'a pas encore vus. Lancé dans un
+// programme à part, pour ne jamais gêner un vol. skip est le vol en cours.
+func rerunAll(dir, skip string) {
+	l, _ := filepath.Glob(filepath.Join(flightDir(dir), "*.enreg"))
+	sort.Strings(l)
+	for _, f := range l {
+		id := strings.TrimSuffix(filepath.Base(f), ".enreg")
+		if id == skip {
+			continue
+		}
+		old, had := readRerun(rerunPath(dir, id))
+		if had && old.Result.Version == version {
+			continue
+		}
+		ev, err := readRec(f)
+		if err != nil || len(ev) == 0 {
+			continue
+		}
+		ev = slices.DeleteFunc(ev, func(x recEvent) bool { return x.T < 0 })
+		res := rerun(ev)
+		rep := recReport{Result: res}
+		if had {
+			rep = res.against(old.Result)
+		} else if fl := flown(ev); fl.Version != version {
+			rep = res.against(fl)
+		}
+		if b, err := json.Marshal(rep); err == nil {
+			replaceFile(rerunPath(dir, id), b)
+		}
+	}
+}
+
+// rerunNeeded dit si un vol attend d'être rejoué par cette version.
+func rerunNeeded(dir, skip string) bool {
+	l, _ := filepath.Glob(filepath.Join(flightDir(dir), "*.enreg"))
+	for _, f := range l {
+		id := strings.TrimSuffix(filepath.Base(f), ".enreg")
+		if r, ok := readRerun(rerunPath(dir, id)); id != skip && (!ok || r.Result.Version != version) {
+			return true
+		}
+	}
+	return false
+}
+
+// watchReruns rejoue les vols quand DCS est fermé, puis dit ce qui a changé.
+func (a *App) watchReruns() {
+	for time.Sleep(15 * time.Second); ; time.Sleep(2 * time.Minute) {
+		a.mu.Lock()
+		busy, cur := a.dcsRunning || a.dcsLive || a.talking, a.recd.id
+		if !busy && cur != "" { // DCS fermé : ce vol est fini
+			if a.saveFlight(); a.fl != nil && a.fl.ID == cur {
+				a.fl, a.wait = nil, nil
+			}
+			a.recSave()
+			a.recd, cur = recorder{}, ""
+		}
+		a.mu.Unlock()
+		if busy || !rerunNeeded(a.dir, cur) {
+			continue
+		}
+		before := a.rerunSum()
+		if err := runSelf("-rejouer", "-donnees", a.dir); err != nil {
+			log.Print("rejeu des vols : ", err)
+			return
+		}
+		if s := a.rerunSum(); s != before && s != "" {
+			a.mu.Lock()
+			a.logLine("info", s, "")
+			a.mu.Unlock()
+		}
+	}
+}
+
+// rerunSum résume les comparaisons de cette version.
+func (a *App) rerunSum() string {
+	l, _ := filepath.Glob(filepath.Join(flightDir(a.dir), "*.rejoue"))
+	n, msgs, bad, good := 0, 0, 0, 0
+	for _, f := range l {
+		r, ok := readRerun(f)
+		if !ok || r.Before == "" || r.Before == version || r.Result.Version != version {
+			continue
+		}
+		n++
+		msgs += len(r.Result.Msgs)
+		for _, d := range r.Diffs {
+			switch d.Verdict {
+			case "mieux":
+				good++
+			case "moins bien":
+				bad++
+			}
+		}
+	}
+	if n == 0 {
+		return ""
+	}
+	return rerunText(n, msgs, good, bad)
+}
+
+func rerunText(n, msgs, good, bad int) string {
+	return "Vols rejoués avec la version " + version + " : " + strconv.Itoa(n) + ". Messages : " + strconv.Itoa(msgs) + ". Mieux compris : " + strconv.Itoa(good) + ". Moins bien compris : " + strconv.Itoa(bad) + "."
+}
+
+// rerunView donne la comparaison d'un vol, nil s'il n'y en a pas.
+func (a *App) rerunView(id string) any {
+	if id == "" || id != filepath.Base(id) {
+		return nil
+	}
+	r, ok := readRerun(rerunPath(a.dir, id))
+	if !ok || r.Before == "" {
+		return nil
+	}
+	return map[string]any{"version": r.Result.Version, "before": r.Before, "same": r.Same, "msgs": len(r.Result.Msgs), "diffs": r.Diffs}
+}
+
+func removeFlight(base string) {
+	for _, x := range []string{".json", ".trajet", ".enreg", ".rejoue"} {
+		os.Remove(base + x)
+	}
+}

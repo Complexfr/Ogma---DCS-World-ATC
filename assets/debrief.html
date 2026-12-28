@@ -66,7 +66,7 @@ const card=(t,sub,x)=>{const c=el('div',null,'c');c.append(el('h4',t));if(sub)c.
 const why=(t,...x)=>{const d=el('details'),s=el('summary',t);d.append(s,...x);return d};
 
 async function show(id){cur=id;$('tir').classList.remove('on');[...$('l').children].forEach((b,i)=>b.classList.toggle('on',list[i].id===id));
- const q=encodeURIComponent(id),[V,B]=await Promise.all(['/api/vols?id=','/api/bilan?id='].map(u=>fetch(u+q).then(r=>r.json()))),f=V.flights[0];if(!f||cur!==id)return;
+ const q=encodeURIComponent(id),[V,B,J]=await Promise.all(['/api/vols?id=','/api/bilan?id=','/api/rejoue?id='].map(u=>fetch(u+q).then(r=>r.json()))),f=V.flights[0];if(!f||cur!==id)return;
  const R=B.report,D=B.trend||[],M=[el('h2','Vol du '+day(id)),el('p',[f.field,f.sim?'Phraseology training':f.plane].filter(Boolean).join(' · '),'m')],ph={};
  if(R){R.phases.forEach(p=>ph[p.key]=p.name);
  if(B.replay){const a=el('a','Revoir le vol sur la carte','go');a.href='/rejeu?id='+q;M.push(a)}
@@ -97,8 +97,10 @@ async function show(id){cur=id;$('tir').classList.remove('on');[...$('l').childr
  if(D.length>1){const W=el('div',null,'two');W.append(card('Note radio, sur 10','',line(D,'score',10,'','Note par vol')));if(D.filter(x=>x.react>0).length>1)W.append(card('Temps de réaction médian, en secondes','',line(D,'react',nice(Math.max(...D.map(x=>x.react))),' s','Temps de réaction par vol')));M.push(el('h3','Tes progrès'),W,why('Voir les nombres',table(['Vol','Note','Réaction','Charge la plus forte'],D.map(x=>[day(x.id),nb(x.score),x.react?nb(x.react)+' s':'',x.load<0?'':x.load]))))}
  }else M.push(el('p',B.error||'','m'));
  if(f.lands.length){const u=el('ul');f.lands.forEach(x=>u.append(el('li',x)));M.push(el('h3','Atterrissages'),u)}
+ if(J){const d=J.diffs||[],n=v=>d.filter(x=>x.verdict===v).length,t=d.filter(x=>x.said);M.push(el('h3','Rejoué par cette version d\'Ogma'),el('p','Mêmes phrases, mêmes positions. Version '+J.version+', comparée à '+J.before+'.','m'));const k=el('ul');[['Réponses identiques',J.same],['Mieux compris',n('mieux')],['Moins bien compris',n('moins bien')],['Réponse différente',t.filter(x=>x.verdict==='autre').length]].forEach(([a,b])=>k.append(el('li',a+' : '+b)));M.push(k);if(t.length){const T=table(['Tu as dit','Avant','Maintenant',''],t.map(x=>[x.said,x.old||'Silence',x.new||'Silence',{mieux:'Mieux compris','moins bien':'Moins bien compris',autre:''}[x.verdict]]));T.querySelectorAll('td').forEach((c,i)=>{if(i%4<3&&c.textContent!=='Silence')c.lang='en'});M.push(why('Voir les différences',T))}}
+ const rp=el('a','Enregistrer un rapport à envoyer','go');rp.href='/api/rapport';rp.download='';
  M.push(el('h3','Transcription'));for(const x of f.lines||[]){const d=el('div',null,'e '+x.who);d.append(el('time',x.time),el('i',{moi:'Toi',atc:'ATC',vol:'Vol'}[x.who]),el('span',x.text),el('b',x.score!=null?x.score:''));const t=[...(x.tips||[]),x.react&&x.echo?'Réponse après '+nb(x.react)+' s.':'',x.over?'Dit pendant que l\'ATC parlait.':'',x.mute?'Consigne restée sans réponse.':''].filter(Boolean);if(t.length)d.append(el('em',t.join(' ')));M.push(d)}
- $('m').replaceChildren(...M);$('m').scrollTop=0}
+ M.push(rp);$('m').replaceChildren(...M);$('m').scrollTop=0}
 $('zero').onclick=async()=>{if($('zero').dataset.s!=='1'){$('zero').dataset.s='1';$('zero').textContent='Confirmer : tout effacer';setTimeout(()=>{$('zero').dataset.s='';$('zero').textContent='Effacer tous les vols'},4000);return}await fetch('/api/cmd',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cmd:'vols-zero'})});cur='';load()};
 load();
 </script></body></html>

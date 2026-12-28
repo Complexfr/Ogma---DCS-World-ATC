@@ -105,7 +105,7 @@ func (a *App) phoneHandler(key string) http.Handler {
 		case r.Method == "POST" && (path == "cmd" || path == "api/cmd") && r.Header.Get("Content-Type") == "application/json":
 			var c struct{ Cmd, Arg string }
 			b, _ := io.ReadAll(io.LimitReader(r.Body, 4096))
-			if json.Unmarshal(b, &c) != nil || c.Cmd != "say" && c.Cmd != "check" && c.Cmd != "controle" || len(c.Arg) > 300 && c.Cmd != "controle" {
+			if json.Unmarshal(b, &c) != nil || c.Cmd != "say" && c.Cmd != "check" && c.Cmd != "defaut" && c.Cmd != "controle" || len(c.Arg) > 300 && c.Cmd != "controle" {
 				http.Error(w, "refusé", 400)
 				return
 			}

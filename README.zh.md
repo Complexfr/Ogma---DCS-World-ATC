@@ -10,7 +10,7 @@
 
 ### [⬇ 下载 Ogma.exe](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
 
-版本 0.37.0 · Windows 10 或 11，64 位 · [更新日志（法语）](CHANGELOG.md)
+版本 0.38.0 · Windows 10 或 11，64 位 · [更新日志（法语）](CHANGELOG.md)
 
 ![Ogma 窗口：飞机电台、地图、与 Batumi Ground 的通话和菜单](docs/images/window.zh.png)
 
@@ -42,6 +42,8 @@
 - “Phraseology training”：无需启动 DCS 的虚拟飞机，以及九项计分练习。
 - 教学模式会提示下一句话。每条消息都有评分，并有带图表的飞行讲评。
 - 内置指南，所有用语都可以收听。
+- “Ogma, note that”：飞行中用语音报告问题。可生成单个文件的报告，不含个人数据，由你决定是否发送。
+- 每个新版本都会重放你在 DCS 中的飞行，以发现变差的地方。
 
 **便利功能**
 - 窗口和指南有五种语言，可在窗口顶部选择。译文由 AI 完成，未经母语人士校对。

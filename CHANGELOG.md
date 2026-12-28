@@ -1,5 +1,13 @@
 # Ogma, journal des modifications
 
+## 0.38.0 — 28/12/2026
+
+- Nouveau : dis « Ogma, note that » en vol pour signaler un défaut. Ogma garde les derniers messages, ta position et ta remarque. Aussi par écrit, dans le menu « Signaler un défaut », et depuis le téléphone.
+- Nouveau : un rapport en un seul fichier, à envoyer si tu veux. Noms, pseudos, adresses, codes et voix n'y sont pas.
+- Nouveau : tes vols dans DCS sont enregistrés sur ton PC, puis rejoués par chaque nouvelle version. Débriefing montre ce qui est mieux ou moins bien compris.
+- Corrigé : après un décollage l'un derrière l'autre, l'ATC pouvait alerter le leader sur ses propres ailiers.
+- Corrigé : « three ships » n'était pas compris juste après un indicatif mal entendu.
+
 ## 0.37.0 — 28/12/2026
 
 - Nouveau : la fenêtre et le guide existent aussi en anglais, en allemand, en espagnol et en chinois. La liste est en haut de la fenêtre. Au premier lancement, Ogma prend la langue de Windows.

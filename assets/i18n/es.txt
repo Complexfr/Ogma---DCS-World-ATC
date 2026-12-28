@@ -1748,3 +1748,43 @@ Frecuencias leídas en la cabina
 Presets leídos en la misión, radio %s
 Presets leídos en la misión, radios %s y %s
 sin ATC
+Señalar un fallo
+En vuelo, di «Ogma, note that». Puedes añadir un comentario en la misma frase. Ogma guarda los últimos mensajes y tu posición.
+O escríbelo aquí
+Comentario, opcional
+Anotar ahora
+Informe para enviar
+Un solo archivo: fallos señalados, vuelos afectados, ajustes útiles. Sin nombres, direcciones, códigos ni voz. Lo que dijiste por radio aparece como texto.
+Guardar el informe
+Leer antes de enviar
+Fallos señalados
+Borrar la lista
+Sin comentario
+Ninguno por ahora.
+%s señalado
+%s señalados
+Fallo anotado.
+Fallo señalado.
+Fallo señalado: %s
+Fallo no guardado: %s.
+Vuelos reproducidos con la versión %s: %s. Mensajes: %s. Mejor entendidos: %s. Peor entendidos: %s.
+Reproducido por esta versión de Ogma
+Mismas frases, mismas posiciones. Versión %s, comparada con %s.
+Respuestas idénticas
+Mejor entendido
+Peor entendido
+Respuesta diferente
+Ver las diferencias
+Dijiste
+Ahora
+Silencio
+Guardar un informe para enviar
+En vuelo, di «Ogma, note that». Si quieres, añade un comentario en la misma frase: «Ogma, note that, the tower sent me to the wrong runway». Una voz responde «Noted». Ogma guarda los últimos mensajes, tu posición, los aviones cercanos y el tiempo. El menú «Señalar un fallo» hace lo mismo por escrito.
+«Guardar el informe», en el mismo menú, crea un solo archivo para enviar: fallos señalados, vuelos afectados, ajustes útiles. Se quitan nombres, apodos, direcciones, códigos y carpetas, y no contiene ninguna voz. Lo que dijiste por radio aparece como texto: léelo antes de enviarlo. Ogma nunca envía nada por su cuenta.
+Vuelos reproducidos en cada versión
+Ogma graba tus vuelos de DCS: posiciones, tiempo, frecuencias y frases, sin sonido. Tras una actualización, con DCS cerrado, los reproduce con la nueva versión y compara las respuestas. El resultado está en <a href="/debrief">Debriefing</a>, al final de cada vuelo. Solo afecta a los vuelos hechos desde la versión 0.38.0.
+Nuevo: di «Ogma, note that» en vuelo para señalar un fallo. Ogma guarda los últimos mensajes, tu posición y tu comentario. También por escrito, en el menú «Señalar un fallo», y desde el teléfono.
+Nuevo: un informe en un solo archivo, para enviar si quieres. No contiene nombres, apodos, direcciones, códigos ni voz.
+Nuevo: tus vuelos de DCS se graban en tu PC y cada nueva versión los reproduce. Debriefing muestra lo que se entiende mejor o peor.
+Corregido: tras un despegue en fila, el ATC podía alertar al líder sobre sus propios puntos.
+Corregido: «three ships» no se entendía justo después de un indicativo mal oído.

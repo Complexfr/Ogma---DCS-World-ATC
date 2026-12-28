@@ -21,7 +21,7 @@ import (
 )
 
 const (
-	version = "0.37.0"
+	version = "0.38.0"
 	uiAddr  = "127.0.0.1:47810"
 )
 
@@ -202,6 +202,8 @@ type App struct {
 	paused                      bool // DCS tourne mais n'envoie plus rien
 	called                      bool // terrain choisi à la radio, prioritaire sur le réglage
 	shown                       *Airfield
+	recd                        recorder
+	defects                     []defect
 	player                      string // pseudo lu dans DCS ou Tacview
 	radios                      []cockpitRadio
 	radiosAt                    time.Time // dernière lecture des radios du cockpit
@@ -349,6 +351,9 @@ func (a *App) add(who, text, note string) {
 	if who == "atc" || who == "moi" {
 		a.note(who, text, nil)
 	}
+	if who == "atc" {
+		a.recReply(text)
+	}
 	a.logLine(who, text, note)
 }
 
@@ -423,6 +428,7 @@ func newApp(dir string) *App {
 		b, _ := json.Marshal(map[string]string{"date": time.Now().Format(time.RFC3339), "phase": p.Phase, "entendu": heard, "normalise": norm})
 		f.Write(append(b, '\n'))
 	}
+	a.defects = readDefects(a.defectFile())
 	a.loadPlans()
 	a.loadSeen()
 	a.load()
@@ -500,7 +506,7 @@ func (a *App) hearVoice(text, note string, tuned []float64, on bool, m *voiceMet
 		return
 	}
 	a.subtitle("", "« "+text+" »", 'w', 5*time.Second)
-	if a.crewHear(text) {
+	if a.defectAsk(text) || a.crewHear(text) {
 		return
 	}
 	a.transmit(text, tuned, on)
@@ -515,6 +521,7 @@ func (a *App) transmit(text string, tuned []float64, on bool) {
 		}
 		return
 	}
+	a.recSaid(text, tuned, on)
 	before := a.e.F
 	defer func() {
 		if a.e.F != before {
@@ -929,6 +936,7 @@ func (a *App) ticks() {
 		if now.Sub(sec) >= time.Second {
 			sec = now
 			a.scoreTick(now)
+			a.recTick(now)
 			a.iaTick(now)
 			if !a.paused && !a.standby() {
 				a.e.Tick()
@@ -1380,7 +1388,7 @@ func (a *App) state(since int) map[string]any {
 	}
 	return map[string]any{"version": version, "log": l, "last": a.n, "traffic": tr, "ships": ships, "own": own, "dcs": dcs, "dcsColor": color, "dcsHelp": help, "hooked": a.hooked, "sees": a.e.Tr.SeesOthers, "tacview": a.tacStatus,
 		"online": a.onlineView(), "phone": a.phoneView(), "check": a.checkView(), "copilot": a.cfg.Copilot, "awacs": a.e.sideName(svcAwacs), "mission": a.missionView(), "subs": a.overlayText(), "ia": a.iaText(), "hint": a.hint, "zones": a.zoneView(), "ex": a.exerciseView(), "path": a.pathView(), "shared": a.sharedView(), "voice": a.voiceOK, "dl": a.dl, "mic": a.micErr, "level": lvl, "talking": a.talking, "ptt": a.pttName, "joy": a.joyName, "joys": joys.names(), "capture": a.capture, "phase": p.Phase, "rwy": p.Rwy,
-		"tac": a.tacView(), "shut": a.e.shutView(), "arr": arr, "dep": dep, "wind": trim(a.e.windText()), "qnh": trim(a.e.qnhText()), "trans": a.e.transView(), "rights": a.rightsView(time.Now()), "wx": trim(a.e.wxText()), "source": a.cfg.Source, "field": fieldView(a.e, a.e.F, p), "radio": a.radioView()}
+		"tac": a.tacView(), "shut": a.e.shutView(), "arr": arr, "dep": dep, "wind": trim(a.e.windText()), "qnh": trim(a.e.qnhText()), "trans": a.e.transView(), "rights": a.rightsView(time.Now()), "wx": trim(a.e.wxText()), "source": a.cfg.Source, "field": fieldView(a.e, a.e.F, p), "radio": a.radioView(), "defects": len(a.defects)}
 }
 
 // radioView décrit ce qu'entend et ce qu'émet ta radio, pour l'interface.
@@ -1657,6 +1665,17 @@ func (a *App) command(body []byte) error {
 		if t := strings.TrimSpace(c.Arg); t != "" {
 			a.hear(strings.ToValidUTF8(t[:min(len(t), 400)], ""), "écrit")
 		}
+	case "defaut":
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		if err := a.noteDefect(c.Arg, false); err != nil {
+			return err
+		}
+		a.logLine("info", "Défaut noté.", "")
+	case "defauts-zero":
+		a.mu.Lock()
+		a.clearDefects()
+		a.mu.Unlock()
 	case "controle":
 		a.mu.Lock()
 		defer a.mu.Unlock()
@@ -2016,6 +2035,31 @@ func (a *App) serve(l net.Listener) {
 	mux.HandleFunc("GET /api/bilan", guard(func(w http.ResponseWriter, r *http.Request) { js(w, a.report(r.URL.Query().Get("id"))) }))
 	mux.HandleFunc("GET /api/rejeu", guard(func(w http.ResponseWriter, r *http.Request) { js(w, a.replay(r.URL.Query().Get("id"))) }))
 	mux.HandleFunc("GET /api/vols", guard(func(w http.ResponseWriter, r *http.Request) { js(w, a.flights(r.URL.Query().Get("id"))) }))
+	mux.HandleFunc("GET /api/defauts", guard(func(w http.ResponseWriter, r *http.Request) {
+		a.mu.Lock()
+		l := slices.Clone(a.defects)
+		a.mu.Unlock()
+		slices.Reverse(l)
+		if l == nil {
+			l = []defect{}
+		}
+		js(w, l)
+	}))
+	mux.HandleFunc("GET /api/rejoue", guard(func(w http.ResponseWriter, r *http.Request) { js(w, a.rerunView(r.URL.Query().Get("id"))) }))
+	mux.HandleFunc("GET /api/rapport", guard(func(w http.ResponseWriter, r *http.Request) {
+		b, name, err := a.reportFile()
+		if err != nil {
+			http.Error(w, err.Error(), 500)
+			return
+		}
+		w.Header().Set("Content-Type", "application/zip")
+		w.Header().Set("Content-Disposition", `attachment; filename="`+name+`"`)
+		w.Write(b)
+	}))
+	mux.HandleFunc("GET /api/rapport/texte", guard(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		io.WriteString(w, a.reportText())
+	}))
 	mux.HandleFunc("GET /api/tir", guard(func(w http.ResponseWriter, r *http.Request) {
 		a.mu.Lock()
 		v := a.book.view()
@@ -2069,7 +2113,13 @@ func main() {
 	noWin := flag.Bool("sans-fenetre", false, "ne pas ouvrir l'interface")
 	dir := flag.String("donnees", dataDir(), "dossier de données")
 	after := flag.Bool("apres-maj", false, "relance après une mise à jour")
+	redo := flag.Bool("rejouer", false, "rejoue les vols enregistrés avec cette version, puis s'arrête")
 	flag.Parse()
+	if *redo {
+		log.SetOutput(io.Discard)
+		rerunAll(*dir, "")
+		return
+	}
 	url := "http://" + uiAddr + "/"
 	l, err := net.Listen("tcp4", uiAddr)
 	for i := 0; err != nil && *after && i < 40; i++ { // l'ancienne version se ferme
@@ -2112,6 +2162,7 @@ func main() {
 	refreshHooks()
 	go a.ticks()
 	go a.watchDCS()
+	go a.watchReruns()
 	go a.speakLoop()
 	go a.atisLoop()
 	go a.ambiance()

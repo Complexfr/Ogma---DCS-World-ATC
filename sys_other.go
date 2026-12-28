@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/netip"
 	"os"
+	"os/exec"
 	"time"
 )
 
@@ -45,4 +46,13 @@ func srsRemotes() []netip.AddrPort { // essais
 		return nil
 	}
 	return []netip.AddrPort{a}
+}
+
+// runSelf relance ce programme et attend sa fin.
+func runSelf(args ...string) error {
+	p, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	return exec.Command(p, args...).Run()
 }

@@ -1748,3 +1748,43 @@ Frequenzen aus dem Cockpit gelesen
 Presets aus der Mission gelesen, Funkgerät %s
 Presets aus der Mission gelesen, Funkgeräte %s und %s
 kein ATC
+Fehler melden
+Sag im Flug „Ogma, note that“. Du kannst im selben Satz eine Bemerkung anfügen. Ogma behält die letzten Nachrichten und deine Position.
+Oder schreib es hier
+Bemerkung, freiwillig
+Jetzt notieren
+Bericht zum Verschicken
+Eine einzige Datei: gemeldete Fehler, betroffene Flüge, nützliche Einstellungen. Ohne Namen, Adressen, Codes oder Stimme. Was du am Funk gesagt hast, steht als Text darin.
+Bericht speichern
+Vor dem Verschicken lesen
+Gemeldete Fehler
+Liste löschen
+Ohne Bemerkung
+Bisher keine.
+%s gemeldet
+%s gemeldet
+Fehler notiert.
+Fehler gemeldet.
+Fehler gemeldet: %s
+Fehler nicht gespeichert: %s.
+Mit Version %s erneut abgespielte Flüge: %s. Nachrichten: %s. Besser verstanden: %s. Schlechter verstanden: %s.
+Von dieser Ogma-Version erneut abgespielt
+Gleiche Sätze, gleiche Positionen. Version %s, verglichen mit %s.
+Gleiche Antworten
+Besser verstanden
+Schlechter verstanden
+Andere Antwort
+Unterschiede anzeigen
+Du hast gesagt
+Jetzt
+Stille
+Einen Bericht zum Verschicken speichern
+Sag im Flug „Ogma, note that“. Wenn du willst, füge im selben Satz eine Bemerkung an: „Ogma, note that, the tower sent me to the wrong runway“. Eine Stimme antwortet „Noted“. Ogma behält die letzten Nachrichten, deine Position, Flugzeuge in der Nähe und das Wetter. Das Menü „Fehler melden“ macht dasselbe schriftlich.
+„Bericht speichern“ im selben Menü erstellt eine einzige Datei zum Verschicken: gemeldete Fehler, betroffene Flüge, nützliche Einstellungen. Namen, Spitznamen, Adressen, Codes und Ordner werden entfernt, und sie enthält keine Stimme. Was du am Funk gesagt hast, steht als Text darin: Lies ihn vor dem Verschicken. Ogma verschickt nichts von selbst.
+Flüge, die jede Version erneut abspielt
+Ogma zeichnet deine DCS-Flüge auf: Positionen, Wetter, Frequenzen und Sätze, ohne Ton. Nach einem Update spielt es sie bei geschlossenem DCS mit der neuen Version erneut ab und vergleicht die Antworten. Das Ergebnis steht in der <a href="/debrief">Nachbesprechung</a>, unten bei jedem Flug. Das gilt nur für Flüge ab Version 0.38.0.
+Neu: Sag im Flug „Ogma, note that“, um einen Fehler zu melden. Ogma behält die letzten Nachrichten, deine Position und deine Bemerkung. Auch schriftlich im Menü „Fehler melden“ und vom Telefon aus.
+Neu: ein Bericht in einer einzigen Datei, den du auf Wunsch verschicken kannst. Namen, Spitznamen, Adressen, Codes und Stimme sind nicht enthalten.
+Neu: Deine DCS-Flüge werden auf deinem PC aufgezeichnet und von jeder neuen Version erneut abgespielt. Die Nachbesprechung zeigt, was besser oder schlechter verstanden wird.
+Behoben: Nach einem Start hintereinander konnte das ATC den Leader vor den eigenen Flügelmännern warnen.
+Behoben: „three ships“ wurde direkt nach einem falsch verstandenen Rufzeichen nicht erkannt.

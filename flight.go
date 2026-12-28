@@ -10,7 +10,8 @@ import (
 // ---- Patrouille --------------------------------------------------------------
 
 // wingmen reconnaît les ailiers annoncés : même type, les plus proches du
-// leader, à moins de 1,5 mille en vol ou de 400 m au sol.
+// leader, à moins de 1,5 mille en vol ou de 400 m au sol. Après un décollage
+// l'un derrière l'autre, ils ont quelques minutes pour se rassembler.
 func (e *Engine) wingmen(p *Pilot) map[string]bool {
 	o := e.track(p)
 	if p.Flight < 2 || p.Split || o == nil {
@@ -22,7 +23,11 @@ func (e *Engine) wingmen(p *Pilot) map[string]bool {
 	}
 	var l []*Track
 	for _, t := range e.Tr.List() {
-		if t.Pos.Sub(o.Pos).Len() < lim && spokenType(t.Type) == spokenType(o.Type) && math.Abs(t.AltFt-o.AltFt) < 2500 {
+		r, h := lim, 2500.0
+		if now := e.Now(); !o.Ground && now.Sub(o.gndAt) < 6*time.Minute && now.Sub(t.gndAt) < 6*time.Minute {
+			r, h = 5*nm, 6000
+		}
+		if t.Pos.Sub(o.Pos).Len() < r && spokenType(t.Type) == spokenType(o.Type) && math.Abs(t.AltFt-o.AltFt) < h {
 			l = append(l, t)
 		}
 	}

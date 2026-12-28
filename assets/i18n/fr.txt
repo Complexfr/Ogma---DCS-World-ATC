@@ -1748,3 +1748,43 @@ Fréquences lues dans le cockpit
 Presets lus dans la mission, radio %s
 Presets lus dans la mission, radios %s et %s
 hors ATC
+Signaler un défaut
+En vol, dis « Ogma, note that », ou « Ogma, note ça » si l'ATC parle français. Tu peux ajouter une remarque dans la même phrase. Ogma garde les derniers messages et ta position.
+Ou écris-le ici
+Remarque, facultative
+Noter maintenant
+Rapport à envoyer
+Un seul fichier : défauts signalés, vols concernés, réglages utiles. Sans noms, adresses, codes ni voix. Ce que tu as dit à la radio y est en texte.
+Enregistrer le rapport
+Lire avant d'envoyer
+Défauts signalés
+Effacer la liste
+Sans remarque
+Aucun pour l'instant.
+%s signalé
+%s signalés
+Défaut noté.
+Défaut signalé.
+Défaut signalé : %s
+Défaut non enregistré : %s.
+Vols rejoués avec la version %s : %s. Messages : %s. Mieux compris : %s. Moins bien compris : %s.
+Rejoué par cette version d'Ogma
+Mêmes phrases, mêmes positions. Version %s, comparée à %s.
+Réponses identiques
+Mieux compris
+Moins bien compris
+Réponse différente
+Voir les différences
+Tu as dit
+Maintenant
+Silence
+Enregistrer un rapport à envoyer
+En vol, dis « Ogma, note that », ou « Ogma, note ça » si l'ATC parle français. Ajoute une remarque dans la même phrase si tu veux : « Ogma, note that, the tower sent me to the wrong runway ». Une voix répond « Noted ». Ogma garde les derniers messages, ta position, les avions proches et la météo. Le menu « Signaler un défaut » fait la même chose par écrit.
+« Enregistrer le rapport », dans le même menu, crée un seul fichier à envoyer : défauts signalés, vols concernés, réglages utiles. Les noms, pseudos, adresses, codes et dossiers sont retirés, et il ne contient aucune voix. Ce que tu as dit à la radio y est en texte : lis-le avant de l'envoyer. Ogma n'envoie rien tout seul.
+Vols rejoués à chaque version
+Ogma enregistre tes vols dans DCS : positions, météo, fréquences et phrases, sans le son. Après une mise à jour, DCS fermé, il les rejoue avec la nouvelle version et compare les réponses. Le résultat est dans <a href="/debrief">Débriefing</a>, au bas de chaque vol. Seuls les vols faits à partir de la version 0.38.0 sont concernés.
+Nouveau : dis « Ogma, note that » en vol pour signaler un défaut. Ogma garde les derniers messages, ta position et ta remarque. Aussi par écrit, dans le menu « Signaler un défaut », et depuis le téléphone.
+Nouveau : un rapport en un seul fichier, à envoyer si tu veux. Noms, pseudos, adresses, codes et voix n'y sont pas.
+Nouveau : tes vols dans DCS sont enregistrés sur ton PC, puis rejoués par chaque nouvelle version. Débriefing montre ce qui est mieux ou moins bien compris.
+Corrigé : après un décollage l'un derrière l'autre, l'ATC pouvait alerter le leader sur ses propres ailiers.
+Corrigé : « three ships » n'était pas compris juste après un indicatif mal entendu.

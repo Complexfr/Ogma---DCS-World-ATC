@@ -27,6 +27,7 @@ const post=(cmd,arg)=>fetch('cmd',{method:'POST',headers:{'Content-Type':'applic
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>{x.setAttribute('aria-selected',x===b);$(x.dataset.t).hidden=x!==b});draw()});
 document.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{range=Math.min(150,Math.max(1.5,range*b.dataset.z));draw()});
 for(const[t,s]of[['Répéter','say again'],['Vent','request wind'],['Trafic','any traffic'],['Cap du terrain','request heading to the field'],['Atterrir','request landing']]){const b=el('button',t);b.type='button';b.onclick=()=>post('say',s);$('q').append(b)}
+{const b=el('button','Signaler un défaut');b.type='button';b.onclick=()=>{post('defaut',$('msg').value.trim());$('msg').value=''};$('q').append(b)}
 function line(e){const L=$('log'),end=L.scrollHeight-L.scrollTop-L.clientHeight<80,d=el('div',null,'e '+e.who);d.append(el('small',({atc:'ATC',moi:'Toi',info:'Ogma',atis:'ATIS',joueur:'Joueur',autre:'Autres',bord:'À bord'})[e.who]+(e.time?' · '+e.time.slice(0,5):'')),e.text);L.append(d);while(L.children.length>80)L.firstChild.remove();if(end)L.scrollTop=L.scrollHeight}
 $('f').onsubmit=e=>{e.preventDefault();const t=$('msg').value.trim();$('msg').value='';if(t)post('say',t)};
 const fr={ground:'Sol',tower:'Tour',approach:'Approche',atis:'ATIS',control:'Contrôle civil',military:'Contrôle militaire',awacs:'AWACS'};

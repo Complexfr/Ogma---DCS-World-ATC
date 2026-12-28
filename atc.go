@@ -798,7 +798,9 @@ func (e *Engine) called(f *Airfield) bool {
 	return f.Local(e.F.Geo(o.Pos)).Sub(f.Center()).Len() < 200*nm
 }
 
-var reFlight = regexpMust(`\bflight of (\d)\b|\b(\d) ships?\b`)
+// Un indicatif mal entendu colle ses chiffres au nombre : « one one, three
+// ships » donne « 113 ships ».
+var reFlight = regexpMust(`\bflight of (\d)\b|\b\d{0,3}([1-9]) ships?\b`)
 
 // reLater : le pilote répète ce qu'il fera plus tard, « will contact tower when
 // ready ». Ce n'est ni une demande ni une annonce.

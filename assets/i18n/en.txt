@@ -1748,3 +1748,43 @@ Frequencies read from the cockpit
 Presets read from the mission, radio %s
 Presets read from the mission, radios %s and %s
 not ATC
+Report a fault
+In flight, say “Ogma, note that”. You can add a remark in the same sentence. Ogma keeps the latest messages and your position.
+Or type it here
+Remark, optional
+Note it now
+Report to send
+A single file: reported faults, the flights concerned, useful settings. No names, addresses, codes or voice. What you said on the radio is included as text.
+Save the report
+Read before sending
+Reported faults
+Clear the list
+No remark
+None so far.
+%s reported
+%s reported
+Fault noted.
+Fault reported.
+Fault reported: %s
+Fault not saved: %s.
+Flights replayed with version %s: %s. Messages: %s. Better understood: %s. Less well understood: %s.
+Replayed by this version of Ogma
+Same phrases, same positions. Version %s, compared with %s.
+Identical replies
+Better understood
+Less well understood
+Different reply
+Show the differences
+You said
+Now
+Silence
+Save a report to send
+In flight, say “Ogma, note that”. Add a remark in the same sentence if you like: “Ogma, note that, the tower sent me to the wrong runway”. A voice answers “Noted”. Ogma keeps the latest messages, your position, nearby aircraft and the weather. The “Report a fault” menu does the same in writing.
+“Save the report”, in the same menu, creates a single file to send: reported faults, the flights concerned, useful settings. Names, nicknames, addresses, codes and folders are removed, and it contains no voice. What you said on the radio is included as text: read it before sending. Ogma never sends anything by itself.
+Flights replayed by each version
+Ogma records your DCS flights: positions, weather, frequencies and phrases, without sound. After an update, with DCS closed, it replays them with the new version and compares the replies. The result is in <a href="/debrief">Debriefing</a>, at the bottom of each flight. Only flights made with version 0.38.0 or later are concerned.
+New: say “Ogma, note that” in flight to report a fault. Ogma keeps the latest messages, your position and your remark. Also in writing, in the “Report a fault” menu, and from the phone.
+New: a single-file report, to send if you wish. It contains no names, nicknames, addresses, codes or voice.
+New: your DCS flights are recorded on your PC, then replayed by each new version. Debriefing shows what is better or less well understood.
+Fixed: after an in-trail departure, ATC could issue traffic alerts to the leader about their own wingmen.
+Fixed: “three ships” was not understood right after a misheard callsign.

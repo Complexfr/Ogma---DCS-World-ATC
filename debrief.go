@@ -152,6 +152,9 @@ func (a *App) watchFlight() {
 
 func (a *App) saveFlight() {
 	f := a.fl
+	if f != nil && a.recd.id == f.ID && a.e.Now().Sub(a.recd.flush) > recFlush {
+		a.recSave()
+	}
 	if f == nil || f.Said == 0 {
 		return
 	}
@@ -169,8 +172,7 @@ func (a *App) saveFlight() {
 	l, _ := filepath.Glob(filepath.Join(d, "*.json"))
 	sort.Strings(l)
 	for len(l) > maxFlights {
-		os.Remove(l[0])
-		os.Remove(strings.TrimSuffix(l[0], ".json") + ".trajet")
+		removeFlight(strings.TrimSuffix(l[0], ".json"))
 		l = l[1:]
 	}
 }
@@ -202,10 +204,9 @@ func (a *App) flights(id string) any {
 }
 
 func (a *App) clearFlights() {
-	a.fl, a.wait = nil, nil
+	a.fl, a.wait, a.recd = nil, nil, recorder{}
 	l, _ := filepath.Glob(filepath.Join(flightDir(a.dir), "*.json"))
 	for _, p := range l {
-		os.Remove(p)
-		os.Remove(strings.TrimSuffix(p, ".json") + ".trajet")
+		removeFlight(strings.TrimSuffix(p, ".json"))
 	}
 }

@@ -334,6 +334,17 @@ func openWindow(url, dir, size string) {
 	c.Start()
 }
 
+// runSelf relance ce programme sans fenêtre, en priorité basse, et attend sa fin.
+func runSelf(args ...string) error {
+	p, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	c := exec.Command(p, args...)
+	c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: windows.BELOW_NORMAL_PRIORITY_CLASS}
+	return c.Run()
+}
+
 func fatalBox(s string) {
 	t, _ := windows.UTF16PtrFromString(s)
 	c, _ := windows.UTF16PtrFromString("Ogma")

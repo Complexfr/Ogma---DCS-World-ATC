@@ -22,6 +22,7 @@ type Track struct {
 	Seen            time.Time
 	hist            []sample
 	airAt           time.Time // dernière fois en vol
+	gndAt           time.Time // dernière fois au sol
 	axis            float64   // axe de piste constaté, terrain à position approchée
 	axisOf          *Airfield
 	stuckAt         time.Time // arrêté sur une piste depuis
@@ -95,6 +96,8 @@ func (t *Track) update(a *Airfield, o Obs, now time.Time) {
 	// L'origine d'un avion au sol se trouve à quelques mètres de hauteur.
 	if t.Ground = agl < 18; !t.Ground {
 		t.airAt = now
+	} else {
+		t.gndAt = now
 	}
 }
 
