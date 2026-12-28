@@ -23,7 +23,10 @@ type edge struct {
 type taxiNet struct {
 	pos   []Vec
 	adj   [][]edge
-	entry []bool // le noeud donne sur la piste
+	entry []bool            // le noeud donne sur la piste
+	other []bool            // le noeud est sur une autre piste du terrain
+	side  func(Vec) float64 // écart signé à l'axe, sur les plans relevés
+	chart bool              // plan relevé sur carte : noeuds exacts, voies parfois sans nom
 }
 
 // TaxiRoute mène d'une position à un point d'arrêt ou au parking.
@@ -33,10 +36,15 @@ type TaxiRoute struct {
 	Pos  Vec // point d'arrêt
 	Lost float64
 	Path []Vec
-	legs []edge // chaque tronçon de Path[i] à Path[i+1]
+	// Loose : point d'arrêt connu, chemin inconnu (Path va tout droit).
+	Loose bool
+	legs  []edge // chaque tronçon de Path[i] à Path[i+1]
 }
 
-const holdGap = 90.0 // distance entre l'axe de la piste et le point d'arrêt
+const (
+	holdGap   = 90.0  // distance entre l'axe de la piste et le point d'arrêt
+	backtrack = 450.0 // piste perdue à partir de laquelle on annonce une remontée
+)
 
 func buildNet(ways []Way, a *Airfield) *taxiNet {
 	if len(ways) == 0 {
@@ -111,6 +119,9 @@ func (n *taxiNet) near(p Vec) (from int, e edge, t, dist float64) {
 	dist = math.Inf(1)
 	for i, l := range n.adj {
 		for _, x := range l {
+			if n.side != nil && !n.sameSide(i, x.to, p) {
+				continue
+			}
 			if u, d := project(n.pos[i], n.pos[x.to], p); d < dist {
 				from, e, t, dist = i, x, u, d
 			}
@@ -119,8 +130,8 @@ func (n *taxiNet) near(p Vec) (from int, e edge, t, dist float64) {
 	return
 }
 
-// paths calcule les plus courts chemins sans jamais traverser la piste.
-func (n *taxiNet) paths(p Vec) (cost []float64, prev []int, by []edge, start Vec, first edge, ok bool) {
+// paths calcule les plus courts chemins, sans traverser la piste sauf si through.
+func (n *taxiNet) paths(p Vec, through bool) (cost []float64, prev []int, by []edge, start Vec, first edge, ok bool) {
 	from, e, t, d := n.near(p)
 	if d > 400 {
 		return
@@ -144,11 +155,15 @@ func (n *taxiNet) paths(p Vec) (cost []float64, prev []int, by []edge, start Vec
 			return cost, prev, by, start, first, true
 		}
 		done[b] = true
-		if n.entry[b] {
+		if n.entry[b] && !through {
 			continue
 		}
+		fee := 0.0
+		if n.entry[b] || n.other != nil && n.other[b] {
+			fee = crossFee
+		}
 		for _, x := range n.adj[b] {
-			if c := cost[b] + x.len; c < cost[x.to] {
+			if c := cost[b] + x.len + fee; c < cost[x.to] {
 				cost[x.to], prev[x.to], by[x.to] = c, b, x
 			}
 		}
@@ -179,11 +194,28 @@ func names(legs []edge) (l []string) {
 
 // Route choisit l'entrée de piste et le chemin. Remonter la piste coûte cher :
 // l'avion l'occupe pendant tout ce temps.
+//
+// Un plan relevé peut être incomplet près d'un seuil : si DCS y a un point
+// d'arrêt, il passe avant une longue remontée de piste.
 func (a *Airfield) Route(from Vec, rwy string) *TaxiRoute {
+	r := a.route(from, rwy)
+	if a.net == nil || !a.net.chart || r != nil && r.Lost < backtrack {
+		return r
+	}
+	if s := a.signHold(from, rwy); s != nil {
+		return s
+	}
+	if len(a.stops) == 0 { // rien ne dit que la remontée soit nécessaire
+		return nil
+	}
+	return r
+}
+
+func (a *Airfield) route(from Vec, rwy string) *TaxiRoute {
 	if a.net == nil {
 		return nil
 	}
-	cost, prev, by, start, _, ok := a.net.paths(from)
+	cost, prev, by, start, _, ok := a.net.paths(from, false)
 	if !ok {
 		return nil
 	}
@@ -205,7 +237,8 @@ func (a *Airfield) Route(from Vec, rwy string) *TaxiRoute {
 	r.Path, r.legs = a.net.trace(prev, by, start, best)
 	// Le point d'arrêt se trouve sur le dernier tronçon, avant la piste.
 	r.Pos = r.Path[0]
-	for i := len(r.Path) - 1; i > 0; i-- {
+	stop, signed := a.chartHold(r)
+	for i := len(r.Path) - 1; i > 0 && !signed; i-- {
 		_, c1 := a.Rel(rwy, r.Path[i])
 		_, c0 := a.Rel(rwy, r.Path[i-1])
 		if math.Abs(c0) >= holdGap {
@@ -215,7 +248,28 @@ func (a *Airfield) Route(from Vec, rwy string) *TaxiRoute {
 			break
 		}
 	}
+	if a.net.chart {
+		a.backOff(r, rwy)
+	}
 	l := names(r.legs)
+	if a.net.chart {
+		if _, c := a.Rel(rwy, r.Pos); math.Abs(c) < a.halfWidth()+10 {
+			return nil
+		}
+		for _, s := range a.crossed(r.Path) {
+			if s == a { // la piste demandée elle-même : consigne générale
+				return nil
+			}
+		}
+		// Les cartes ne nomment pas toutes les voies.
+		if r.Hold = stop.Name; len(l) > 0 && (l[len(l)-1] == r.Hold || r.Hold == "" && r.legs[len(r.legs)-1].name != "") {
+			r.Hold, l = l[len(l)-1], l[:len(l)-1]
+		}
+		if r.Via = l; len(l) > 5 {
+			r.Via = l[len(l)-5:]
+		}
+		return r
+	}
 	if len(l) == 0 {
 		return nil
 	}
@@ -228,7 +282,7 @@ func (a *Airfield) RouteTo(from, to Vec) *TaxiRoute {
 	if a.net == nil {
 		return nil
 	}
-	cost, prev, by, start, _, ok := a.net.paths(from)
+	cost, prev, by, start, _, ok := a.net.paths(from, a.net.chart)
 	f, e, t, d := a.net.near(to)
 	if !ok || d > 400 {
 		return nil
@@ -246,6 +300,14 @@ func (a *Airfield) RouteTo(from, to Vec) *TaxiRoute {
 	r.legs = append(r.legs, edge{e.to, rest, e.name})
 	r.Via = names(r.legs)
 	return r
+}
+
+// holdText nomme le point d'arrêt de l'itinéraire, quand un panneau le nomme.
+func (r *TaxiRoute) holdText(rwy string) string {
+	if r.Hold == "" {
+		return "holding point runway " + rwy
+	}
+	return "holding point " + r.Hold + ", runway " + rwy
 }
 
 func list(l []string) string {
@@ -266,7 +328,7 @@ func (e *Engine) holdPos(p *Pilot, rwy string) Vec {
 
 // taxiRoute choisit le point d'arrêt d'après la position et rédige la consigne.
 func (e *Engine) taxiRoute(p *Pilot) string {
-	p.hold, p.holdRwy = nil, p.Rwy
+	p.hold, p.holdRwy, p.cross = nil, p.Rwy, nil
 	o := e.track(p)
 	if o == nil || o.onRunway(e.F) {
 		return e.F.HoldText(p.Rwy)
@@ -280,14 +342,14 @@ func (e *Engine) taxiRoute(p *Pilot) string {
 		return e.F.HoldText(p.Rwy)
 	}
 	p.hold = r
-	s := "holding point " + r.Hold + ", runway " + p.Rwy
+	s := r.holdText(p.Rwy)
 	if len(r.Via) > 0 {
 		s += ", via " + list(r.Via)
 	}
-	if r.Lost > 450 {
+	if r.Lost > backtrack {
 		s += ", expect backtrack"
 	}
-	return s
+	return s + e.crossText(p, append([]Vec{o.Pos}, r.Path...))
 }
 
 // parkRoute rédige le retour vers la place de départ, ou vers l'aire de trafic.
@@ -300,10 +362,19 @@ func (e *Engine) parkRoute(p *Pilot) string {
 	if p.stand != nil {
 		to = *p.stand
 	}
-	if r := e.F.RouteTo(o.Pos, to); r != nil && len(r.Via) > 0 {
-		return " via " + list(r.Via)
+	p.cross = nil
+	r := e.F.RouteTo(o.Pos, to)
+	if r == nil {
+		return ""
 	}
-	return ""
+	via := ""
+	if len(r.Via) > 0 {
+		via = " via " + list(r.Via)
+	}
+	if o.onRunway(e.F) {
+		return via
+	}
+	return via + e.crossText(p, append([]Vec{o.Pos}, r.Path...))
 }
 
 // direct guide pas à pas un pilote perdu au sol.
@@ -316,7 +387,7 @@ func (e *Engine) direct(p *Pilot) {
 	var r *TaxiRoute
 	goal := "parking"
 	if p.Phase == phTaxi || p.Phase == phHold {
-		r, goal = e.F.Route(o.Pos, p.Rwy), "holding point runway "+p.Rwy
+		r, goal = e.F.Route(o.Pos, p.dep(e)), "holding point runway "+p.dep(e)
 	} else if p.Phase == phStart || p.Phase == phNew && !p.landed {
 		e.say(p, "", "", "request taxi first")
 		return
@@ -327,8 +398,8 @@ func (e *Engine) direct(p *Pilot) {
 		}
 		r = e.F.RouteTo(o.Pos, to)
 	}
-	if r == nil {
-		to := e.holdPos(p, p.Rwy)
+	if r == nil || r.Loose {
+		to := e.holdPos(p, p.dep(e))
 		if goal == "parking" {
 			to = e.F.Parking
 		}
@@ -393,7 +464,7 @@ func (e *Engine) stepText(o *Track, r *TaxiRoute, goal string) string {
 
 // strayed prévient un pilote qui s'éloigne de l'itinéraire donné.
 func (e *Engine) strayed(p *Pilot, o *Track) {
-	if p.hold == nil || p.Phase != phTaxi || !o.Ground || o.GS < 8 || o.onRunway(e.F) || e.Now().Sub(p.lastAt) < 20*time.Second {
+	if p.hold == nil || p.hold.Loose || p.Phase != phTaxi || !o.Ground || o.GS < 8 || o.onRunway(e.F) || e.Now().Sub(p.lastAt) < 20*time.Second {
 		return
 	}
 	off := math.Inf(1)
@@ -411,7 +482,7 @@ func (e *Engine) strayed(p *Pilot, o *Track) {
 	if e.Now().Sub(p.strayAt) < 8*time.Second || !e.once(p, "stray", 90*time.Second) {
 		return
 	}
-	if r := e.F.Route(o.Pos, p.Rwy); r != nil {
+	if r := e.F.Route(o.Pos, p.Rwy); r != nil && !r.Loose {
 		p.hold = r
 		e.say(p, "taxi", p.Rwy, "you are off your taxi route, %s", e.stepText(o, r, "holding point runway "+p.Rwy))
 	}

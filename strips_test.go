@@ -59,6 +59,12 @@ func TestStrips(t *testing.T) {
 	r.now = r.now.Add(7 * time.Second)
 	put("21R", 1.9*nm)
 	r.e.Tick()
+	if strings.Contains(r.last, "lined up") {
+		t.Error("alerte dès le premier passage dans l'axe")
+	}
+	r.now = r.now.Add(6 * time.Second)
+	put("21R", 1.7*nm)
+	r.e.Tick()
 	r.want("you are lined up with runway 21R")
 
 	// Pistes sécantes : un avion qui décolle sur l'autre bloque le départ.
@@ -83,7 +89,7 @@ func TestStrips(t *testing.T) {
 	}
 	why, _ := e.takeoffBlock(e.Pilot("own", "Colt 1-1"), x.RwyA)
 	t.Log(x.Name, why)
-	if !strings.Contains(why, "crossing runway") {
+	if !strings.Contains(why, "crossing runway") && !strings.Contains(why, "on crossing") {
 		t.Error("piste sécante ignorée")
 	}
 }

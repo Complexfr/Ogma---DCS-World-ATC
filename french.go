@@ -123,6 +123,9 @@ func frPart(s string) (string, bool) {
 
 var reAwacsName = regexp.MustCompile(`^(Magic|Overlord|Wizard|Focus|Darkstar)$`)
 
+// Suite d'une liste de voies : « via Papa, Uniform 2, Tango and Juliett ».
+var reWays = regexp.MustCompile(`^(?:(?:Alpha|Bravo|Charlie|Delta|Echo|Foxtrot|Golf|Hotel|India|Juliett|Kilo|Lima|Mike|November|Oscar|Papa|Quebec|Romeo|Sierra|Tango|Uniform|Victor|Whiskey|Xray|X-ray|Yankee|Zulu|\d+|and)(?: |$))+$`)
+
 var reStationName = regexp.MustCompile(`^(.+) (Tower|Ground|Approach|Control|Military|Center|Radar)$`)
 
 // toFrench traduit un message de l'ATC. missed reçoit les fragments inconnus.
@@ -138,7 +141,7 @@ func toFrench(text, callsign string, missed func(string)) string {
 				l = append(l, x)
 				continue
 			}
-			if reStationName.MatchString(x) || reAwacsName.MatchString(x) {
+			if reWays.MatchString(x) || reStationName.MatchString(x) || reAwacsName.MatchString(x) {
 				l = append(l, frWordsOf(x))
 				continue
 			}

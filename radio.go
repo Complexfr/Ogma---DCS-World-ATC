@@ -91,6 +91,9 @@ func (e *Engine) listeners(tuned []float64) []Heard {
 		d := f.Local(e.F.Lat, e.F.Lon).Len()
 		if o := e.Tr.Own; o != nil {
 			d = f.Local(e.F.Geo(o.Pos)).Len()
+			if o.Ground && d > 15*nm { // au sol, un terrain lointain n'est qu'une coïncidence de fréquence
+				continue
+			}
 		}
 		if d < bd {
 			l = nil

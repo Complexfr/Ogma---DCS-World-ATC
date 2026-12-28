@@ -514,7 +514,7 @@ func closest(heard string, f *Airfield, limit float64) *Airfield {
 
 // station1 repère le terrain appelé en tête de message et le retire.
 // notCall : mots qui ouvrent une consigne, jamais un appel.
-var notCall = map[string]bool{"contact": true, "contacting": true, "enter": true, "join": true, "report": true, "taxi": true, "push": true, "after": true, "when": true, "expect": true, "hold": true, "holding": true, "continue": true, "climb": true, "descend": true, "maintain": true, "turn": true, "squawk": true, "will": true, "switching": true, "transition": true}
+var notCall = map[string]bool{"contact": true, "contacting": true, "enter": true, "join": true, "report": true, "taxi": true, "push": true, "after": true, "when": true, "expect": true, "hold": true, "holding": true, "continue": true, "climb": true, "descend": true, "maintain": true, "turn": true, "squawk": true, "will": true, "switching": true, "transition": true, "pass": true, "say": true, "you": true, "cross": true, "crossing": true, "vacate": true, "number": true, "cleared": true}
 
 func station1(t []string, f *Airfield) ([]string, *Airfield, string) {
 	k := 0

@@ -1,6 +1,9 @@
 package main
 
-import "math"
+import (
+	"math"
+	"time"
+)
 
 // Terrains à plusieurs pistes : Ogma n'en utilise qu'une à la fois, choisie par
 // le pilote, le réglage ou le vent.
@@ -42,7 +45,7 @@ func (e *Engine) setStrip(f *Airfield) {
 			v := f.Local(old.Geo(*p.stand))
 			p.stand = &v
 		}
-		p.hold = nil
+		p.hold, p.cross = nil, nil
 		if p.Rwy != "" && f.Runway(p.Rwy) == "" { // la piste du pilote n'existe plus ici
 			p.Rwy, p.Vector = "", false
 		}
@@ -136,9 +139,13 @@ func (e *Engine) wrongStrip(p *Pilot, o *Track, quiet bool) bool {
 	}
 	s, r := e.lined(o)
 	if s == nil || s == e.F || p.Rwy == "" {
+		p.wrongAt = time.Time{}
 		return false
 	}
-	if _, c := e.F.Rel(p.Rwy, o.Pos); math.Abs(c) < 130 || !e.once(p, "strip", 40e9) {
+	if p.wrongAt.IsZero() { // il peut seulement couper cet axe pour rejoindre le sien
+		p.wrongAt = e.Now()
+	}
+	if _, c := e.F.Rel(p.Rwy, o.Pos); math.Abs(c) < 130 || e.Now().Sub(p.wrongAt) < 9*time.Second || !e.once(p, "strip", 40e9) {
 		return false
 	}
 	e.say(p, "", "", "you are lined up with runway %s, your runway is %s, correct or request runway %s", r, p.Rwy, r)

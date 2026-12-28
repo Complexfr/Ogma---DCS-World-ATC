@@ -40,7 +40,7 @@ func TestFrenchFormats(t *testing.T) {
 	for _, x := range []string{"flank", "beam", "drag", "group", "target", "case recovery", "case  recovery", "no published  for runway", "cap", "%.0f NM", "Impact à %d m de l'objectif ()", "à %d h", "le meilleur à %d m de l'objectif ()", "%d m en moyenne", "aucun porte-avions visible dans cette mission", "marshal on the  radial"} {
 		partial[x] = true
 	}
-	partial["squawk"] = true // suivi du code
+	partial["holding point"], partial["squawk"] = true, true // suivi du code
 	partial["bird condition"], partial["flight level"] = true, true
 	partial["%d hectopascals"], partial["when vacated"] = true, true
 	seen := map[string]bool{}

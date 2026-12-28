@@ -186,3 +186,5 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 Points de report hors Caucase : GeoNames (www.geonames.org), licence Creative Commons Attribution 4.0, noms simplifiés.
+
+Seuils de piste, voies de roulage, points d'arrêt et ILS de Syrie, d'Allemagne, du Kola et du Golfe Persique : faits relevés sur « DCS Aerodrome Charts » de sivar2311 (https://github.com/sivar2311/DCS-Aerodrome-Charts), licence Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/). Tracés simplifiés et convertis ; aucune image n'est reprise.

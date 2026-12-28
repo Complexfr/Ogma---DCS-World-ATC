@@ -130,7 +130,7 @@ func (t *Track) onRunway(a *Airfield) bool {
 			return t.Ground && -d > -400 && -d < a.Length+400 && math.Abs(c-t.axis) < 40
 		}
 	}
-	return t.Ground && -d > -30 && -d < a.Length+30 && math.Abs(c) < max(a.half, 40)
+	return t.Ground && -d > -30 && -d < a.Length+30 && math.Abs(c) < a.halfWidth()
 }
 
 func (t *Track) agl(a *Airfield) float64 { return t.AltFt - a.ElevFt }

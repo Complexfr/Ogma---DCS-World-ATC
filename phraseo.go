@@ -35,7 +35,7 @@ var usRules = []usRule{
 	usRe(`\b(left|right)-hand circuit runway`, "make $1 traffic runway"),
 	usRe(`\bcircuit altitude`, "pattern altitude"),
 	usRe(`\bhold short runway`, "hold short of runway"),
-	usRe(`\btaxi to holding point (\w+), runway (\d\d[LRC]?)`, "runway $2, taxi to $1"),
+	usRe(`\btaxi to holding point (\w+(?: \w+)*), runway (\d\d[LRC]?)`, "runway $2, taxi to $1"),
 	usRe(`\bbacktrack approved, vacate via`, "back-taxi approved, exit at"),
 	usRe(`\bvacate (left|right) via`, "turn $1 at"),
 	usRe(`\bvacate (when able|via|immediately)`, "exit $1"),

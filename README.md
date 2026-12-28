@@ -8,7 +8,7 @@ Gratuit, sans abonnement ni compte. Tout tourne sur ton PC, rien n'est à instal
 
 ### [⬇ Télécharger Ogma.exe](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
 
-Version 0.34.5 · Windows 10 ou 11, 64 bits · [Nouveautés](CHANGELOG.md)
+Version 0.35.0 · Windows 10 ou 11, 64 bits · [Nouveautés](CHANGELOG.md)
 
 ![La fenêtre d'Ogma : radios de l'avion, carte, échanges avec le sol de Batumi et menus](docs/images/fenetre.png)
 
@@ -48,7 +48,7 @@ Version 0.34.5 · Windows 10 ou 11, 64 bits · [Nouveautés](CHANGELOG.md)
 - Après chaque mise à jour, une page présente les nouveautés. La version est affichée en haut de la fenêtre.
 - Page « Contrôleur », pour qu'une personne tienne une position elle-même.
 
-**Théâtres :** Caucase, Syrie, Golfe Persique, Nevada, Sinaï, Kola, Afghanistan, Irak, Allemagne, Atlantique Sud, Normandie et La Manche. Le détail du roulage n'existe que pour le Caucase.
+**Théâtres :** Caucase, Syrie, Golfe Persique, Nevada, Sinaï, Kola, Afghanistan, Irak, Allemagne, Atlantique Sud, Normandie et La Manche. 473 terrains. Le détail du roulage, avec les voies et les traversées de piste, existe pour le Caucase et 211 terrains de Syrie, d'Allemagne, du Kola et du Golfe Persique.
 
 ## Quel mode choisir
 
@@ -108,4 +108,4 @@ go test .
 
 ## Composants
 
-Voir [assets/licences.txt](assets/licences.txt). Ogma n'est lié ni à Eagle Dynamics, ni à SRS. DCS World est une marque d'Eagle Dynamics.
+Voir [assets/licences.txt](assets/licences.txt). Plans de roulage : faits relevés sur [DCS Aerodrome Charts](https://github.com/sivar2311/DCS-Aerodrome-Charts) de sivar2311, CC BY 4.0. Ogma n'est lié ni à Eagle Dynamics, ni à SRS. DCS World est une marque d'Eagle Dynamics.

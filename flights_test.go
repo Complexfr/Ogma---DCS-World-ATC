@@ -136,6 +136,7 @@ func TestEveryField(t *testing.T) {
 					return
 				}
 				if x == "départ" {
+					b.run(15)
 					if !b.until(400, func() bool { return b.s.Own.gnd && len(b.s.Own.q) == 0 }) {
 						fail(b, "roulage sans fin")
 						return

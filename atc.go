@@ -82,12 +82,17 @@ type Pilot struct {
 	touched   bool
 	contacted bool
 
-	hold    *TaxiRoute // itinéraire donné au sol
-	holdRwy string
-	emerg   int  // code d'urgence déjà traité
-	stand   *Vec // place de parking au départ
-	strayAt time.Time
-	landed  bool
+	hold      *TaxiRoute // itinéraire donné au sol
+	holdRwy   string
+	cross     []*Airfield // pistes à traverser sur l'itinéraire
+	crossed   bool        // la première est autorisée
+	wrongAt   time.Time   // dans l'axe d'une autre piste depuis
+	crossPath []Vec
+	crossSide float64 // côté d'où il vient
+	emerg     int     // code d'urgence déjà traité
+	stand     *Vec    // place de parking au départ
+	strayAt   time.Time
+	landed    bool
 
 	sent    string  // position vers laquelle il vient d'être transféré
 	from    string  // position qui l'a transféré ici, tant que la phase dure
@@ -530,6 +535,7 @@ var requestText = map[string]string{
 	"abortapp": "you are cancelling the approach", "crossing": "to cross the zone", "notready": "not ready", "mayday": "mayday", "pan": "pan pan", "minfuel": "minimum fuel", "divert": "a diversion", "split": "to split the flight", "fault": "a technical problem", "wind": "you request the wind", "altimeter": "you request the altimeter",
 	"regime": "change of flight rules", "squawking": "squawk", "opsdone": "operations complete", "transq": "the transition level", "freqq": "a frequency",
 	"climb": "unrestricted climb", "altq": "the altitude", "shutdown": "shutdown", "cancelifr": "cancel I F R", "level": "level change", "holding": "holding", "orbit": "orbit", "sfo": "simulated flameout", "follow": "traffic service",
+	"myalt": "your altitude", "number": "your number", "rwychange": "a runway change", "rwystate": "the runway state", "turnafter": "a turn after departure",
 	"sight": "traffic in sight", "nocontact": "negative contact", "ifr": "instrument approach", "radiocheck": "radio check", "flightplan": "your flight plan", "unable": "unable",
 }
 
@@ -853,6 +859,11 @@ func (e *Engine) repeated(p *Pilot, q *Parsed) bool {
 	if p.lastKind == "takeoff" && q.Intent == "takeoff" {
 		return true // « cleared for takeoff » abîmé par la reconnaissance
 	}
+	if q.Intent != "mayday" && q.Intent != "minfuel" && (!reportable[q.Intent] || strings.Contains(q.Norm, "report")) {
+		if words, same, _ := e.echoed(p, q.Norm); words >= 4 && same == words {
+			return true // mot pour mot
+		}
+	}
 	switch q.Intent {
 	case "negative", "sayagain", "mayday", "pan", "minfuel", "unable", "goaround", "standby", "cancel", "abortapp", "radiocheck", "hello":
 		return false
@@ -928,8 +939,11 @@ func (e *Engine) truly(p *Pilot, q *Parsed) bool {
 
 // readback contrôle le collationnement. Vrai si le message est entièrement traité.
 func (e *Engine) readback(p *Pilot, q *Parsed) bool {
-	valid := q.Runway == e.F.RwyA || q.Runway == e.F.RwyB
 	fresh := e.Now().Sub(p.lastAt) < 40*time.Second && p.lastKind != ""
+	if fresh && !q.Request && e.alsoRunway(p.last, q.Runway, p.lastRwy) {
+		q.Runway = p.lastRwy // il répète la piste à ne pas franchir
+	}
+	valid := q.Runway == e.F.RwyA || q.Runway == e.F.RwyB || fresh && q.Runway == p.lastRwy
 	if q.Runway != "" && !valid {
 		if fresh && p.lastRwy != "" {
 			e.say(p, p.lastKind, p.lastRwy, "negative, runway %s, I say again, %s", p.lastRwy, stripAgain(p.last))
@@ -990,7 +1004,7 @@ func (e *Engine) readback(p *Pilot, q *Parsed) bool {
 		}
 	case "taxi":
 		atHold := o != nil && o.Pos.Sub(e.holdPos(p, p.Rwy)).Len() < 120
-		if echo && is("taxi", "taxiback", "altimeter") || echo && is("ready", "position") && !strings.Contains(q.Norm, "ready") && !atHold {
+		if echo && is("taxi", "taxiback", "altimeter", "crossrwy") || echo && is("squawking") && strings.Contains(q.Norm, p.Code) || echo && is("ready", "position") && !strings.Contains(q.Norm, "ready") && !atHold {
 			return true // correct : le contrôleur se tait
 		}
 	case "hold":
@@ -1070,7 +1084,7 @@ func (e *Engine) act(p *Pilot, q Parsed) {
 	if ground && reRePattern.MatchString(q.Norm) && (q.Intent == "inbound" || q.Intent == "airborne") {
 		q.Intent = "circuits"
 	}
-	if e.closed(p, q, o) || e.local(p, q, o) {
+	if e.closed(p, q, o) || e.local(p, q, o) || e.plainTalk(p, q, o) {
 		return
 	}
 	if e.procs(p, q, o) {
@@ -1134,6 +1148,9 @@ func (e *Engine) act(p *Pilot, q Parsed) {
 			e.say(p, "", "", "roger, standing by")
 		}
 	case "lineup", "ready", "takeoff":
+		if ground && e.stillCrossing(p) {
+			return
+		}
 		e.wantTakeoff(p, q)
 	case "cancel":
 		p.Pending = ""
@@ -1146,7 +1163,7 @@ func (e *Engine) act(p *Pilot, q Parsed) {
 			e.say(p, "", "", "roger, takeoff cancelled, vacate the runway when able and report vacated")
 			p.Phase = phRollout
 		} else {
-			e.say(p, "hold", p.Rwy, "roger, takeoff cancelled, hold short runway %s", p.Rwy)
+			e.say(p, "hold", p.dep(e), "roger, takeoff cancelled, hold short runway %s", p.dep(e))
 		}
 	case "airborne":
 		if ground {
@@ -1304,6 +1321,9 @@ func (e *Engine) act(p *Pilot, q Parsed) {
 			return
 		}
 		rw := q.Runway
+		if e.askCross(p, rw) {
+			return
+		}
 		if rw == "" {
 			rw = p.dep(e)
 		}
@@ -2279,6 +2299,7 @@ func (e *Engine) watch(p *Pilot, o *Track, quiet bool) {
 	if (p.Phase == phPattern || p.Phase == phCleared) && e.wrongStrip(p, o, quiet) {
 		return
 	}
+	e.crossing(p, o)
 	onRwy := o.onRunway(e.F)
 	away := o.Pos.Sub(e.F.Center()).Len()
 	switch p.Phase {
@@ -2483,7 +2504,7 @@ func (e *Engine) vacate(rwy string) string {
 	if c < 0 {
 		side = "left"
 	}
-	if d2, _ := e.F.Rel(rwy, e.F.HoldPos(near)); -d2 > 1000 {
+	if d2, _ := e.F.Rel(rwy, e.F.HoldPos(near)); -d2 > 1000 && e.F.holdName[e.F.idx(near)] != "" && e.F.holdName[e.F.idx(near)] != n {
 		return fmt.Sprintf("vacate %s via %s or %s", side, e.F.holdName[e.F.idx(near)], n)
 	}
 	return "vacate " + side + " via " + n

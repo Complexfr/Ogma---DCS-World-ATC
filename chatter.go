@@ -137,7 +137,7 @@ func (e *Engine) chatter() (svc string, l []Line) {
 			svc = svcGround
 			hold := e.F.HoldText(dep)
 			if r := e.F.Route(t.Pos, dep); r != nil {
-				if hold = "holding point " + r.Hold + ", runway " + dep; len(r.Via) > 0 {
+				if hold = r.holdText(dep); len(r.Via) > 0 {
 					hold += ", via " + list(r.Via)
 				}
 			}

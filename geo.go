@@ -63,6 +63,7 @@ type Airfield struct {
 	holdPos      [2]Vec
 	Ways         []Way
 	net          *taxiNet
+	stops        []Stop // points d'arrêt marqués dans DCS
 	Ils, Nav     map[string]string
 	Strips       []*Airfield // pistes du terrain, la principale d'abord
 	locals       []localProc // départs et retours à vue nommés
@@ -98,6 +99,14 @@ func (a *Airfield) Runway(s string) string {
 		for _, r := range []string{a.RwyA, a.RwyB} {
 			if n(r) == n(s) && !strings.HasSuffix(r, side) {
 				return "" // l'autre piste parallèle
+			}
+		}
+		for i, r := range a.Alias { // nom de la carte, avec son côté
+			if n(r) == n(s) && !strings.HasSuffix(r, side) && r != strings.TrimRight(r, "LRC") {
+				return ""
+			}
+			if r == s {
+				return []string{a.RwyA, a.RwyB}[i]
 			}
 		}
 	}
@@ -254,6 +263,9 @@ var fields = func() []*Airfield {
 		for _, s := range a.Strips[1:] {
 			s.Strips = a.Strips
 		}
+		for _, s := range a.Strips {
+			s.useChart(a.Strips)
+		}
 		l = append(l, a)
 	}
 	return l
@@ -302,6 +314,11 @@ func (a *Airfield) main() *Airfield {
 func (a *Airfield) stripOf(rwy string) *Airfield {
 	if rwy == "" {
 		return nil
+	}
+	for _, s := range a.Strips {
+		if s.RwyA == rwy || s.RwyB == rwy {
+			return s
+		}
 	}
 	for _, s := range a.Strips {
 		if s.Runway(rwy) != "" {

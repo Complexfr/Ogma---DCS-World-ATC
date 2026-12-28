@@ -535,6 +535,8 @@ func (e *Engine) squawking(p *Pilot, q Parsed) {
 	said := ""
 	if d := reNonNum.ReplaceAllString(q.Norm, ""); len(d) == 4 {
 		said = d
+	} else if m := reSaidCode.FindStringSubmatch(q.Norm); m != nil {
+		said = m[1] // pas le QNH de la même phrase
 	} else if m := reCode.FindString(q.Norm); m != "" {
 		said = m
 	}

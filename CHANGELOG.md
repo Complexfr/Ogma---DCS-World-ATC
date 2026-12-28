@@ -1,5 +1,18 @@
 # Ogma, journal des modifications
 
+## 0.35.0 — 28/12/2026
+
+- Nouveau : l'ATC suit les plans de roulage de DCS sur 211 terrains de Syrie, d'Allemagne, du Kola et du Golfe Persique : point d'arrêt et voies par leur nom, traversées de piste autorisées une par une.
+- Nouveau : 71 terrains de plus, dont Nevatim, Hatzerim, Palmachim, Aleppo, Konya, Diyarbakir, Tempelhof, Cologne, Bodo, Tromso et Sharjah. Ogma en connaît 473.
+- Nouveau : 56 ILS et des pistes parallèles manquantes. Pistes et altitudes recalées sur DCS ; des pistes qui n'existent pas ont été retirées.
+- L'ATC comprend « how far is the field », « what is my altitude », « what number am I », « is the runway clear », « request opposite runway » et une vingtaine d'autres tournures.
+- « Good morning » ou « checking in » n'est plus pris pour une demande de décollage, et « I'm on fire » ou « I have an emergency » est traité comme une urgence.
+- Corrigé : « prêt » avant d'avoir traversé une piste donnait l'alignement.
+- Corrigé : couper l'axe d'une piste parallèle pour rejoindre la sienne déclenchait une alerte.
+- Corrigé : « takeoff cancelled » et le guidage au sol pouvaient oublier le numéro de piste.
+- Corrigé : au sol, un terrain lointain sur la même fréquence pouvait répondre.
+- Essayé : 2469 vols simulés, tous les terrains et tous les sens de piste. Rien n'a encore été essayé dans DCS.
+
 ## 0.34.5 — 27/12/2026
 
 - Retiré : le tracé de zones sur la carte. Les zones déjà tracées, ou reçues d'un ami, n'ont plus aucun effet.

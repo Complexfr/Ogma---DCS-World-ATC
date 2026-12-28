@@ -30,15 +30,15 @@ func TestTheatre(t *testing.T) {
 	// Rien ne dit la carte : la fréquence appelée départage.
 	a, call := setup()
 	a.e.SetField(si)
-	if why := call(118.8); why != "" || a.e.F != sy {
+	if why := call(118.8); why != "" || !isAt(a, sy) {
 		t.Fatal(why, a.e.F.Map)
 	}
 	a.e.Follow()
-	if a.e.F != sy {
+	if !isAt(a, sy) {
 		t.Error("revenu sur", a.e.F.Map)
 	}
 	// Et dans l'autre sens, après un changement de mission.
-	if why := call(118.2); why != "" || a.e.F != si {
+	if why := call(118.2); why != "" || !isAt(a, si) {
 		t.Error(why, a.e.F.Map)
 	}
 
@@ -47,10 +47,10 @@ func TestTheatre(t *testing.T) {
 	a.e.SetField(si)
 	a.own().contacted, a.own().Phase = true, phTaxi
 	a.onOverlay(exportMsg{K: "t", Text: "Syria"})
-	if !a.e.Follow() || a.e.F != sy {
+	if !a.e.Follow() || !isAt(a, sy) {
 		t.Error("carte de DCS ignorée")
 	}
-	if why := call(118.2); !strings.Contains(why, "carte Syrie : Sol 118.8") || a.e.F != sy {
+	if why := call(118.2); !strings.Contains(why, "carte Syrie : Sol 118.8") || !isAt(a, sy) {
 		t.Error(why)
 	}
 	a.onOverlay(exportMsg{K: "t", Text: ""}) // mission illisible : seulement un indice
@@ -59,7 +59,7 @@ func TestTheatre(t *testing.T) {
 	}
 	a.onOverlay(exportMsg{K: "t", Text: "Caucasus"}) // position restée sur l'ancienne carte
 	a.e.Follow()
-	if a.e.F != sy {
+	if !isAt(a, sy) {
 		t.Error("position ignorée :", a.e.F.Name)
 	}
 
@@ -137,7 +137,7 @@ func TestTheatreSeats(t *testing.T) {
 		if why := s.said(peer, "Ramat David Ground, Hammer 5-2, request taxi", "groupe", []float64{118.8}, tuning{}, "", nil); why != "" {
 			t.Error(c.name, ":", why)
 		}
-		if x.eng.F != sy || a.e.F != sy {
+		if x.eng.F != sy || !isAt(a, sy) {
 			t.Error(c.name, ": cartes", x.eng.F.Map, a.e.F.Map)
 		}
 		if p := x.eng.Pilots["own"]; !strings.Contains(p.last, "taxi") {
@@ -148,3 +148,6 @@ func TestTheatreSeats(t *testing.T) {
 		a.mu.Unlock()
 	}
 }
+
+// isAt compare le terrain, quelle que soit la piste en service.
+func isAt(a *App, f *Airfield) bool { return a.e.F.Map == f.Map && a.e.F.Name == f.Name }
