@@ -1788,3 +1788,152 @@ New: a single-file report, to send if you wish. It contains no names, nicknames,
 New: your DCS flights are recorded on your PC, then replayed by each new version. Debriefing shows what is better or less well understood.
 Fixed: after an in-trail departure, ATC could issue traffic alerts to the leader about their own wingmen.
 Fixed: “three ships” was not understood right after a misheard callsign.
+Create a mission
+Choose, then click “Create the mission”. Ogma writes a .miz file into your DCS missions. It never replaces an existing mission.
+Create the mission
+Start from an exercise
+VFR circuits
+IFR in bad weather
+Refueling
+Intercept
+Night flight
+Location
+Iraq is missing: its parking numbers are not published.
+Departure airfield
+Arrival airfield
+Mission name
+Chosen by Ogma
+Chosen by Ogma
+%s parking spots
+Your aircraft
+Players
+Start position
+Parking, engines off
+Parking, engines running
+Lined up on the runway
+Already airborne
+Carrier deck
+Side
+Blue
+Red
+Number
+Fuel (%)
+Cruise altitude (ft)
+Distance from the airfield (NM)
+Direction from the airfield (° true)
+Date and weather
+Local time
+Clouds
+Clear sky
+Cloud base (ft)
+Temperature (°C)
+Visibility (km)
+Turbulence
+None
+None
+Light
+Strong
+Wind
+From (° true)
+Speed (kt)
+At 6,600 ft
+At 26,000 ft
+Surface wind, direction
+Surface wind, speed
+Wind at 6,600 ft, direction
+Wind at 6,600 ft, speed
+Wind at 26,000 ft, direction
+Wind at 26,000 ft, speed
+Fog
+Visibility in fog (m)
+Fog top (ft)
+AI traffic
+Arrivals
+Departures
+Local flights
+One aircraft every (minutes)
+Types
+Mixed
+Transport
+Fighters
+World War II
+Support
+Tanker
+KC-135, boom
+KC-135 MPRS, drogue
+KC-130, drogue
+S-3B, drogue
+Il-78M, drogue
+Altitude (ft)
+Indicated airspeed (kt)
+TACAN (Y channel)
+TACAN (X channel)
+ICLS channel
+Opponents and areas
+Number of opponents
+Type
+Skill
+Average
+Good
+High
+Excellent
+Distance (NM)
+Armed, they engage
+Otherwise they act as targets and do not fire.
+They fly toward the airfield
+Otherwise they orbit in their sector.
+Range with six ground targets
+Range Control knows it.
+No-fly zone
+ATC keeps you clear of it.
+Radius (NM)
+Prohibited below (ft), 0: any altitude
+Dynamic spawn
+In multiplayer, anyone can take another aircraft at any airfield.
+Mission created
+Mission created by Ogma.
+Mission created. In DCS: Mission, then open it.
+No DCS folder found: download the file.
+Download the .miz file
+Settings applied. Change whatever you like.
+Creating…
+Ogma is not responding.
+Create a DCS mission
+Airfield, aircraft, weather, traffic, opponents, tanker, carrier: you choose, Ogma writes the mission.
+Choose the settings
+Iraq: this map's parking numbers are not published anywhere, so the mission would be wrong.
+Unknown map.
+Unknown airfield.
+Unknown aircraft.
+Unknown clouds.
+Unreadable date or time.
+Choose a carrier to take off from it.
+No sea close enough to this airfield for a carrier. Choose another departure airfield or remove the ship.
+%s does not have enough spots for this aircraft: ask for fewer players, a runway start or another airfield.
+%s: the Supercarrier module is required to launch from or land on the deck.
+No land flat enough at that distance: range removed.
+No parking left at %s: some AI departures have been removed.
+channel
+Into the wind
+%.0f minutes, then turns back
+waiting in their sector
+flying toward the airfield
+armed
+unarmed, will not fire
+Opponents
+%.0f NM on %03.0f°, 6 targets, radius 3 NM
+arrivals %d, departures %d, local flights %d, one every %.0f minutes
+Airborne start
+%.0f m in fog, up to %.0f ft
+Weather
+Visibility
+Temperature and QNH
+The aircraft starts unarmed: ask the ground crew for weapons.
+Creating your mission
+Open <a href="/mission">Create a mission</a>, also in the “School and exercises” menu. An exercise fills in the settings in one click; you can then change everything: map, airfields, aircraft, player slots, start position, date, clouds, wind, fog, AI traffic, AWACS, tanker, carrier, opponents, range and no-fly zone.
+The file goes into <b>Missions</b>, in the DCS folder of your Saved Games, under a name starting with “Ogma”. An existing mission is never replaced. The briefing gives the frequencies, and the aircraft's radio channels are filled with Ogma's when its radio accepts them.
+Good to know: the aircraft starts unarmed; ask the ground crew. The Iraq map is missing because its parking numbers are not published. You must own the chosen map and aircraft. The Stennis, Tarawa and Kuznetsov come with DCS; the other carriers require the Supercarrier module.
+New: “Create a mission” in the “School and exercises” menu. You choose the map, airfields, aircraft, weather, traffic, opponents, AWACS, tanker, carrier, a range or a no-fly zone. Ogma writes the mission for DCS.
+Seven exercises fill in the settings in one click: VFR, IFR, carrier, refueling, intercept, range, night flight.
+The briefing gives the frequencies, and the aircraft's radio channels are already filled with Ogma's.
+The Iraq map is missing: its parking numbers are not published.

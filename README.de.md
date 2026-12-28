@@ -10,7 +10,7 @@ Fenster und Handbuch gibt es auf Deutsch, Englisch, Französisch, Spanisch und C
 
 ### [⬇ Ogma.exe herunterladen](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
 
-Version 0.38.0 · Windows 10 oder 11, 64 Bit · [Änderungen (auf Französisch)](CHANGELOG.md)
+Version 0.39.0 · Windows 10 oder 11, 64 Bit · [Änderungen (auf Französisch)](CHANGELOG.md)
 
 ![Das Ogma-Fenster: Funkgeräte des Flugzeugs, Karte, Gespräch mit Batumi Ground und Menüs](docs/images/window.de.png)
 
@@ -39,6 +39,7 @@ Version 0.38.0 · Windows 10 oder 11, 64 Bit · [Änderungen (auf Französisch)]
 - KI-Flugzeuge warten, wenn sie dich stören, KI-Eskorte, Raketentrainer. Nur wenn das Spiel auf dem PC eines Spielers läuft, der Ogma hat.
 
 **Lernen**
+- Missionsersteller: Karte, Flugzeug, Wetter, KI-Verkehr, Gegner, AWACS, Tanker, Träger, Schießplatz. Du wählst, Ogma schreibt die .miz-Datei. Alle Karten außer Irak.
 - „Phraseology training“: ein virtuelles Flugzeug, ohne DCS zu starten, und neun Übungen mit Bewertung.
 - Schulmodus, der den nächsten Satz vorsagt. Note für jede Nachricht und Nachbesprechung mit Diagrammen.
 - Eingebautes Handbuch mit allen Sätzen zum Anhören.

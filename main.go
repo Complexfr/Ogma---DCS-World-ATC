@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"mime"
 	"net"
 	"net/http"
 	"os"
@@ -21,7 +22,7 @@ import (
 )
 
 const (
-	version = "0.38.0"
+	version = "0.39.0"
 	uiAddr  = "127.0.0.1:47810"
 )
 
@@ -126,8 +127,9 @@ type entry struct {
 }
 
 type App struct {
-	seen    string // dernière version dont les nouveautés ont été vues
-	awacs   string // indicatif de l'AWACS dans la mission
+	miz     mizMade // dernière mission créée
+	seen    string  // dernière version dont les nouveautés ont été vues
+	awacs   string  // indicatif de l'AWACS dans la mission
 	awacsAt time.Time
 	srsKick chan struct{}
 	srsJoin bool   // attend que SRS soit connecté
@@ -1973,6 +1975,32 @@ func (a *App) serve(l net.Listener) {
 	mux.HandleFunc("GET /debrief", page(debriefHTML))
 	mux.HandleFunc("GET /rejeu", page(replayHTML))
 	mux.HandleFunc("GET /controle", page(controlHTML))
+	mux.HandleFunc("GET /mission", page(createHTML))
+	mux.HandleFunc("GET /api/mission/choix", guard(func(w http.ResponseWriter, r *http.Request) { js(w, createLists()) }))
+	mux.HandleFunc("POST /api/mission", guard(func(w http.ResponseWriter, r *http.Request) {
+		var q mizAsk
+		if r.Header.Get("Content-Type") != "application/json" || json.NewDecoder(io.LimitReader(r.Body, 1<<16)).Decode(&q) != nil {
+			http.Error(w, "refusé", 415)
+			return
+		}
+		v, err := a.createMission(q)
+		if err != nil {
+			v = map[string]any{"error": err.Error()}
+		}
+		js(w, v)
+	}))
+	mux.HandleFunc("GET /api/mission/fichier", guard(func(w http.ResponseWriter, r *http.Request) {
+		a.mu.Lock()
+		f := a.miz
+		a.mu.Unlock()
+		if f.b == nil {
+			http.Error(w, "aucune mission", 404)
+			return
+		}
+		w.Header().Set("Content-Type", "application/octet-stream")
+		w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": f.name}))
+		w.Write(f.b)
+	}))
 	mux.HandleFunc("GET /plan", guard(func(w http.ResponseWriter, r *http.Request) {
 		a.inUI(w, a.planPage(true), "", false)
 	}))

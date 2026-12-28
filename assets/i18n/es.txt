@@ -1788,3 +1788,152 @@ Nuevo: un informe en un solo archivo, para enviar si quieres. No contiene nombre
 Nuevo: tus vuelos de DCS se graban en tu PC y cada nueva versión los reproduce. Debriefing muestra lo que se entiende mejor o peor.
 Corregido: tras un despegue en fila, el ATC podía alertar al líder sobre sus propios puntos.
 Corregido: «three ships» no se entendía justo después de un indicativo mal oído.
+Crear una misión
+Elige y haz clic en «Crear la misión». Ogma escribe un archivo .miz en tus misiones de DCS. Nunca reemplaza una misión existente.
+Crear la misión
+Partir de un ejercicio
+Circuito VFR
+IFR con mal tiempo
+Reabastecimiento
+Interceptación
+Vuelo nocturno
+Lugar
+Sin Irak: sus números de estacionamiento no están publicados.
+Aeródromo de salida
+Aeródromo de llegada
+Nombre de la misión
+Elegido por Ogma
+Elegida por Ogma
+%s plazas de estacionamiento
+Tu avión
+Jugadores
+Posición inicial
+Estacionamiento, motores apagados
+Estacionamiento, motores en marcha
+Alineado en la pista
+Ya en vuelo
+Cubierta del portaaviones
+Bando
+Azul
+Rojo
+Número
+Combustible (%)
+Altitud de crucero (ft)
+Distancia del aeródromo (NM)
+Dirección desde el aeródromo (° verdaderos)
+Fecha y meteorología
+Hora local
+Nubes
+Cielo despejado
+Base de nubes (ft)
+Temperatura (°C)
+Visibilidad (km)
+Turbulencia
+Ninguna
+Ninguno
+Ligera
+Fuerte
+Viento
+Del (° verdaderos)
+Fuerza (kt)
+A 6600 ft
+A 26 000 ft
+Viento en superficie, dirección
+Viento en superficie, fuerza
+Viento a 6600 ft, dirección
+Viento a 6600 ft, fuerza
+Viento a 26 000 ft, dirección
+Viento a 26 000 ft, fuerza
+Niebla
+Visibilidad en la niebla (m)
+Techo de la niebla (ft)
+Tráfico IA
+Llegadas
+Salidas
+Vuelos locales
+Un avión cada (minutos)
+Tipos
+Variados
+Transporte
+Caza
+Segunda Guerra Mundial
+Apoyo
+Avión cisterna
+KC-135, pértiga
+KC-135 MPRS, cesta
+KC-130, cesta
+S-3B, cesta
+Il-78M, cesta
+Altitud (ft)
+Velocidad indicada (kt)
+TACAN (canal Y)
+TACAN (canal X)
+Canal ICLS
+Adversarios y zonas
+Número de adversarios
+Tipo
+Nivel
+Medio
+Bueno
+Alto
+Excelente
+Distancia (NM)
+Armados, atacan
+Si no, sirven de blancos y no disparan.
+Vuelan hacia el aeródromo
+Si no, orbitan en su sector.
+Polígono de tiro con seis blancos en tierra
+Range Control lo conoce.
+Zona prohibida
+El ATC te mantiene fuera.
+Radio (NM)
+Prohibida por debajo de (ft), 0: toda altitud
+Aparición libre
+En multijugador, cada uno puede tomar otro avión en cualquier aeródromo.
+Misión creada
+Misión creada por Ogma.
+Misión creada. En DCS: Misión y ábrela.
+No se encontró la carpeta de DCS: descarga el archivo.
+Descargar el archivo .miz
+Ajustes aplicados. Cambia lo que quieras.
+Creando…
+Ogma no responde.
+Crear una misión de DCS
+Aeródromo, avión, meteorología, tráfico, adversarios, cisterna, portaaviones: tú eliges y Ogma escribe la misión.
+Elegir los parámetros
+Irak: los números de estacionamiento de este mapa no están publicados, la misión sería errónea.
+Mapa desconocido.
+Aeródromo desconocido.
+Avión desconocido.
+Nubes desconocidas.
+Fecha u hora ilegible.
+Elige un portaaviones para despegar de él.
+No hay mar lo bastante cerca de este aeródromo para un portaaviones. Elige otro aeródromo de salida o quita el buque.
+%s no tiene plazas suficientes para este avión: pide menos jugadores, una salida en pista u otro aeródromo.
+%s: se necesita el módulo Supercarrier para despegar de la cubierta o aterrizar en ella.
+No hay terreno bastante llano a esa distancia: polígono retirado.
+No quedan plazas en %s: se han retirado algunas salidas IA.
+canal
+Cara al viento
+%.0f minutos, luego da la vuelta
+esperan en su sector
+vuelan hacia el aeródromo
+armados
+sin armas, no disparan
+Adversarios
+%.0f NM al %03.0f°, 6 blancos, radio 3 NM
+llegadas %d, salidas %d, vuelos locales %d, uno cada %.0f minutos
+Inicio en vuelo
+%.0f m en la niebla, hasta %.0f ft
+Meteorología
+Visibilidad
+Temperatura y QNH
+El avión sale sin armamento: pídelo al personal de tierra.
+Crear tu misión
+Abre <a href="/mission">Crear una misión</a>, también en el menú «Escuela y ejercicios». Un ejercicio rellena los ajustes con un clic; después puedes cambiarlo todo: mapa, aeródromos, avión, plazas de jugadores, posición inicial, fecha, nubes, viento, niebla, tráfico IA, AWACS, cisterna, portaaviones, adversarios, polígono de tiro y zona prohibida.
+El archivo va a <b>Missions</b>, en la carpeta DCS de tus Partidas guardadas, con un nombre que empieza por «Ogma». Nunca se reemplaza una misión existente. El briefing da las frecuencias, y los canales de radio del avión se rellenan con las de Ogma cuando su radio las admite.
+Conviene saber: el avión sale sin armamento; pídelo al personal de tierra. Falta el mapa de Irak, porque sus números de estacionamiento no están publicados. Debes poseer el mapa y el avión elegidos. El Stennis, el Tarawa y el Kuznetsov vienen con DCS; los demás portaaviones requieren el módulo Supercarrier.
+Nuevo: «Crear una misión» en el menú «Escuela y ejercicios». Eliges el mapa, los aeródromos, el avión, la meteorología, el tráfico, los adversarios, el AWACS, la cisterna, el portaaviones, un polígono de tiro o una zona prohibida. Ogma escribe la misión para DCS.
+Siete ejercicios rellenan los ajustes con un clic: VFR, IFR, portaaviones, reabastecimiento, interceptación, polígono de tiro, vuelo nocturno.
+El briefing da las frecuencias, y los canales de radio del avión ya llevan las de Ogma.
+Falta el mapa de Irak: sus números de estacionamiento no están publicados.

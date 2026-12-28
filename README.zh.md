@@ -10,7 +10,7 @@
 
 ### [⬇ 下载 Ogma.exe](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
 
-版本 0.38.0 · Windows 10 或 11，64 位 · [更新日志（法语）](CHANGELOG.md)
+版本 0.39.0 · Windows 10 或 11，64 位 · [更新日志（法语）](CHANGELOG.md)
 
 ![Ogma 窗口：飞机电台、地图、与 Batumi Ground 的通话和菜单](docs/images/window.zh.png)
 
@@ -39,6 +39,7 @@
 - AI 飞机妨碍你时会让其等待，另有 AI 护航和导弹训练。仅当游戏由装有 Ogma 的玩家的电脑主持时可用。
 
 **学习**
+- 任务生成器：地图、飞机、天气、AI 交通、对手、AWACS、加油机、航母、靶场。由你选择，Ogma 生成 .miz 文件。支持除伊拉克外的所有地图。
 - “Phraseology training”：无需启动 DCS 的虚拟飞机，以及九项计分练习。
 - 教学模式会提示下一句话。每条消息都有评分，并有带图表的飞行讲评。
 - 内置指南，所有用语都可以收听。

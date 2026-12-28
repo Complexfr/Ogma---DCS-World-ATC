@@ -1788,3 +1788,152 @@ Nouveau : un rapport en un seul fichier, à envoyer si tu veux. Noms, pseudos, a
 Nouveau : tes vols dans DCS sont enregistrés sur ton PC, puis rejoués par chaque nouvelle version. Débriefing montre ce qui est mieux ou moins bien compris.
 Corrigé : après un décollage l'un derrière l'autre, l'ATC pouvait alerter le leader sur ses propres ailiers.
 Corrigé : « three ships » n'était pas compris juste après un indicatif mal entendu.
+Créer une mission
+Choisis, puis clique sur « Créer la mission ». Ogma écrit un fichier .miz dans tes missions DCS. Il ne remplace jamais une mission existante.
+Créer la mission
+Partir d'un exercice
+Tour de piste VFR
+IFR par mauvais temps
+Ravitaillement
+Interception
+Vol de nuit
+Lieu
+Sans l'Irak : ses numéros de parking ne sont pas publiés.
+Aérodrome de départ
+Aérodrome d'arrivée
+Nom de la mission
+Choisi par Ogma
+Choisie par Ogma
+%s places de parking
+Ton avion
+Joueurs
+Position de départ
+Parking, moteurs éteints
+Parking, moteurs en marche
+Aligné sur la piste
+Déjà en vol
+Pont du porte-avions
+Camp
+Bleu
+Rouge
+Numéro
+Carburant (%)
+Altitude de croisière (ft)
+Distance du terrain (NM)
+Direction depuis le terrain (° vrais)
+Date et météo
+Heure locale
+Nuages
+Ciel clair
+Base des nuages (ft)
+Température (°C)
+Visibilité (km)
+Turbulence
+Aucune
+Aucun
+Faible
+Forte
+Vent
+Vient du (° vrais)
+Force (kt)
+À 6 600 ft
+À 26 000 ft
+Vent au sol, direction
+Vent au sol, force
+Vent à 6 600 ft, direction
+Vent à 6 600 ft, force
+Vent à 26 000 ft, direction
+Vent à 26 000 ft, force
+Brouillard
+Visibilité dans le brouillard (m)
+Sommet du brouillard (ft)
+Trafic IA
+Arrivées
+Départs
+Vols locaux
+Un avion toutes les (minutes)
+Types
+Mélangés
+Transport
+Chasse
+Seconde Guerre mondiale
+Soutien
+Ravitailleur
+KC-135, perche rigide
+KC-135 MPRS, panier
+KC-130, panier
+S-3B, panier
+Il-78M, panier
+Altitude (ft)
+Vitesse indiquée (kt)
+TACAN (canal Y)
+TACAN (canal X)
+Canal ICLS
+Adversaires et zones
+Nombre d'adversaires
+Type
+Niveau
+Moyen
+Bon
+Élevé
+Excellent
+Distance (NM)
+Armés, ils engagent
+Sinon, ils servent de cibles et ne tirent pas.
+Ils volent vers le terrain
+Sinon, ils tournent dans leur secteur.
+Champ de tir avec six cibles au sol
+Range Control le connaît.
+Zone interdite
+L'ATC t'en écarte.
+Rayon (NM)
+Interdite sous (ft), 0 : toute altitude
+Apparition libre
+En multijoueur, chacun peut prendre un autre avion sur n'importe quel terrain.
+Mission créée
+Mission créée par Ogma.
+Mission créée. Dans DCS : Mission, puis ouvre-la.
+Aucun dossier DCS trouvé : télécharge le fichier.
+Télécharger le fichier .miz
+Réglages posés. Change ce que tu veux.
+Création…
+Ogma ne répond pas.
+Créer une mission DCS
+Terrain, avion, météo, trafic, adversaires, ravitailleur, porte-avions : tu choisis, Ogma écrit la mission.
+Choisir les paramètres
+Irak : les numéros de parking de cette carte ne sont publiés nulle part, la mission serait fausse.
+Carte inconnue.
+Terrain inconnu.
+Avion inconnu.
+Nuages inconnus.
+Date ou heure illisible.
+Choisis un porte-avions pour en décoller.
+Pas de mer assez proche de ce terrain pour un porte-avions. Choisis un autre terrain de départ ou retire le navire.
+%s n'a pas assez de places pour cet avion : demande moins de joueurs, un départ sur la piste ou un autre terrain.
+%s : le module Supercarrier est nécessaire pour décoller du pont ou y apponter.
+Pas de terre assez plate à cette distance : champ de tir retiré.
+Plus de place de parking à %s : une partie des départs IA est retirée.
+canal
+Face au vent
+%.0f minutes, puis demi-tour
+attendent dans leur secteur
+volent vers le terrain
+armés
+sans armes, ne tirent pas
+Adversaires
+%.0f NM au %03.0f°, 6 cibles, rayon 3 NM
+arrivées %d, départs %d, vols locaux %d, un toutes les %.0f minutes
+Départ en vol
+%.0f m dans le brouillard, jusqu'à %.0f ft
+Météo
+Visibilité
+Température et QNH
+L'avion part sans armement : demande-le à l'équipe au sol.
+Créer sa mission
+Ouvre <a href="/mission">Créer une mission</a>, aussi dans le menu « École et exercices ». Un exercice remplit les réglages d'un clic ; tu peux ensuite tout changer : carte, aérodromes, avion, places de joueurs, position de départ, date, nuages, vent, brouillard, trafic IA, AWACS, ravitailleur, porte-avions, adversaires, champ de tir et zone interdite.
+Le fichier va dans <b>Missions</b>, dans le dossier DCS de tes Parties enregistrées, sous un nom qui commence par « Ogma ». Une mission existante n'est jamais remplacée. Le briefing donne les fréquences, et les canaux radio de l'avion sont remplis avec celles d'Ogma quand sa radio les accepte.
+À savoir : l'avion part sans armement, à demander à l'équipe au sol. La carte de l'Irak manque, car ses numéros de parking ne sont pas publiés. Il faut posséder la carte et l'avion choisis. Le Stennis, le Tarawa et le Kuznetsov sont dans DCS ; les autres porte-avions demandent le module Supercarrier.
+Nouveau : « Créer une mission » dans le menu « École et exercices ». Tu choisis la carte, les aérodromes, l'avion, la météo, le trafic, les adversaires, l'AWACS, le ravitailleur, le porte-avions, un champ de tir ou une zone interdite. Ogma écrit la mission pour DCS.
+Sept exercices remplissent les réglages d'un clic : VFR, IFR, porte-avions, ravitaillement, interception, champ de tir, vol de nuit.
+Le briefing donne les fréquences, et les canaux radio de l'avion sont déjà remplis avec celles d'Ogma.
+La carte de l'Irak manque : ses numéros de parking ne sont pas publiés.

@@ -1,5 +1,12 @@
 # Ogma, journal des modifications
 
+## 0.39.0 — 28/12/2026
+
+- Nouveau : « Créer une mission » dans le menu « École et exercices ». Tu choisis la carte, les aérodromes, l'avion, la météo, le trafic, les adversaires, l'AWACS, le ravitailleur, le porte-avions, un champ de tir ou une zone interdite. Ogma écrit la mission pour DCS.
+- Sept exercices remplissent les réglages d'un clic : VFR, IFR, porte-avions, ravitaillement, interception, champ de tir, vol de nuit.
+- Le briefing donne les fréquences, et les canaux radio de l'avion sont déjà remplis avec celles d'Ogma.
+- La carte de l'Irak manque : ses numéros de parking ne sont pas publiés.
+
 ## 0.38.0 — 28/12/2026
 
 - Nouveau : dis « Ogma, note that » en vol pour signaler un défaut. Ogma garde les derniers messages, ta position et ta remarque. Aussi par écrit, dans le menu « Signaler un défaut », et depuis le téléphone.

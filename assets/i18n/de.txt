@@ -1788,3 +1788,152 @@ Neu: ein Bericht in einer einzigen Datei, den du auf Wunsch verschicken kannst. 
 Neu: Deine DCS-Flüge werden auf deinem PC aufgezeichnet und von jeder neuen Version erneut abgespielt. Die Nachbesprechung zeigt, was besser oder schlechter verstanden wird.
 Behoben: Nach einem Start hintereinander konnte das ATC den Leader vor den eigenen Flügelmännern warnen.
 Behoben: „three ships“ wurde direkt nach einem falsch verstandenen Rufzeichen nicht erkannt.
+Mission erstellen
+Wähle aus und klicke auf „Mission anlegen“. Ogma schreibt eine .miz-Datei in deine DCS-Missionen. Eine vorhandene Mission wird nie ersetzt.
+Mission anlegen
+Mit einer Übung beginnen
+VFR-Platzrunde
+IFR bei schlechtem Wetter
+Luftbetankung
+Abfangen
+Nachtflug
+Ort
+Ohne Irak: Die Parkplatznummern sind nicht veröffentlicht.
+Startflugplatz
+Zielflugplatz
+Name der Mission
+Von Ogma gewählt
+Von Ogma gewählt
+%s Parkplätze
+Dein Flugzeug
+Spieler
+Startposition
+Parkplatz, Triebwerke aus
+Parkplatz, Triebwerke laufen
+Auf der Piste aufgestellt
+Bereits in der Luft
+Trägerdeck
+Seite
+Blau
+Rot
+Nummer
+Treibstoff (%)
+Reiseflughöhe (ft)
+Entfernung vom Platz (NM)
+Richtung vom Platz (° rechtweisend)
+Datum und Wetter
+Ortszeit
+Wolken
+Klarer Himmel
+Wolkenuntergrenze (ft)
+Temperatur (°C)
+Sicht (km)
+Turbulenz
+Keine
+Keiner
+Leicht
+Stark
+Wind
+Aus (° rechtweisend)
+Stärke (kt)
+In 6.600 ft
+In 26.000 ft
+Bodenwind, Richtung
+Bodenwind, Stärke
+Wind in 6.600 ft, Richtung
+Wind in 6.600 ft, Stärke
+Wind in 26.000 ft, Richtung
+Wind in 26.000 ft, Stärke
+Nebel
+Sicht im Nebel (m)
+Nebelobergrenze (ft)
+KI-Verkehr
+Ankünfte
+Abflüge
+Lokale Flüge
+Ein Flugzeug alle (Minuten)
+Typen
+Gemischt
+Transport
+Jäger
+Zweiter Weltkrieg
+Unterstützung
+Tanker
+KC-135, Ausleger
+KC-135 MPRS, Fangkorb
+KC-130, Fangkorb
+S-3B, Fangkorb
+Il-78M, Fangkorb
+Höhe (ft)
+Angezeigte Geschwindigkeit (kt)
+TACAN (Kanal Y)
+TACAN (Kanal X)
+ICLS-Kanal
+Gegner und Zonen
+Anzahl der Gegner
+Typ
+Können
+Durchschnitt
+Gut
+Hoch
+Ausgezeichnet
+Entfernung (NM)
+Bewaffnet, sie greifen an
+Sonst dienen sie als Ziele und schießen nicht.
+Sie fliegen zum Platz
+Sonst kreisen sie in ihrem Sektor.
+Schießplatz mit sechs Bodenzielen
+Range Control kennt ihn.
+Flugverbotszone
+Das ATC hält dich davon fern.
+Radius (NM)
+Verboten unter (ft), 0: jede Höhe
+Freie Flugzeugwahl
+Im Mehrspielermodus kann jeder ein anderes Flugzeug auf jedem Platz nehmen.
+Mission erstellt
+Von Ogma erstellte Mission.
+Mission erstellt. In DCS: Mission, dann öffnen.
+Kein DCS-Ordner gefunden: Lade die Datei herunter.
+.miz-Datei herunterladen
+Einstellungen gesetzt. Ändere, was du willst.
+Wird erstellt …
+Ogma antwortet nicht.
+DCS-Mission erstellen
+Flugplatz, Flugzeug, Wetter, Verkehr, Gegner, Tanker, Träger: Du wählst, Ogma schreibt die Mission.
+Parameter wählen
+Irak: Die Parkplatznummern dieser Karte sind nirgends veröffentlicht, die Mission wäre falsch.
+Unbekannte Karte.
+Unbekannter Flugplatz.
+Unbekanntes Flugzeug.
+Unbekannte Wolken.
+Datum oder Uhrzeit unlesbar.
+Wähle einen Träger, um von ihm zu starten.
+Kein Meer nahe genug an diesem Platz für einen Träger. Wähle einen anderen Startflugplatz oder entferne das Schiff.
+%s hat nicht genug Plätze für dieses Flugzeug: Wähle weniger Spieler, einen Start auf der Piste oder einen anderen Platz.
+%s: Für Start und Landung auf dem Deck wird das Modul Supercarrier benötigt.
+Kein ausreichend flaches Land in dieser Entfernung: Schießplatz entfernt.
+Keine Parkplätze mehr in %s: Ein Teil der KI-Abflüge wurde entfernt.
+Kanal
+Gegen den Wind
+%.0f Minuten, dann Umkehr
+warten in ihrem Sektor
+fliegen zum Platz
+bewaffnet
+unbewaffnet, schießen nicht
+Gegner
+%.0f NM auf %03.0f°, 6 Ziele, Radius 3 NM
+Ankünfte %d, Abflüge %d, lokale Flüge %d, alle %.0f Minuten eines
+Start in der Luft
+%.0f m im Nebel, bis %.0f ft
+Wetter
+Sicht
+Temperatur und QNH
+Das Flugzeug startet unbewaffnet: Lass es von der Bodencrew bewaffnen.
+Eigene Mission erstellen
+Öffne <a href="/mission">Mission erstellen</a>, auch im Menü „Schule und Übungen“. Eine Übung füllt die Einstellungen mit einem Klick aus; danach kannst du alles ändern: Karte, Flugplätze, Flugzeug, Spielerplätze, Startposition, Datum, Wolken, Wind, Nebel, KI-Verkehr, AWACS, Tanker, Träger, Gegner, Schießplatz und Flugverbotszone.
+Die Datei kommt nach <b>Missions</b> im DCS-Ordner deiner gespeicherten Spiele, unter einem Namen, der mit „Ogma“ beginnt. Eine vorhandene Mission wird nie ersetzt. Das Briefing nennt die Frequenzen, und die Funkkanäle des Flugzeugs werden mit denen von Ogma belegt, wenn das Funkgerät sie annimmt.
+Gut zu wissen: Das Flugzeug startet unbewaffnet; wende dich an die Bodencrew. Die Irak-Karte fehlt, weil ihre Parkplatznummern nicht veröffentlicht sind. Du musst die gewählte Karte und das Flugzeug besitzen. Stennis, Tarawa und Kuznetsov sind in DCS enthalten; die anderen Träger benötigen das Modul Supercarrier.
+Neu: „Mission erstellen“ im Menü „Schule und Übungen“. Du wählst Karte, Flugplätze, Flugzeug, Wetter, Verkehr, Gegner, AWACS, Tanker, Träger, einen Schießplatz oder eine Flugverbotszone. Ogma schreibt die Mission für DCS.
+Sieben Übungen füllen die Einstellungen mit einem Klick aus: VFR, IFR, Träger, Luftbetankung, Abfangen, Schießplatz, Nachtflug.
+Das Briefing nennt die Frequenzen, und die Funkkanäle des Flugzeugs sind bereits mit denen von Ogma belegt.
+Die Irak-Karte fehlt: Ihre Parkplatznummern sind nicht veröffentlicht.
