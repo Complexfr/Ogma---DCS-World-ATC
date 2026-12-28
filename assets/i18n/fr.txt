@@ -2371,3 +2371,5 @@ Nouveau : le multi-équipage. En Partagé et entre amis, les joueurs du même av
 Nouveau : chacun peut parler. L'un demande, l'autre collationne, et l'ATC suit la même conversation. Si l'un change d'avion, l'autre la garde.
 Corrigé : en siège arrière, ton propre avion pouvait être annoncé comme un autre quand Tacview le nommait d'après ton équipier.
 position inconnue
+La fenêtre reste fermée au lancement de DCS, même si tu l'avais laissée ouverte.
+Changé : la fenêtre d'Ogma en jeu reste fermée au lancement de DCS, même si elle était ouverte la dernière fois. Ton raccourci l'ouvre, Ctrl + Maj + O par défaut.

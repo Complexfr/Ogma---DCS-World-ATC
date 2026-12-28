@@ -1,5 +1,9 @@
 # Ogma, journal des modifications
 
+## 0.47.1 — 28/12/2026
+
+- Changé : la fenêtre d'Ogma en jeu reste fermée au lancement de DCS, même si elle était ouverte la dernière fois. Ton raccourci l'ouvre, Ctrl + Maj + O par défaut.
+
 ## 0.47.0 — 28/12/2026
 
 - Nouveau : le multi-équipage. En Partagé et entre amis, les joueurs du même avion forment un seul vol, avec un indicatif, un plan de vol et un créneau. C-130J, F-14, F-15E, Apache, Chinook et les autres.

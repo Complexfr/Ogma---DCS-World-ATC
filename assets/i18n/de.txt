@@ -2371,3 +2371,5 @@ Neu: Mehrpersonenbesatzung. In den Modi Geteilt und Unter Freunden bilden Spiele
 Neu: Jeder kann sprechen. Einer fragt an, ein anderer liest zurück, und der ATC folgt demselben Gespräch. Wechselt einer das Flugzeug, behält es der andere.
 Behoben: Auf dem Rücksitz konnte dein eigenes Flugzeug als fremdes gemeldet werden, wenn Tacview es nach deinem Mitflieger benannte.
 Position unbekannt
+Das Fenster bleibt beim Start von DCS geschlossen, auch wenn du es offen gelassen hattest.
+Geändert: Das Ogma-Fenster im Spiel bleibt beim Start von DCS geschlossen, auch wenn es zuletzt offen war. Dein Tastenkürzel öffnet es, standardmäßig Strg + Umschalt + O.

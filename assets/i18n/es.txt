@@ -2371,3 +2371,5 @@ Nuevo: multitripulación. En los modos Compartido y Entre amigos, los jugadores 
 Nuevo: cualquiera puede hablar. Uno pide, otro colaciona y el ATC sigue la misma conversación. Si uno cambia de avión, el otro la conserva.
 Corregido: en el asiento trasero, tu propio avión podía anunciarse como otro cuando Tacview lo nombraba según tu compañero.
 posición desconocida
+La ventana permanece cerrada al iniciar DCS, aunque la hubieras dejado abierta.
+Cambiado: la ventana de Ogma en el juego permanece cerrada al iniciar DCS, aunque estuviera abierta la última vez. Tu atajo la abre, por defecto Ctrl + Mayús + O.

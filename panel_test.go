@@ -58,7 +58,7 @@ func TestPanelLua(t *testing.T) {
 	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if a.panel.X != 1472 || a.panel.Y != 0 || a.panel.Open {
+	if a.panel.X != 1472 || a.panel.Y != 0 {
 		t.Errorf("%+v", a.panel)
 	}
 	if !slices.ContainsFunc(a.log, func(e entry) bool { return e.Who == "moi" && strings.Contains(e.Text, "say altimeter") }) {

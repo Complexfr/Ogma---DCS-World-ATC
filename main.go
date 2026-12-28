@@ -22,7 +22,7 @@ import (
 )
 
 const (
-	version = "0.47.0"
+	version = "0.47.1"
 	uiAddr  = "127.0.0.1:47810"
 )
 

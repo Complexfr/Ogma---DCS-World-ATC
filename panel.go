@@ -18,7 +18,6 @@ import (
 type panelState struct {
 	file  string
 	X, Y  int
-	Open  bool
 	dirty time.Time
 	sent  string
 	at    time.Time
@@ -35,14 +34,11 @@ func loadPanel(dir string) panelState {
 	return s
 }
 
-// on retient la place de la fenêtre et si elle est ouverte (verrou tenu).
+// on retient la place de la fenêtre (verrou tenu).
 func (s *panelState) on(m exportMsg) {
 	if m.K == "q" {
-		s.X, s.Y = int(m.X), int(m.Y)
-	} else {
-		s.Open = m.OK != nil && *m.OK
+		s.X, s.Y, s.dirty = int(m.X), int(m.Y), time.Now()
 	}
-	s.dirty = time.Now()
 }
 
 const (
@@ -66,11 +62,8 @@ func (a *App) panelTick(now time.Time) {
 		return
 	}
 	size := panelSizes[a.cfg.SubsSize]
-	open := 0
-	if s.Open {
-		open = 1
-	}
-	msg := fmt.Sprintf("W\t%s\t%d\t%d\t%d\t%d\t%s\n", a.cfg.Panel, size, s.X, s.Y, open, a.subTr("Ogma est fermé."))
+	// Le 0 : la fenêtre reste fermée au lancement de DCS, le raccourci l'ouvre.
+	msg := fmt.Sprintf("W\t%s\t%d\t%d\t%d\t0\t%s\n", a.cfg.Panel, size, s.X, s.Y, a.subTr("Ogma est fermé."))
 	if a.cfg.Panel != "" {
 		msg += strings.Join(a.panelBody(now), "\n")
 	}

@@ -122,7 +122,7 @@ return function(send)
     hide()
   end
 
-  -- W, touche, taille, x, y, ouverte, puis une ligne par rangée ou par bouton.
+  -- W, touche, taille, x, y, 0, puis une ligne par rangée ou par bouton.
   function P.update(part, text)
     if failed then return end
     size = math.max(10, math.min(40, tonumber(part[3]) or 16))
@@ -135,7 +135,6 @@ return function(send)
         return
       end
       body = text
-      if part[6] == "1" then toggle(true) end
     end
     key = part[2] or ""
     if key ~= "" and not known[key] then
