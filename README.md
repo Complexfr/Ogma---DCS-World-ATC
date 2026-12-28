@@ -8,7 +8,7 @@ Gratuit, sans abonnement ni compte. Tout tourne sur ton PC, rien n'est à instal
 
 ### [⬇ Télécharger Ogma.exe](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
 
-Version 0.35.0 · Windows 10 ou 11, 64 bits · [Nouveautés](CHANGELOG.md)
+Version 0.36.0 · Windows 10 ou 11, 64 bits · [Nouveautés](CHANGELOG.md)
 
 ![La fenêtre d'Ogma : radios de l'avion, carte, échanges avec le sol de Batumi et menus](docs/images/fenetre.png)
 
@@ -44,6 +44,8 @@ Version 0.35.0 · Windows 10 ou 11, 64 bits · [Nouveautés](CHANGELOG.md)
 **Confort**
 - Sous-titres dans DCS et demandes par le chat du jeu.
 - Touches radio reprises de SRS, ou bouton de joystick.
+- Sur l'accueil, les fréquences, pistes et balises de l'aérodrome de ton choix.
+- Planches kneeboard : une par aérodrome choisi, écrites en une fois et supprimées d'un clic.
 - Copilote, checklists vocales, affichage sur téléphone ou tablette.
 - Après chaque mise à jour, une page présente les nouveautés. La version est affichée en haut de la fenêtre.
 - Page « Contrôleur », pour qu'une personne tienne une position elle-même.
@@ -92,7 +94,7 @@ Quelque chose ne marche pas ? Écris-le dans [Issues](../../issues), avec l'avio
 ## Ce qu'Ogma change sur ton PC
 
 - Rien dans le dossier d'installation de DCS.
-- Dans `Parties enregistrées\DCS` : un script dans `Scripts\Ogma`, un autre dans `Scripts\Hooks`, une ligne à la fin d'`Export.lua`, et une planche kneeboard si tu la demandes. Le bouton de désinstallation les retire.
+- Dans `Parties enregistrées\DCS` : un script dans `Scripts\Ogma`, un autre dans `Scripts\Hooks`, une ligne à la fin d'`Export.lua`, et les planches kneeboard que tu demandes. Le bouton de désinstallation les retire.
 - Tes réglages, les voix et les journaux : `%LOCALAPPDATA%\Ogma`.
 
 Ton micro n'est écouté que pendant l'appui sur ta touche radio. Le son ne quitte pas ton PC, sauf en mode Partagé où tu parles par SRS. Entre amis, le texte de tes messages et ta position passent, chiffrés, par le serveur SRS.

@@ -21,7 +21,7 @@ import (
 )
 
 const (
-	version = "0.35.0"
+	version = "0.36.0"
 	uiAddr  = "127.0.0.1:47810"
 )
 
@@ -54,61 +54,62 @@ var licences []byte
 
 // Config est enregistrée dans le dossier de données d'Ogma.
 type Config struct {
-	Callsign  string  `json:"callsign"`
-	Pilot     string  `json:"pilot"`
-	Source    string  `json:"source"` // "dcs" ou "sim"
-	PTT       PTT     `json:"ptt"`
-	JoyPTT    PTT     `json:"joyPtt"`
-	Mic       string  `json:"mic"`
-	Out       string  `json:"out"`
-	Volume    float64 `json:"volume"`
-	Radio     bool    `json:"radio"`
-	Model     string  `json:"model"` // "precis" ou "leger"
-	Threads   int     `json:"threads"`
-	Speed     float64 `json:"speed"`
-	Runway    string  `json:"runway"`
-	InHg      bool    `json:"inhg,omitempty"` // avant la 0.33.0
-	Press     string  `json:"press"`          // unité de pression : "" les deux, "hpa" ou "inhg"
-	TacviewOn bool    `json:"tacviewOn"`
-	Tacview   string  `json:"tacview"`
-	TacviewPw string  `json:"tacviewPw"`
-	Field     string  `json:"field"`     // "Carte|Terrain", ou "" : le plus proche
-	RealFreq  bool    `json:"realFreq"`  // chaque position n'entend que sa fréquence
-	SrsKeys   bool    `json:"srsKeys"`   // reprendre les touches radio de SRS
-	KeepVoice bool    `json:"keepVoice"` // garder les derniers messages dits au micro
-	Lang      string  `json:"lang"`      // langue des positions civiles : "en" ou "fr"
-	Moods     bool    `json:"moods"`     // contrôleurs au caractère varié
-	Subs      string  `json:"subs"`      // sous-titres dans DCS : "haut", "centre" ou "bas"
-	Copilot   string  `json:"copilot"`   // "", "collationne" ou "tout"
-	Missions  bool    `json:"missions"`  // missions proposées à la radio
-	AIOrders  bool    `json:"aiOrders"`  // commander les avions IA de la mission
-	Presets   bool    `json:"presets"`   // canaux de l'avion chez les militaires
-	Awacs     string  `json:"awacs"`     // indicatif de l'AWACS, vide : celui de la mission
-	Trainer   bool    `json:"trainer"`   // entraîneur missile
-	Tune      Tune    `json:"tune"`      // réglage sur ta voix
-	Coach     bool    `json:"coach"`     // instructeur, bilan parlé après le vol
-	Transit   bool    `json:"transit"`   // rappel du calage à la transition
-	Slips     bool    `json:"slips"`     // erreurs du contrôleur, vite corrigées
-	Relief    bool    `json:"relief"`    // relève des contrôleurs
-	Range     bool    `json:"range"`     // portée radio réaliste, relief compris
-	Auth      Auth    `json:"auth"`      // authentification militaire
-	SubsOff   bool    `json:"subsOff"`   // sous-titres coupés
-	Phone     bool    `json:"phone"`     // accès depuis un téléphone du réseau
-	PhoneKey  string  `json:"phoneKey"`
-	SubsSize  string  `json:"subsSize"`  // "petit", "moyen" ou "grand"
-	SubsMe    bool    `json:"subsMe"`    // montrer aussi ce qu'Ogma a compris
-	Shared    bool    `json:"shared"`    // ATC pour tout le serveur SRS
-	SrsManual bool    `json:"srsManual"` // adresse écrite à la main
-	SrsAddr   string  `json:"srsAddr"`   // serveur SRS du mode Partagé
-	Group     bool    `json:"group"`     // avec Shared : entre amis, sans voix sur SRS
-	GroupCode string  `json:"groupCode"` // code commun aux amis
-	GroupAddr string  `json:"groupAddr"` // autre serveur SRS de relais, facultatif
-	Chatter   bool    `json:"chatter"`   // entendre l'ATC parler aux autres avions
-	PlanDest  string  `json:"planDest"`  // plan de vol : terrain de destination
-	PlanLevel int     `json:"planLevel"` // niveau demandé, en pieds
-	Areas     bool    `json:"areas"`     // tenir compte des zones de la mission
-	Updates   bool    `json:"updates"`   // chercher une nouvelle version chaque jour
-	School    bool    `json:"school"`    // souffler la prochaine phrase
+	Callsign  string   `json:"callsign"`
+	Pilot     string   `json:"pilot"`
+	Source    string   `json:"source"` // "dcs" ou "sim"
+	PTT       PTT      `json:"ptt"`
+	JoyPTT    PTT      `json:"joyPtt"`
+	Mic       string   `json:"mic"`
+	Out       string   `json:"out"`
+	Volume    float64  `json:"volume"`
+	Radio     bool     `json:"radio"`
+	Model     string   `json:"model"` // "precis" ou "leger"
+	Threads   int      `json:"threads"`
+	Speed     float64  `json:"speed"`
+	Runway    string   `json:"runway"`
+	InHg      bool     `json:"inhg,omitempty"` // avant la 0.33.0
+	Press     string   `json:"press"`          // unité de pression : "" les deux, "hpa" ou "inhg"
+	TacviewOn bool     `json:"tacviewOn"`
+	Tacview   string   `json:"tacview"`
+	TacviewPw string   `json:"tacviewPw"`
+	Field     string   `json:"field"`     // "Carte|Terrain", ou "" : le plus proche
+	Boards    []string `json:"boards"`    // planches choisies, « Carte|Terrain »
+	RealFreq  bool     `json:"realFreq"`  // chaque position n'entend que sa fréquence
+	SrsKeys   bool     `json:"srsKeys"`   // reprendre les touches radio de SRS
+	KeepVoice bool     `json:"keepVoice"` // garder les derniers messages dits au micro
+	Lang      string   `json:"lang"`      // langue des positions civiles : "en" ou "fr"
+	Moods     bool     `json:"moods"`     // contrôleurs au caractère varié
+	Subs      string   `json:"subs"`      // sous-titres dans DCS : "haut", "centre" ou "bas"
+	Copilot   string   `json:"copilot"`   // "", "collationne" ou "tout"
+	Missions  bool     `json:"missions"`  // missions proposées à la radio
+	AIOrders  bool     `json:"aiOrders"`  // commander les avions IA de la mission
+	Presets   bool     `json:"presets"`   // canaux de l'avion chez les militaires
+	Awacs     string   `json:"awacs"`     // indicatif de l'AWACS, vide : celui de la mission
+	Trainer   bool     `json:"trainer"`   // entraîneur missile
+	Tune      Tune     `json:"tune"`      // réglage sur ta voix
+	Coach     bool     `json:"coach"`     // instructeur, bilan parlé après le vol
+	Transit   bool     `json:"transit"`   // rappel du calage à la transition
+	Slips     bool     `json:"slips"`     // erreurs du contrôleur, vite corrigées
+	Relief    bool     `json:"relief"`    // relève des contrôleurs
+	Range     bool     `json:"range"`     // portée radio réaliste, relief compris
+	Auth      Auth     `json:"auth"`      // authentification militaire
+	SubsOff   bool     `json:"subsOff"`   // sous-titres coupés
+	Phone     bool     `json:"phone"`     // accès depuis un téléphone du réseau
+	PhoneKey  string   `json:"phoneKey"`
+	SubsSize  string   `json:"subsSize"`  // "petit", "moyen" ou "grand"
+	SubsMe    bool     `json:"subsMe"`    // montrer aussi ce qu'Ogma a compris
+	Shared    bool     `json:"shared"`    // ATC pour tout le serveur SRS
+	SrsManual bool     `json:"srsManual"` // adresse écrite à la main
+	SrsAddr   string   `json:"srsAddr"`   // serveur SRS du mode Partagé
+	Group     bool     `json:"group"`     // avec Shared : entre amis, sans voix sur SRS
+	GroupCode string   `json:"groupCode"` // code commun aux amis
+	GroupAddr string   `json:"groupAddr"` // autre serveur SRS de relais, facultatif
+	Chatter   bool     `json:"chatter"`   // entendre l'ATC parler aux autres avions
+	PlanDest  string   `json:"planDest"`  // plan de vol : terrain de destination
+	PlanLevel int      `json:"planLevel"` // niveau demandé, en pieds
+	Areas     bool     `json:"areas"`     // tenir compte des zones de la mission
+	Updates   bool     `json:"updates"`   // chercher une nouvelle version chaque jour
+	School    bool     `json:"school"`    // souffler la prochaine phrase
 }
 
 type entry struct {
@@ -1505,6 +1506,45 @@ func (a *App) pathView() map[string]any {
 	return map[string]any{"l": l, "fields": near}
 }
 
+// lookField montre un autre terrain sans toucher à celui que suit l'ATC.
+func (a *App) lookField(id string) map[string]any {
+	m, n, _ := strings.Cut(id, "|")
+	f := fieldNamed(m, n)
+	if f == nil {
+		return map[string]any{"error": "terrain inconnu"}
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	e := a.e
+	if f != e.F {
+		e = newEngine(f)
+	}
+	v := fieldView(e, f, &Pilot{})
+	ils := []string{}
+	for _, s := range f.Strips {
+		for _, r := range []string{s.RwyA, s.RwyB} {
+			x := r
+			if i := s.ILS(r); i != "" {
+				x += " (ILS " + i + ")"
+			}
+			ils = append(ils, x)
+		}
+	}
+	v["ilsText"] = strings.Join(ils, ", ")
+	return v
+}
+
+// navText résume les balises du terrain.
+func (f *Airfield) navText() string {
+	var l []string
+	for _, k := range [][2]string{{"t", "TACAN "}, {"v", "VOR "}, {"n", "NDB "}} {
+		if v := f.Nav[k[0]]; v != "" {
+			l = append(l, k[1]+v)
+		}
+	}
+	return strings.Join(l, "   ")
+}
+
 func fieldView(e *Engine, f *Airfield, p *Pilot) map[string]any {
 	type pt struct {
 		Name string  `json:"name"`
@@ -1532,7 +1572,7 @@ func fieldView(e *Engine, f *Airfield, p *Pilot) map[string]any {
 			freqs = append(freqs, map[string]any{"svc": svc, "l": e.stationFreqs(svc), "n": e.sideName(svc)})
 		}
 	}
-	return map[string]any{"map": f.Map, "name": f.Name, "freqs": freqs, "elev": f.ElevFt, "rwys": f.runwayNames(), "rwy": [2]float64{end.X, end.Y}, "ils": arr, "points": pts}
+	return map[string]any{"map": f.Map, "name": f.Name, "nav": f.navText(), "freqs": freqs, "elev": f.ElevFt, "rwys": f.runwayNames(), "rwy": [2]float64{end.X, end.Y}, "ils": arr, "points": pts}
 }
 
 const voicesKept = 60
@@ -1826,7 +1866,9 @@ func (a *App) command(body []byte) error {
 		defer a.mu.Unlock()
 		a.e.toggleRwy()
 	case "kneeboard":
-		return a.writeBoard()
+		return a.writeBoards(c.Arg)
+	case "kneeboard-zero":
+		return a.clearBoards(c.Arg == "codes")
 	case "vols-zero":
 		a.mu.Lock()
 		defer a.mu.Unlock()
@@ -2001,6 +2043,8 @@ func (a *App) serve(l net.Listener) {
 		a.mu.Unlock()
 		js(w, v)
 	}))
+	mux.HandleFunc("GET /api/planches", guard(func(w http.ResponseWriter, r *http.Request) { js(w, boardsView()) }))
+	mux.HandleFunc("GET /api/terrain", guard(func(w http.ResponseWriter, r *http.Request) { js(w, a.lookField(r.URL.Query().Get("f"))) }))
 	mux.HandleFunc("GET /api/setup", guard(func(w http.ResponseWriter, r *http.Request) { js(w, a.setup()) }))
 	mux.HandleFunc("POST /api/cmd", guard(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Content-Type") != "application/json" {

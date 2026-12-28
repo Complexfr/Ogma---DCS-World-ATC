@@ -1,5 +1,12 @@
 # Ogma, journal des modifications
 
+## 0.36.0 — 28/12/2026
+
+- Nouveau : « Fréquences d'un aérodrome », en haut de l'accueil. Choisis n'importe quel terrain pour voir ses fréquences, ses pistes et ses balises. L'ATC continue de suivre ton avion.
+- Nouveau : « Planches kneeboard » écrit une planche par aérodrome choisi, 40 au plus. Ta liste est gardée.
+- Nouveau : un bouton supprime les planches écrites par Ogma. Les autres fichiers du kneeboard ne sont pas touchés.
+- Écrire de nouvelles planches remplace les anciennes.
+
 ## 0.35.0 — 28/12/2026
 
 - Nouveau : l'ATC suit les plans de roulage de DCS sur 211 terrains de Syrie, d'Allemagne, du Kola et du Golfe Persique : point d'arrêt et voies par leur nom, traversées de piste autorisées une par une.

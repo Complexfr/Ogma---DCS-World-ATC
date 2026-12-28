@@ -2,13 +2,16 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"image"
 	"image/color"
 	"image/draw"
 	"image/png"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -19,10 +22,8 @@ import (
 	"golang.org/x/image/math/fixed"
 )
 
-// Planche kneeboard : une image dans Parties enregistrées\DCS\Kneeboard. DCS la
+// Planches kneeboard : une image par terrain dans Parties enregistrées\DCS\Kneeboard. DCS la
 // lit au chargement de la mission, il ne la rafraîchit pas en vol.
-
-func boardPath(profile string) string { return filepath.Join(profile, "Kneeboard", "Ogma.png") }
 
 type boardRow struct {
 	kind byte // t titre, s section, r ligne, n note
@@ -58,14 +59,8 @@ func (e *Engine) boardRows() []boardRow {
 			l = append(l, boardRow{'r', r, x})
 		}
 	}
-	nav := ""
-	for _, k := range [][2]string{{"t", "TACAN "}, {"v", "VOR "}, {"n", "NDB "}} {
-		if v := f.Nav[k[0]]; v != "" {
-			nav += k[1] + v + "   "
-		}
-	}
-	if nav != "" {
-		l = append(l, boardRow{'r', "Navaids", strings.TrimSpace(nav)})
+	if nav := f.navText(); nav != "" {
+		l = append(l, boardRow{'r', "Navaids", nav})
 	}
 	l = append(l, boardRow{'r', "Elevation", itoa(uint32(max(0, f.ElevFt))) + " ft"}, boardRow{'s', "CALLS", ""})
 	for _, s := range []string{"request start-up   /   request taxi", "ready for departure", "20 miles west, inbound for landing", "request ILS approach   /   request radar approach", "bogey dope   /   picture   /   vector to tanker", "say again   /   request divert   /   mayday"} {
@@ -122,30 +117,154 @@ func (e *Engine) board() ([]byte, error) {
 	return b.Bytes(), err
 }
 
-// writeBoard écrit la planche dans chaque profil DCS où la liaison est installée.
-func (a *App) writeBoard() error {
+// boardMax borne le nombre de planches écrites en une fois.
+const boardMax = 40
+
+// ogmaBoard reconnaît les planches de terrain écrites par Ogma : « Ogma.png » avant la
+// 0.36.0, puis « Ogma-01-batumi.png ». Rien d'autre dans ce dossier n'est à nous.
+var ogmaBoard = regexp.MustCompile(`^Ogma(-\d\d-[a-z0-9-]+)?\.png$`)
+
+func boardDir(profile string) string { return filepath.Join(profile, "Kneeboard") }
+
+// boardName garde l'ordre choisi : DCS range les planches par nom de fichier.
+func boardName(i int, f *Airfield) string {
+	var b strings.Builder
+	for _, r := range frPlainText.Replace(strings.ToLower(f.Name)) {
+		if r >= 'a' && r <= 'z' || r >= '0' && r <= '9' {
+			b.WriteRune(r)
+		} else if s := b.String(); s != "" && !strings.HasSuffix(s, "-") {
+			b.WriteByte('-')
+		}
+	}
+	n := strings.Trim(b.String(), "-")
+	if n == "" {
+		n = "terrain"
+	}
+	return fmt.Sprintf("Ogma-%02d-%s.png", i+1, n)
+}
+
+// boardsIn liste les planches de terrain d'Ogma dans un profil.
+func boardsIn(profile string) (l []string) {
+	d, _ := os.ReadDir(boardDir(profile))
+	for _, x := range d {
+		if x.Type().IsRegular() && ogmaBoard.MatchString(x.Name()) {
+			l = append(l, x.Name())
+		}
+	}
+	return l
+}
+
+// removeBoards supprime ces planches, et elles seules.
+func removeBoards(profile string, keep map[string]bool) (n int, err error) {
+	for _, x := range boardsIn(profile) {
+		if keep[x] {
+			continue
+		}
+		if e := os.Remove(filepath.Join(boardDir(profile), x)); e != nil {
+			err = e
+		} else {
+			n++
+		}
+	}
+	return n, err
+}
+
+// boardFields donne les terrains à dessiner : la liste choisie, sinon le terrain en cours.
+func (a *App) boardFields(arg string) ([]*Airfield, error) {
+	if arg == "" {
+		return []*Airfield{a.e.F}, nil
+	}
+	var ids []string
+	if json.Unmarshal([]byte(arg), &ids) != nil {
+		return nil, errors.New("liste de terrains illisible")
+	}
+	var l []*Airfield
+	for _, id := range ids {
+		m, n, _ := strings.Cut(id, "|")
+		if f := fieldNamed(m, n); f != nil && !slices.Contains(l, f) {
+			l = append(l, f)
+		}
+	}
+	if len(l) == 0 {
+		return nil, errors.New("choisis au moins un terrain")
+	}
+	if len(l) > boardMax {
+		return nil, fmt.Errorf("%d planches au plus en une fois", boardMax)
+	}
+	return l, nil
+}
+
+// writeBoards écrit une planche par terrain dans chaque profil DCS où la liaison est
+// installée, à la place des planches de terrain qu'Ogma y avait mises.
+func (a *App) writeBoards(arg string) error {
 	a.mu.Lock()
-	b, err := a.e.board()
+	l, err := a.boardFields(arg)
 	a.mu.Unlock()
 	if err != nil {
 		return err
 	}
-	n := 0
-	for _, d := range dcsProfiles() {
-		if !hookInstalled(d) {
-			continue
-		}
-		p := boardPath(d)
-		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
-			return err
-		}
-		if err := replaceFile(p, b); err != nil {
-			return err
-		}
-		n++
-	}
-	if n == 0 {
+	return writeBoards(l, slices.DeleteFunc(dcsProfiles(), func(d string) bool { return !hookInstalled(d) }))
+}
+
+func writeBoards(l []*Airfield, profiles []string) error {
+	if len(profiles) == 0 {
 		return errors.New("installe d'abord la liaison DCS")
 	}
+	img, keep := map[string][]byte{}, map[string]bool{}
+	for i, f := range l {
+		b, err := newEngine(f).board()
+		if err != nil {
+			return err
+		}
+		img[boardName(i, f)], keep[boardName(i, f)] = b, true
+	}
+	for _, d := range profiles {
+		if err := os.MkdirAll(boardDir(d), 0o755); err != nil {
+			return err
+		}
+		for n, b := range img {
+			if err := replaceFile(filepath.Join(boardDir(d), n), b); err != nil {
+				return err
+			}
+		}
+		if _, err := removeBoards(d, keep); err != nil {
+			return errors.New("une ancienne planche n'a pas pu être supprimée")
+		}
+	}
 	return nil
+}
+
+// clearBoards supprime les planches de terrain d'Ogma dans tous les profils, et celle des
+// codes militaires si on le demande.
+func (a *App) clearBoards(codes bool) error {
+	bad := false
+	for _, d := range dcsProfiles() {
+		_, err := removeBoards(d, nil)
+		bad = bad || err != nil
+		if codes {
+			if err := os.Remove(authBoardPath(d)); err != nil && !errors.Is(err, os.ErrNotExist) {
+				bad = true
+			}
+		}
+	}
+	if bad {
+		return errors.New("une planche n'a pas pu être supprimée")
+	}
+	return nil
+}
+
+// boardsView dit à la page ce qu'Ogma a mis dans le kneeboard.
+func boardsView() map[string]any {
+	files, codes := []string{}, false
+	for _, d := range dcsProfiles() {
+		for _, n := range boardsIn(d) {
+			if !slices.Contains(files, n) {
+				files = append(files, n)
+			}
+		}
+		if _, err := os.Stat(authBoardPath(d)); err == nil {
+			codes = true
+		}
+	}
+	return map[string]any{"files": files, "codes": codes}
 }

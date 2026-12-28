@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"image/png"
 	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -54,6 +56,40 @@ func TestBoard(t *testing.T) {
 		}
 		if os.Getenv("OGMA_OUT") != "" {
 			os.WriteFile(os.Getenv("OGMA_OUT")+"/"+n[1]+".png", b, 0o644)
+		}
+	}
+}
+
+// Plusieurs planches : les anciennes d'Ogma partent, les fichiers des autres restent.
+func TestBoards(t *testing.T) {
+	d := t.TempDir()
+	k := boardDir(d)
+	os.MkdirAll(filepath.Join(k, "FA-18C_hornet"), 0o755)
+	others := []string{"01-carte.png", "Ogma-codes.png", "Ogma perso.png", "Ogma-1-x.png", "ogma.png.bak"}
+	for _, n := range append([]string{"Ogma.png", "Ogma-07-kutaisi.png"}, others...) {
+		os.WriteFile(filepath.Join(k, n), []byte("x"), 0o644)
+	}
+	l := []*Airfield{fieldNamed("Caucase", "Senaki"), batumi}
+	if l[0] == nil {
+		t.Fatal("Senaki introuvable")
+	}
+	if err := writeBoards(l, []string{d}); err != nil {
+		t.Fatal(err)
+	}
+	if g := strings.Join(boardsIn(d), " "); g != "Ogma-01-senaki.png Ogma-02-batumi.png" {
+		t.Error(g)
+	}
+	if n, err := removeBoards(d, nil); n != 2 || err != nil {
+		t.Error(n, err)
+	}
+	for _, n := range others {
+		if _, err := os.Stat(filepath.Join(k, n)); err != nil {
+			t.Error(n, "a disparu")
+		}
+	}
+	for i, f := range fields { // tous les noms donnent un fichier reconnu
+		if !ogmaBoard.MatchString(boardName(i%boardMax, f)) {
+			t.Error(boardName(i, f))
 		}
 	}
 }
