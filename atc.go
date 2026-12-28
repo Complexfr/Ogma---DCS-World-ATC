@@ -192,6 +192,8 @@ type Engine struct {
 	iaAt     time.Time
 	iaLines  []Line
 	talks    []*Talk               // échanges inventés, à faire entendre
+	Camp     func(*Engine) string  // mission de la campagne, dite par l'AWACS
+	CampSay  string                // annonce à faire par l'AWACS
 	Surprise bool                  // imprévus
 	Often    time.Duration         // attente moyenne entre deux imprévus
 	Human    func(*Track) bool     // avion d'un joueur, jamais commandé

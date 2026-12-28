@@ -119,6 +119,12 @@ func (e *Engine) missionBrief(m *Mission) string {
 func (e *Engine) missionAsk(p *Pilot, in, norm string) bool {
 	switch in {
 	case "tasking":
+		if e.Camp != nil {
+			if s := e.Camp(e); s != "" {
+				e.say(p, "", "", "tasking, %s", s)
+				return true
+			}
+		}
 		if !e.Missions {
 			e.say(p, "", "", "no tasking at this time")
 			return true
@@ -173,6 +179,15 @@ func (e *Engine) parkedAt(f *Airfield) bool {
 // missionTick juge la mission et en propose parfois une.
 func (e *Engine) missionTick(p *Pilot, quiet bool) {
 	o, now := e.Tr.Own, e.Now()
+	if e.CampSay != "" && quiet {
+		e.say(p, "", "", "%s", e.CampSay)
+		e.CampSay = ""
+		return
+	}
+	if e.Camp != nil {
+		e.Mission = nil // la campagne passe avant les missions tirées au sort
+		return
+	}
 	m := e.Mission
 	if !e.Missions || o == nil {
 		e.Mission = nil

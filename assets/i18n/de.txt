@@ -1155,7 +1155,7 @@ Reaktion
 problematisch von
 Geschätzte Belastung je Phase
 Phase
-Dauer
+Länge
 Deine Nachrichten
 Problematisch
 Ohne Antwort
@@ -2268,3 +2268,93 @@ Neu: Unerwartetes im Flug, standardmäßig ausgeschaltet. Ein anderes Flugzeug m
 Die Ereignisse sind erfunden und gibt es nur im Funk. Nie im kurzen Endanflug oder beim Start, und sie enden, sobald du einen Notfall oder Mindestkraftstoff meldest.
 Neu: eine Staffelseite unter „Teilen und Update“. Qualifikationen, Noten und letzte Versuche aller auf einer Seite. Eine Karte wird kopiert und eingefügt, ohne Konto oder Server. Unter Freunden können sie automatisch ausgetauscht werden, wenn jeder das Feld anhakt.
 Behoben: Bei geschlossener Piste führte „holding“ oder „I'll wait“ zu „say your position“. Der ATC lässt dich jetzt warten und meldet sich wieder.
+Kampagne
+Kampagne, Ogma
+Aufeinanderfolgende Missionen: Das Ergebnis der einen verändert die nächste.
+Kampagne öffnen
+Aufeinanderfolgende Missionen. Jedes Flugergebnis verändert den Verlauf: Stärke des Feindes, Startflugplatz, verbleibende Flugzeuge und Frontlinie.
+Startflugplatz
+Bewaffnete Missionen brauchen ein Kampfflugzeug.
+Ab zwei Spielern muss die Mission gehostet werden.
+Leicht
+Schwer
+4 Missionen
+6 Missionen
+8 Missionen
+10 Missionen
+Kampagne beginnen
+Frontlinie
+Verbleibende Flugzeuge
+Briefing anhören
+In DCS
+, dann öffne
+Mehrspieler, Neuer Server
+Vollständiges Briefing
+Ergebnis
+Flieg die Mission mit geöffnetem Ogma: Es beobachtet das Geschehen und schlägt hier das Ergebnis vor.
+Prüfe, korrigiere bei Bedarf und bestätige.
+Erfolg
+Teilweise
+Gescheitert
+Bestätigen und nächste vorbereiten
+Bisherige Missionen
+Im Flug gesehen
+Front
+Kampagne aufgeben
+Neue Kampagne beginnen
+Flugplatz verteidigen
+Luftraum freikämpfen
+Kolonne aufhalten
+Flugplatz wechseln
+%s feindliche Jäger fliegen nach %s. Starte und fange sie vor der Ankunft ab.
+Ein feindlicher Jäger fliegt nach %s. Starte und fange ihn vor der Ankunft ab.
+%s feindliche Jäger patrouillieren nahe der Front. Vertreibe sie aus dem Sektor.
+Ein feindlicher Jäger patrouilliert nahe der Front. Vertreibe ihn aus dem Sektor.
+Eine Kolonne aus sechs Fahrzeugen versorgt den Feind. Zerstöre mindestens vier davon.
+Die Staffel zieht um. Bring dein Flugzeug von %s nach %s und lande.
+Einige Wolken
+Dichte Wolken
+Regen und schlechte Sicht
+Start und Rückkehr: %s
+Kein Flug gesehen
+%s von 6 Fahrzeugen zerstört
+%s von %s feindlichen Flugzeugen zerstört
+%s feindliche Flugzeuge zerstört
+Gelandet in %s
+Flugzeug verloren
+Kampagne gewonnen
+Kampagne verloren
+Die Front hält, ohne Sieger
+Der Feind zieht sich zurück. Gute Arbeit.
+Die Staffel hat keine Flugzeuge mehr.
+Der Feind hat den Sektor eingenommen.
+Keine Seite hat die Oberhand gewonnen.
+Mission neu erstellen
+Mission erstellt.
+Kein DCS-Ordner gefunden: Installiere die Verbindung und versuche es erneut.
+Ergebnis gespeichert.
+Wähle einen Flugplatz mit genug Stellplätzen und einer ausreichend langen Bahn für dieses Flugzeug.
+Es läuft bereits eine Kampagne.
+Keine laufende Kampagne.
+Keine Mission zu bestätigen.
+Die Kolonne ist zerstört: Dem Feind fehlt Treibstoff, er setzt weniger Flugzeuge ein.
+Die Kolonne ist durchgekommen: Der Feind rückt vor.
+Der Angriff traf den Flugplatz: Die nächste Mission startet vom Nachbarplatz.
+Der Angriff ist abgewehrt, der Flugplatz unversehrt.
+Der Luftraum ist frei: Die Front rückt vor.
+Der Feind hält den Luftraum: Die Front weicht zurück.
+Die Staffel operiert jetzt von ihrem neuen Flugplatz.
+Der Umzug ist gescheitert: Die Staffel bleibt, wo sie ist.
+Feindliche Kolonne
+Kampagnenmission anfordern
+Öffne <b>Schule und Übungen</b>, dann <a href="/campagne">die Kampagne</a>. Wähle Karte, Flugplatz, Flugzeug, Spielerzahl, Stufe und Länge. Ogma schreibt eine Mission nach der anderen, und jedes Ergebnis verändert die nächste.
+<b>Flugplatz verteidigen</b>: Fange den Angriff ab. Kommt er durch, startet die nächste Mission von einem Nachbarplatz.
+<b>Luftraum freikämpfen</b>: Vertreibe die feindliche Patrouille nahe der Front.
+<b>Kolonne aufhalten</b>: Zerstöre mindestens vier von sechs Fahrzeugen. Der Feind setzt dann weniger Flugzeuge ein.
+<b>Flugplatz wechseln</b>: Die Staffel rückt je nach Frontlinie vor oder zurück.
+Lass Ogma während des Flugs offen. Das AWACS nennt dir deine Mission und meldet das erreichte Ziel. Nach der Landung fasst die Stelle, mit der du in Kontakt bist, den Flug am Funk zusammen.
+Zurück auf der Seite prüfst du das vorgeschlagene Ergebnis, korrigierst es bei Bedarf und bestätigst: Die nächste Mission wird vorbereitet. Ogma zählt, was verschwindet, weiß aber nicht, wer geschossen hat. Verbirgt der Server andere Flugzeuge, wähle das Ergebnis selbst.
+Zu mehreren führt der Gastgeber der Mission die Kampagne auf seinem PC. Das Flugzeug startet unbewaffnet: Fordere Waffen beim Bodenpersonal an.
+Neu: eine Kampagne unter „Schule und Übungen“. Missionen folgen aufeinander, und jedes Ergebnis verändert die nächste: Stärke des Feindes, Startflugplatz, verbleibende Flugzeuge und Frontlinie.
+Neu: vier Missionsarten: Flugplatzverteidigung, Patrouille, Angriff auf eine Kolonne und Flugplatzwechsel. Allein oder mit bis zu acht Spielern, in drei Stufen.
+Neu: Das AWACS nennt die Kampagnenmission und meldet das erreichte Ziel. Nach der Landung fasst die Flugsicherung den Flug zusammen. Ogma schlägt das Ergebnis nach dem Gesehenen vor, und du bestätigst es.

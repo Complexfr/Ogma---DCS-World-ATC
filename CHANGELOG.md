@@ -1,5 +1,11 @@
 # Ogma, journal des modifications
 
+## 0.46.0 — 28/12/2026
+
+- Nouveau : une campagne, dans « École et exercices ». Des missions s'enchaînent, et le résultat de chacune change la suivante : force de l'ennemi, terrain de départ, avions restants et ligne de front.
+- Nouveau : quatre genres de missions, défense du terrain, patrouille, attaque d'une colonne et changement de terrain. Seul ou jusqu'à huit, sur trois niveaux.
+- Nouveau : l'AWACS donne la mission de la campagne et annonce l'objectif atteint. Après l'atterrissage, l'ATC te résume le vol. Ogma propose le résultat d'après ce qu'il a vu, et tu le valides.
+
 ## 0.45.0 — 28/12/2026
 
 - Nouveau : des imprévus en vol, décochés par défaut. Un autre avion se déclare en détresse, la piste est occupée quelques minutes, ou le terrain ferme et il faut se dérouter. Tu règles leur fréquence dans « Réalisme du contrôle ».

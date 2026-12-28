@@ -10,7 +10,7 @@
 
 ### [⬇ 下载 Ogma.exe](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
 
-版本 0.45.0 · Windows 10 或 11，64 位 · [更新日志（法语）](CHANGELOG.md)
+版本 0.46.0 · Windows 10 或 11，64 位 · [更新日志（法语）](CHANGELOG.md)
 
 ![Ogma 窗口：飞机电台、地图、与 Batumi Ground 的通话和菜单](docs/images/window.zh.png)
 
@@ -38,6 +38,7 @@
 - JTAC、计分靶场、空中加油、多机协同攻击、紧急起飞和救援。
 - 航母：离舰、Case I、II 和 III、着舰评分。
 - AI 飞机妨碍你时会让其等待，另有 AI 护航和导弹训练。仅当游戏由装有 Ogma 的玩家的电脑主持时可用。
+- 战役：环环相扣的任务，可单人或多人。一个任务的结果会改变下一个。
 
 **学习**
 - 任务生成器：地图、飞机、天气、AI 交通、对手、AWACS、加油机、航母、靶场。由你选择，Ogma 生成 .miz 文件。支持除伊拉克外的所有地图。

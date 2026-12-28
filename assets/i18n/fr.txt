@@ -2268,3 +2268,93 @@ Nouveau : des imprévus en vol, décochés par défaut. Un autre avion se décla
 Les imprévus sont inventés et n'existent qu'à la radio. Jamais en courte finale ni au décollage, et ils s'effacent dès que tu annonces une urgence ou un carburant minimum.
 Nouveau : une page d'escadrille, dans « Partage et mise à jour ». Qualifications, notes et derniers essais de chacun, sur une page. Une fiche se copie et se colle, sans compte ni serveur. Entre amis, elles peuvent s'échanger toutes seules, si chacun coche la case.
 Corrigé : piste fermée, répondre « holding » ou « I'll wait » donnait « say your position ». L'ATC te dit maintenant d'attendre et te rappelle.
+Campagne
+Campagne, Ogma
+Des missions qui s'enchaînent : le résultat de l'une change la suivante.
+Ouvrir la campagne
+Des missions qui s'enchaînent. Le résultat de chaque vol change la suite : force de l'ennemi, terrain de départ, avions restants et ligne de front.
+Terrain de départ
+Il faut un avion de combat pour les missions armées.
+À partir de deux, la mission est à héberger.
+Facile
+Difficile
+4 missions
+6 missions
+8 missions
+10 missions
+Commencer la campagne
+Ligne de front
+Avions restants
+Écouter le briefing
+Dans DCS
+, puis ouvre
+Multijoueur, Nouveau serveur
+Briefing complet
+Résultat
+Vole la mission avec Ogma ouvert : il regarde ce qui se passe et propose le résultat ici.
+Vérifie, corrige si besoin, puis valide.
+Réussie
+En partie
+Échouée
+Valider et préparer la suite
+Missions passées
+Vu en vol
+Front
+Abandonner la campagne
+Commencer une autre campagne
+Défendre le terrain
+Dégager le ciel
+Arrêter la colonne
+Changer de terrain
+%s chasseurs ennemis volent vers %s. Décolle et intercepte-les avant qu'ils n'arrivent.
+Un chasseur ennemi vole vers %s. Décolle et intercepte-le avant qu'il n'arrive.
+%s chasseurs ennemis patrouillent près du front. Chasse-les du secteur.
+Un chasseur ennemi patrouille près du front. Chasse-le du secteur.
+Une colonne de six véhicules ravitaille l'ennemi. Détruis-en au moins quatre.
+L'escadrille déménage. Emmène ton avion de %s à %s et pose-toi.
+Quelques nuages
+Nuages denses
+Pluie et mauvaise visibilité
+Départ et retour : %s
+Pas de vol vu
+%s véhicules détruits sur 6
+%s avions ennemis détruits sur %s
+%s avions ennemis détruits
+Posé à %s
+Avion perdu
+Campagne gagnée
+Campagne perdue
+Le front tient, sans vainqueur
+L'ennemi se retire. Beau travail.
+L'escadrille n'a plus d'avion.
+L'ennemi a pris le secteur.
+Personne n'a pris l'avantage.
+Recréer la mission
+Mission créée.
+Aucun dossier DCS trouvé : installe la liaison, puis recommence.
+Résultat enregistré.
+Choisis un aérodrome avec assez de places et une piste assez longue pour cet avion.
+Une campagne est déjà en cours.
+Aucune campagne en cours.
+Aucune mission à valider.
+La colonne est détruite : l'ennemi manque de carburant et engage moins d'avions.
+La colonne est passée : l'ennemi avance.
+Le raid a touché le terrain : la prochaine mission part du terrain voisin.
+Le raid est repoussé, le terrain est intact.
+Le ciel est dégagé : le front avance.
+L'ennemi garde le ciel : le front recule.
+L'escadrille opère maintenant depuis son nouveau terrain.
+Le déménagement a échoué : l'escadrille reste où elle est.
+Colonne ennemie
+Demander la mission de la campagne
+Ouvre <b>École et exercices</b>, puis <a href="/campagne">la campagne</a>. Choisis la carte, le terrain, l'avion, le nombre de joueurs, le niveau et la durée. Ogma écrit une mission à la fois, et le résultat de chacune change la suivante.
+<b>Défendre le terrain</b> : intercepte le raid. S'il passe, la mission suivante part d'un terrain voisin.
+<b>Dégager le ciel</b> : chasse la patrouille ennemie près du front.
+<b>Arrêter la colonne</b> : détruis au moins quatre véhicules sur six. L'ennemi engage alors moins d'avions.
+<b>Changer de terrain</b> : l'escadrille avance ou se replie selon la ligne de front.
+Laisse Ogma ouvert pendant le vol. L'AWACS donne ta mission et annonce l'objectif atteint. Après l'atterrissage, la position que tu contactes te résume le vol à la radio.
+De retour sur la page, vérifie le résultat proposé, corrige-le si besoin et valide : la mission suivante se prépare. Ogma compte ce qui disparaît, il ne sait pas qui a tiré. Si le serveur cache les autres avions, choisis le résultat toi-même.
+À plusieurs, celui qui héberge la mission tient la campagne sur son PC. L'avion part sans armement : demande-le à l'équipe au sol.
+Nouveau : une campagne, dans « École et exercices ». Des missions s'enchaînent, et le résultat de chacune change la suivante : force de l'ennemi, terrain de départ, avions restants et ligne de front.
+Nouveau : quatre genres de missions, défense du terrain, patrouille, attaque d'une colonne et changement de terrain. Seul ou jusqu'à huit, sur trois niveaux.
+Nouveau : l'AWACS donne la mission de la campagne et annonce l'objectif atteint. Après l'atterrissage, l'ATC te résume le vol. Ogma propose le résultat d'après ce qu'il a vu, et tu le valides.

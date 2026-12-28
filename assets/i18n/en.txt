@@ -1155,7 +1155,7 @@ Reaction
 with a problem out of
 Estimated workload by phase
 Phase
-Duration
+Length
 Your messages
 With a problem
 Unanswered
@@ -1180,7 +1180,7 @@ Landings
 Transcript
 Said while ATC was speaking.
 Instruction left unanswered.
-Confirm: delete everything
+Confirm: erase everything
 Not received
 Windows default
 Automatic, the nearest
@@ -2268,3 +2268,93 @@ New: in-flight surprises, unticked by default. Another aircraft declares distres
 Surprises are invented and exist only on the radio. Never on short final or takeoff, and they vanish as soon as you declare an emergency or minimum fuel.
 New: a squadron page, in “Sharing and updates”. Everyone's qualifications, scores and last attempts, on one page. A card is copied and pasted, without account or server. Among friends, cards can be exchanged automatically if everyone ticks the box.
 Fixed: with the runway closed, answering “holding” or “I'll wait” gave “say your position”. ATC now tells you to wait and calls you back.
+Campaign
+Campaign, Ogma
+A chain of missions: the result of one changes the next.
+Open the campaign
+A chain of missions. The result of each flight changes what follows: enemy strength, departure airfield, remaining aircraft and front line.
+Departure airfield
+Armed missions need a combat aircraft.
+From two players on, the mission must be hosted.
+Easy
+Hard
+4 missions
+6 missions
+8 missions
+10 missions
+Start the campaign
+Front line
+Aircraft left
+Listen to the briefing
+In DCS
+, then open
+Multiplayer, New server
+Full briefing
+Result
+Fly the mission with Ogma open: it watches what happens and proposes the result here.
+Check, correct if needed, then confirm.
+Success
+Partial
+Failed
+Confirm and prepare the next one
+Past missions
+Seen in flight
+Front
+Abandon the campaign
+Start another campaign
+Defend the airfield
+Clear the sky
+Stop the column
+Change airfield
+%s enemy fighters are flying towards %s. Take off and intercept them before they arrive.
+One enemy fighter is flying towards %s. Take off and intercept it before it arrives.
+%s enemy fighters are patrolling near the front. Drive them out of the sector.
+One enemy fighter is patrolling near the front. Drive it out of the sector.
+A column of six vehicles is supplying the enemy. Destroy at least four of them.
+The squadron is moving. Fly your aircraft from %s to %s and land.
+A few clouds
+Dense clouds
+Rain and poor visibility
+Departure and return: %s
+No flight seen
+%s of 6 vehicles destroyed
+%s of %s enemy aircraft destroyed
+%s enemy aircraft destroyed
+Landed at %s
+Aircraft lost
+Campaign won
+Campaign lost
+The front holds, with no winner
+The enemy is withdrawing. Good work.
+The squadron has no aircraft left.
+The enemy has taken the sector.
+Neither side gained the upper hand.
+Create the mission again
+Mission created.
+No DCS folder found: install the link, then try again.
+Result saved.
+Choose an airfield with enough parking and a runway long enough for this aircraft.
+A campaign is already under way.
+No campaign under way.
+No mission to confirm.
+The column is destroyed: the enemy is short of fuel and commits fewer aircraft.
+The column got through: the enemy is advancing.
+The raid hit the airfield: the next mission starts from the neighbouring one.
+The raid is repelled, the airfield is intact.
+The sky is clear: the front is advancing.
+The enemy holds the sky: the front is falling back.
+The squadron now operates from its new airfield.
+The move failed: the squadron stays where it is.
+Enemy column
+Ask for the campaign mission
+Open <b>School and exercises</b>, then <a href="/campagne">the campaign</a>. Choose the map, airfield, aircraft, number of players, level and length. Ogma writes one mission at a time, and the result of each one changes the next.
+<b>Defend the airfield</b>: intercept the raid. If it gets through, the next mission starts from a neighbouring airfield.
+<b>Clear the sky</b>: drive off the enemy patrol near the front.
+<b>Stop the column</b>: destroy at least four of six vehicles. The enemy then commits fewer aircraft.
+<b>Change airfield</b>: the squadron moves forward or falls back with the front line.
+Keep Ogma open during the flight. The AWACS gives you your mission and announces when the objective is met. After landing, the position you are in contact with sums up the flight on the radio.
+Back on the page, check the proposed result, correct it if needed and confirm: the next mission is prepared. Ogma counts what disappears; it does not know who fired. If the server hides other aircraft, choose the result yourself.
+With several players, whoever hosts the mission keeps the campaign on their PC. The aircraft starts unarmed: ask the ground crew for weapons.
+New: a campaign, in “School and exercises”. Missions follow one another, and each result changes the next: enemy strength, departure airfield, remaining aircraft and front line.
+New: four kinds of missions: airfield defence, patrol, attack on a column and change of airfield. Alone or up to eight players, on three levels.
+New: the AWACS gives the campaign mission and announces when the objective is met. After landing, ATC sums up the flight. Ogma proposes the result from what it saw, and you confirm it.

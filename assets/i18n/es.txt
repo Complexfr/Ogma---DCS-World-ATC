@@ -2268,3 +2268,93 @@ Nuevo: imprevistos en vuelo, desmarcados por defecto. Otro avión se declara en 
 Los imprevistos son inventados y solo existen en la radio. Nunca en final corta ni al despegar, y desaparecen en cuanto declaras una emergencia o combustible mínimo.
 Nuevo: una página de escuadrón, en «Compartir y actualizar». Calificaciones, notas y últimos intentos de cada uno, en una página. Una ficha se copia y se pega, sin cuenta ni servidor. Entre amigos pueden intercambiarse solas, si todos marcan la casilla.
 Corregido: con la pista cerrada, responder «holding» o «I'll wait» daba «say your position». Ahora el ATC te dice que esperes y te vuelve a llamar.
+Campaña
+Campaña, Ogma
+Misiones encadenadas: el resultado de una cambia la siguiente.
+Abrir la campaña
+Misiones encadenadas. El resultado de cada vuelo cambia lo que sigue: fuerza del enemigo, aeródromo de salida, aviones restantes y línea del frente.
+Aeródromo de salida
+Las misiones armadas requieren un avión de combate.
+A partir de dos, hay que alojar la misión.
+Fácil
+Difícil
+4 misiones
+6 misiones
+8 misiones
+10 misiones
+Empezar la campaña
+Línea del frente
+Aviones restantes
+Escuchar el briefing
+En DCS
+, luego abre
+Multijugador, Nuevo servidor
+Briefing completo
+Resultado
+Vuela la misión con Ogma abierto: observa lo que ocurre y propone aquí el resultado.
+Comprueba, corrige si hace falta y confirma.
+Éxito
+Parcial
+Fracaso
+Confirmar y preparar la siguiente
+Misiones anteriores
+Visto en vuelo
+Frente
+Abandonar la campaña
+Empezar otra campaña
+Defender el aeródromo
+Despejar el cielo
+Detener la columna
+Cambiar de aeródromo
+%s cazas enemigos vuelan hacia %s. Despega e intercéptalos antes de que lleguen.
+Un caza enemigo vuela hacia %s. Despega e intercéptalo antes de que llegue.
+%s cazas enemigos patrullan cerca del frente. Expúlsalos del sector.
+Un caza enemigo patrulla cerca del frente. Expúlsalo del sector.
+Una columna de seis vehículos abastece al enemigo. Destruye al menos cuatro.
+El escuadrón se traslada. Lleva tu avión de %s a %s y aterriza.
+Algunas nubes
+Nubes densas
+Lluvia y mala visibilidad
+Salida y regreso: %s
+Ningún vuelo visto
+%s de 6 vehículos destruidos
+%s de %s aviones enemigos destruidos
+%s aviones enemigos destruidos
+Aterrizado en %s
+Avión perdido
+Campaña ganada
+Campaña perdida
+El frente resiste, sin vencedor
+El enemigo se retira. Buen trabajo.
+El escuadrón se ha quedado sin aviones.
+El enemigo ha tomado el sector.
+Nadie ha tomado ventaja.
+Volver a crear la misión
+Misión creada.
+No se encontró la carpeta de DCS: instala el enlace e inténtalo de nuevo.
+Resultado guardado.
+Elige un aeródromo con plazas suficientes y una pista bastante larga para este avión.
+Ya hay una campaña en curso.
+Ninguna campaña en curso.
+Ninguna misión que confirmar.
+La columna está destruida: al enemigo le falta combustible y emplea menos aviones.
+La columna ha pasado: el enemigo avanza.
+El ataque alcanzó el aeródromo: la próxima misión sale del vecino.
+El ataque ha sido rechazado, el aeródromo está intacto.
+El cielo está despejado: el frente avanza.
+El enemigo conserva el cielo: el frente retrocede.
+El escuadrón opera ahora desde su nuevo aeródromo.
+El traslado ha fracasado: el escuadrón se queda donde está.
+Columna enemiga
+Pedir la misión de la campaña
+Abre <b>Escuela y ejercicios</b> y luego <a href="/campagne">la campaña</a>. Elige mapa, aeródromo, avión, número de jugadores, nivel y duración. Ogma escribe una misión cada vez, y el resultado de cada una cambia la siguiente.
+<b>Defender el aeródromo</b>: intercepta el ataque. Si pasa, la siguiente misión sale de un aeródromo vecino.
+<b>Despejar el cielo</b>: expulsa a la patrulla enemiga cerca del frente.
+<b>Detener la columna</b>: destruye al menos cuatro de seis vehículos. El enemigo emplea entonces menos aviones.
+<b>Cambiar de aeródromo</b>: el escuadrón avanza o se repliega según la línea del frente.
+Deja Ogma abierto durante el vuelo. El AWACS te da la misión y anuncia el objetivo cumplido. Tras aterrizar, la posición con la que estás en contacto te resume el vuelo por radio.
+De vuelta en la página, comprueba el resultado propuesto, corrígelo si hace falta y confirma: se prepara la misión siguiente. Ogma cuenta lo que desaparece, pero no sabe quién disparó. Si el servidor oculta los demás aviones, elige tú el resultado.
+Con varios jugadores, quien aloja la misión lleva la campaña en su PC. El avión sale sin armamento: pídelo al personal de tierra.
+Nuevo: una campaña, en «Escuela y ejercicios». Las misiones se encadenan y cada resultado cambia la siguiente: fuerza del enemigo, aeródromo de salida, aviones restantes y línea del frente.
+Nuevo: cuatro tipos de misión: defensa del aeródromo, patrulla, ataque a una columna y cambio de aeródromo. Solo o hasta ocho jugadores, en tres niveles.
+Nuevo: el AWACS da la misión de la campaña y anuncia el objetivo cumplido. Tras aterrizar, el ATC te resume el vuelo. Ogma propone el resultado según lo que ha visto y tú lo confirmas.

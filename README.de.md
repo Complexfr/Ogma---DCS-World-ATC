@@ -10,7 +10,7 @@ Fenster und Handbuch gibt es auf Deutsch, Englisch, Französisch, Spanisch und C
 
 ### [⬇ Ogma.exe herunterladen](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
 
-Version 0.45.0 · Windows 10 oder 11, 64 Bit · [Änderungen (auf Französisch)](CHANGELOG.md)
+Version 0.46.0 · Windows 10 oder 11, 64 Bit · [Änderungen (auf Französisch)](CHANGELOG.md)
 
 ![Das Ogma-Fenster: Funkgeräte des Flugzeugs, Karte, Gespräch mit Batumi Ground und Menüs](docs/images/window.de.png)
 
@@ -38,6 +38,7 @@ Version 0.45.0 · Windows 10 oder 11, 64 Bit · [Änderungen (auf Französisch)]
 - JTAC, Schießplatz mit Wertung, Luftbetankung, gemeinsamer Angriff, Alarmstart und Rettung.
 - Flugzeugträger: Abflug, Case I, II und III, Benotung der Landung.
 - KI-Flugzeuge warten, wenn sie dich stören, KI-Eskorte, Raketentrainer. Nur wenn das Spiel auf dem PC eines Spielers läuft, der Ogma hat.
+- Kampagne: aufeinanderfolgende Missionen, allein oder zu mehreren. Das Ergebnis der einen verändert die nächste.
 
 **Lernen**
 - Missionsersteller: Karte, Flugzeug, Wetter, KI-Verkehr, Gegner, AWACS, Tanker, Träger, Schießplatz. Du wählst, Ogma schreibt die .miz-Datei. Alle Karten außer Irak.

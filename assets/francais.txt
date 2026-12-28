@@ -2,6 +2,26 @@
 confirm a frequency | confirmez une fréquence
 confirm the transition level | confirmez le niveau de transition
 # La première ligne qui correspond gagne.
+# hostile fighters inbound to @ | # chasseurs hostiles vers @
+# hostile fighter inbound to @ | # chasseur hostile vers @
+# hostile fighters on patrol | # chasseurs hostiles en patrouille
+# hostile fighter on patrol | # chasseur hostile en patrouille
+clear the area | dégagez le secteur
+intercept | interceptez
+enemy column | colonne ennemie
+# vehicles | # véhicules
+destroy the column | détruisez la colonne
+move your aircraft to @ | convoyez votre avion à @
+all hostile fighters destroyed | tous les chasseurs hostiles sont détruits
+enemy column destroyed | colonne ennemie détruite
+mission accomplished | mission accomplie
+mission partly accomplished | mission accomplie en partie
+mission not accomplished | mission non accomplie
+return to @ | retour à @
+message from operations | message des opérations
+welcome back | bon retour
+# of # vehicles destroyed | # véhicules sur # détruits
+# of # hostile fighters destroyed | # chasseurs hostiles sur # détruits
 hold clear of runway # | attendez à l'écart de la piste #
 mayday mayday mayday | mayday mayday mayday
 engine failure | panne moteur

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Campagne, Ogma</title><link rel="icon" href="/logo.svg" type="image/svg+xml">
+<style>
+:root{--bg:#0f1518;--p:#172024;--l:#2a373d;--t:#e3ebec;--m:#92a4a9;--a:#f0b24a;--g:#69c29a;--r:#e8796b;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:15px/1.55 "Segoe UI",system-ui,sans-serif}main{max-width:900px;margin:0 auto;padding:26px 20px 70px}h1{font-size:24px;margin:0 0 6px;font-weight:600}h2{font-size:19px;margin:34px 0 8px;font-weight:600}p{color:var(--m);margin:0 0 12px;max-width:72ch}a{color:var(--a)}
+button,input,select{font:inherit;color:var(--t);background:var(--p);border:1px solid var(--l);border-radius:5px;padding:8px 13px;max-width:100%}button{cursor:pointer}button:hover{border-color:var(--m)}button.go{background:var(--a);color:#1c1407;border-color:var(--a);font-weight:600}button:disabled{opacity:.5;cursor:default}:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+.f{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px 16px;margin:18px 0 20px}label{font-size:13px;color:var(--m)}label select{display:block;width:100%;margin-top:3px;font-size:15px}label small{display:block}
+.st{display:grid;grid-template-columns:minmax(260px,2fr) 1fr 1fr 1fr;gap:12px 28px;margin:20px 0 4px;align-items:end}.st span{display:block;font-size:13px;color:var(--m)}.st b{font-size:19px;font-weight:600}
+.fr{height:12px;border-radius:6px;background:#7c3a33;overflow:hidden;margin-top:7px}.fr i{display:block;height:100%;background:var(--g);border-right:2px solid var(--bg)}
+.why{color:var(--t);border:1px solid var(--l);border-radius:6px;padding:10px 14px;margin:18px 0 0;max-width:none}.b{display:flex;flex-wrap:wrap;gap:9px;margin:14px 0}#story{color:var(--t);font-size:16px}
+ul{margin:0 0 12px;padding-left:20px}details{margin:14px 0}summary{cursor:pointer;color:var(--m)}pre{white-space:pre-wrap;font:14px/1.55 "Segoe UI",system-ui,sans-serif;margin:10px 0;overflow-wrap:anywhere}.path{overflow-wrap:anywhere}
+[aria-pressed=true]{border-color:var(--a);color:var(--a)}.x{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:8px 16px 8px 0;border-top:1px solid var(--l);vertical-align:top}th{color:var(--m);font-weight:400;font-size:13px;border:0}.ok{color:var(--g)}.echec{color:var(--r)}.partiel{color:var(--a)}
+#msg{min-height:1.5em;margin-top:14px;color:var(--g)}#msg.no{color:var(--r)}#stop{color:var(--m);font-size:13px;margin-top:34px;background:none}[hidden]{display:none!important}@media(max-width:700px){.st{grid-template-columns:1fr 1fr}.st>div:first-child{grid-column:1/-1}}
+</style></head><body><main>
+<h1>Campagne</h1>
+<section id="new" hidden><p>Des missions qui s'enchaînent. Le résultat de chaque vol change la suite : force de l'ennemi, terrain de départ, avions restants et ligne de front.</p>
+<div class="f"><label>Carte<select id="Map" data-raw></select></label><label>Terrain de départ<select id="Base" data-raw></select></label><label>Avion<select id="Plane" data-raw></select><small>Il faut un avion de combat pour les missions armées.</small></label><label>Camp<select id="Side"><option value="blue">Bleu</option><option value="red">Rouge</option></select></label><label>Joueurs<select id="Seats" data-raw></select><small>À partir de deux, la mission est à héberger.</small></label><label>Niveau<select id="Level"><option value="0">Facile</option><option value="1" selected>Normal</option><option value="2">Difficile</option></select></label><label>Durée<select id="Len"><option value="4">4 missions</option><option value="6" selected>6 missions</option><option value="8">8 missions</option><option value="10">10 missions</option></select></label></div>
+<button class="go" id="start">Commencer la campagne</button></section>
+<section id="run" hidden><p id="sub" data-raw></p>
+<div class="st"><div><span>Ligne de front</span><b id="fv"></b><div class="fr" role="img" aria-label="Ligne de front"><i id="fb"></i></div></div><div><span>Avions restants</span><b id="jets"></b></div><div><span>Terrain</span><b id="base" data-raw></b></div><div><span>Mission</span><b id="num"></b></div></div>
+<p class="why" id="why" hidden></p>
+<div id="next"><h2 id="title"></h2><p id="story"></p><p id="fly"></p><div class="b"><button class="go" id="make"></button><button id="hear" hidden>Écouter le briefing</button></div>
+<div id="made" hidden><p id="open">Dans DCS : <span id="how"></span>, puis ouvre <b class="path" id="path" data-raw></b></p><details><summary>Briefing complet</summary><pre id="brief" data-raw></pre></details>
+<h2>Résultat</h2><p id="none">Vole la mission avec Ogma ouvert : il regarde ce qui se passe et propose le résultat ici.</p><div id="res"><ul id="seen"></ul><p>Vérifie, corrige si besoin, puis valide.</p></div><div class="b" role="group" aria-label="Résultat"><button data-r="ok">Réussie</button><button data-r="partiel">En partie</button><button data-r="echec">Échouée</button></div><button class="go" id="valid" disabled>Valider et préparer la suite</button></div></div>
+<div id="end" hidden><h2 id="et"></h2><p id="ep"></p></div>
+<div id="hist" hidden><h2>Missions passées</h2><div class="x"><table><thead><tr><th>Mission</th><th>Résultat</th><th>Vu en vol</th><th>Front</th></tr></thead><tbody id="tb"></tbody></table></div></div>
+<button id="stop">Abandonner la campagne</button></section><p id="msg" role="status"></p></main>
+<script>
+const $=i=>document.getElementById(i),el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e},say=(t,no)=>{$('msg').textContent=t;$('msg').className=no?'no':''};
+const post=async(d,arg='')=>{const r=await fetch('/api/campagne',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({do:d,arg})}).then(r=>r.json()).catch(()=>({error:'Ogma ne répond pas.'}));if(r.error){say(r.error,1);return null}return r};
+const KT={defense:'Défendre le terrain',patrouille:'Dégager le ciel',frappe:'Arrêter la colonne',convoyage:'Changer de terrain'},RT={ok:'Réussie',partiel:'En partie',echec:'Échouée'};
+const story={defense:m=>m.foes>1?m.foes+' chasseurs ennemis volent vers '+m.from+'. Décolle et intercepte-les avant qu\'ils n\'arrivent.':'Un chasseur ennemi vole vers '+m.from+'. Décolle et intercepte-le avant qu\'il n\'arrive.',
+ patrouille:m=>m.foes>1?m.foes+' chasseurs ennemis patrouillent près du front. Chasse-les du secteur.':'Un chasseur ennemi patrouille près du front. Chasse-le du secteur.',
+ frappe:m=>'Une colonne de six véhicules ravitaille l\'ennemi. Détruis-en au moins quatre.',convoyage:m=>'L\'escadrille déménage. Emmène ton avion de '+m.from+' à '+m.to+' et pose-toi.'};
+const sky=['Ciel clair','Quelques nuages','Nuages denses','Pluie et mauvaise visibilité'];
+function seen(m,s){const l=[];if(!s.flown)return['Pas de vol vu'];if(m.kind==='frappe')l.push(s.targets+' véhicules détruits sur 6');else if(m.kind!=='convoyage')l.push(s.kills+' avions ennemis détruits'+(m.foes?' sur '+m.foes:''));if(s.landed)l.push('Posé à '+s.landed);if(s.lost)l.push('Avion perdu');return l}
+let V,L,pick='',shown='',busy=false;
+async function form(){if(L)return;L=await fetch('/api/mission/choix').then(r=>r.json());const o=(i,l,v)=>{$(i).replaceChildren(...l.map(([a,b])=>new Option(b,a)));if(v&&l.some(x=>x[0]==v))$(i).value=v};
+ o('Map',Object.keys(L.maps).sort().map(m=>[m,m]),'Caucase');o('Plane',L.planes.map(p=>[p.id,p.n]).sort((a,b)=>a[1].localeCompare(b[1])),'FA-18C_hornet');o('Seats',[1,2,3,4,5,6,7,8].map(n=>[n,n]));
+ const b=()=>o('Base',L.maps[$('Map').value].filter(f=>f.p>=6).map(f=>[f.n,f.n]),{Caucase:'Batumi',Syrie:'Incirlik',Nevada:'Nellis',Kola:'Bodo'}[$('Map').value]);$('Map').onchange=b;b()}
+function draw(){const c=V.c,m=c&&c.next;$('new').hidden=V.on;$('run').hidden=!V.on;if(!V.on){form();return}
+ $('sub').textContent=[c.ask.Map,V.plane,c.ask.Seats>1?'× '+c.ask.Seats:''].filter(Boolean).join(' · ');$('fv').textContent=c.front+' %';$('fb').style.width=c.front+'%';$('jets').textContent=c.jets;$('base').textContent=c.base;$('num').textContent=Math.min(m.n,c.ask.Len)+' / '+c.ask.Len;
+ $('why').hidden=!m.why||!!c.end;$('why').textContent=m.why;$('next').hidden=!!c.end;$('end').hidden=!c.end;
+ if(c.end){$('et').textContent={gagnee:'Campagne gagnée',perdue:'Campagne perdue',nulle:'Le front tient, sans vainqueur'}[c.end];$('ep').textContent={gagnee:'L\'ennemi se retire. Beau travail.',perdue:c.jets<=0?'L\'escadrille n\'a plus d\'avion.':'L\'ennemi a pris le secteur.',nulle:'Personne n\'a pris l\'avantage.'}[c.end];$('stop').textContent='Commencer une autre campagne'}
+ else{$('title').textContent=KT[m.kind];$('story').textContent=story[m.kind](m);$('fly').textContent=[m.time,sky[m.sky],m.from===m.to?'Départ et retour : '+m.from:m.from+' → '+m.to].join(' · ');$('make').textContent=m.made?'Recréer la mission':'Créer la mission';$('make').className=m.made?'':'go';$('hear').hidden=!m.made||!V.voice;$('made').hidden=!m.made;
+  $('open').hidden=!m.path;$('how').textContent=c.ask.Seats>1?'Multijoueur, Nouveau serveur':'Mission';$('path').textContent=m.path||'';$('brief').textContent=m.brief;const s=m.seen;$('none').hidden=s.flown;$('res').hidden=!s.flown;$('seen').replaceChildren(...seen(m,s).map(x=>el('li',x)));
+  const k=c.id+m.n;if(shown!==k){shown=k;pick=''}const g=pick||V.guess;document.querySelectorAll('[data-r]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===g));$('valid').disabled=!g||busy;if(!$('stop').dataset.s)$('stop').textContent='Abandonner la campagne'}
+ $('hist').hidden=!c.past.length;$('tb').replaceChildren(...[...c.past].reverse().map(p=>{const r=el('tr');r.append(el('td',p.n+' · '+KT[p.kind]),el('td',RT[p.result],p.result),el('td',seen(p,p.seen).join(' · ')),el('td',p.front+'\u00a0%'));return r}))}
+async function load(){V=await fetch('/api/campagne').then(r=>r.json());draw()}
+$('start').onclick=async()=>{const q={};for(const k of['Map','Base','Plane','Side'])q[k]=$(k).value;for(const k of['Seats','Level','Len'])q[k]=+$(k).value;if(await post('new',JSON.stringify(q))){say('');load()}};
+$('make').onclick=async()=>{busy=true;$('make').disabled=true;say('Création…');const r=await post('make');busy=false;$('make').disabled=false;if(r)say(r.path?'Mission créée.':'Aucun dossier DCS trouvé : installe la liaison, puis recommence.',!r.path);load()};
+$('hear').onclick=()=>fetch('/api/cmd',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cmd:'ecouter',arg:V.speak})}).then(async r=>r.ok?0:say(await r.text(),1));
+document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{pick=b.dataset.r;draw()});
+$('valid').onclick=async()=>{const g=pick||V.guess;busy=true;$('valid').disabled=true;if(await post('result',g)){say('Résultat enregistré.');scrollTo(0,0)}busy=false;load()};
+$('stop').onclick=async()=>{const b=$('stop');if(!V.c.end&&!b.dataset.s){b.dataset.s=1;b.textContent='Confirmer : tout effacer';setTimeout(()=>{b.dataset.s='';if(V.on&&!V.c.end)b.textContent='Abandonner la campagne'},4000);return}b.dataset.s='';await post('stop');say('');load()};
+load();setInterval(()=>{if(!document.hidden&&!busy&&V&&V.on)load()},5000);
+</script></body></html>

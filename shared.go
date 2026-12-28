@@ -237,7 +237,7 @@ func (s *Shared) put(o Obs, now time.Time, ship bool) {
 func (s *Shared) weather(e *Engine) {
 	m := s.a.e
 	e.Missions, e.Slips, e.Relief = m.Missions, m.Slips, m.Relief
-	e.Surprise, e.Often = m.Surprise, m.Often
+	e.Surprise, e.Often, e.Camp = m.Surprise, m.Often, m.Camp
 	e.French, e.NoFly, e.Air, e.Book, e.Auth = m.French, m.NoFly, m.Air, m.Book, m.Auth
 	e.Wx, e.Presets, e.Guest = m.Wx, m.Presets, true
 	e.Awacs = m.Awacs

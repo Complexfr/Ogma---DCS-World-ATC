@@ -22,7 +22,7 @@ import (
 )
 
 const (
-	version = "0.45.0"
+	version = "0.46.0"
 	uiAddr  = "127.0.0.1:47810"
 )
 
@@ -140,6 +140,7 @@ type App struct {
 	panel   panelState // fenêtre dans DCS
 	lb      *Logbook
 	squad   *Squad
+	camp    *Campaign
 	cards   cardCast
 	leg     leg
 	miz     mizMade // dernière mission créée
@@ -418,6 +419,7 @@ func newApp(dir string) *App {
 	a.book = loadBook(dir)
 	a.lb = loadLogbook(dir)
 	a.squad = loadSquad(dir)
+	a.camp = loadCampaign(dir)
 	a.panel = loadPanel(dir)
 	a.e.Book = a.book
 	a.e.Light = func(color, mean string) {
@@ -1005,6 +1007,7 @@ func (a *App) ticks() {
 			}
 			a.watchExercise(now)
 			a.logTick(now)
+			a.campTick(now)
 			if a.sh != nil {
 				a.sh.tick(now)
 			}
@@ -2117,6 +2120,30 @@ func (a *App) serve(l net.Listener) {
 			return
 		}
 		js(w, map[string]string{"ok": t})
+	}))
+	mux.HandleFunc("GET /campagne", page(campaignHTML))
+	mux.HandleFunc("GET /api/campagne", guard(func(w http.ResponseWriter, r *http.Request) {
+		a.mu.Lock()
+		b, _ := json.Marshal(a.campView())
+		a.mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		w.Write(b)
+	}))
+	mux.HandleFunc("POST /api/campagne", guard(func(w http.ResponseWriter, r *http.Request) {
+		var c struct{ Do, Arg string }
+		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16)).Decode(&c) != nil {
+			http.Error(w, "refusé", 400)
+			return
+		}
+		v, err := a.campDo(c.Do, c.Arg)
+		if err != nil {
+			js(w, map[string]string{"error": err.Error()})
+			return
+		}
+		if v == nil {
+			v = map[string]any{}
+		}
+		js(w, v)
 	}))
 	mux.HandleFunc("GET /escadrille", page(squadHTML))
 	mux.HandleFunc("GET /api/escadrille", guard(func(w http.ResponseWriter, r *http.Request) {

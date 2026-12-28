@@ -10,7 +10,7 @@ The window and the guide are available in English, French, German, Spanish and C
 
 ### [⬇ Download Ogma.exe](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
 
-Version 0.45.0 · Windows 10 or 11, 64-bit · [Changelog (in French)](CHANGELOG.md)
+Version 0.46.0 · Windows 10 or 11, 64-bit · [Changelog (in French)](CHANGELOG.md)
 
 ![The Ogma window: aircraft radios, map, exchanges with Batumi Ground and menus](docs/images/window.en.png)
 
@@ -38,6 +38,7 @@ Version 0.45.0 · Windows 10 or 11, 64-bit · [Changelog (in French)](CHANGELOG.
 - JTAC, scored bombing range, air refuelling, coordinated strikes, scramble and rescue.
 - Carrier: departure, Case I, II and III, landing grades.
 - AI aircraft held when they are in your way, AI escort, missile trainer. Only if the game is hosted on the PC of a player who has Ogma.
+- Campaign: a chain of missions, alone or with others. The result of one changes the next.
 
 **Learning**
 - Mission creator: map, aircraft, weather, AI traffic, opponents, AWACS, tanker, carrier, range. You choose, Ogma writes the .miz file. Every map except Iraq.

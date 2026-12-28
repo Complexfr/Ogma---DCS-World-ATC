@@ -184,6 +184,16 @@ type mizAsk struct {
 	NfRad     float64
 	NfTop     float64
 	Dyn       bool
+
+	tag    string     // campagne : ajouté aux noms, pour reconnaître la mission en vol
+	strike *mizStrike // colonne ennemie à la place du champ de tir
+}
+
+// mizStrike : où chercher la colonne, puis où elle a été posée.
+type mizStrike struct {
+	Az       float64
+	Lat, Lon float64
+	Done     bool
 }
 
 var mizStarts = []string{"froid", "chaud", "piste", "vol", "bateau"}
@@ -872,7 +882,7 @@ func (k *mizMaker) support() {
 			tasks = append(tasks, wrapped(len(tasks)+1, "SetUnlimitedFuel", tb{"value": true}))
 		}
 		tasks = append(tasks, k.orbit(len(tasks)+1, 9144, 200))
-		k.fly(mizFlight{name: mizAwacs[q.AwacsCall-1], side: q.Side, task: "AWACS", skill: "High", p: p, call: q.AwacsCall, num: 1, calls: mizAwacs, n: 1, fuel: 100, mhz: 251, gid: k.group,
+		k.fly(mizFlight{name: q.named(mizAwacs[q.AwacsCall-1]), side: q.Side, task: "AWACS", skill: "High", p: p, call: q.AwacsCall, num: 1, calls: mizAwacs, n: 1, fuel: 100, mhz: 251, gid: k.group,
 			at: [][3]float64{{x, y, 9144}}, hdg: hdgTo(x, y, x2, y2),
 			pts: tl{mizPoint("Turning Point", "Turning Point", x, y, 9144, 200, tasks), mizPoint("Turning Point", "Turning Point", x2, y2, 9144, 200, nil)}})
 		k.say("AWACS", mizAwacs[q.AwacsCall-1]+" ("+typ+")")
@@ -911,6 +921,14 @@ func (k *mizMaker) support() {
 		k.say("Ravitailleur", fmt.Sprintf("%s 1-1 (%s), TACAN %dY, %.3f MHz, %.0f ft, %.0f kt, %.0f NM / %03.0f°", mizTCall[call-1], q.Tanker, q.TankCh, k.tankMhz, math.Round(alt/ft/100)*100, q.TankKt, dist, norm360(math.Round(az-k.f.MagVar))))
 		k.wps = append(k.wps, mizWp{"TANKER", a1, o1, max(alt-300, 300)})
 	}
+}
+
+// named ajoute la marque de la campagne à un nom de groupe.
+func (q *mizAsk) named(s string) string {
+	if q.tag == "" {
+		return s
+	}
+	return s + " " + q.tag
 }
 
 func renum(t tb, n int) tb { t["number"] = n; return t }
@@ -960,7 +978,7 @@ func (k *mizMaker) foes() {
 		for j := range n {
 			at = append(at, [3]float64{x - float64(j)*600, y + float64(j)*600, alt})
 		}
-		k.fly(mizFlight{name: fmt.Sprintf("Hostile %d", i+1), side: side, task: task, skill: q.Skill, p: p, call: 1 + i%8, num: 9, calls: mizCalls, n: n, fuel: 100, arms: arms, gun: gun, mhz: p.Mhz,
+		k.fly(mizFlight{name: q.named(fmt.Sprintf("Hostile %d", i+1)), side: side, task: task, skill: q.Skill, p: p, call: 1 + i%8, num: 9, calls: mizCalls, n: n, fuel: 100, arms: arms, gun: gun, mhz: p.Mhz,
 			at: at, hdg: hdgTo(x, y, x2, y2), pts: tl{mizPoint("Turning Point", "Turning Point", x, y, alt, v, t1), mizPoint("Turning Point", "Turning Point", x2, y2, alt, v, t2)}})
 	}
 	how := "attendent dans leur secteur"
@@ -985,6 +1003,9 @@ func (k *mizMaker) areas() {
 		// Le terrain le plus plat, à terre, autour de la distance voulue.
 		best, bl, bo, bd := math.Inf(1), 0.0, 0.0, 0.0
 		for az := 0.0; az < 360; az += 10 {
+			if q.strike != nil && math.Abs(angDiff(az, q.strike.Az)) > 60 {
+				continue
+			}
 			for _, d := range []float64{q.RangeDist - 3, q.RangeDist, q.RangeDist + 3} {
 				la, lo := offset(k.f.Lat, k.f.Lon, az, d)
 				lo1, hi1 := math.Inf(1), 0.0
@@ -1007,7 +1028,11 @@ func (k *mizMaker) areas() {
 			q.Range = false
 			k.note("Pas de terre assez plate à cette distance : champ de tir retiré.")
 		} else {
-			k.zone("Range", bl, bo, 3, tl{1, 0.6, 0, 0.15})
+			if q.strike != nil {
+				q.strike.Lat, q.strike.Lon, q.strike.Done = bl, bo, true
+			} else {
+				k.zone("Range", bl, bo, 3, tl{1, 0.6, 0, 0.15})
+			}
 			side := other(q.Side)
 			for i, typ := range []string{"Ural-375", "KAMAZ Truck", "GAZ-66", "Ural-375", "T-55", "T-55"} {
 				la, lo := offset(bl, bo, float64(i)*60, 0.25)
@@ -1016,11 +1041,15 @@ func (k *mizMaker) areas() {
 				pt := mizPoint("Turning Point", "Off Road", x, y, 0, 0, tl{wrapped(1, "Option", tb{"name": 0, "value": 4})})
 				pt["ETA_locked"] = true
 				k.cars[side] = append(k.cars[side], tb{"visible": true, "tasks": tb{}, "uncontrollable": false, "task": "Ground Nothing", "taskSelected": true, "route": tb{"spans": tb{}, "points": tl{pt}},
-					"groupId": g, "hidden": false, "x": x, "y": y, "name": fmt.Sprintf("Target %d", i+1), "start_time": 0,
-					"units": tl{tb{"skill": "Average", "coldAtStart": false, "type": typ, "unitId": u, "x": x, "y": y, "name": fmt.Sprintf("Target %d-1", i+1), "heading": 0, "playerCanDrive": false}}})
+					"groupId": g, "hidden": false, "x": x, "y": y, "name": q.named(fmt.Sprintf("Target %d", i+1)), "start_time": 0,
+					"units": tl{tb{"skill": "Average", "coldAtStart": false, "type": typ, "unitId": u, "x": x, "y": y, "name": q.named(fmt.Sprintf("Target %d", i+1)) + "-1", "heading": 0, "playerCanDrive": false}}})
 			}
-			k.say("Champ de tir", fmt.Sprintf(k.tr("%.0f NM au %03.0f°, 6 cibles, rayon 3 NM"), k.f.Local(bl, bo).Len()/nm, norm360(math.Round(bd-k.f.MagVar))))
-			k.wps = append(k.wps, mizWp{"RANGE", bl, bo, 0})
+			label, wp := "Champ de tir", "RANGE"
+			if q.strike != nil {
+				label, wp = "Colonne ennemie", "TARGET"
+			}
+			k.say(label, fmt.Sprintf(k.tr("%.0f NM au %03.0f°, 6 cibles, rayon 3 NM"), k.f.Local(bl, bo).Len()/nm, norm360(math.Round(bd-k.f.MagVar))))
+			k.wps = append(k.wps, mizWp{wp, bl, bo, 0})
 		}
 	}
 	if q.NoFly {
