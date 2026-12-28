@@ -2030,3 +2030,35 @@ Modifié : au point d'arrêt, l'ATC demande « ready for line-up ». « Ready fo
 Prêt au point d'arrêt. « Ready for departure » marche aussi
 Aligné et prêt à décoller. Si tu ne dis rien, l'autorisation vient seule après quelques secondes
 Aligné et prêt à décoller.
+Nouveau : Ogma apprend de tes phrases. Quand il ne comprend pas, redis la phrase autrement ou réponds « affirm » à sa question : il retient les mots entendus. À voir, corriger ou couper dans le nouveau menu « Apprentissage ».
+Nouveau : une liste commune de phrases, relue chaque jour sur GitHub. Tu peux y proposer les tiennes : Ogma prépare la page GitHub, tu relis le texte et tu le publies toi-même. Rien n'est envoyé seul.
+Amélioré : une trentaine de tournures de plus sont comprises, comme « off the deck », « going visual » ou « returning to base ».
+Apprentissage
+Quand l'ATC ne comprend pas une phrase, redis-la autrement ou réponds « affirm » à sa question. Ogma retient les mots entendus et ce que tu voulais.
+Vue une fois, la phrase est proposée : « confirm… ». Confirmée ou vue deux fois, elle est comprise directement. Un « negative » la corrige.
+Apprendre de mes phrases
+Utiliser la liste commune, relue chaque jour
+%s phrases dans la liste commune.
+Phrases apprises
+Tout oublier
+Confirmer : tout oublier
+Oublier
+Partager avec tout le monde
+Ogma n'envoie rien seul. Le bouton ouvre une page GitHub déjà remplie avec le texte ci-dessous, que tu publies toi-même. Il faut un compte GitHub, et la page est publique, à ton nom GitHub.
+Les phrases reçues sont relues et testées, puis ajoutées à la liste commune.
+Ouvrir la page GitHub
+Remettre à envoyer
+Comprise directement
+À confirmer
+Déjà proposée sur GitHub
+Aucune pour l'instant.
+Rien à envoyer pour l'instant.
+%s phrase apprise
+%s phrases apprises
+Aucune phrase apprise
+Ogma apprend de tes phrases
+Si l'ATC répond « say again », redis ta demande avec d'autres mots dans les 45 secondes. Ogma relie les deux phrases.
+La fois suivante, il demande « confirm… ». Réponds « affirm » : la phrase est apprise. Réponds « negative » : elle est corrigée.
+Les urgences, le transpondeur, le JTAC et le champ de tir gardent leurs règles fixes : rien n'y est deviné.
+Le menu <b>Apprentissage</b> montre chaque phrase apprise, avec un bouton pour l'oublier.
+Pour en faire profiter tout le monde, ouvre ce menu et clique sur <b>Ouvrir la page GitHub</b>. Tu relis le texte et tu le publies. Il contient des mots et des demandes : ni voix, ni nom, ni position.

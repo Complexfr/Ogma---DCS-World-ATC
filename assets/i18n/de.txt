@@ -2030,3 +2030,35 @@ Geändert: Am Rollhalt verlangt der ATC „ready for line-up“. „Ready for de
 Bereit am Rollhalt. „Ready for departure“ geht auch
 Aufgestellt und startbereit. Sagst du nichts, kommt die Freigabe nach einigen Sekunden von selbst
 Aufgestellt und startbereit.
+Neu: Ogma lernt aus deinen Sätzen. Versteht es dich nicht, sag es anders oder beantworte seine Frage mit „affirm“: Es merkt sich die gehörten Wörter. Ansehen, korrigieren oder abschalten im neuen Menü „Lernen“.
+Neu: eine gemeinsame Satzliste, täglich von GitHub neu gelesen. Du kannst deine vorschlagen: Ogma bereitet die GitHub-Seite vor, du prüfst den Text und veröffentlichst ihn selbst. Nichts wird von allein gesendet.
+Verbessert: Rund dreißig weitere Wendungen werden verstanden, etwa „off the deck“, „going visual“ oder „returning to base“.
+Lernen
+Versteht der ATC einen Satz nicht, sag ihn anders oder beantworte seine Frage mit „affirm“. Ogma merkt sich die gehörten Wörter und was du wolltest.
+Einmal gehört, fragt der ATC nach: „confirm…“. Bestätigt oder zweimal gehört, wird der Satz direkt verstanden. Ein „negative“ korrigiert ihn.
+Aus meinen Sätzen lernen
+Gemeinsame Liste nutzen, täglich neu gelesen
+%s Sätze in der gemeinsamen Liste.
+Gelernte Sätze
+Alles vergessen
+Bestätigen: alles vergessen
+Vergessen
+Mit allen teilen
+Ogma sendet nichts von allein. Die Schaltfläche öffnet eine GitHub-Seite, bereits ausgefüllt mit dem Text unten, die du selbst veröffentlichst. Du brauchst ein GitHub-Konto; die Seite ist öffentlich und trägt deinen GitHub-Namen.
+Eingegangene Sätze werden geprüft und getestet und dann in die gemeinsame Liste aufgenommen.
+GitHub-Seite öffnen
+Erneut anbieten
+Direkt verstanden
+Noch zu bestätigen
+Bereits auf GitHub vorgeschlagen
+Noch keine.
+Noch nichts zu senden.
+%s Satz gelernt
+%s Sätze gelernt
+Kein Satz gelernt
+Ogma lernt aus deinen Sätzen
+Antwortet der ATC „say again“, wiederhole deine Bitte innerhalb von 45 Sekunden mit anderen Worten. Ogma verbindet beide Sätze.
+Beim nächsten Mal fragt er „confirm…“. Antworte „affirm“: Der Satz ist gelernt. Antworte „negative“: Er wird korrigiert.
+Notfälle, Transponder, JTAC und Schießplatz behalten ihre festen Regeln: Dort wird nichts erraten.
+Das Menü <b>Lernen</b> zeigt jeden gelernten Satz, mit einer Schaltfläche zum Vergessen.
+Um sie mit allen zu teilen, öffne dieses Menü und klicke auf <b>GitHub-Seite öffnen</b>. Du prüfst den Text und veröffentlichst ihn. Er enthält Wörter und Anfragen: keine Stimme, keinen Namen, keine Position.

@@ -10,7 +10,7 @@
 
 ### [⬇ 下载 Ogma.exe](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
 
-版本 0.41.1 · Windows 10 或 11，64 位 · [更新日志（法语）](CHANGELOG.md)
+版本 0.42.0 · Windows 10 或 11，64 位 · [更新日志（法语）](CHANGELOG.md)
 
 ![Ogma 窗口：飞机电台、地图、与 Batumi Ground 的通话和菜单](docs/images/window.zh.png)
 
@@ -47,6 +47,7 @@
 - “Ogma, note that”：飞行中用语音报告问题。可生成单个文件的报告，不含个人数据，由你决定是否发送。
 - 每个新版本都会重放你在 DCS 中的飞行，以发现变差的地方。
 - 飞行记录，以及 VFR、IFR、航母和空中加油资格，依据你在 DCS 中的飞行。
+- 会学习：听错后换一种说法的短语会被记住。共用短语表每天从 GitHub 重新读取，人人受益。你可以提交自己的短语：检查文字后由你亲自发布。
 
 **便利功能**
 - 窗口和指南有五种语言，可在窗口顶部选择。译文由 AI 完成，未经母语人士校对。

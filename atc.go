@@ -71,6 +71,8 @@ type Pilot struct {
 	misses    int
 	talkAt    time.Time // dernier message du pilote
 	confirm   *Parsed
+	unclear   []unclear // phrases manquées, à relier à la suivante
+	taught    taught    // dernière phrase comprise par apprentissage
 	vecAt     time.Time
 	vecHdg    float64
 	vecAlt    int
@@ -139,6 +141,7 @@ type Engine struct {
 	Pilots  map[string]*Pilot
 	Out     func(p *Pilot, text string)
 	Miss    func(p *Pilot, heard, norm string)
+	Teach   func(p *Pilot, svc, norm, in string, w int) // phrase à retenir, nil : aucune
 	Grade   func(p *Pilot, g Grade)
 	Now     func() time.Time
 
@@ -609,6 +612,7 @@ func (e *Engine) hear(p *Pilot, text string) Parsed {
 	if e.caught(p, q.Norm) {
 		return q
 	}
+	e.objected(p, q.Intent)
 	first := p.new
 	p.new = false
 	if first {
@@ -625,9 +629,21 @@ func (e *Engine) hear(p *Pilot, text string) Parsed {
 			return q
 		}
 		if yes {
+			w := lessonSure
+			if q.Intent == "ack" || c.Guess {
+				w = 1 // réponse vague, ou question posée d'après la phase
+			}
+			e.teach(p, c.Norm, c.Intent, w)
+			p.unclear = nil
 			q = c
+			if c.Guess {
+				q.Norm = "" // les mots mal entendus ne disent rien de la demande
+			}
 			q.Score = 1
 		} else if q.Intent == "negative" {
+			if !c.Guess {
+				e.teach(p, c.Norm, c.Intent, -lessonSure)
+			}
 			e.say(p, "", "", "roger, say your request")
 			return q
 		}
@@ -658,6 +674,7 @@ func (e *Engine) hear(p *Pilot, text string) Parsed {
 	if q.Score < 0.55 {
 		p.misses++
 		e.Miss(p, text, q.Norm)
+		e.notGot(p, q.Norm)
 		ask, guess := e.question(p, q)
 		switch {
 		case p.XP.Wait && e.Now().Sub(p.lastAt) < 30*time.Second:
@@ -667,7 +684,7 @@ func (e *Engine) hear(p *Pilot, text string) Parsed {
 			return q // indicatif seul après une clairance : accusé de réception
 		case ask != "" && p.misses < 3:
 			if guess != "" {
-				p.confirm = &Parsed{Intent: guess, Score: 1, Callsign: q.Callsign, Runway: q.Runway, Kind: q.Kind}
+				p.confirm = &Parsed{Intent: guess, Score: 1, Callsign: q.Callsign, Runway: q.Runway, Kind: q.Kind, Norm: q.Norm, Guess: true}
 			}
 			e.say(p, "", "", "%s", ask)
 		case p.misses > 1:
@@ -686,6 +703,11 @@ func (e *Engine) hear(p *Pilot, text string) Parsed {
 	}
 	p.misses = 0
 	p.contacted = true
+	if q.Learned {
+		p.taught = taught{q.Norm, q.Intent, e.Now()}
+	} else if q.Intent != "hello" && q.Intent != "ack" {
+		e.understood(p, q.Intent)
+	}
 	if e.readback(p, &q) {
 		return q
 	}

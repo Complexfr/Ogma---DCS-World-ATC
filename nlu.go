@@ -32,6 +32,8 @@ type Parsed struct {
 	Svc      string // position appelée : sol, tour ou approche
 	Callsign string // indicatif employé, parmi ceux acceptés
 	Norm     string
+	Learned  bool // comprise grâce à une phrase apprise
+	Guess    bool // question posée d'après la phase, pas d'après les mots
 }
 
 var numWords = map[string]string{
@@ -48,6 +50,10 @@ var rewrites = []struct {
 	{regexp.MustCompile(`\b(ready|cleared|clear|request) (two|2)\b`), "$1 to"},
 	{regexp.MustCompile(`\b(ready|cleared|clear|request) (four|4)\b`), "$1 for"},
 	{regexp.MustCompile(`\b(and bound|in bound|unbound)\b`), "inbound"},
+	{regexp.MustCompile(`\blooking to (taxi|start|land|cross|depart|leave)\b`), "request $1"},
+	{regexp.MustCompile(`\bready to (?:crank|spool)(?: up)?\b`), "request startup"},
+	{regexp.MustCompile(`\b(?:return(?:ing)?|heading|coming) (?:back )?to base\b`), "inbound for landing"},
+	{regexp.MustCompile(`\b(?:the|for|say) numbers\b`), "the airfield information"},
 	{regexp.MustCompile(`\b(aboard|a board|abroad) (the )?(approach|takeoff|landing)\b`), "abort $3"},
 	{regexp.MustCompile(`\bre port`), "report"},
 	{regexp.MustCompile(`\b(sw[ao]lking|squawking)(\d)`), "squawk $2"},
@@ -850,6 +856,15 @@ var (
 func parse(text, callsign string, prior map[string]float64, f *Airfield) Parsed {
 	q := parseText(text, callsign, prior, f)
 	if q.Score >= sureScore {
+		return q
+	}
+	if in, sure := learned.find("", q.Norm); in != "" && prior["~"+in] > -1 {
+		s := sureScore - 0.02
+		if sure && prior["~"+in] >= 0 {
+			s = 0.9 // apprise et attendue dans cette phase
+		}
+		q.Alt, q.AltScore = q.Intent, q.Score
+		q.Intent, q.Score, q.Learned = in, s, true
 		return q
 	}
 	words := strings.Fields(strings.ReplaceAll(reClean.ReplaceAllString(reDot.ReplaceAllString(strings.ToLower(text), " $1"), " "), "'", ""))

@@ -10,7 +10,7 @@ Fenster und Handbuch gibt es auf Deutsch, Englisch, Französisch, Spanisch und C
 
 ### [⬇ Ogma.exe herunterladen](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
 
-Version 0.41.1 · Windows 10 oder 11, 64 Bit · [Änderungen (auf Französisch)](CHANGELOG.md)
+Version 0.42.0 · Windows 10 oder 11, 64 Bit · [Änderungen (auf Französisch)](CHANGELOG.md)
 
 ![Das Ogma-Fenster: Funkgeräte des Flugzeugs, Karte, Gespräch mit Batumi Ground und Menüs](docs/images/window.de.png)
 
@@ -47,6 +47,7 @@ Version 0.41.1 · Windows 10 oder 11, 64 Bit · [Änderungen (auf Französisch)]
 - „Ogma, note that“: einen Fehler im Flug per Stimme melden. Ein Bericht in einer einzigen Datei, ohne persönliche Daten, den du auf Wunsch verschicken kannst.
 - Deine DCS-Flüge werden von jeder neuen Version erneut abgespielt, um Verschlechterungen zu erkennen.
 - Flugbuch und Qualifikationen für VFR, IFR, Träger und Luftbetankung, aus deinen Flügen in DCS.
+- Es lernt: Ein missverstandener und dann anders gesagter Satz wird gemerkt. Eine gemeinsame Liste, täglich von GitHub neu gelesen, nützt allen. Du kannst deine Sätze vorschlagen: Du prüfst den Text und veröffentlichst ihn selbst.
 
 **Komfort**
 - Fenster und Handbuch in fünf Sprachen, wählbar oben im Fenster. Die Übersetzungen stammen von einer KI und wurden nicht von Muttersprachlern geprüft.

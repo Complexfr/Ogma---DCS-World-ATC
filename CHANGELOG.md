@@ -1,5 +1,11 @@
 # Ogma, journal des modifications
 
+## 0.42.0 — 28/12/2026
+
+- Nouveau : Ogma apprend de tes phrases. Quand il ne comprend pas, redis la phrase autrement ou réponds « affirm » à sa question : il retient les mots entendus. À voir, corriger ou couper dans le nouveau menu « Apprentissage ».
+- Nouveau : une liste commune de phrases, relue chaque jour sur GitHub. Tu peux y proposer les tiennes : Ogma prépare la page GitHub, tu relis le texte et tu le publies toi-même. Rien n'est envoyé seul.
+- Amélioré : une trentaine de tournures de plus sont comprises, comme « off the deck », « going visual » ou « returning to base ».
+
 ## 0.41.1 — 28/12/2026
 
 - Nouveau : « Fréquences d'un aérodrome » propose aussi l'aérodrome de départ et l'aérodrome le plus proche. Le choix suit ton vol.

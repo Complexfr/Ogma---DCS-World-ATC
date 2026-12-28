@@ -236,6 +236,7 @@ func (e *Engine) HearSide(svc, text string) string {
 	if q.Callsign != "" {
 		p.Callsign = q.Callsign
 	}
+	e.objected(p, map[bool]string{true: "negative"}[strings.HasPrefix(q.Norm, "negative") || strings.HasPrefix(q.Norm, "disregard")])
 	first := !p.greeted && !(svc == svcAwacs && e.Awacs != "" && strings.Contains(plainText(text), strings.ToLower(e.Awacs)))
 	p.contacted, e.sideLast, e.sideAt = true, svc, e.Now()
 	if svc != svcGuard && e.presetTalk(p, q.Norm, text, raw) {
@@ -243,6 +244,13 @@ func (e *Engine) HearSide(svc, text string) string {
 	}
 	t := plainText(text)
 	in := pickOrder(ordersOf(svc), t, 0.3)
+	if in == "" {
+		if x, sure := learned.find(svc, q.Norm); sure {
+			in, p.taught = x, taught{q.Norm, x, e.Now()}
+		}
+	} else if in != "ack" && in != "ball" {
+		defer e.understood(p, in)
+	}
 	e.weakNote(p, svc)
 	defer func() { p.pre = "" }()
 	if done, why := e.authHear(p, svc, raw, in, func() { e.HearSide(svc, text) }); done {
@@ -263,6 +271,7 @@ func (e *Engine) HearSide(svc, text string) string {
 	if in == "" {
 		p.misses++
 		e.Miss(p, text, q.Norm)
+		e.notGot(p, q.Norm)
 		if e.Now().Sub(p.lastAt) < 20*time.Second && p.last != "" && p.misses < 2 {
 			return "" // collationnement
 		}

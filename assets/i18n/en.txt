@@ -2030,3 +2030,35 @@ Changed: at the holding point, ATC asks for “ready for line-up”. “Ready fo
 Ready at the holding point. “Ready for departure” also works
 Lined up and ready for takeoff. If you say nothing, the clearance comes by itself after a few seconds
 Lined up and ready for takeoff.
+New: Ogma learns from your phrases. When it does not understand, say it another way or answer “affirm” to its question: it remembers the words it heard. View, correct or turn off in the new “Learning” menu.
+New: a shared phrase list, re-read every day from GitHub. You can suggest yours: Ogma prepares the GitHub page, you check the text and publish it yourself. Nothing is sent on its own.
+Improved: about thirty more phrases are understood, such as “off the deck”, “going visual” or “returning to base”.
+Learning
+When ATC does not understand a phrase, say it another way or answer “affirm” to its question. Ogma remembers the words it heard and what you wanted.
+Seen once, the phrase is offered back: “confirm…”. Confirmed or seen twice, it is understood directly. A “negative” corrects it.
+Learn from my phrases
+Use the shared list, re-read every day
+%s phrases in the shared list.
+Learned phrases
+Forget all
+Confirm: forget all
+Forget
+Share with everyone
+Ogma sends nothing on its own. The button opens a GitHub page already filled with the text below, which you publish yourself. You need a GitHub account, and the page is public, under your GitHub name.
+Received phrases are reviewed and tested, then added to the shared list.
+Open the GitHub page
+Offer them again
+Understood directly
+To be confirmed
+Already offered on GitHub
+None yet.
+Nothing to send yet.
+%s phrase learned
+%s phrases learned
+No phrase learned
+Ogma learns from your phrases
+If ATC answers “say again”, repeat your request in other words within 45 seconds. Ogma links the two phrases.
+Next time, it asks “confirm…”. Answer “affirm”: the phrase is learned. Answer “negative”: it is corrected.
+Emergencies, transponder, JTAC and the range keep their fixed rules: nothing is guessed there.
+The <b>Learning</b> menu shows each learned phrase, with a button to forget it.
+To share them with everyone, open this menu and click <b>Open the GitHub page</b>. You check the text and publish it. It contains words and requests: no voice, no name, no position.

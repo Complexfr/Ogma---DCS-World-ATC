@@ -22,7 +22,7 @@ import (
 )
 
 const (
-	version = "0.41.1"
+	version = "0.42.0"
 	uiAddr  = "127.0.0.1:47810"
 )
 
@@ -114,6 +114,8 @@ type Config struct {
 	PlanDest  string   `json:"planDest"`  // plan de vol : terrain de destination
 	PlanLevel int      `json:"planLevel"` // niveau demandé, en pieds
 	Areas     bool     `json:"areas"`     // tenir compte des zones de la mission
+	Learn     bool     `json:"learn"`     // retenir les phrases mal comprises
+	Common    bool     `json:"common"`    // liste commune, relue chaque jour
 	Updates   bool     `json:"updates"`   // chercher une nouvelle version chaque jour
 	School    bool     `json:"school"`    // souffler la prochaine phrase
 }
@@ -253,7 +255,7 @@ type speech struct {
 }
 
 func defaults() Config {
-	return Config{Callsign: "Colt 1-1", RealFreq: true, SrsKeys: true, Source: "sim", PTT: PTT{Key: 0x13}, Volume: 0.8, Radio: true, Chatter: true, Moods: true, Range: true, Coach: true, Slips: true, Transit: true, Relief: true, Slots: true, Panel: "Ctrl+Shift+o", Missions: true, Presets: true, Areas: true, Updates: true, Model: "precis", Speed: 1.1, Subs: "haut", SrsAddr: "127.0.0.1:5002", SubsSize: "moyen", SubsMe: true, Threads: min(4, max(2, runtime.NumCPU()/3))}
+	return Config{Callsign: "Colt 1-1", RealFreq: true, SrsKeys: true, Source: "sim", PTT: PTT{Key: 0x13}, Volume: 0.8, Radio: true, Chatter: true, Moods: true, Range: true, Coach: true, Slips: true, Transit: true, Relief: true, Slots: true, Panel: "Ctrl+Shift+o", Missions: true, Presets: true, Areas: true, Learn: true, Common: true, Updates: true, Model: "precis", Speed: 1.1, Subs: "haut", SrsAddr: "127.0.0.1:5002", SubsSize: "moyen", SubsMe: true, Threads: min(4, max(2, runtime.NumCPU()/3))}
 }
 
 func (a *App) load() {
@@ -395,7 +397,7 @@ func (a *App) reset() {
 	}
 	a.e = newEngine(old.F)
 	a.e.Tr.Own = nil
-	a.e.Out, a.e.Miss, a.e.Grade, a.e.Light, a.e.Book = old.Out, old.Miss, old.Grade, old.Light, old.Book
+	a.e.Out, a.e.Miss, a.e.Teach, a.e.Grade, a.e.Light, a.e.Book = old.Out, old.Miss, old.Teach, old.Grade, old.Light, old.Book
 	a.fire = firing{}
 	a.lastWorld, a.worldOK = time.Time{}, false
 	a.apply()
@@ -446,6 +448,8 @@ func newApp(dir string) *App {
 		b, _ := json.Marshal(map[string]string{"date": time.Now().Format(time.RFC3339), "phase": p.Phase, "entendu": heard, "normalise": norm})
 		f.Write(append(b, '\n'))
 	}
+	a.e.Teach = a.taughtBy
+	a.startLessons()
 	a.defects = readDefects(a.defectFile())
 	a.loadPlans()
 	a.loadSeen()
@@ -1409,7 +1413,7 @@ func (a *App) state(since int) map[string]any {
 	}
 	return map[string]any{"version": version, "log": l, "last": a.n, "traffic": tr, "ships": ships, "own": own, "dcs": dcs, "dcsColor": color, "dcsHelp": help, "hooked": a.hooked, "sees": a.e.Tr.SeesOthers, "tacview": a.tacStatus,
 		"online": a.onlineView(), "phone": a.phoneView(), "check": a.checkView(), "copilot": a.cfg.Copilot, "awacs": a.e.sideName(svcAwacs), "mission": a.missionView(), "subs": a.overlayText(), "ia": a.iaText(), "hint": a.hint, "zones": a.zoneView(), "ex": a.exerciseView(), "path": a.pathView(), "shared": a.sharedView(), "voice": a.voiceOK, "dl": a.dl, "mic": a.micErr, "level": lvl, "talking": a.talking, "ptt": a.pttName, "joy": a.joyName, "joys": joys.names(), "capture": a.capture, "phase": p.Phase, "rwy": p.Rwy,
-		"tac": a.tacView(), "shut": a.e.shutView(), "arr": arr, "dep": dep, "wind": trim(a.e.windText()), "qnh": trim(a.e.qnhText()), "trans": a.e.transView(), "rights": a.rightsView(time.Now()), "wx": trim(a.e.wxText()), "source": a.cfg.Source, "field": fieldView(a.e, a.e.F, p), "look": a.lookView(), "radio": a.radioView(), "defects": len(a.defects)}
+		"tac": a.tacView(), "shut": a.e.shutView(), "arr": arr, "dep": dep, "wind": trim(a.e.windText()), "qnh": trim(a.e.qnhText()), "trans": a.e.transView(), "rights": a.rightsView(time.Now()), "wx": trim(a.e.wxText()), "source": a.cfg.Source, "field": fieldView(a.e, a.e.F, p), "look": a.lookView(), "radio": a.radioView(), "defects": len(a.defects), "learned": learned.count()}
 }
 
 // radioView décrit ce qu'entend et ce qu'émet ta radio, pour l'interface.
@@ -1693,6 +1697,10 @@ func (a *App) command(body []byte) error {
 			return err
 		}
 		a.logLine("info", "Défaut noté.", "")
+	case "appris-oublie":
+		a.forgetLesson(c.Arg)
+	case "appris-envoye":
+		a.lessonsSent(c.Arg == "non")
 	case "defauts-zero":
 		a.mu.Lock()
 		a.clearDefects()
@@ -1726,6 +1734,7 @@ func (a *App) command(body []byte) error {
 			a.called, a.cfg.Runway = false, ""
 		}
 		a.apply()
+		a.lessonSet()
 		a.save()
 		n := a.cfg
 		if (n.Callsign != old.Callsign || n.Awacs != old.Awacs) && a.rec != nil {
@@ -2113,6 +2122,7 @@ func (a *App) serve(l net.Listener) {
 		}
 		js(w, l)
 	}))
+	mux.HandleFunc("GET /api/appris", guard(func(w http.ResponseWriter, r *http.Request) { js(w, a.lessonsView()) }))
 	mux.HandleFunc("GET /api/rejoue", guard(func(w http.ResponseWriter, r *http.Request) { js(w, a.rerunView(r.URL.Query().Get("id"))) }))
 	mux.HandleFunc("GET /api/rapport", guard(func(w http.ResponseWriter, r *http.Request) {
 		b, name, err := a.reportFile()
@@ -2248,6 +2258,7 @@ func main() {
 	go a.watchSRS()
 	go a.followSRS()
 	go a.watchOnline()
+	go a.watchCommon()
 	go a.watchSRSState()
 	go a.pttLoop()
 	go func() { a.openMic(); a.voices(false) }()

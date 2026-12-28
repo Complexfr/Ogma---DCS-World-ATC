@@ -2030,3 +2030,35 @@ Cambiado: en el punto de espera, el ATC pide «ready for line-up». «Ready for 
 Listo en el punto de espera. «Ready for departure» también funciona
 Alineado y listo para despegar. Si no dices nada, la autorización llega sola tras unos segundos
 Alineado y listo para despegar.
+Nuevo: Ogma aprende de tus frases. Si no entiende, dilo de otra forma o responde «affirm» a su pregunta: recuerda las palabras oídas. Se ve, se corrige o se desactiva en el nuevo menú «Aprendizaje».
+Nuevo: una lista común de frases, releída cada día desde GitHub. Puedes proponer las tuyas: Ogma prepara la página de GitHub, revisas el texto y lo publicas tú. Nada se envía solo.
+Mejorado: se entienden unas treinta expresiones más, como «off the deck», «going visual» o «returning to base».
+Aprendizaje
+Si el ATC no entiende una frase, dila de otra forma o responde «affirm» a su pregunta. Ogma recuerda las palabras oídas y lo que querías.
+Oída una vez, la frase se propone: «confirm…». Confirmada u oída dos veces, se entiende directamente. Un «negative» la corrige.
+Aprender de mis frases
+Usar la lista común, releída cada día
+%s frases en la lista común.
+Frases aprendidas
+Olvidar todo
+Confirmar: olvidar todo
+Olvidar
+Compartir con todos
+Ogma no envía nada solo. El botón abre una página de GitHub ya rellena con el texto de abajo, que publicas tú. Hace falta una cuenta de GitHub, y la página es pública, con tu nombre de GitHub.
+Las frases recibidas se revisan y se prueban, y después se añaden a la lista común.
+Abrir la página de GitHub
+Volver a proponer
+Se entiende directamente
+Por confirmar
+Ya propuesta en GitHub
+Ninguna por ahora.
+Nada que enviar por ahora.
+%s frase aprendida
+%s frases aprendidas
+Ninguna frase aprendida
+Ogma aprende de tus frases
+Si el ATC responde «say again», repite tu petición con otras palabras en 45 segundos. Ogma relaciona las dos frases.
+La próxima vez pregunta «confirm…». Responde «affirm»: la frase queda aprendida. Responde «negative»: se corrige.
+Las emergencias, el transpondedor, el JTAC y el campo de tiro mantienen sus reglas fijas: ahí no se adivina nada.
+El menú <b>Aprendizaje</b> muestra cada frase aprendida, con un botón para olvidarla.
+Para compartirlas con todos, abre este menú y pulsa <b>Abrir la página de GitHub</b>. Revisas el texto y lo publicas. Contiene palabras y peticiones: ni voz, ni nombre, ni posición.
