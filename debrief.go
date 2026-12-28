@@ -43,6 +43,7 @@ type Flight struct {
 	sum    int
 	last   time.Time
 	ground bool
+	down   bool      // toucher pas encore noté
 	vs     []float64 // dernières vitesses verticales en vol
 	dirty  bool
 	known  bool
@@ -93,6 +94,7 @@ func (a *App) graded(g Grade) {
 	}
 	f.Said++
 	f.sum += g.Score
+	a.leg.sum, a.leg.n = a.leg.sum+g.Score, a.leg.n+1
 	f.Score = math.Round(float64(f.sum)/float64(f.Said)*10) / 10
 	for _, k := range g.Keys {
 		f.Faults[k]++
@@ -124,11 +126,20 @@ func (a *App) watchFlight() {
 			f.vs = f.vs[1:]
 		}
 	}
-	if o.Ground == f.ground {
+	// À quelques pieds du sol, juste avant le seuil, DCS donne déjà l'avion au sol :
+	// le toucher se note dès qu'il est sur la piste.
+	if !o.Ground {
+		f.down = false
+	} else if !f.ground {
+		f.down = true
+	}
+	touch := f.down && o.onRunway(a.e.F)
+	if o.Ground == f.ground && !touch {
 		return
 	}
 	f.ground = o.Ground
-	if o.Ground && len(f.vs) > 1 && o.GS > 40 && o.onRunway(a.e.F) {
+	if touch && len(f.vs) > 1 && o.GS > 40 {
+		f.down = false
 		v := f.vs[0] // la mesure couvre 2,5 s : la plus ancienne précède le toucher
 		for _, x := range f.vs {
 			v = min(v, x)
@@ -142,6 +153,7 @@ func (a *App) watchFlight() {
 		f.Lands = append(f.Lands, s)
 		f.touch = append(f.touch, touchdown{v, math.Max(-d, 0)})
 		a.note("vol", s+".", nil)
+		a.logLanding(a.e.F.Name, v, c)
 	} else if !o.Ground && o.GS > 40 {
 		f.vs = nil
 		if d := o.Pos.Sub(a.e.F.Center()).Len(); d < 4000 {

@@ -169,6 +169,8 @@ var frIn = []frRewrite{
 	frRe(`(essai|test|controle|verification) (de la |de )?radio|comment (me |vous me |tu me |m'|vous m'|vous )?(recevez|recois|entendez|entends)( vous| tu)?( moi)?|(vous me |tu me )(recevez|recois)`, "radio check"),
 	// Remise des gaz avant « gaz »
 	frRe(`(je |on )?(remise?|remets|remettons|remet) (de |des |les )?(gaz|gants?|gars|gazes?|gorges?|gores?)|approche interrompue`, "going around"),
+	frRe(`(nouveau|autre|rate|manque|perdu|reporter|decaler) (le |mon |un )?(creneau|creneaux)|(creneau|creneaux) (rate|manque|perdu|impossible)`, "request new slot"),
+	frRe(`((quel est|donne\w*( moi)?|demande|confirme\w*) )?(mon |le |un )?creneaux?( de (depart|decollage))?|heure d'approche( prevue)?`, "request slot"),
 	// Sol
 	frRe(`au parking (?:avec |l'information \w+ )?pret`, "pret"),
 	frRe(`(mise? en route|mettre en route|mets en route|demarrage|demarrer|demarre|allumer)( (le|les|des|du|de) (moteurs?|reacteurs?))?`, "startup"),

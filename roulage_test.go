@@ -8,7 +8,7 @@ import (
 
 // Chaque plan doit mener du parking à chaque piste.
 func TestCharts(t *testing.T) {
-	n, ok, named, bad, cross := 0, 0, 0, 0, 0
+	n, ok, named, bad, cross, osm := 0, 0, 0, 0, 0, 0
 	for _, f := range fields {
 		if charts[f.Map+"|"+f.Name] == nil {
 			continue
@@ -18,6 +18,10 @@ func TestCharts(t *testing.T) {
 			for _, rwy := range []string{s.RwyA, s.RwyB} {
 				r := s.Route(s.Parking, rwy)
 				if r == nil {
+					if charts[f.Map+"|"+f.Name].osm { // consigne générale, comme sans plan
+						osm++
+						continue
+					}
 					bad++
 					t.Logf("%s %s %s : rien depuis le parking", f.Map, f.Name, rwy)
 					continue
@@ -44,7 +48,7 @@ func TestCharts(t *testing.T) {
 			}
 		}
 	}
-	t.Logf("%d plans, %d itinéraires, %d avec un point d'arrêt nommé, %d impossibles, %d avec traversée", n, ok, named, bad, cross)
+	t.Logf("%d plans, %d itinéraires, %d avec un point d'arrêt nommé, %d impossibles, %d avec traversée, %d sans itinéraire sur les plans d'OpenStreetMap", n, ok, named, bad, cross, osm)
 	if bad > 80 {
 		t.Errorf("%d pistes sans itinéraire", bad)
 	}

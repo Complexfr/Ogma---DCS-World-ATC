@@ -1937,3 +1937,57 @@ Nouveau : « Créer une mission » dans le menu « École et exercices ». Tu ch
 Sept exercices remplissent les réglages d'un clic : VFR, IFR, porte-avions, ravitaillement, interception, champ de tir, vol de nuit.
 Le briefing donne les fréquences, et les canaux radio de l'avion sont déjà remplis avec celles d'Ogma.
 La carte de l'Irak manque : ses numéros de parking ne sont pas publiés.
+Carnet
+✓ Validée
+Le %s
+Il manque un autre aérodrome.
+Rien de validé depuis 90 jours : à entretenir.
+Seuls les vols dans DCS comptent. Un essai est validé à partir de 7 sur 10.
+Derniers essais
+Rien pour l'instant. Pose-toi en parlant à l'ATC : l'essai s'inscrit tout seul.
+Détail
+VFR et IFR : moitié pour ta radio depuis le dernier toucher, moitié pour le toucher (vitesse verticale et écart à l'axe). Sans autorisation d'atterrir, l'essai n'est pas validé.
+Porte-avions : 70 % pour la note de Paddles, 30 % pour ta radio.
+Ravitaillement : au moins une minute en position derrière le ravitailleur. DCS ne dit pas si le carburant passe, donc Ogma note la tenue de position, pas le contact.
+Comment c'est noté
+Effacer le carnet
+Confirmer : effacer le carnet
+Cinq arrivées à vue notées 7 ou plus, sur deux aérodromes au moins.
+Trois approches aux instruments notées 7 ou plus.
+Cinq appontages notés 7 ou plus.
+Trois positions tenues derrière un ravitailleur, notées 7 ou plus.
+Qualification obtenue : %s
+toucher %s
+%s m de l'axe
+sans autorisation d'atterrir
+Passe OK
+Passe correcte
+Passe à revoir
+Passe trop peu mesurée
+Position tenue %s s
+écart de vitesse moyen %s kt
+Créneaux de départ et d'arrivée
+En Partagé et entre amis, dès que deux joueurs utilisent le même terrain.
+Le carnet
+Le bouton « Carnet » du <a href="/debrief#carnet">débriefing</a> garde chaque essai noté dans DCS et quatre qualifications : VFR, IFR, porte-avions, ravitaillement. Il se remplit tout seul. « Phraseology training » ne compte pas.
+<b>VFR</b> : cinq arrivées à vue notées 7 ou plus, sur deux aérodromes au moins.
+<b>IFR</b> : trois approches aux instruments notées 7 ou plus.
+<b>Porte-avions</b> : cinq appontages notés 7 ou plus.
+<b>Ravitaillement</b> : trois positions tenues au moins une minute derrière un ravitailleur, notées 7 ou plus. DCS ne dit pas si le carburant passe.
+Dans le Caucase et sur 211 terrains de Syrie, d'Allemagne, du Kola et du Golfe Persique, l'ATC suit le plan de roulage de DCS : il nomme le point d'arrêt et les voies quand DCS les nomme. Sur 73 autres terrains (Nevada, Sinaï, Irak, Afghanistan, Atlantique Sud, Syrie), il suit les voies du monde réel, relevées dans OpenStreetMap, là où la piste et les parkings coïncident avec ceux de DCS. Un nom de voie peut différer des panneaux de DCS. Si la route coupe une autre piste, il le dit tout de suite, puis autorise la traversée quand tu approches et que la piste est libre.
+Bagram, Kaboul et les terrains de 1944 à plusieurs pistes : position de piste approchée.
+Le détail du roulage manque sur les cartes de 1944 et sur une partie des terrains des autres cartes : l'ATC donne alors le point d'arrêt sans l'itinéraire. Sur environ 60 bouts de piste, DCS ne trace pas la voie jusqu'au seuil : l'ATC donne alors le point d'arrêt seul.
+En Partagé et entre amis, dès que deux joueurs utilisent le même terrain, l'ATC donne une heure à chacun. Au moins deux minutes séparent deux mouvements, trois derrière un avion lourd. L'heure est celle de la mission ; « time check » te la rappelle.
+Décollage prévu à 14 h 41, il est 14 h 30
+Un autre joueur arrive avant toi : ralentis ou allonge ta route
+Redemande ton heure
+Tu seras en retard : l'ATC en donne un autre
+Prêt en avance ? Annonce-le : si la piste est libre et que personne n'attend, tu pars tout de suite.
+Si deux joueurs sont prêts ensemble, le créneau le plus proche passe d'abord.
+Dix minutes après l'heure, le créneau est perdu. Demande-en un autre, ou l'ATC t'en donne un au roulage.
+La liste des créneaux est sur l'accueil, sous <b>Mode</b>. Pour les couper : <b>Réalisme du contrôle</b>.
+Nouveau : un carnet dans le débriefing, avec quatre qualifications : VFR, IFR, porte-avions, ravitaillement. Il se remplit tout seul d'après tes vols dans DCS.
+Nouveau : le roulage détaillé sur 73 terrains de plus : Nevada, Sinaï, Irak, Afghanistan, Atlantique Sud et Syrie. Ce sont les voies du monde réel, d'après OpenStreetMap : un nom peut différer des panneaux de DCS.
+Nouveau : des créneaux de départ et d'arrivée, en Partagé et entre amis, dès que deux joueurs utilisent le même terrain. Dis « say my slot » ou « request new slot ». À couper dans « Réalisme du contrôle ».
+Corrigé : certains atterrissages n'étaient pas notés dans le débriefing, quand l'avion touchait près du seuil.
+Essais notés et qualifications

@@ -12,12 +12,15 @@ import (
 
 // Un vol complet sur chaque piste de chaque terrain : roulage, tour de piste,
 // atterrissage, retour au parking. Rien d'inattendu ne doit être dit.
-// OGMA_MARATHON=1 pour tout, sinon un terrain sur douze.
+// OGMA_MARATHON=1 pour tout, sinon un terrain sur douze ; OGMA_CARTE en choisit une.
 func TestMarathon(t *testing.T) {
 	all, only := os.Getenv("OGMA_MARATHON") != "", os.Getenv("OGMA_TERRAIN")
 	odd := regexp.MustCompile(`say again|unable|incursion|stop|hold position|off your|not cleared|go around|you are lined up|negative|without clearance|traffic is|immediately|terrain|low alt|confirm`)
 	n, bad := 0, 0
 	for i, f := range fields {
+		if m := os.Getenv("OGMA_CARTE"); m != "" && f.Map != m {
+			continue
+		}
 		if only != "" && f.Name != only || only == "" && !all && i%12 != 0 || f.Length < 700 && len(f.Strips) == 1 {
 			continue
 		}

@@ -5,7 +5,7 @@
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:15px/1.5 "Segoe UI",system-ui,sans-serif;display:grid;grid-template-columns:290px minmax(0,1fr);height:100vh}
 nav{overflow:auto;border-right:1px solid var(--l);padding:18px 12px;display:flex;flex-direction:column}nav h1{font-size:18px;margin:0 8px 12px;font-weight:600}
 nav button.v{display:grid;grid-template-columns:1fr auto;gap:0 10px;width:100%;text-align:left;font:inherit;color:var(--t);background:none;border:1px solid transparent;border-radius:5px;padding:7px 9px;cursor:pointer}nav button.v:hover{background:var(--p)}nav button.v.on{border-color:var(--a)}nav small{grid-column:1/-1;color:var(--m);font-size:13px}nav b{font-weight:600}
-#zero{margin:auto 8px 0;font:inherit;font-size:13px;color:var(--m);background:none;border:1px solid var(--l);border-radius:5px;padding:6px 9px;cursor:pointer}
+.q meter{width:100%;margin-top:6px}.q .st{color:var(--a)}.zz{margin-top:24px;font:inherit;font-size:13px;color:var(--m);background:none;border:1px solid var(--l);border-radius:5px;padding:6px 9px;cursor:pointer}#zero{margin:auto 8px 0;font:inherit;font-size:13px;color:var(--m);background:none;border:1px solid var(--l);border-radius:5px;padding:6px 9px;cursor:pointer}
 main{overflow:auto;padding:22px 30px 60px}main>*{max-width:1060px}h2{font-size:22px;margin:0 0 4px;font-weight:600}h3{font-size:17px;margin:34px 0 4px;font-weight:600}h4{font-size:15px;margin:0 0 2px;font-weight:600}p{margin:0 0 8px;max-width:72ch}.m{color:var(--m)}.s{font-size:13px;color:var(--m)}
 ul{margin:0;padding-left:20px;max-width:72ch}li{margin-bottom:4px}a{color:var(--a)}
 .k{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:18px 0 0}.k div,.c{background:var(--p);border-radius:8px;padding:12px 14px}.k b{display:block;font-size:26px;line-height:1.2;font-weight:600}.k span,.k small{color:var(--m);font-size:13px}.k small{display:block}
@@ -20,7 +20,7 @@ table{border-collapse:collapse;margin-bottom:10px}td,th{text-align:left;padding:
 @media(max-width:760px){body{display:block;height:auto}nav{border:0;border-bottom:1px solid var(--l);max-height:40vh}main{padding:18px 16px}.two{grid-template-columns:minmax(0,1fr)}.e{grid-template-columns:60px 34px minmax(0,1fr) 28px}}
 @media print{:root{--bg:#fff;--p:#fff;--l:#ccc;--t:#111;--m:#555;--a:#8a5a00;--s:#257de0;color-scheme:light}body{display:block;height:auto}nav,.go{display:none}main{overflow:visible;padding:0}.c,.k div{border:1px solid var(--l);break-inside:avoid}}
 </style></head><body>
-<nav><h1>Débriefing</h1><button class="v" id="tir"><span>Champ de tir</span><small>Scores et classement</small></button><div id="l"></div><button id="zero" hidden>Effacer tous les vols</button></nav><main id="m"></main><div id="tip" hidden></div>
+<nav><h1>Débriefing</h1><button class="v" id="car"><span>Carnet</span><small>Essais notés et qualifications</small></button><button class="v" id="tir"><span>Champ de tir</span><small>Scores et classement</small></button><div id="l"></div><button id="zero" hidden>Effacer tous les vols</button></nav><main id="m"></main><div id="tip" hidden></div>
 <script>
 const $=i=>document.getElementById(i),el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};let cur='',list=[];
 const day=id=>id.slice(8,10)+'/'+id.slice(5,7)+' à '+id.slice(11,13)+'h'+id.slice(14,16),nb=v=>String(v).replace('.',','),pl=(n,s)=>n+' '+s+(n>1?'s':'');
@@ -30,11 +30,20 @@ async function load(){const r=await(await fetch('/api/vols')).json();list=r.flig
  const w=new URLSearchParams(location.search).get('id');
  if(list.length)show(cur||(list.some(f=>f.id===w)?w:list[0].id));else $('m').replaceChildren(el('h2','Aucun vol pour l\'instant'),el('p','Parle à l\'ATC, dans DCS ou en Phraseology training. Le vol apparaîtra ici avec son bilan.','m'))}
 const table=(h,l)=>{const d=el('div',null,'x'),t=el('table'),r=el('tr');h.forEach(x=>r.append(el('th',x)));t.append(r);l.forEach(c=>{const r=el('tr');c.forEach(x=>r.append(el('td',x)));t.append(r)});d.append(t);return d};
-async function range(){cur='';[...$('l').children].forEach(b=>b.classList.remove('on'));$('tir').classList.add('on');const s=await(await fetch('/api/tir')).json(),M=[el('h2','Champ de tir')];
+async function range(){cur='';[...$('l').children].forEach(b=>b.classList.remove('on'));$('car').classList.remove('on');$('tir').classList.add('on');const s=await(await fetch('/api/tir')).json(),M=[el('h2','Champ de tir')];
  if(!s.ranks.length)M.push(el('p','Aucune passe notée. Déclare un champ de tir sur la carte, demande l\'entrée à « Range Control », puis largue bombes ou roquettes.','m'));
  else M.push(el('p','Classement sur la moyenne des dix dernières passes, meilleur impact de chaque passe.','m'),table(['','Pilote','Passes','Moyenne','Meilleur'],s.ranks.map((r,i)=>[i+1,r.who,r.passes,nb(r.mean)+' m',nb(r.best)+' m'])),el('h3','Dernières passes'),table(['Date','Pilote','Avion','Munition','Objectif','Impact'],s.last.map(x=>[new Date(x.at).toLocaleString('fr',{dateStyle:'short',timeStyle:'short'}),x.who,x.plane,x.weapon+(x.n>1?' × '+x.n:''),x.on,nb(x.m)+' m à '+x.clock+' h'])));
  $('m').replaceChildren(...M);$('m').scrollTop=0}
 $('tir').onclick=range;
+async function book(){cur='';[...$('l').children].forEach(b=>b.classList.remove('on'));$('tir').classList.remove('on');$('car').classList.add('on');const B=await(await fetch('/api/carnet')).json(),D=x=>new Date(x).toLocaleDateString(document.documentElement.lang||'fr'),Q=el('div',null,'k q');
+ B.quals.forEach(q=>{const d=el('div'),n=Math.min(q.done,q.n);d.append(el('span',q.title),el('b',q.got?'✓ Validée':n+' / '+q.n),el('small',q.got?'Le '+D(q.got):q.need));if(!q.got){const m=el('meter');m.max=q.n;m.value=n;m.setAttribute('aria-label',q.title);d.append(m);if(q.done>=q.n&&q.places)d.append(el('small','Il manque un autre aérodrome.'))}if(q.stale)d.append(el('small','Rien de validé depuis 90 jours : à entretenir.','st'));Q.append(d)});
+ const M=[el('h2','Carnet'),el('p','Seuls les vols dans DCS comptent. Un essai est validé à partir de 7 sur 10.','m'),Q,el('h3','Derniers essais')];
+ if(!B.last.length)M.push(el('p','Rien pour l\'instant. Pose-toi en parlant à l\'ATC : l\'essai s\'inscrit tout seul.','m'));
+ else{const T={vfr:'VFR',ifr:'IFR',bateau:'Porte-avions',ravitaillement:'Ravitaillement'};M.push(table(['Date','Type','Lieu','Avion','Note','Détail'],B.last.map(x=>[D(x.at),T[x.kind],x.field,x.plane,(x.score>=7?'✓\u00a0':'')+nb(x.score),x.text])))}
+ const u=el('ul');['VFR et IFR : moitié pour ta radio depuis le dernier toucher, moitié pour le toucher (vitesse verticale et écart à l\'axe). Sans autorisation d\'atterrir, l\'essai n\'est pas validé.','Porte-avions : 70 % pour la note de Paddles, 30 % pour ta radio.','Ravitaillement : au moins une minute en position derrière le ravitailleur. DCS ne dit pas si le carburant passe, donc Ogma note la tenue de position, pas le contact.'].forEach(x=>u.append(el('li',x)));M.push(why('Comment c\'est noté',u));
+ if(B.n){const z=el('button','Effacer le carnet','zz');z.onclick=async()=>{if(z.dataset.s!=='1'){z.dataset.s='1';z.textContent='Confirmer : effacer le carnet';setTimeout(()=>{z.dataset.s='';z.textContent='Effacer le carnet'},4000);return}await fetch('/api/cmd',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cmd:'carnet-zero'})});book()};M.push(z)}
+ $('m').replaceChildren(...M);$('m').scrollTop=0}
+$('car').onclick=book;
 
 // ---- graphiques
 const S='http://www.w3.org/2000/svg',sv=(t,a,x)=>{const e=document.createElementNS(S,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;return e};
@@ -65,7 +74,7 @@ function line(D,key,max,unit,label){const W=480,H=170,L=40,B=26,T=22,s=svg(W,H,l
 const card=(t,sub,x)=>{const c=el('div',null,'c');c.append(el('h4',t));if(sub)c.append(el('p',sub,'s'));c.append(x);return c};
 const why=(t,...x)=>{const d=el('details'),s=el('summary',t);d.append(s,...x);return d};
 
-async function show(id){cur=id;$('tir').classList.remove('on');[...$('l').children].forEach((b,i)=>b.classList.toggle('on',list[i].id===id));
+async function show(id){cur=id;$('tir').classList.remove('on');$('car').classList.remove('on');[...$('l').children].forEach((b,i)=>b.classList.toggle('on',list[i].id===id));
  const q=encodeURIComponent(id),[V,B,J]=await Promise.all(['/api/vols?id=','/api/bilan?id=','/api/rejoue?id='].map(u=>fetch(u+q).then(r=>r.json()))),f=V.flights[0];if(!f||cur!==id)return;
  const R=B.report,D=B.trend||[],M=[el('h2','Vol du '+day(id)),el('p',[f.field,f.sim?'Phraseology training':f.plane].filter(Boolean).join(' · '),'m')],ph={};
  if(R){R.phases.forEach(p=>ph[p.key]=p.name);
@@ -102,5 +111,5 @@ async function show(id){cur=id;$('tir').classList.remove('on');[...$('l').childr
  M.push(el('h3','Transcription'));for(const x of f.lines||[]){const d=el('div',null,'e '+x.who);d.append(el('time',x.time),el('i',{moi:'Toi',atc:'ATC',vol:'Vol'}[x.who]),el('span',x.text),el('b',x.score!=null?x.score:''));const t=[...(x.tips||[]),x.react&&x.echo?'Réponse après '+nb(x.react)+' s.':'',x.over?'Dit pendant que l\'ATC parlait.':'',x.mute?'Consigne restée sans réponse.':''].filter(Boolean);if(t.length)d.append(el('em',t.join(' ')));M.push(d)}
  M.push(rp);$('m').replaceChildren(...M);$('m').scrollTop=0}
 $('zero').onclick=async()=>{if($('zero').dataset.s!=='1'){$('zero').dataset.s='1';$('zero').textContent='Confirmer : tout effacer';setTimeout(()=>{$('zero').dataset.s='';$('zero').textContent='Effacer tous les vols'},4000);return}await fetch('/api/cmd',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cmd:'vols-zero'})});cur='';load()};
-load();
+load().then(()=>location.hash==='#carnet'&&book());
 </script></body></html>

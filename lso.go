@@ -35,6 +35,13 @@ func (s *Pass) sample(o *Track, d, c float64, now time.Time) {
 	s.n[i]++
 }
 
+// mark est la note seule, vide si la passe est trop peu mesurée.
+func (s *Pass) mark() string {
+	_, g, _ := strings.Cut(s.grade(), "Paddles, ")
+	g, _, _ = strings.Cut(g, ",")
+	return g
+}
+
 func (s *Pass) grade() string {
 	if s.n[0]+s.n[1]+s.n[2] < 4 {
 		return ""

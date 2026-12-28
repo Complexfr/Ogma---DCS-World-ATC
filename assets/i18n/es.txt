@@ -1937,3 +1937,57 @@ Nuevo: «Crear una misión» en el menú «Escuela y ejercicios». Eliges el map
 Siete ejercicios rellenan los ajustes con un clic: VFR, IFR, portaaviones, reabastecimiento, interceptación, polígono de tiro, vuelo nocturno.
 El briefing da las frecuencias, y los canales de radio del avión ya llevan las de Ogma.
 Falta el mapa de Irak: sus números de estacionamiento no están publicados.
+Cuaderno de vuelo
+✓ Conseguida
+El %s
+Falta otro aeródromo.
+Nada superado en 90 días: hay que mantenerla.
+Solo cuentan los vuelos en DCS. Un intento se supera a partir de 7 sobre 10.
+Últimos intentos
+Nada por ahora. Aterriza hablando con el ATC: el intento se anota solo.
+Detalle
+VFR e IFR: la mitad por tu radio desde la última toma, la mitad por la toma (velocidad vertical y distancia al eje). Sin autorización para aterrizar, el intento no se supera.
+Portaaviones: 70 % por la nota de Paddles, 30 % por tu radio.
+Reabastecimiento: al menos un minuto en posición detrás de la cisterna. DCS no dice si pasa combustible, así que Ogma puntúa el mantenimiento de la posición, no el contacto.
+Cómo se puntúa
+Borrar el cuaderno
+Confirmar: borrar el cuaderno
+Cinco llegadas visuales con nota 7 o más, en dos aeródromos como mínimo.
+Tres aproximaciones por instrumentos con nota 7 o más.
+Cinco apontajes con nota 7 o más.
+Tres mantenimientos de posición detrás de una cisterna, con nota 7 o más.
+Cualificación conseguida: %s
+toma %s
+a %s m del eje
+sin autorización para aterrizar
+Pasada OK
+Pasada correcta
+Pasada por mejorar
+Pasada poco medida
+Posición mantenida %s s
+diferencia media de velocidad %s kt
+Slots de salida y llegada
+En Compartido y entre amigos, en cuanto dos jugadores usan el mismo aeródromo.
+El cuaderno de vuelo
+El botón «Cuaderno de vuelo» del <a href="/debrief#carnet">debriefing</a> guarda cada intento puntuado en DCS y cuatro cualificaciones: VFR, IFR, portaaviones, reabastecimiento. Se rellena solo. «Phraseology training» no cuenta.
+<b>VFR</b>: cinco llegadas visuales con nota 7 o más, en dos aeródromos como mínimo.
+<b>IFR</b>: tres aproximaciones por instrumentos con nota 7 o más.
+<b>Portaaviones</b>: cinco apontajes con nota 7 o más.
+<b>Reabastecimiento</b>: tres posiciones mantenidas al menos un minuto detrás de una cisterna, con nota 7 o más. DCS no dice si pasa combustible.
+En el Cáucaso y en 211 aeródromos de Siria, Alemania, Kola y el Golfo Pérsico, el ATC sigue el plano de rodaje de DCS: nombra el punto de espera y las calles cuando DCS las nombra. En otros 73 aeródromos (Nevada, Sinaí, Irak, Afganistán, Atlántico Sur, Siria), sigue las calles reales de OpenStreetMap, allí donde la pista y los estacionamientos coinciden con los de DCS. El nombre de una calle puede diferir de los letreros de DCS. Si la ruta cruza otra pista, lo dice enseguida y autoriza el cruce cuando te acercas y la pista está libre.
+Bagram, Kabul y los aeródromos de 1944 con varias pistas: posición de pista aproximada.
+El detalle del rodaje falta en los mapas de 1944 y en parte de los aeródromos de los demás mapas: el ATC da entonces el punto de espera sin el itinerario. En unos 60 extremos de pista, DCS no traza la calle hasta el umbral: el ATC da entonces solo el punto de espera.
+En Compartido y entre amigos, en cuanto dos jugadores usan el mismo aeródromo, el ATC da una hora a cada uno. Entre dos movimientos hay al menos dos minutos, tres detrás de un avión pesado. La hora es la de la misión; «time check» te la recuerda.
+Despegue previsto a las 14:41, son las 14:30
+Otro jugador llega antes que tú: reduce la velocidad o alarga tu ruta
+Vuelve a pedir tu hora
+Llegarás tarde: el ATC te da otro
+¿Listo antes? Dilo: si la pista está libre y nadie espera, sales enseguida.
+Si dos jugadores están listos a la vez, pasa primero el slot más próximo.
+Diez minutos después de la hora, el slot se pierde. Pide otro, o el ATC te da uno en el rodaje.
+La lista de slots está en el inicio, bajo <b>Modo</b>. Para desactivarlos: <b>Realismo del control</b>.
+Nuevo: un cuaderno de vuelo en el debriefing, con cuatro cualificaciones: VFR, IFR, portaaviones, reabastecimiento. Se rellena solo con tus vuelos en DCS.
+Nuevo: rodaje detallado en 73 aeródromos más: Nevada, Sinaí, Irak, Afganistán, Atlántico Sur y Siria. Son las calles reales, según OpenStreetMap: un nombre puede diferir de los letreros de DCS.
+Nuevo: slots de salida y llegada, en Compartido y entre amigos, en cuanto dos jugadores usan el mismo aeródromo. Di «say my slot» o «request new slot». Se desactivan en «Realismo del control».
+Corregido: algunos aterrizajes no se puntuaban en el debriefing cuando el avión tocaba cerca del umbral.
+Intentos puntuados y cualificaciones

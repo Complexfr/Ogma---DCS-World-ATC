@@ -10,7 +10,7 @@ The window and the guide are available in English, French, German, Spanish and C
 
 ### [⬇ Download Ogma.exe](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
 
-Version 0.39.0 · Windows 10 or 11, 64-bit · [Changelog (in French)](CHANGELOG.md)
+Version 0.40.0 · Windows 10 or 11, 64-bit · [Changelog (in French)](CHANGELOG.md)
 
 ![The Ogma window: aircraft radios, map, exchanges with Batumi Ground and menus](docs/images/window.en.png)
 
@@ -30,6 +30,7 @@ Version 0.39.0 · Windows 10 or 11, 64-bit · [Changelog (in French)](CHANGELOG.
 - An indicator shows what a multiplayer server allows: your position, the other aircraft.
 - Frequencies read from the cockpit: each position only hears its own. Frequency and transponder code changes along the way.
 - Civil and military control depending on the theatre. Military controllers can give you one of your preset channels (“push channel 5”).
+- Departure and arrival slots when several players use the same airfield.
 
 **Military missions**
 - AWACS, with the callsign used in the mission: picture, guided intercept, missions over the radio.
@@ -45,6 +46,7 @@ Version 0.39.0 · Windows 10 or 11, 64-bit · [Changelog (in French)](CHANGELOG.
 - Built-in guide, with every phrase to listen to.
 - “Ogma, note that”: report a fault by voice, in flight. A single-file report, without personal data, to send if you wish.
 - Your DCS flights are replayed by each new version, to spot anything that gets worse.
+- Logbook and VFR, IFR, carrier and refueling qualifications, from your flights in DCS.
 
 **Comfort**
 - Window and guide in five languages, chosen at the top of the window. Translations were made by an AI and have not been proofread by native speakers.
@@ -56,7 +58,7 @@ Version 0.39.0 · Windows 10 or 11, 64-bit · [Changelog (in French)](CHANGELOG.
 - After each update, a page presents what is new. The version is shown at the top of the window.
 - “Controller” page, so that a person can hold a position themselves.
 
-**Theatres:** Caucasus, Syria, Persian Gulf, Nevada, Sinai, Kola, Afghanistan, Iraq, Germany, South Atlantic, Normandy and The Channel. 473 airfields. Detailed taxi routes, with taxiways and runway crossings, exist for the Caucasus and for 211 airfields in Syria, Germany, Kola and the Persian Gulf.
+**Theatres:** Caucasus, Syria, Persian Gulf, Nevada, Sinai, Kola, Afghanistan, Iraq, Germany, South Atlantic, Normandy and The Channel. 473 airfields. Detailed taxi routes, with taxiways and runway crossings, exist for the Caucasus and for 211 airfields in Syria, Germany, Kola and the Persian Gulf. At 73 others (Nevada, Sinai, Iraq, Afghanistan, South Atlantic, Syria), the taxiways are the real-world ones from OpenStreetMap: a name may differ from the signs in DCS.
 
 ## Which mode to choose
 
@@ -116,4 +118,4 @@ go test .
 
 ## Components
 
-See [assets/licences.txt](assets/licences.txt). Taxi layouts: facts taken from [DCS Aerodrome Charts](https://github.com/sivar2311/DCS-Aerodrome-Charts) by sivar2311, CC BY 4.0. Ogma is not affiliated with Eagle Dynamics or SRS. DCS World is a trademark of Eagle Dynamics.
+See [assets/licences.txt](assets/licences.txt). Taxi layouts: facts taken from [DCS Aerodrome Charts](https://github.com/sivar2311/DCS-Aerodrome-Charts) by sivar2311, CC BY 4.0. Other taxiways: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, via Overture Maps, ODbL 1.0. Ogma is not affiliated with Eagle Dynamics or SRS. DCS World is a trademark of Eagle Dynamics.

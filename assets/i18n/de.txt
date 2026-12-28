@@ -1937,3 +1937,57 @@ Neu: „Mission erstellen“ im Menü „Schule und Übungen“. Du wählst Kart
 Sieben Übungen füllen die Einstellungen mit einem Klick aus: VFR, IFR, Träger, Luftbetankung, Abfangen, Schießplatz, Nachtflug.
 Das Briefing nennt die Frequenzen, und die Funkkanäle des Flugzeugs sind bereits mit denen von Ogma belegt.
 Die Irak-Karte fehlt: Ihre Parkplatznummern sind nicht veröffentlicht.
+Flugbuch
+✓ Erreicht
+Am %s
+Es fehlt ein weiterer Flugplatz.
+Seit 90 Tagen nichts bestanden: auffrischen.
+Nur Flüge in DCS zählen. Ein Versuch gilt ab 7 von 10 als bestanden.
+Letzte Versuche
+Noch nichts. Lande mit Funkkontakt zum ATC: Der Versuch wird von selbst eingetragen.
+Einzelheiten
+VFR und IFR: zur Hälfte dein Funk seit dem letzten Aufsetzen, zur Hälfte das Aufsetzen (Sinkrate und Abstand zur Mittellinie). Ohne Landefreigabe gilt der Versuch nicht.
+Träger: 70 % für die Note von Paddles, 30 % für deinen Funk.
+Luftbetankung: mindestens eine Minute in Position hinter dem Tanker. DCS sagt nicht, ob Treibstoff fließt, deshalb bewertet Ogma das Halten der Position, nicht den Kontakt.
+So wird bewertet
+Flugbuch löschen
+Bestätigen: Flugbuch löschen
+Fünf Sichtanflüge mit Note 7 oder besser, auf mindestens zwei Flugplätzen.
+Drei Instrumentenanflüge mit Note 7 oder besser.
+Fünf Trägerlandungen mit Note 7 oder besser.
+Dreimal die Position hinter einem Tanker gehalten, mit Note 7 oder besser.
+Qualifikation erreicht: %s
+Aufsetzen %s
+%s m neben der Mittellinie
+ohne Landefreigabe
+OK-Anflug
+Ordentlicher Anflug
+Anflug zu verbessern
+Anflug zu wenig gemessen
+Position %s s gehalten
+mittlere Geschwindigkeitsabweichung %s kt
+Slots für Start und Landung
+Im geteilten Modus und unter Freunden, sobald zwei Spieler denselben Platz benutzen.
+Das Flugbuch
+Der Knopf „Flugbuch“ im <a href="/debrief#carnet">Debriefing</a> speichert jeden bewerteten Versuch in DCS und vier Qualifikationen: VFR, IFR, Träger, Luftbetankung. Es füllt sich von selbst. „Phraseology training“ zählt nicht.
+<b>VFR</b>: fünf Sichtanflüge mit Note 7 oder besser, auf mindestens zwei Flugplätzen.
+<b>IFR</b>: drei Instrumentenanflüge mit Note 7 oder besser.
+<b>Träger</b>: fünf Trägerlandungen mit Note 7 oder besser.
+<b>Luftbetankung</b>: dreimal mindestens eine Minute die Position hinter einem Tanker gehalten, mit Note 7 oder besser. DCS sagt nicht, ob Treibstoff fließt.
+Im Kaukasus und auf 211 Plätzen in Syrien, Deutschland, Kola und am Persischen Golf folgt der ATC dem Rollplan von DCS: Er nennt den Rollhalt und die Rollwege, wenn DCS sie benennt. Auf 73 weiteren Plätzen (Nevada, Sinai, Irak, Afghanistan, Südatlantik, Syrien) folgt er den echten Rollwegen aus OpenStreetMap, wo Piste und Parkplätze mit DCS übereinstimmen. Ein Rollwegname kann von den Schildern in DCS abweichen. Kreuzt der Weg eine andere Piste, sagt er es sofort und gibt die Kreuzung frei, wenn du näher kommst und die Piste frei ist.
+Bagram, Kabul und die Plätze von 1944 mit mehreren Pisten: ungefähre Pistenlage.
+Rollwege im Detail fehlen auf den Karten von 1944 und auf einem Teil der Plätze der anderen Karten: Der ATC nennt dann den Rollhalt ohne den Weg. An etwa 60 Pistenenden zeichnet DCS den Rollweg nicht bis zur Schwelle: Der ATC nennt dann nur den Rollhalt.
+Im geteilten Modus und unter Freunden gibt der ATC jedem eine Uhrzeit, sobald zwei Spieler denselben Platz benutzen. Zwischen zwei Bewegungen liegen mindestens zwei Minuten, drei hinter einem schweren Flugzeug. Es gilt die Missionszeit; „time check“ nennt sie dir.
+Start um 14:41 geplant, es ist 14:30
+Ein anderer Spieler kommt vor dir an: langsamer fliegen oder den Weg verlängern
+Fragt deine Uhrzeit noch einmal ab
+Du wirst zu spät sein: Der ATC gibt dir einen neuen
+Früher bereit? Melde es: Ist die Piste frei und wartet niemand, startest du sofort.
+Sind zwei Spieler gleichzeitig bereit, geht der frühere Slot vor.
+Zehn Minuten nach der Zeit verfällt der Slot. Bitte um einen neuen, oder der ATC gibt dir beim Rollen einen.
+Die Liste der Slots steht auf der Startseite unter <b>Modus</b>. Zum Abschalten: <b>Realismus der Lotsen</b>.
+Neu: ein Flugbuch im Debriefing mit vier Qualifikationen: VFR, IFR, Träger, Luftbetankung. Es füllt sich von selbst aus deinen Flügen in DCS.
+Neu: Rollwege im Detail auf 73 weiteren Plätzen: Nevada, Sinai, Irak, Afghanistan, Südatlantik und Syrien. Es sind die echten Rollwege aus OpenStreetMap: Ein Name kann von den Schildern in DCS abweichen.
+Neu: Slots für Start und Landung, im geteilten Modus und unter Freunden, sobald zwei Spieler denselben Platz benutzen. Sag „say my slot“ oder „request new slot“. Abschaltbar unter „Realismus der Lotsen“.
+Behoben: Manche Landungen wurden im Debriefing nicht bewertet, wenn das Flugzeug nahe der Schwelle aufsetzte.
+Bewertete Versuche und Qualifikationen

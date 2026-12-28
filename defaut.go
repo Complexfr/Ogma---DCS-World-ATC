@@ -59,7 +59,7 @@ type defect struct {
 var (
 	reNoteThat = regexp.MustCompile(`^((?:\S+ ){0,3}?)(?:(?:please )?(?:note|notes|not|no|know) (?:that|this)|note (?:ca|sa|le|la|it|down)|take (?:a )?note(?: of (?:that|this))?|prends note)(?: |$)`)
 	reNoteOnly = regexp.MustCompile(`^((?:\S+ ){1,3}?)(?:note|notes|not|minota|manota|nota|notable|notza|notsa|motsa|nutsan)(?: (?:sir|sa|sac|za|sin|it))?(?: |$)`)
-	reFlaw   = regexp.MustCompile(`^((?:\S+ ){0,3}?)(?:(?:report|reporter|log|signal\w*|signaler) (?:(?:a|an|the|this|that|un|une|le|ce|la) )?(?:problem\w*|bug|error|mistake|fault|issue|defaut\w*|default|defaux|defoux|erreur))(?: |$)`)
+	reFlaw     = regexp.MustCompile(`^((?:\S+ ){0,3}?)(?:(?:report|reporter|log|signal\w*|signaler) (?:(?:a|an|the|this|that|un|une|le|ce|la) )?(?:problem\w*|bug|error|mistake|fault|issue|defaut\w*|default|defaux|defoux|erreur))(?: |$)`)
 	reOgma     = regexp.MustCompile(`^(?:h?(?:o|au|a|u|e)[a-z]{0,2}[gbmdktlv]?[a-z]*m[a-z]{0,5}|oba|obama|goma\w*|oguma|obuma|poguma|bouma|okay ogma)$`)
 	reNotOgma  = regexp.MustCompile(`\d|\b(?:tower|ground|approach|control|departure|radar|atis|marshal|tour|sol|approche|one|two|three|four|five|six|seven|eight|nine|zero|un|deux|trois)\b`)
 )

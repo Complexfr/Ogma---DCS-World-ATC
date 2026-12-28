@@ -359,6 +359,7 @@ func (e *Engine) boatWatch(p *Pilot, quiet bool) {
 		b.Phase = cvDeck
 		p.Svc = svcBoat
 		e.say(p, "", "", "good trap, %sfollow the directors", b.pass.grade())
+		e.Traps = append(e.Traps, trap{Ship: ship.Type, LSO: b.pass.mark(), Case: b.Case, Night: e.night()})
 		b.pass = Pass{}
 		return
 	}

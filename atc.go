@@ -34,6 +34,7 @@ type Pilot struct {
 	Rwy          string    // piste de l'opération en cours
 	Kind         string    // "stop", "tg" ou "low"
 	Circuits     bool
+	slot         *slot // heure de départ ou d'arrivée réservée
 	Overhead     bool
 	Flight       int
 	Split        bool   // patrouille séparée pour l'approche
@@ -146,6 +147,7 @@ type Engine struct {
 	sideLast string
 	sideAt   time.Time
 	CV       Boat
+	Traps    []trap // appontages à noter dans le carnet
 	Atis     Atis
 	NoFly    []NoFly
 	Moods    bool            // contrôleurs au caractère varié
@@ -187,6 +189,7 @@ type Engine struct {
 	iaLines  []Line
 	Human    func(*Track) bool     // avion d'un joueur, jamais commandé
 	chat     map[string]*chatState // ambiance radio
+	Slots    bool                  // créneaux entre joueurs
 	Peers    []*Engine             // moteurs des autres joueurs, mode Partagé
 	TOD      float64               // heure de la mission, en secondes
 	TODAt    time.Time
@@ -353,6 +356,9 @@ func (e *Engine) takeoffBlock(p *Pilot, rwy string) (why string, lineup bool) {
 	}
 	if s := e.crossTraffic(p); s != "" {
 		return s, false
+	}
+	if t := e.slotAhead(p); t != nil {
+		return spokenType(t.Type) + " departing first", false
 	}
 	for _, t := range e.others(p) {
 		if t.onRunway(e.F) {
@@ -533,7 +539,7 @@ var requestText = map[string]string{
 	"heading": "a heading to the field", "trafficq": "traffic information", "info": "airfield information", "taxiback": "taxi to parking", "lineup": "to line up", "final": "on final", "circuits": "circuits", "vectors": "vectors",
 	"downwind": "downwind", "base": "base", "airborne": "airborne", "ready": "ready for departure", "overhead": "overhead break", "initial": "initial", "break": "in the break", "landing": "landing",
 	"abortapp": "you are cancelling the approach", "crossing": "to cross the zone", "notready": "not ready", "mayday": "mayday", "pan": "pan pan", "minfuel": "minimum fuel", "divert": "a diversion", "split": "to split the flight", "fault": "a technical problem", "wind": "you request the wind", "altimeter": "you request the altimeter",
-	"regime": "change of flight rules", "squawking": "squawk", "opsdone": "operations complete", "transq": "the transition level", "freqq": "a frequency",
+	"regime": "change of flight rules", "squawking": "squawk", "opsdone": "operations complete", "transq": "the transition level", "slotq": "a slot", "freqq": "a frequency",
 	"climb": "unrestricted climb", "altq": "the altitude", "shutdown": "shutdown", "cancelifr": "cancel I F R", "level": "level change", "holding": "holding", "orbit": "orbit", "sfo": "simulated flameout", "follow": "traffic service",
 	"myalt": "your altitude", "number": "your number", "rwychange": "a runway change", "rwystate": "the runway state", "turnafter": "a turn after departure",
 	"sight": "traffic in sight", "nocontact": "negative contact", "ifr": "instrument approach", "radiocheck": "radio check", "flightplan": "your flight plan", "unable": "unable",
@@ -1097,6 +1103,8 @@ func (e *Engine) act(p *Pilot, q Parsed) {
 		e.planAsk(p, q)
 	case "transq":
 		e.saysTL(p)
+	case "slotq":
+		e.slotAsk(p, q)
 	case "freqq":
 		e.freqAsk(p, q)
 	case "radiocheck":
@@ -1129,7 +1137,7 @@ func (e *Engine) act(p *Pilot, q Parsed) {
 		e.pickDep(p, q)
 		e.planGreet(p)
 		p.Phase = phStart
-		e.say(p, "startup", p.Rwy, "start-up approved, runway in use %s, %s%sreport ready to taxi", p.Rwy, e.windText(), e.qnhText())
+		e.say(p, "startup", p.Rwy, "start-up approved, runway in use %s, %s%s%sreport ready to taxi", p.Rwy, e.windText(), e.qnhText(), e.depSlot(p, 10*time.Minute))
 	case "taxi":
 		if air {
 			e.say(p, "", "", "you appear to be airborne, say your intentions")
@@ -1550,7 +1558,7 @@ func (e *Engine) taxi(p *Pilot, q Parsed) {
 		}
 	}
 	e.vfrNotice(p, false)
-	e.say(p, "taxi", p.Rwy, "taxi to %s, %s%s%s%s", e.taxiRoute(p), e.qnhText(), e.groundCode(p), e.departQueue(p), e.handoff(p, svcTower, "report ready for departure")+e.whenReady(p))
+	e.say(p, "taxi", p.Rwy, "taxi to %s, %s%s%s%s%s", e.taxiRoute(p), e.qnhText(), e.groundCode(p), e.departQueue(p), e.depSlot(p, 5*time.Minute), e.handoff(p, svcTower, "report ready for departure")+e.whenReady(p))
 }
 
 func (e *Engine) taxiBack(p *Pilot) {
@@ -2264,6 +2272,7 @@ func (e *Engine) Tick() {
 			continue
 		}
 		e.planTick(p, o, quiet)
+		e.slotTick(p, o, quiet)
 		e.fixTick(p, quiet)
 		e.relieve(p, o, quiet)
 		e.watch(p, o, quiet)

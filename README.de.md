@@ -10,7 +10,7 @@ Fenster und Handbuch gibt es auf Deutsch, Englisch, Französisch, Spanisch und C
 
 ### [⬇ Ogma.exe herunterladen](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
 
-Version 0.39.0 · Windows 10 oder 11, 64 Bit · [Änderungen (auf Französisch)](CHANGELOG.md)
+Version 0.40.0 · Windows 10 oder 11, 64 Bit · [Änderungen (auf Französisch)](CHANGELOG.md)
 
 ![Das Ogma-Fenster: Funkgeräte des Flugzeugs, Karte, Gespräch mit Batumi Ground und Menüs](docs/images/window.de.png)
 
@@ -30,6 +30,7 @@ Version 0.39.0 · Windows 10 oder 11, 64 Bit · [Änderungen (auf Französisch)]
 - Eine Anzeige sagt, was ein Mehrspieler-Server erlaubt: deine Position, die anderen Flugzeuge.
 - Frequenzen aus dem Cockpit gelesen: Jede Position hört nur ihre eigene. Wechsel von Frequenz und Transpondercode unterwegs.
 - Zivile und militärische Kontrolle je nach Karte. Militärlotsen können einen Kanal deiner Presets nennen („push channel 5“).
+- Slots für Start und Landung, wenn mehrere Spieler denselben Platz benutzen.
 
 **Militärische Einsätze**
 - AWACS mit dem Rufzeichen der Mission: Lagebild, geführtes Abfangen, Aufträge per Funk.
@@ -45,6 +46,7 @@ Version 0.39.0 · Windows 10 oder 11, 64 Bit · [Änderungen (auf Französisch)]
 - Eingebautes Handbuch mit allen Sätzen zum Anhören.
 - „Ogma, note that“: einen Fehler im Flug per Stimme melden. Ein Bericht in einer einzigen Datei, ohne persönliche Daten, den du auf Wunsch verschicken kannst.
 - Deine DCS-Flüge werden von jeder neuen Version erneut abgespielt, um Verschlechterungen zu erkennen.
+- Flugbuch und Qualifikationen für VFR, IFR, Träger und Luftbetankung, aus deinen Flügen in DCS.
 
 **Komfort**
 - Fenster und Handbuch in fünf Sprachen, wählbar oben im Fenster. Die Übersetzungen stammen von einer KI und wurden nicht von Muttersprachlern geprüft.
@@ -56,7 +58,7 @@ Version 0.39.0 · Windows 10 oder 11, 64 Bit · [Änderungen (auf Französisch)]
 - Nach jedem Update zeigt eine Seite die Neuigkeiten. Die Version steht oben im Fenster.
 - Seite „Lotse“, damit ein Mensch selbst eine Position übernehmen kann.
 
-**Karten:** Kaukasus, Syrien, Persischer Golf, Nevada, Sinai, Kola, Afghanistan, Irak, Deutschland, Südatlantik, Normandie und Ärmelkanal. 473 Plätze. Rollwege im Detail, mit Pistenkreuzungen, gibt es für den Kaukasus und 211 Plätze in Syrien, Deutschland, Kola und am Persischen Golf.
+**Karten:** Kaukasus, Syrien, Persischer Golf, Nevada, Sinai, Kola, Afghanistan, Irak, Deutschland, Südatlantik, Normandie und Ärmelkanal. 473 Plätze. Rollwege im Detail, mit Pistenkreuzungen, gibt es für den Kaukasus und 211 Plätze in Syrien, Deutschland, Kola und am Persischen Golf. Auf 73 weiteren (Nevada, Sinai, Irak, Afghanistan, Südatlantik, Syrien) sind es die echten Rollwege aus OpenStreetMap: Ein Name kann von den Schildern in DCS abweichen.
 
 ## Welcher Modus
 
@@ -116,4 +118,4 @@ go test .
 
 ## Bestandteile
 
-Siehe [assets/licences.txt](assets/licences.txt). Rollpläne: Fakten aus [DCS Aerodrome Charts](https://github.com/sivar2311/DCS-Aerodrome-Charts) von sivar2311, CC BY 4.0. Ogma steht in keiner Verbindung zu Eagle Dynamics oder SRS. DCS World ist eine Marke von Eagle Dynamics.
+Siehe [assets/licences.txt](assets/licences.txt). Rollpläne: Fakten aus [DCS Aerodrome Charts](https://github.com/sivar2311/DCS-Aerodrome-Charts) von sivar2311, CC BY 4.0. Weitere Rollwege: © [OpenStreetMap](https://www.openstreetmap.org/copyright)-Mitwirkende, über Overture Maps, ODbL 1.0. Ogma steht in keiner Verbindung zu Eagle Dynamics oder SRS. DCS World ist eine Marke von Eagle Dynamics.

@@ -10,7 +10,7 @@ La ventana y la guía están en español, inglés, francés, alemán y chino.
 
 ### [⬇ Descargar Ogma.exe](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
 
-Versión 0.39.0 · Windows 10 u 11, 64 bits · [Novedades (en francés)](CHANGELOG.md)
+Versión 0.40.0 · Windows 10 u 11, 64 bits · [Novedades (en francés)](CHANGELOG.md)
 
 ![La ventana de Ogma: radios del avión, mapa, conversación con Batumi Ground y menús](docs/images/window.es.png)
 
@@ -30,6 +30,7 @@ Versión 0.39.0 · Windows 10 u 11, 64 bits · [Novedades (en francés)](CHANGEL
 - Un indicador muestra lo que permite un servidor multijugador: tu posición, los demás aviones.
 - Frecuencias leídas en la cabina: cada posición solo oye la suya. Cambios de frecuencia y de código de transpondedor en ruta.
 - Control civil y militar según el teatro. Los militares pueden darte un canal de tus presets («push channel 5»).
+- Slots de salida y llegada cuando varios jugadores usan el mismo aeródromo.
 
 **Misiones militares**
 - AWACS, con el indicativo de la misión: imagen radar, interceptación guiada, misiones por radio.
@@ -45,6 +46,7 @@ Versión 0.39.0 · Windows 10 u 11, 64 bits · [Novedades (en francés)](CHANGEL
 - Guía integrada, con todas las frases para escuchar.
 - «Ogma, note that»: señala un fallo con la voz, en vuelo. Un informe en un solo archivo, sin datos personales, para enviar si quieres.
 - Cada nueva versión reproduce tus vuelos de DCS, para detectar lo que empeora.
+- Cuaderno de vuelo y cualificaciones VFR, IFR, portaaviones y reabastecimiento, según tus vuelos en DCS.
 
 **Comodidad**
 - Ventana y guía en cinco idiomas, a elegir en la parte superior de la ventana. Las traducciones las hizo una IA y no las han revisado hablantes nativos.
@@ -56,7 +58,7 @@ Versión 0.39.0 · Windows 10 u 11, 64 bits · [Novedades (en francés)](CHANGEL
 - Después de cada actualización, una página presenta las novedades. La versión aparece arriba en la ventana.
 - Página «Controlador», para que una persona ocupe una posición.
 
-**Teatros:** Cáucaso, Siria, Golfo Pérsico, Nevada, Sinaí, Kola, Afganistán, Irak, Alemania, Atlántico Sur, Normandía y Canal de la Mancha. 473 aeródromos. El detalle del rodaje, con calles y cruces de pista, existe para el Cáucaso y 211 aeródromos de Siria, Alemania, Kola y el Golfo Pérsico.
+**Teatros:** Cáucaso, Siria, Golfo Pérsico, Nevada, Sinaí, Kola, Afganistán, Irak, Alemania, Atlántico Sur, Normandía y Canal de la Mancha. 473 aeródromos. El detalle del rodaje, con calles y cruces de pista, existe para el Cáucaso y 211 aeródromos de Siria, Alemania, Kola y el Golfo Pérsico. En otros 73 (Nevada, Sinaí, Irak, Afganistán, Atlántico Sur, Siria), las calles son las reales, según OpenStreetMap: un nombre puede diferir de los letreros de DCS.
 
 ## Qué modo elegir
 
@@ -116,4 +118,4 @@ go test .
 
 ## Componentes
 
-Consulta [assets/licences.txt](assets/licences.txt). Planos de rodaje: datos tomados de [DCS Aerodrome Charts](https://github.com/sivar2311/DCS-Aerodrome-Charts) de sivar2311, CC BY 4.0. Ogma no está vinculado a Eagle Dynamics ni a SRS. DCS World es una marca de Eagle Dynamics.
+Consulta [assets/licences.txt](assets/licences.txt). Planos de rodaje: datos tomados de [DCS Aerodrome Charts](https://github.com/sivar2311/DCS-Aerodrome-Charts) de sivar2311, CC BY 4.0. Otras calles: © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright), a través de Overture Maps, ODbL 1.0. Ogma no está vinculado a Eagle Dynamics ni a SRS. DCS World es una marca de Eagle Dynamics.

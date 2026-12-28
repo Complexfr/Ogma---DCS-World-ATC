@@ -18,6 +18,13 @@ import (
 //go:embed assets/roulage.json.gz
 var chartsGz []byte
 
+// Cartes sans plan relevé : voies d'OpenStreetMap (licence ODbL), prises dans
+// Overture Maps et gardées seulement là où la piste et les parkings de DCS
+// tombent au même endroit. Le fichier reste séparé, sous sa licence.
+//
+//go:embed assets/roulage-osm.json.gz
+var osmGz []byte
+
 // chart est le plan d'un terrain, en mètres autour de O.
 type chart struct {
 	M, N string
@@ -26,19 +33,27 @@ type chart struct {
 	V    []string  // noms de voies ; le premier est vide
 	E    []int     // tronçons : noeud, noeud, nom
 	H    [][4]any  // points d'arrêt : voie, x, y, piste
+	osm  bool
 }
 
-var charts = func() map[string]*chart {
-	z, err := gzip.NewReader(bytes.NewReader(chartsGz))
+func readCharts(b []byte) (l []*chart) {
+	z, err := gzip.NewReader(bytes.NewReader(b))
 	if err != nil {
 		panic(err)
 	}
-	var l []*chart
 	if err := json.NewDecoder(z).Decode(&l); err != nil {
 		panic(err)
 	}
+	return
+}
+
+var charts = func() map[string]*chart {
 	m := map[string]*chart{}
-	for _, c := range l {
+	for _, c := range readCharts(osmGz) {
+		c.osm = true
+		m[c.M+"|"+c.N] = c
+	}
+	for _, c := range readCharts(chartsGz) { // un relevé dans DCS passe devant
 		m[c.M+"|"+c.N] = c
 	}
 	return m
@@ -67,7 +82,9 @@ func (a *Airfield) useChart(strips []*Airfield) {
 	if c == nil {
 		return
 	}
-	a.half = 30 // les seuils viennent de DCS
+	if !c.osm {
+		a.half = 30 // les seuils viennent de DCS
+	}
 	b := &Airfield{Lat: c.O[0], Lon: c.O[1]}
 	at := func(x, y float64) Vec { return a.Local(b.Geo(Vec{x, y})) }
 	n := &taxiNet{chart: true, side: func(p Vec) float64 { _, c := a.Rel(a.RwyA, p); return c }}

@@ -22,7 +22,7 @@ import (
 )
 
 const (
-	version = "0.39.0"
+	version = "0.40.0"
 	uiAddr  = "127.0.0.1:47810"
 )
 
@@ -92,6 +92,7 @@ type Config struct {
 	Coach     bool     `json:"coach"`     // instructeur, bilan parlé après le vol
 	Transit   bool     `json:"transit"`   // rappel du calage à la transition
 	Slips     bool     `json:"slips"`     // erreurs du contrôleur, vite corrigées
+	Slots     bool     `json:"slots"`     // créneaux entre joueurs
 	Relief    bool     `json:"relief"`    // relève des contrôleurs
 	Range     bool     `json:"range"`     // portée radio réaliste, relief compris
 	Auth      Auth     `json:"auth"`      // authentification militaire
@@ -127,6 +128,8 @@ type entry struct {
 }
 
 type App struct {
+	lb      *Logbook
+	leg     leg
 	miz     mizMade // dernière mission créée
 	seen    string  // dernière version dont les nouveautés ont été vues
 	awacs   string  // indicatif de l'AWACS dans la mission
@@ -245,7 +248,7 @@ type speech struct {
 }
 
 func defaults() Config {
-	return Config{Callsign: "Colt 1-1", RealFreq: true, SrsKeys: true, Source: "sim", PTT: PTT{Key: 0x13}, Volume: 0.8, Radio: true, Chatter: true, Moods: true, Range: true, Coach: true, Slips: true, Transit: true, Relief: true, Missions: true, Presets: true, Areas: true, Updates: true, Model: "precis", Speed: 1.1, Subs: "haut", SrsAddr: "127.0.0.1:5002", SubsSize: "moyen", SubsMe: true, Threads: min(4, max(2, runtime.NumCPU()/3))}
+	return Config{Callsign: "Colt 1-1", RealFreq: true, SrsKeys: true, Source: "sim", PTT: PTT{Key: 0x13}, Volume: 0.8, Radio: true, Chatter: true, Moods: true, Range: true, Coach: true, Slips: true, Transit: true, Relief: true, Slots: true, Missions: true, Presets: true, Areas: true, Updates: true, Model: "precis", Speed: 1.1, Subs: "haut", SrsAddr: "127.0.0.1:5002", SubsSize: "moyen", SubsMe: true, Threads: min(4, max(2, runtime.NumCPU()/3))}
 }
 
 func (a *App) load() {
@@ -391,6 +394,7 @@ func newApp(dir string) *App {
 	loadLocal(filepath.Join(dir, "procedures.txt"))
 	a := &App{dir: dir, e: newEngine(batumi), sim: newSim(batumi), srsPort: 7082, srsKick: make(chan struct{}, 1), txRadio: -1, speech: make(chan speech, 20), voiceOK: "absente", tacStatus: "désactivé"}
 	a.book = loadBook(dir)
+	a.lb = loadLogbook(dir)
 	a.e.Book = a.book
 	a.e.Light = func(color, mean string) {
 		text := "Signal de la tour : " + color + ", " + mean + "."
@@ -959,6 +963,7 @@ func (a *App) ticks() {
 				a.marshalTick(now)
 			}
 			a.watchExercise(now)
+			a.logTick(now)
 			if a.sh != nil {
 				a.sh.tick(now)
 			}
@@ -1895,6 +1900,11 @@ func (a *App) command(body []byte) error {
 		a.mu.Lock()
 		defer a.mu.Unlock()
 		a.clearFlights()
+	case "carnet-zero":
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		a.lb.l = nil
+		a.lb.save()
 	case "ecouter":
 		return a.listen(c.Arg)
 	case "show":
@@ -2091,6 +2101,12 @@ func (a *App) serve(l net.Listener) {
 	mux.HandleFunc("GET /api/tir", guard(func(w http.ResponseWriter, r *http.Request) {
 		a.mu.Lock()
 		v := a.book.view()
+		a.mu.Unlock()
+		js(w, v)
+	}))
+	mux.HandleFunc("GET /api/carnet", guard(func(w http.ResponseWriter, r *http.Request) {
+		a.mu.Lock()
+		v := a.lb.view(time.Now())
 		a.mu.Unlock()
 		js(w, v)
 	}))

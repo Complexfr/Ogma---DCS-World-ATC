@@ -188,3 +188,5 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 Points de report hors Caucase : GeoNames (www.geonames.org), licence Creative Commons Attribution 4.0, noms simplifiés.
 
 Seuils de piste, voies de roulage, points d'arrêt et ILS de Syrie, d'Allemagne, du Kola et du Golfe Persique : faits relevés sur « DCS Aerodrome Charts » de sivar2311 (https://github.com/sivar2311/DCS-Aerodrome-Charts), licence Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/). Tracés simplifiés et convertis ; aucune image n'est reprise.
+
+Voies de roulage du Nevada, du Sinaï, d'Irak, d'Afghanistan, de l'Atlantique Sud et d'une partie de la Syrie (fichier assets/roulage-osm.json.gz) : © les contributeurs d'OpenStreetMap (https://www.openstreetmap.org/copyright), par Overture Maps Foundation (https://overturemaps.org), version 2026-12-16.0. Cette base dérivée est mise à disposition sous Open Database License 1.0 (https://opendatacommons.org/licenses/odbl/1-0/). Tracés simplifiés et convertis.

@@ -613,7 +613,7 @@ func (s *Shared) tick(now time.Time) {
 	a.e.Peers = nil
 	for _, x := range s.seats {
 		e := s.engine(x)
-		e.Peers = all
+		e.Peers, e.Slots = all, s.a.cfg.Slots
 		s.iaSeat(x, e)
 		if i := x.peer.RadioInfo; i != nil && i.IFF != nil && i.IFF.Control != 2 && e.WantXP() {
 			code := i.IFF.Mode3
@@ -735,7 +735,7 @@ func (s *Shared) view() map[string]any {
 		v.On = strings.Join(st, ", ")
 		l = append(l, v)
 	}
-	return map[string]any{"ok": ok, "err": err, "players": l, "link": s.linkView(), "group": s.grp != nil}
+	return map[string]any{"ok": ok, "err": err, "players": l, "slots": s.slots(), "link": s.linkView(), "group": s.grp != nil}
 }
 
 func (a *App) sharedView() any {

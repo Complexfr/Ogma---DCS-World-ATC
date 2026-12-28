@@ -723,6 +723,7 @@ var rules = []rule{
 	rl("heading", 1.02, `\b(where (is|are|am)|which way|direction to|heading to|steer|bearing to|bearing|lost|position of|find) ?(the |your |you )?(airfield|airport|field|\w{5,}|point_\w+|runway|base|you|i|we)?\b`),
 	rl("wind", 1, `\bwind\b`),
 	rl("msa", 1.15, `\b(minimum|lowest) (safe |sector |vectoring |radar |flight |usable )?(altitude|level)\b|\bmsa\b|\b(high|highest) (ground|terrain)\b|\bterrain (information|info|around|height|elevation)\b`),
+	rl("slotq", 1.21, `\b(my|new|later|another|other|different|a|the|say|request|our|miss(ed)?|unable) (\w+ )?slot\b|\bslot time\b|\bexpected (approach|departure) time\b|\bwhen (can|may) (i|we) (depart|take ?off)\b`),
 	rl("transq", 1.2, `\btransition (level|altitude|layer)\b|\bstandard (pressure|setting)\b`),
 	rl("freqq", 1.19, `\b(say|gives?|what is|whats|request|need|confirm|which|have|looking for|want|tell)\b.*\b(frequency|frequencies|freq)( (for|of|to|on)\b.*| please)?$`),
 	rl("altimeter", 1, `\baltimeter\b|\bpressure\b`),

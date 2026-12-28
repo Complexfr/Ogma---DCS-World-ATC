@@ -1937,3 +1937,57 @@ New: “Create a mission” in the “School and exercises” menu. You choose t
 Seven exercises fill in the settings in one click: VFR, IFR, carrier, refueling, intercept, range, night flight.
 The briefing gives the frequencies, and the aircraft's radio channels are already filled with Ogma's.
 The Iraq map is missing: its parking numbers are not published.
+Logbook
+✓ Earned
+On %s
+One more airfield is needed.
+Nothing passed in the last 90 days: keep it current.
+Only flights in DCS count. An attempt passes from 7 out of 10.
+Latest attempts
+Nothing yet. Land while talking to ATC: the attempt is logged by itself.
+Details
+VFR and IFR: half for your radio since the last touchdown, half for the touchdown (vertical speed and distance from the centreline). Without a landing clearance, the attempt does not pass.
+Carrier: 70% for Paddles' grade, 30% for your radio.
+Refueling: at least one minute in position behind the tanker. DCS does not say whether fuel flows, so Ogma grades station keeping, not the contact.
+How it is graded
+Clear the logbook
+Confirm: clear the logbook
+Five visual arrivals graded 7 or more, at two airfields at least.
+Three instrument approaches graded 7 or more.
+Five carrier landings graded 7 or more.
+Three station-keeping runs behind a tanker, graded 7 or more.
+Qualification earned: %s
+touchdown %s
+%s m from the centreline
+no landing clearance
+OK pass
+Fair pass
+No-grade pass
+Pass not measured enough
+Position held %s s
+average speed difference %s kt
+Departure and arrival slots
+In Shared mode and with friends, as soon as two players use the same airfield.
+The logbook
+The “Logbook” button in the <a href="/debrief#carnet">debriefing</a> keeps each graded attempt in DCS and four qualifications: VFR, IFR, carrier, refueling. It fills in by itself. “Phraseology training” does not count.
+<b>VFR</b>: five visual arrivals graded 7 or more, at two airfields at least.
+<b>IFR</b>: three instrument approaches graded 7 or more.
+<b>Carrier</b>: five carrier landings graded 7 or more.
+<b>Refueling</b>: three positions held for at least one minute behind a tanker, graded 7 or more. DCS does not say whether fuel flows.
+In the Caucasus and at 211 airfields in Syria, Germany, Kola and the Persian Gulf, ATC follows the DCS taxi layout: it names the holding point and the taxiways when DCS names them. At 73 other airfields (Nevada, Sinai, Iraq, Afghanistan, South Atlantic, Syria), it follows real-world taxiways from OpenStreetMap, where the runway and parking match those in DCS. A taxiway name may differ from the signs in DCS. If the route crosses another runway, it says so at once, then clears the crossing when you get close and the runway is free.
+Bagram, Kabul and the 1944 airfields with several runways: approximate runway position.
+Detailed taxi routes are missing on the 1944 maps and at some airfields on the other maps: ATC then gives the holding point without the route. At about 60 runway ends, DCS does not draw the taxiway up to the threshold: ATC then gives the holding point only.
+In Shared mode and with friends, as soon as two players use the same airfield, ATC gives each one a time. Movements are at least two minutes apart, three behind a heavy aircraft. The time is mission time; “time check” reminds you of it.
+Takeoff planned at 14:41, it is 14:30
+Another player arrives before you: slow down or lengthen your route
+Asks for your time again
+You will be late: ATC gives you another one
+Ready early? Say so: if the runway is free and nobody is waiting, you go at once.
+If two players are ready together, the earlier slot goes first.
+Ten minutes after the time, the slot is lost. Ask for another one, or ATC gives you one when you taxi.
+The list of slots is on the home screen, under <b>Mode</b>. To turn them off: <b>Control realism</b>.
+New: a logbook in the debriefing, with four qualifications: VFR, IFR, carrier, refueling. It fills in by itself from your flights in DCS.
+New: detailed taxi routes at 73 more airfields: Nevada, Sinai, Iraq, Afghanistan, South Atlantic and Syria. These are real-world taxiways from OpenStreetMap: a name may differ from the signs in DCS.
+New: departure and arrival slots, in Shared mode and with friends, as soon as two players use the same airfield. Say “say my slot” or “request new slot”. Turn them off in “Control realism”.
+Fixed: some landings were not graded in the debriefing when the aircraft touched down near the threshold.
+Graded attempts and qualifications

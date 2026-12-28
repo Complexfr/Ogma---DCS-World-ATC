@@ -222,6 +222,12 @@ cleared for takeoff from present position | autorisé décollage depuis votre po
 remain clear of runway # | restez à l'écart de la piste #
 number # for departure | numéro # au départ
 number # | numéro #
+slot # | créneau #
+revised slot # | créneau révisé #
+no slot required | aucun créneau nécessaire
+time check # | il est #
+expect approach at # | approche prévue à #
+traffic $ departing first | trafic $ au décollage avant vous
 expect # minutes delay | attente prévue # minutes
 expect # minute delay | attente prévue # minute
 after departure climb runway heading | après le décollage montez dans l'axe

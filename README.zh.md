@@ -10,7 +10,7 @@
 
 ### [⬇ 下载 Ogma.exe](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
 
-版本 0.39.0 · Windows 10 或 11，64 位 · [更新日志（法语）](CHANGELOG.md)
+版本 0.40.0 · Windows 10 或 11，64 位 · [更新日志（法语）](CHANGELOG.md)
 
 ![Ogma 窗口：飞机电台、地图、与 Batumi Ground 的通话和菜单](docs/images/window.zh.png)
 
@@ -30,6 +30,7 @@
 - 指示器显示多人服务器允许的内容：你的位置、其他飞机。
 - 从座舱读取频率：每个席位只听自己的频率。航路上会更换频率和应答机代码。
 - 根据战区提供民用和军用管制。军方管制员可以给出你预设的频道（“push channel 5”）。
+- 多名玩家使用同一机场时，提供起飞和到达时隙。
 
 **军事任务**
 - AWACS 使用任务中的呼号：空情、引导拦截、无线电任务。
@@ -45,6 +46,7 @@
 - 内置指南，所有用语都可以收听。
 - “Ogma, note that”：飞行中用语音报告问题。可生成单个文件的报告，不含个人数据，由你决定是否发送。
 - 每个新版本都会重放你在 DCS 中的飞行，以发现变差的地方。
+- 飞行记录，以及 VFR、IFR、航母和空中加油资格，依据你在 DCS 中的飞行。
 
 **便利功能**
 - 窗口和指南有五种语言，可在窗口顶部选择。译文由 AI 完成，未经母语人士校对。
@@ -56,7 +58,7 @@
 - 每次更新后，会有页面介绍新内容。窗口顶部显示版本号。
 - “管制员”页面，可由真人担任某个席位。
 
-**战区：** 高加索、叙利亚、波斯湾、内华达、西奈、科拉、阿富汗、伊拉克、德国、南大西洋、诺曼底和英吉利海峡。共 473 个机场。高加索以及叙利亚、德国、科拉和波斯湾的 211 个机场有详细滑行路线，包括滑行道和跑道穿越。
+**战区：** 高加索、叙利亚、波斯湾、内华达、西奈、科拉、阿富汗、伊拉克、德国、南大西洋、诺曼底和英吉利海峡。共 473 个机场。高加索以及叙利亚、德国、科拉和波斯湾的 211 个机场有详细滑行路线，包括滑行道和跑道穿越。另外 73 个机场（内华达、西奈、伊拉克、阿富汗、南大西洋、叙利亚）采用 OpenStreetMap 中的真实滑行道，名称可能与 DCS 中的标牌不同。
 
 ## 选择哪种模式
 
@@ -116,4 +118,4 @@ go test .
 
 ## 组件
 
-见 [assets/licences.txt](assets/licences.txt)。滑行图：资料取自 sivar2311 的 [DCS Aerodrome Charts](https://github.com/sivar2311/DCS-Aerodrome-Charts)，CC BY 4.0。Ogma 与 Eagle Dynamics 和 SRS 均无关联。DCS World 是 Eagle Dynamics 的商标。
+见 [assets/licences.txt](assets/licences.txt)。滑行图：资料取自 sivar2311 的 [DCS Aerodrome Charts](https://github.com/sivar2311/DCS-Aerodrome-Charts)，CC BY 4.0。其他滑行道：© [OpenStreetMap](https://www.openstreetmap.org/copyright) 贡献者，经由 Overture Maps，ODbL 1.0。Ogma 与 Eagle Dynamics 和 SRS 均无关联。DCS World 是 Eagle Dynamics 的商标。

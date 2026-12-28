@@ -1,5 +1,12 @@
 # Ogma, journal des modifications
 
+## 0.40.0 — 28/12/2026
+
+- Nouveau : un carnet dans le débriefing, avec quatre qualifications : VFR, IFR, porte-avions, ravitaillement. Il se remplit tout seul d'après tes vols dans DCS.
+- Nouveau : le roulage détaillé sur 73 terrains de plus : Nevada, Sinaï, Irak, Afghanistan, Atlantique Sud et Syrie. Ce sont les voies du monde réel, d'après OpenStreetMap : un nom peut différer des panneaux de DCS.
+- Nouveau : des créneaux de départ et d'arrivée, en Partagé et entre amis, dès que deux joueurs utilisent le même terrain. Dis « say my slot » ou « request new slot ». À couper dans « Réalisme du contrôle ».
+- Corrigé : certains atterrissages n'étaient pas notés dans le débriefing, quand l'avion touchait près du seuil.
+
 ## 0.39.0 — 28/12/2026
 
 - Nouveau : « Créer une mission » dans le menu « École et exercices ». Tu choisis la carte, les aérodromes, l'avion, la météo, le trafic, les adversaires, l'AWACS, le ravitailleur, le porte-avions, un champ de tir ou une zone interdite. Ogma écrit la mission pour DCS.
