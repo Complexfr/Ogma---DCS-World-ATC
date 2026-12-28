@@ -167,7 +167,7 @@ func (e *Engine) relieve(p *Pilot, o *Track, quiet bool) {
 	case phTaxi:
 		what = "continue taxi"
 	case phHold:
-		what = "report ready for departure"
+		what = e.readyCall(p)
 	}
 	e.say(p, "", "", "new controller on this frequency, I have your details, %s", what)
 }

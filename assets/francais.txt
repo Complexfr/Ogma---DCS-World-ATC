@@ -173,6 +173,9 @@ line up | alignez-vous
 start-up approved | mise en route approuvée
 report ready to taxi | rappelez prêt au roulage
 report ready for start-up | rappelez prêt à la mise en route
+report ready for line-up | rappelez prêt à vous aligner
+confirm ready for line-up | confirmez prêt à vous aligner
+ready for line-up | prêt à m'aligner
 report ready for departure | rappelez prêt au départ
 report ready at the holding point | rappelez prêt au point d'attente
 report ready for approach | rappelez prêt pour l'approche

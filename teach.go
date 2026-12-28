@@ -95,7 +95,7 @@ func (e *Engine) fieldHint(p *Pilot) Hint {
 	if p.sent != "" && p.sent != p.Svc && now.Sub(p.told["handoff"]) < 10*time.Minute {
 		s := "with you"
 		if p.sent == svcTower && p.Phase == phHold || p.sent == svcTower && p.Phase == phTaxi {
-			s = "ready for departure"
+			s = strings.TrimPrefix(e.readyCall(p), "report ")
 		} else if p.sent == svcGround {
 			s = "runway vacated"
 		}
@@ -141,8 +141,11 @@ func (e *Engine) fieldHint(p *Pilot) Hint {
 		if o.Pos.Sub(e.holdPos(p, p.dep(e))).Len() > 150 && p.Phase == phTaxi {
 			return Hint{"", "Roule jusqu'au point d'arrêt de la piste " + p.dep(e) + "."}
 		}
-		return Hint{call(svcTower, "ready for departure"), "Au point d'arrêt, avant d'entrer sur la piste."}
+		return Hint{call(svcTower, strings.TrimPrefix(e.readyCall(p), "report ")), "Au point d'arrêt, avant d'entrer sur la piste."}
 	case phLineup:
+		if e.aligned(p) {
+			return Hint{call(svcTower, "ready for departure"), "Aligné et prêt à décoller."}
+		}
 		return Hint{"", "Aligne-toi et attends l'autorisation de décoller."}
 	case phTakeoff:
 		if o.Ground {

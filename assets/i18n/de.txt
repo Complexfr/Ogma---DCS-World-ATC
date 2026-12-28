@@ -2019,3 +2019,14 @@ Alles liegt in Gespeicherte Spiele\Scripts. Ogma ändert keine Datei im DCS-Ordn
 Neu: ein Ogma-Fenster in DCS. Strg + Umschalt + O öffnet es im Flug: Station, letzte Meldung, nächster Satz, Frequenzen und Knöpfe, um mit dem ATC zu sprechen oder ein Problem zu melden. Im DCS-Ordner wird nichts geändert.
 Neu: „Ogma mit DCS starten“, ankreuzbar im Menü „Anzeige in DCS“.
 Schließe DCS und starte es einmal neu, um das Fenster zu laden.
+Auf der Startseite zeigt die Liste <b>Frequenzen eines Platzes</b> Rollkontrolle, Turm, Anflugkontrolle, ATIS, Pisten und Funkfeuer jedes Platzes. Oben in der Liste folgen drei Einträge deinem Flug: <b>Mein Platz</b>, dem der ATC folgt, <b>Abflug</b>, den du verlassen hast, und <b>Nächstgelegener</b>. Das Ogma-Fenster in DCS zeigt denselben Platz. Das ist nur zum Nachschlagen: Der ATC folgt weiter deinem Flugzeug. <b>Zurück zu meinem Platz</b> zeigt wieder deinen. Eine grüne Frequenz ist auf einem deiner Funkgeräte eingestellt.
+Nächstgelegener
+Abflug: %s
+Nächstgelegener: %s
+unbekannt
+Neu: „Frequenzen eines Platzes“ bietet auch den Abflugplatz und den nächstgelegenen Platz an. Die Auswahl folgt deinem Flug.
+Behoben: Das Ogma-Fenster in DCS zeigt jetzt den in Ogma gewählten Platz.
+Geändert: Am Rollhalt verlangt der ATC „ready for line-up“. „Ready for departure“ sagst du, wenn du aufgestellt bist; dann folgt die Startfreigabe. Am Rollhalt werden weiterhin beide verstanden.
+Bereit am Rollhalt. „Ready for departure“ geht auch
+Aufgestellt und startbereit. Sagst du nichts, kommt die Freigabe nach einigen Sekunden von selbst
+Aufgestellt und startbereit.

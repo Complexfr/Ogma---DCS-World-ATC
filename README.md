@@ -10,7 +10,7 @@ Fenêtre et guide en français, anglais, allemand, espagnol et chinois.
 
 ### [⬇ Télécharger Ogma.exe](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
 
-Version 0.41.0 · Windows 10 ou 11, 64 bits · [Nouveautés](CHANGELOG.md)
+Version 0.41.1 · Windows 10 ou 11, 64 bits · [Nouveautés](CHANGELOG.md)
 
 ![La fenêtre d'Ogma : radios de l'avion, carte, échanges avec le sol de Batumi et menus](docs/images/fenetre.png)
 
@@ -53,7 +53,7 @@ Version 0.41.0 · Windows 10 ou 11, 64 bits · [Nouveautés](CHANGELOG.md)
 - Sous-titres dans DCS et demandes par le chat du jeu.
 - Fenêtre d'Ogma dans DCS, ouverte par un raccourci : dernier message, phrase à dire, fréquences, boutons de demande. Aucun fichier du dossier de DCS n'est modifié.
 - Touches radio reprises de SRS, ou bouton de joystick.
-- Sur l'accueil, les fréquences, pistes et balises de l'aérodrome de ton choix.
+- Sur l'accueil, les fréquences, pistes et balises de l'aérodrome de ton choix, de celui de départ ou du plus proche. La fenêtre dans DCS suit ce choix.
 - Planches kneeboard : une par aérodrome choisi, écrites en une fois et supprimées d'un clic.
 - Copilote, checklists vocales, affichage sur téléphone ou tablette.
 - Après chaque mise à jour, une page présente les nouveautés. La version est affichée en haut de la fenêtre.

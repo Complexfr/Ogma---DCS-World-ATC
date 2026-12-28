@@ -7,7 +7,7 @@ func TestTargetedQuestions(t *testing.T) {
 	p := r.p
 	p.Phase, p.Rwy = phHold, "13"
 	r.hear("Colt 1-1, banana helicopter spoon")
-	r.want("ready for departure")
+	r.want("ready for line-up")
 	r.hear("affirm")
 	r.cleared()
 	r = newRig(t, "inbound")

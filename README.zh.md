@@ -10,7 +10,7 @@
 
 ### [⬇ 下载 Ogma.exe](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
 
-版本 0.41.0 · Windows 10 或 11，64 位 · [更新日志（法语）](CHANGELOG.md)
+版本 0.41.1 · Windows 10 或 11，64 位 · [更新日志（法语）](CHANGELOG.md)
 
 ![Ogma 窗口：飞机电台、地图、与 Batumi Ground 的通话和菜单](docs/images/window.zh.png)
 
@@ -53,7 +53,7 @@
 - DCS 内字幕，并可通过游戏聊天提出请求。
 - DCS 内的 Ogma 窗口，用快捷键打开：最新消息、该说的话、频率和请求按钮。不修改 DCS 文件夹中的任何文件。
 - 沿用 SRS 的无线电按键，或使用摇杆按钮。
-- 主页显示任意机场的频率、跑道和导航台。
+- 主页显示任意机场、起飞机场或最近机场的频率、跑道和导航台。DCS 内窗口随之变化。
 - 膝板页：每个所选机场一页，一次写入，一键删除。
 - 副驾驶、语音检查单、手机或平板显示。
 - 每次更新后，会有页面介绍新内容。窗口顶部显示版本号。

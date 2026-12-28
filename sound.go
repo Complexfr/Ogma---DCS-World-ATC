@@ -139,7 +139,7 @@ var sayings = sync.OnceValue(func() []saying {
 		"startup":    "request startup;startup;start engines;ready to start",
 		"taxi":       "request taxi;taxi;ready to taxi",
 		"taxiback":   "taxi to parking;request parking",
-		"ready":      "ready for departure;holding short;holding point;ready",
+		"ready":      "ready for departure;ready for line up;holding short;holding point;ready",
 		"notready":   "not ready;need two minutes",
 		"takeoff":    "request takeoff;takeoff;cleared for takeoff;ready for takeoff",
 		"lineup":     "lining up;line up and wait;entering the runway",

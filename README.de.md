@@ -10,7 +10,7 @@ Fenster und Handbuch gibt es auf Deutsch, Englisch, Französisch, Spanisch und C
 
 ### [⬇ Ogma.exe herunterladen](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
 
-Version 0.41.0 · Windows 10 oder 11, 64 Bit · [Änderungen (auf Französisch)](CHANGELOG.md)
+Version 0.41.1 · Windows 10 oder 11, 64 Bit · [Änderungen (auf Französisch)](CHANGELOG.md)
 
 ![Das Ogma-Fenster: Funkgeräte des Flugzeugs, Karte, Gespräch mit Batumi Ground und Menüs](docs/images/window.de.png)
 
@@ -53,7 +53,7 @@ Version 0.41.0 · Windows 10 oder 11, 64 Bit · [Änderungen (auf Französisch)]
 - Untertitel in DCS und Anfragen über den Spielchat.
 - Ogma-Fenster in DCS, per Tastenkürzel geöffnet: letzte Meldung, nächster Satz, Frequenzen, Anfrageknöpfe. Keine Datei im DCS-Ordner wird geändert.
 - Funktasten aus SRS übernommen, oder eine Joystick-Taste.
-- Auf der Startseite: Frequenzen, Pisten und Funkfeuer eines beliebigen Platzes.
+- Auf der Startseite: Frequenzen, Pisten und Funkfeuer eines beliebigen Platzes, des Abflugplatzes oder des nächstgelegenen. Das Fenster in DCS folgt dieser Auswahl.
 - Kniebrettseiten: eine pro gewähltem Platz, auf einmal geschrieben und mit einem Klick gelöscht.
 - Copilot, gesprochene Checklisten, Anzeige auf Telefon oder Tablet.
 - Nach jedem Update zeigt eine Seite die Neuigkeiten. Die Version steht oben im Fenster.

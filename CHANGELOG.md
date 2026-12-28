@@ -1,5 +1,11 @@
 # Ogma, journal des modifications
 
+## 0.41.1 — 28/12/2026
+
+- Nouveau : « Fréquences d'un aérodrome » propose aussi l'aérodrome de départ et l'aérodrome le plus proche. Le choix suit ton vol.
+- Corrigé : la fenêtre d'Ogma dans DCS montre maintenant l'aérodrome choisi dans Ogma.
+- Modifié : au point d'arrêt, l'ATC demande « ready for line-up ». « Ready for departure » se dit une fois aligné, et l'autorisation de décoller suit. Les deux restent compris au point d'arrêt.
+
 ## 0.41.0 — 28/12/2026
 
 - Nouveau : une fenêtre d'Ogma dans DCS. Ctrl + Maj + O l'ouvre en vol : station, dernier message, phrase à dire, fréquences, et des boutons pour parler à l'ATC ou signaler un défaut. Rien n'est modifié dans le dossier de DCS.

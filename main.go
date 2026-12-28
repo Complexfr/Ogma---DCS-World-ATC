@@ -22,7 +22,7 @@ import (
 )
 
 const (
-	version = "0.41.0"
+	version = "0.41.1"
 	uiAddr  = "127.0.0.1:47810"
 )
 
@@ -74,6 +74,7 @@ type Config struct {
 	Tacview   string   `json:"tacview"`
 	TacviewPw string   `json:"tacviewPw"`
 	Field     string   `json:"field"`     // "Carte|Terrain", ou "" : le plus proche
+	Look      string   `json:"look"`      // fréquences consultées : "", "@depart", "@proche" ou « Carte|Terrain »
 	Boards    []string `json:"boards"`    // planches choisies, « Carte|Terrain »
 	RealFreq  bool     `json:"realFreq"`  // chaque position n'entend que sa fréquence
 	SrsKeys   bool     `json:"srsKeys"`   // reprendre les touches radio de SRS
@@ -130,6 +131,7 @@ type entry struct {
 }
 
 type App struct {
+	look    lookState
 	panel   panelState // fenêtre dans DCS
 	lb      *Logbook
 	leg     leg
@@ -314,6 +316,9 @@ func (a *App) apply() {
 		} else {
 			a.e.Auth.On = false
 		}
+	}
+	if m, n, ok := strings.Cut(a.cfg.Look, "|"); a.cfg.Look != lookDep && a.cfg.Look != lookNear && (!ok || fieldNamed(m, n) == nil) {
+		a.cfg.Look = ""
 	}
 	if !slices.Contains(panelKeys, a.cfg.Panel) {
 		a.cfg.Panel = panelKeys[0]
@@ -959,6 +964,7 @@ func (a *App) ticks() {
 			}
 			a.fieldChanged()
 			a.teach(now)
+			a.lookTick(now)
 			a.panelTick(now)
 			a.loadTick(now)
 			a.controlTick(now)
@@ -1403,7 +1409,7 @@ func (a *App) state(since int) map[string]any {
 	}
 	return map[string]any{"version": version, "log": l, "last": a.n, "traffic": tr, "ships": ships, "own": own, "dcs": dcs, "dcsColor": color, "dcsHelp": help, "hooked": a.hooked, "sees": a.e.Tr.SeesOthers, "tacview": a.tacStatus,
 		"online": a.onlineView(), "phone": a.phoneView(), "check": a.checkView(), "copilot": a.cfg.Copilot, "awacs": a.e.sideName(svcAwacs), "mission": a.missionView(), "subs": a.overlayText(), "ia": a.iaText(), "hint": a.hint, "zones": a.zoneView(), "ex": a.exerciseView(), "path": a.pathView(), "shared": a.sharedView(), "voice": a.voiceOK, "dl": a.dl, "mic": a.micErr, "level": lvl, "talking": a.talking, "ptt": a.pttName, "joy": a.joyName, "joys": joys.names(), "capture": a.capture, "phase": p.Phase, "rwy": p.Rwy,
-		"tac": a.tacView(), "shut": a.e.shutView(), "arr": arr, "dep": dep, "wind": trim(a.e.windText()), "qnh": trim(a.e.qnhText()), "trans": a.e.transView(), "rights": a.rightsView(time.Now()), "wx": trim(a.e.wxText()), "source": a.cfg.Source, "field": fieldView(a.e, a.e.F, p), "radio": a.radioView(), "defects": len(a.defects)}
+		"tac": a.tacView(), "shut": a.e.shutView(), "arr": arr, "dep": dep, "wind": trim(a.e.windText()), "qnh": trim(a.e.qnhText()), "trans": a.e.transView(), "rights": a.rightsView(time.Now()), "wx": trim(a.e.wxText()), "source": a.cfg.Source, "field": fieldView(a.e, a.e.F, p), "look": a.lookView(), "radio": a.radioView(), "defects": len(a.defects)}
 }
 
 // radioView décrit ce qu'entend et ce qu'émet ta radio, pour l'interface.

@@ -2019,3 +2019,14 @@ Todo está en Partidas guardadas\Scripts. Ogma no modifica ningún archivo de la
 Nuevo: una ventana de Ogma en DCS. Ctrl + Mayús + O la abre en vuelo: estación, último mensaje, frase que decir, frecuencias y botones para hablar con el ATC o señalar un problema. No se modifica nada en la carpeta de DCS.
 Nuevo: «Iniciar Ogma con DCS», una casilla en el menú «Pantalla en DCS».
 Cierra DCS y vuelve a abrirlo una vez para cargar la ventana.
+En la página de inicio, la lista <b>Frecuencias de un aeródromo</b> muestra rodadura, torre, aproximación, ATIS, pistas y radioayudas de cualquier aeródromo. Al principio de la lista, tres opciones siguen tu vuelo: <b>Mi aeródromo</b>, el que sigue el ATC, <b>Salida</b>, el que has dejado, y <b>El más cercano</b>. La ventana de Ogma en DCS muestra el mismo aeródromo. Es solo una consulta: el ATC sigue a tu avión. <b>Volver a mi aeródromo</b> muestra de nuevo el tuyo. Una frecuencia en verde está sintonizada en una de tus radios.
+El más cercano
+Salida: %s
+El más cercano: %s
+desconocido
+Nuevo: «Frecuencias de un aeródromo» ofrece también el aeródromo de salida y el más cercano. La opción sigue tu vuelo.
+Corregido: la ventana de Ogma en DCS muestra ahora el aeródromo elegido en Ogma.
+Cambiado: en el punto de espera, el ATC pide «ready for line-up». «Ready for departure» se dice una vez alineado, y sigue la autorización de despegue. En el punto de espera se siguen entendiendo ambas.
+Listo en el punto de espera. «Ready for departure» también funciona
+Alineado y listo para despegar. Si no dices nada, la autorización llega sola tras unos segundos
+Alineado y listo para despegar.

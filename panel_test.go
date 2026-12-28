@@ -75,7 +75,7 @@ func TestPanelAsks(t *testing.T) {
 		o := &Track{}
 		o.Ground = !air
 		a.e.Tr.Own = o
-		for _, ph := range []string{phNew, phStart, phTaxi, phHold, phRollout, phInbound, phPattern, phEnroute} {
+		for _, ph := range []string{phNew, phStart, phTaxi, phHold, phLineup, phRollout, phInbound, phPattern, phEnroute} {
 			p.Phase = ph
 			l := a.panelAsks(p)
 			if len(l) > panelButtons-2 {

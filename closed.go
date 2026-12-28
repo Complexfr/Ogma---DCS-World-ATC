@@ -97,7 +97,7 @@ func (e *Engine) closedTick() {
 			switch {
 			case p.Phase == phLeft || p.Phase == phEnroute:
 			case o.Ground:
-				e.say(p, "", p.Rwy, "runway %s open, report ready for departure", p.Rwy)
+				e.say(p, "", p.Rwy, "runway %s open, %s", p.Rwy, e.readyCall(p))
 			default:
 				e.say(p, "", p.Rwy, "runway %s open, resume approach, %sreport 5 mile final", p.Rwy, e.windText())
 			}

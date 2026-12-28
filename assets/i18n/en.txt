@@ -2019,3 +2019,14 @@ Everything is in Saved Games\Scripts. Ogma changes no file in the DCS folder, th
 New: an Ogma window in DCS. Ctrl + Shift + O opens it in flight: station, last message, what to say, frequencies, and buttons to talk to ATC or report a problem. Nothing is changed in the DCS folder.
 New: “Start Ogma with DCS”, a box to tick in the “Display in DCS” menu.
 Close DCS and start it again once to load the window.
+On the home page, the <b>Airfield frequencies</b> list shows ground, tower, approach, ATIS, runways and beacons for any airfield. At the top of the list, three choices follow your flight: <b>My airfield</b>, the one ATC is following, <b>Departure</b>, the one you left, and <b>Nearest</b>. The Ogma window in DCS shows the same airfield. It is only a lookup: ATC keeps following your aircraft. <b>Back to my airfield</b> shows yours again. A frequency in green is tuned on one of your radios.
+Nearest
+Departure: %s
+Nearest: %s
+unknown
+New: “Airfield frequencies” also offers the departure airfield and the nearest airfield. The choice follows your flight.
+Fixed: the Ogma window in DCS now shows the airfield chosen in Ogma.
+Changed: at the holding point, ATC asks for “ready for line-up”. “Ready for departure” is said once lined up, and the takeoff clearance follows. Both are still understood at the holding point.
+Ready at the holding point. “Ready for departure” also works
+Lined up and ready for takeoff. If you say nothing, the clearance comes by itself after a few seconds
+Lined up and ready for takeoff.

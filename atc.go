@@ -1229,13 +1229,13 @@ func (e *Engine) act(p *Pilot, q Parsed) {
 		}
 		if ground && p.Rwy != "" && (o.onRunway(e.F) || o.Pos.Sub(e.holdPos(p, p.Rwy)).Len() < 120) && q.Runway == "" {
 			p.Phase = phHold // déjà au point d'arrêt : ne pas le refaire rouler
-			e.say(p, "", "", "closed traffic approved, report ready for departure")
+			e.say(p, "", "", "closed traffic approved, %s", e.readyCall(p))
 			return
 		}
 		if ground || o == nil && (p.Phase == phNew || p.Phase == phStart || p.Phase == phTaxi) {
 			if p.Phase == phTaxi || p.Phase == phHold {
 				e.pickDep(p, q)
-				e.say(p, "taxi", p.Rwy, "circuits approved, taxi to %s, %s%s", e.taxiRoute(p), e.groundCode(p), e.handoff(p, svcTower, "report ready for departure")+e.whenReady(p))
+				e.say(p, "taxi", p.Rwy, "circuits approved, taxi to %s, %s%s", e.taxiRoute(p), e.groundCode(p), e.handoff(p, svcTower, e.readyCall(p))+e.whenReady(p))
 			} else {
 				e.taxi(p, q)
 			}
@@ -1558,7 +1558,7 @@ func (e *Engine) taxi(p *Pilot, q Parsed) {
 		}
 	}
 	e.vfrNotice(p, false)
-	e.say(p, "taxi", p.Rwy, "taxi to %s, %s%s%s%s%s", e.taxiRoute(p), e.qnhText(), e.groundCode(p), e.departQueue(p), e.depSlot(p, 5*time.Minute), e.handoff(p, svcTower, "report ready for departure")+e.whenReady(p))
+	e.say(p, "taxi", p.Rwy, "taxi to %s, %s%s%s%s%s", e.taxiRoute(p), e.qnhText(), e.groundCode(p), e.departQueue(p), e.depSlot(p, 5*time.Minute), e.handoff(p, svcTower, e.readyCall(p))+e.whenReady(p))
 }
 
 func (e *Engine) taxiBack(p *Pilot) {
@@ -1631,6 +1631,23 @@ func (e *Engine) wantTakeoff(p *Pilot, q Parsed) {
 var reRush = regexpMust(`\b(?:immediate\w*|expedit\w*|without delay|no delay|right away|straight away|rolling takeoff|scramble\w*)\b`)
 
 var reNowReady = regexpMust(`\b(?:ready|lined up|takeoff)\b`)
+
+// readyCall est le compte rendu attendu : prêt à s'aligner au point d'arrêt, prêt
+// au départ une fois sur la piste, ou depuis l'aire d'un hélicoptère.
+func (e *Engine) readyCall(p *Pilot) string {
+	if o := e.track(p); o != nil && (o.onRunway(e.F) || heloPad(e.F, o)) {
+		return "report ready for departure"
+	}
+	return "report ready for line-up"
+}
+
+// lineWait laisse au pilote aligné le temps de dire « ready for departure ».
+func (e *Engine) lineWait(p *Pilot) time.Duration {
+	if p.Phase == phLineup {
+		return 8 * time.Second
+	}
+	return 3 * time.Second
+}
 
 // lineUp fait aligner ; l'autorisation de décoller suit quand l'avion est dans l'axe.
 func (e *Engine) lineUp(p *Pilot) {
@@ -2254,7 +2271,7 @@ func (e *Engine) Tick() {
 				p.clearAt = time.Time{}
 			} else if p.clearAt.IsZero() {
 				p.clearAt = now
-			} else if now.Sub(p.clearAt) > 3*time.Second {
+			} else if now.Sub(p.clearAt) > e.lineWait(p) {
 				if p.Phase == phLineup || p.Rush || !free || heloPad(e.F, o) || o != nil && o.onRunway(e.F) {
 					e.clearTakeoff(p)
 				} else {
@@ -2651,7 +2668,7 @@ func (e *Engine) Words() []string {
 	for _, r := range []string{e.F.RwyA, e.F.RwyB} {
 		add(hotPhrase, "runway "+strings.TrimSpace(spoken(r)))
 	}
-	add(hotPhrase, "gear down", "initial", "on final", "downwind", "overhead break", "touch and go", "going around", "ready for departure", "request taxi", "request landing", "runway vacated", "holding short", "in sight", "nautical miles")
+	add(hotPhrase, "gear down", "initial", "on final", "downwind", "overhead break", "touch and go", "going around", "ready for departure", "ready for line-up", "request taxi", "request landing", "runway vacated", "holding short", "in sight", "nautical miles")
 	return l
 }
 
@@ -2684,11 +2701,11 @@ func (e *Engine) question(p *Pilot, q Parsed) (ask, guess string) {
 	case p.Phase == phRollout && !o.onRunway(e.F):
 		return "confirm runway vacated", "vacated"
 	case p.Phase == phHold:
-		return "confirm ready for departure", "ready"
+		return strings.Replace(e.readyCall(p), "report", "confirm", 1), "ready"
 	case p.Phase == phNew && o.Ground, p.Phase == phStart:
 		return "say your request, start-up or taxi", ""
 	case p.Phase == phTaxi:
-		return "report ready for departure", ""
+		return e.readyCall(p), ""
 	case p.Phase == phInbound, p.Phase == phPattern:
 		return "say your position", ""
 	case !o.Ground && p.Phase == phNew:

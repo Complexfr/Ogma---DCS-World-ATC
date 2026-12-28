@@ -143,11 +143,13 @@ func (a *App) panelBody(now time.Time) (l []string) {
 	if a.e.slotted(p) {
 		line("d", a.subTr("Créneau")+" "+a.e.clock(p.slot.at).Format("15:04"), 1)
 	}
+	f := a.lookF()
+	line("a", a.lookName(), 1)
 	var fr []string
 	for _, x := range []struct {
 		n string
 		l []float64
-	}{{"Sol", a.e.F.Freqs(svcGround)}, {"Tour", a.e.F.Freqs(svcTower)}, {"Approche", a.e.F.Freqs(svcApproach)}, {"ATIS", a.e.F.AtisFreqs()}} {
+	}{{"Sol", f.Freqs(svcGround)}, {"Tour", f.Freqs(svcTower)}, {"Approche", f.Freqs(svcApproach)}, {"ATIS", f.AtisFreqs()}} {
 		if len(x.l) > 0 {
 			fr = append(fr, fmt.Sprintf("%s %.3f", a.subTr(x.n), x.l[0]))
 		}
@@ -193,7 +195,7 @@ var panelFr = map[string]string{
 	"going around": "remise de gaz", "runway in sight": "piste en vue", "inbound for landing": "arrivée pour atterrissage",
 	"request vectors to final": "demande guidage radar", "radio check": "essai radio", "runway vacated": "piste dégagée",
 	"request taxi to parking": "demande roulage vers le parking", "request start-up": "demande mise en route",
-	"request taxi": "demande roulage", "ready for departure": "prêt au départ",
+	"request taxi": "demande roulage", "ready for line-up": "prêt à m'aligner", "ready for departure": "prêt au départ",
 }
 
 // panelAsks sont les demandes courantes, selon la situation.
@@ -206,12 +208,14 @@ func (a *App) panelAsks(p *Pilot) []string {
 		return []string{"say again", "say altimeter", "say wind", "going around", "runway in sight", "say runway in use"}
 	case o != nil && !o.Ground:
 		return []string{"say again", "say altimeter", "inbound for landing", "request vectors to final", "radio check", "say runway in use"}
+	case p.Phase == phLineup:
+		return []string{"say again", "ready for departure", "say wind", "standby"}
 	case p.Phase == phRollout:
 		return []string{"say again", "runway vacated", "request taxi to parking", "radio check"}
 	case p.Phase == phNew || p.Phase == phStart || p.Phase == phLeft:
 		return []string{"say again", "radio check", "request start-up", "request taxi", "say altimeter", "say runway in use"}
 	}
-	return []string{"say again", "ready for departure", "say altimeter", "say wind", "request taxi to parking", "radio check"}
+	return []string{"say again", "ready for line-up", "say altimeter", "say wind", "request taxi to parking", "radio check"}
 }
 
 // panelClick traite un bouton cliqué dans DCS.

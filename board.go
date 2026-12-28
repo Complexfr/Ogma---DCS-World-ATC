@@ -63,7 +63,7 @@ func (e *Engine) boardRows() []boardRow {
 		l = append(l, boardRow{'r', "Navaids", nav})
 	}
 	l = append(l, boardRow{'r', "Elevation", itoa(uint32(max(0, f.ElevFt))) + " ft"}, boardRow{'s', "CALLS", ""})
-	for _, s := range []string{"request start-up   /   request taxi", "ready for departure", "20 miles west, inbound for landing", "request ILS approach   /   request radar approach", "bogey dope   /   picture   /   vector to tanker", "say again   /   request divert   /   mayday"} {
+	for _, s := range []string{"request start-up   /   request taxi", "ready for line-up   /   ready for departure", "20 miles west, inbound for landing", "request ILS approach   /   request radar approach", "bogey dope   /   picture   /   vector to tanker", "say again   /   request divert   /   mayday"} {
 		l = append(l, boardRow{'n', s, ""})
 	}
 	return l
