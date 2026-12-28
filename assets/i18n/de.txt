@@ -2190,3 +2190,21 @@ Beim ersten Start stellt ein Assistent Sprache, Stimmen, Mikrofon, Taste und DCS
 Sprich mit dem ATC und öffne dann im Menü <b>Warum der ATC nicht antwortet</b>. Ogma prüft jeden Schritt deines letzten Funkspruchs: Stimmen, Mikrofon, Taste, DCS, Frequenz, verstandener Satz, Ton der Antwort. Die erste Störung steht oben, mit einer Schaltfläche zum Beheben.
 <b>Auf einem privaten Server.</b> Wähle unter <b>Spieler</b> „Auf einem privaten Server“, die Zahl der Spieler von eins bis acht und jedes Flugzeug. Danach zeigt die Seite, wie du die Mission aus deinem DCS hostest. Im Briefing steht, wer welches Rufzeichen hat.
 <b>Dauerverkehr.</b> Setze das Häkchen in <b>KI-Verkehr</b>: Abflüge, Ankünfte und Platzflüge erneuern sich endlos. Ein gelandetes, stehendes Flugzeug verschwindet nach drei Minuten und macht seinen Platz frei. Gegner kommen nicht wieder.
+Andere Flugzeuge im Funk<small>Sie sprechen mit dem ATC auf der Frequenz jeder Position.</small>
+Der ATC spricht auch mit anderen Flugzeugen, im Solo wie im geteilten Modus und unter Freunden. Jeder Austausch folgt dem, was das Flugzeug wirklich tut, sofern der Server seine Position zeigt. Du hörst ihn nur auf der Frequenz der betreffenden Position.
+<b>Rollkontrolle</b>: Rollanfrage, Piste frei, Rückkehr zur Parkposition.
+<b>Turm</b>: abflugbereit, Start, Gegenanflug, Endanflug, Durchstarten.
+<b>Anflug</b>: Ankunft zum Platz, in der Luft, Verlassen der Zone.
+Diese Gespräche enden, sobald jemand spricht oder der ATC ihn ruft. Antworte nur auf dein eigenes Rufzeichen.
+Neu: KI-Flugzeuge sprechen mit dem ATC, je nachdem, was sie wirklich tun, jeweils auf der richtigen Frequenz: Rollen bei der Rollkontrolle, Abflug und Endanflug beim Turm, Ankunft und Verlassen der Zone beim Anflug. Stelle dein Funkgerät auf eine Position ein, um sie zu hören.
+Neu: Diese Gespräche gibt es auch im geteilten Modus und unter Freunden. Alle Spieler auf der Frequenz hören sie, und der ATC unterbricht, sobald einer von ihnen ruft.
+Verbessert: Wenn der ATC Französisch spricht, sprechen auch die anderen Flugzeuge Französisch.
+Echtes aktuelles Wetter übernehmen
+Wind, Wolken, Druck und Temperatur am Startplatz, von <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>. Eine Internetverbindung ist nötig.
+Echtes Wetter…
+Echtes Wetter für %s übernommen. Du kannst noch alles ändern.
+Echtes Wetter nicht verfügbar: %s. Deine Einstellungen sind unverändert.
+<b>Echtes Wetter.</b> Die Schaltfläche <b>Echtes aktuelles Wetter übernehmen</b> trägt Wind, Wolken, Druck, Temperatur und Sicht nach der Vorhersage der Stunde am Startplatz ein. Danach kannst du alles ändern. Quelle ist Open-Meteo: Nur die Position des Platzes wird gesendet. Die Wolken sind die ähnlichste DCS-Vorlage, keine Kopie des Himmels.
+Neu: „Echtes aktuelles Wetter übernehmen“ im Missionsersteller. Wind, Wolken, Druck und Temperatur am Startplatz, kostenlos und ohne Konto. Ohne Internet bleiben deine Einstellungen, wie sie sind.
+unvollständige Daten
+Verbindung fehlgeschlagen

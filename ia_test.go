@@ -90,7 +90,7 @@ func TestAITraffic(t *testing.T) {
 	if strings.Join(sent, ",") != "hold ia" {
 		t.Fatal("attente :", sent)
 	}
-	if svc, l := r.e.chatter(); svc != svcTower || len(l) != 2 || !strings.Contains(l[0].Text, "orbit present position") {
+	if l := r.e.chatter(true, nil); len(l) != 1 || l[0].Svc != svcTower || len(l[0].Lines) != 2 || !strings.Contains(l[0].Lines[0].Text, "orbit present position") {
 		t.Error(l)
 	}
 	r.p.Phase = phDep

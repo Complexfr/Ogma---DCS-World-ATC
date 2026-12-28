@@ -10,7 +10,7 @@ Fenster und Handbuch gibt es auf Deutsch, Englisch, Französisch, Spanisch und C
 
 ### [⬇ Ogma.exe herunterladen](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
 
-Version 0.43.0 · Windows 10 oder 11, 64 Bit · [Änderungen (auf Französisch)](CHANGELOG.md)
+Version 0.44.0 · Windows 10 oder 11, 64 Bit · [Änderungen (auf Französisch)](CHANGELOG.md)
 
 ![Das Ogma-Fenster: Funkgeräte des Flugzeugs, Karte, Gespräch mit Batumi Ground und Menüs](docs/images/window.de.png)
 
@@ -41,6 +41,7 @@ Version 0.43.0 · Windows 10 oder 11, 64 Bit · [Änderungen (auf Französisch)]
 
 **Lernen**
 - Missionsersteller: Karte, Flugzeug, Wetter, KI-Verkehr, Gegner, AWACS, Tanker, Träger, Schießplatz. Du wählst, Ogma schreibt die .miz-Datei. Alle Karten außer Irak.
+- Echtes aktuelles Wetter in einer Mission, mit einem Klick, von Open-Meteo. Kostenlos, ohne Konto.
 - Mission für einen privaten Server, allein oder zu acht, mit eigenem Flugzeug je Spieler. Auf Wunsch KI-Dauerverkehr: endlose Abflüge und Ankünfte.
 - „Phraseology training“: ein virtuelles Flugzeug, ohne DCS zu starten, und neun Übungen mit Bewertung.
 - Schulmodus, der den nächsten Satz vorsagt. Note für jede Nachricht und Nachbesprechung mit Diagrammen.
@@ -52,6 +53,7 @@ Version 0.43.0 · Windows 10 oder 11, 64 Bit · [Änderungen (auf Französisch)]
 
 **Komfort**
 - Assistent für den ersten Start mit Funktest. „Warum der ATC nicht antwortet“: wahrscheinlichste Ursache und Lösung.
+- KI-Flugzeuge sprechen mit dem ATC auf der richtigen Frequenz, je nachdem, was sie wirklich tun, allein oder zu mehreren.
 - Fenster und Handbuch in fünf Sprachen, wählbar oben im Fenster. Die Übersetzungen stammen von einer KI und wurden nicht von Muttersprachlern geprüft.
 - Untertitel in DCS und Anfragen über den Spielchat.
 - Ogma-Fenster in DCS, per Tastenkürzel geöffnet: letzte Meldung, nächster Satz, Frequenzen, Anfrageknöpfe. Keine Datei im DCS-Ordner wird geändert.

@@ -54,6 +54,7 @@ type Shared struct {
 	told   string   // dernier contrôleur annoncé
 	shared int      // avions connus par les autres Ogma
 	grp    *friends // mode entre amis, nil en Partagé
+	talks  []*Talk  // échanges des autres avions, à émettre
 }
 
 // setShared ouvre ou ferme le mode Partagé selon les réglages (verrou tenu).
@@ -638,33 +639,20 @@ func (s *Shared) tick(now time.Time) {
 		}
 		e.Follow()
 	}
+	s.airTalk(now)
 	for t, side := range atis {
 		s.atisOn(t, side, now)
 	}
 }
 
 // iaSeat laisse l'ATC d'un joueur commander les avions IA de la partie, quand
-// elle tourne sur ce PC, et fait entendre l'échange (verrou tenu).
+// elle tourne sur ce PC (verrou tenu). airTalk fait entendre l'échange.
 func (s *Shared) iaSeat(x *seat, e *Engine) {
 	e.Order, e.Human = nil, nil
 	if s.active() && s.a.iaMay() {
 		e.Order = iaSend
 		e.Human = func(t *Track) bool {
 			return slices.ContainsFunc(s.net.Peers(), func(p srsPeer) bool { return (&seat{peer: p}).is(Obs{ID: t.ID, Pilot: t.Pilot}) })
-		}
-	}
-	l := e.iaLines
-	e.iaLines = nil
-	if s.grp != nil {
-		return
-	}
-	for _, t := range s.tuned(x.peer) {
-		if slices.ContainsFunc(e.F.Freqs(svcTower), func(v float64) bool { return math.Abs(v-t.MHz()) < 0.012 }) {
-			for _, y := range l {
-				s.a.logLine("autre", y.Text, y.Who)
-				s.speak(x.peer.Coalition, t, y.Text, y.Voice, func() {})
-			}
-			return
 		}
 	}
 }

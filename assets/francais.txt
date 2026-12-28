@@ -2,6 +2,10 @@
 confirm a frequency | confirmez une fréquence
 confirm the transition level | confirmez le niveau de transition
 # La première ligne qui correspond gagne.
+inbound for landing | pour atterrissage
+cleared to land runway # | autorisé atterrissage piste #
+cleared for takeoff runway # | autorisé décollage piste #
+# mile final runway # | finale à # milles piste #
 roger hung ordnance | reçu, munition coincée
 master arm safe | armement sur sûreté
 avoid overflight of populated areas | évitez le survol des zones habitées
@@ -370,6 +374,11 @@ you appear to be on the ground | vous semblez être au sol
 you appear to be airborne | vous semblez être en vol
 frequency # | fréquence #
 frequency change approved | vous pouvez quitter la fréquence
+leaving the zone | sortie de zone
+going around | remise de gaz
+wilco | wilco
+holding short runway # | je maintiens avant piste #
+report final runway # | rappelez finale piste #
 leaving $ control zone | vous quittez la zone de contrôle de $
 report leaving the control zone | rappelez sortie de zone
 report leaving the zone | rappelez sortie de zone

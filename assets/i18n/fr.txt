@@ -2190,3 +2190,21 @@ Au premier lancement, un assistant règle la langue, les voix, le micro, la touc
 Parle à l'ATC, puis ouvre <b>Pourquoi l'ATC ne répond pas</b> dans le menu. Ogma vérifie chaque étape de ta dernière émission : voix, micro, touche, DCS, fréquence, phrase comprise, son de la réponse. La première panne trouvée est affichée en haut, avec un bouton pour la régler.
 <b>Sur un serveur privé.</b> Choisis « Sur un serveur privé » dans <b>Joueurs</b>, le nombre de joueurs, de un à huit, et l'avion de chacun. Après la création, la page donne la marche à suivre pour héberger la mission depuis ton DCS. Le briefing dit qui a quel indicatif.
 <b>Trafic continu.</b> Coche-le dans <b>Trafic IA</b> : départs, arrivées et vols locaux se renouvellent sans fin. Un avion posé et arrêté disparaît au bout de trois minutes et laisse sa place. Les adversaires, eux, ne reviennent pas.
+Autres avions à la radio<small>Ils parlent à l'ATC sur la fréquence de chaque position.</small>
+L'ATC parle aussi aux autres avions, en Solo comme en Partagé et entre amis. Chaque échange suit ce que l'avion fait vraiment, si le serveur montre sa position. Tu ne l'entends que sur la fréquence de la position concernée.
+<b>Sol</b> : demande de roulage, piste dégagée, retour au parking.
+<b>Tour</b> : prêt au départ, décollage, vent arrière, finale, remise de gaz.
+<b>Approche</b> : arrivée vers le terrain, avion en l'air, sortie de zone.
+Ces échanges s'arrêtent dès que quelqu'un parle ou que l'ATC l'appelle. Ne réponds qu'à ton indicatif.
+Nouveau : les avions IA parlent à l'ATC selon ce qu'ils font vraiment, chacun sur la bonne fréquence : roulage au sol, départ et finale à la tour, arrivée et sortie de zone à l'approche. Règle ta radio sur une position pour les entendre.
+Nouveau : ces échanges existent aussi en Partagé et entre amis. Tous les joueurs réglés sur la fréquence les entendent, et l'ATC s'interrompt dès que l'un d'eux appelle.
+Amélioré : si l'ATC parle français, les autres avions parlent français aussi.
+Mettre la météo réelle du moment
+Vent, nuages, pression et température au terrain de départ, par <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>. Il faut être connecté à Internet.
+Météo réelle…
+Météo réelle posée pour %s. Tu peux encore tout changer.
+Météo réelle indisponible : %s. Tes réglages n'ont pas changé.
+<b>Météo réelle.</b> Le bouton <b>Mettre la météo réelle du moment</b> remplit vent, nuages, pression, température et visibilité d'après la prévision de l'heure au terrain de départ. Tu peux tout changer ensuite. La source est Open-Meteo : seule la position du terrain lui est envoyée. Les nuages sont le modèle de DCS le plus proche, pas une copie du ciel.
+Nouveau : « Mettre la météo réelle du moment » dans le créateur de missions. Vent, nuages, pression et température au terrain de départ, gratuitement et sans compte. Sans Internet, tes réglages restent tels quels.
+données incomplètes
+connexion impossible

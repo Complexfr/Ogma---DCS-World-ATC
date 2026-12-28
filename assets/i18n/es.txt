@@ -2190,3 +2190,21 @@ En el primer inicio, un asistente ajusta idioma, voces, micrófono, tecla y enla
 Habla con el ATC y abre <b>Por qué no responde el ATC</b> en el menú. Ogma comprueba cada paso de tu última transmisión: voces, micrófono, tecla, DCS, frecuencia, frase entendida, sonido de la respuesta. El primer fallo aparece arriba, con un botón para resolverlo.
 <b>En un servidor privado.</b> Elige «En un servidor privado» en <b>Jugadores</b>, el número de jugadores, de uno a ocho, y el avión de cada uno. Tras crearla, la página da los pasos para alojar la misión desde tu DCS. El briefing dice quién tiene cada indicativo.
 <b>Tráfico continuo.</b> Márcalo en <b>Tráfico IA</b>: salidas, llegadas y vuelos locales se renuevan sin fin. Un avión aterrizado y parado desaparece a los tres minutos y libera su plaza. Los adversarios no vuelven.
+Otros aviones en la radio<small>Hablan con el ATC en la frecuencia de cada posición.</small>
+El ATC también habla con los demás aviones, en Solo, en Compartido y entre amigos. Cada diálogo sigue lo que el avión hace de verdad, si el servidor muestra su posición. Solo lo oyes en la frecuencia de la posición correspondiente.
+<b>Tierra</b>: petición de rodaje, pista libre, vuelta al aparcamiento.
+<b>Torre</b>: listo para salir, despegue, viento en cola, final, motor y al aire.
+<b>Aproximación</b>: llegada al campo, avión en el aire, salida de la zona.
+Estos diálogos se detienen en cuanto alguien habla o el ATC lo llama. Responde solo a tu indicativo.
+Nuevo: los aviones IA hablan con el ATC según lo que hacen de verdad, cada uno en la frecuencia correcta: rodaje con tierra, salida y final con torre, llegada y salida de la zona con aproximación. Sintoniza una posición para oírlos.
+Nuevo: estos diálogos también existen en Compartido y entre amigos. Los oyen todos los jugadores en la frecuencia, y el ATC se interrumpe en cuanto uno de ellos llama.
+Mejorado: si el ATC habla francés, los demás aviones también hablan francés.
+Poner la meteorología real del momento
+Viento, nubes, presión y temperatura en el campo de salida, de <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>. Hace falta conexión a Internet.
+Meteorología real…
+Meteorología real puesta para %s. Aún puedes cambiarlo todo.
+Meteorología real no disponible: %s. Tus ajustes no han cambiado.
+<b>Meteorología real.</b> El botón <b>Poner la meteorología real del momento</b> rellena viento, nubes, presión, temperatura y visibilidad según la previsión de la hora en el campo de salida. Después puedes cambiarlo todo. La fuente es Open-Meteo: solo se le envía la posición del campo. Las nubes son el modelo de DCS más parecido, no una copia del cielo.
+Nuevo: «Poner la meteorología real del momento» en el creador de misiones. Viento, nubes, presión y temperatura en el campo de salida, gratis y sin cuenta. Sin Internet, tus ajustes se quedan como están.
+datos incompletos
+conexión imposible

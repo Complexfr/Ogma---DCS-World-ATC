@@ -1489,8 +1489,8 @@ download interrupted, start it again
 file damaged during download, start it again
 Zones read from the mission
 range
-answer %s
-unreadable answer
+response %s
+unreadable response
 version
 exists, but its program is missing on GitHub
 cannot write to the Ogma folder
@@ -2190,3 +2190,21 @@ At first launch, an assistant sets the language, voices, microphone, key and DCS
 Talk to ATC, then open <b>Why ATC does not answer</b> in the menu. Ogma checks each step of your last transmission: voices, microphone, key, DCS, frequency, phrase understood, sound of the answer. The first fault found is shown at the top, with a button to fix it.
 <b>On a private server.</b> Choose “On a private server” in <b>Players</b>, the number of players, from one to eight, and each aircraft. After creation, the page gives the steps to host the mission from your DCS. The briefing says who has which callsign.
 <b>Continuous traffic.</b> Tick it in <b>AI traffic</b>: departures, arrivals and local flights are renewed endlessly. An aircraft that has landed and stopped disappears after three minutes and frees its spot. Adversaries do not come back.
+Other aircraft on the radio<small>They talk to ATC on each position's frequency.</small>
+ATC also talks to other aircraft, in Solo as well as in Shared and among friends. Each exchange follows what the aircraft is really doing, if the server shows its position. You only hear it on the frequency of the position concerned.
+<b>Ground</b>: taxi request, runway vacated, return to parking.
+<b>Tower</b>: ready for departure, takeoff, downwind, final, go-around.
+<b>Approach</b>: arrival towards the field, airborne, leaving the zone.
+These exchanges stop as soon as someone speaks or ATC calls them. Only answer to your own callsign.
+New: AI aircraft talk to ATC according to what they are really doing, each on the right frequency: taxi with ground, departure and final with tower, arrival and leaving the zone with approach. Tune your radio to a position to hear them.
+New: these exchanges also exist in Shared mode and among friends. Every player tuned to the frequency hears them, and ATC pauses as soon as one of them calls.
+Improved: if ATC speaks French, the other aircraft speak French too.
+Use the real current weather
+Wind, clouds, pressure and temperature at the departure field, by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>. An Internet connection is required.
+Real weather…
+Real weather set for %s. You can still change everything.
+Real weather unavailable: %s. Your settings have not changed.
+<b>Real weather.</b> The <b>Use the real current weather</b> button fills in wind, clouds, pressure, temperature and visibility from the current hour's forecast at the departure field. You can change everything afterwards. The source is Open-Meteo: only the field's position is sent to it. The clouds are the closest DCS preset, not a copy of the sky.
+New: “Use the real current weather” in the mission creator. Wind, clouds, pressure and temperature at the departure field, free and without an account. Without Internet, your settings stay as they are.
+incomplete data
+connection failed

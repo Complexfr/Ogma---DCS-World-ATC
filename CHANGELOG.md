@@ -1,5 +1,12 @@
 # Ogma, journal des modifications
 
+## 0.44.0 — 28/12/2026
+
+- Nouveau : les avions IA parlent à l'ATC selon ce qu'ils font vraiment, chacun sur la bonne fréquence : roulage au sol, départ et finale à la tour, arrivée et sortie de zone à l'approche. Règle ta radio sur une position pour les entendre.
+- Nouveau : ces échanges existent aussi en Partagé et entre amis. Tous les joueurs réglés sur la fréquence les entendent, et l'ATC s'interrompt dès que l'un d'eux appelle.
+- Nouveau : « Mettre la météo réelle du moment » dans le créateur de missions. Vent, nuages, pression et température au terrain de départ, gratuitement et sans compte. Sans Internet, tes réglages restent tels quels.
+- Amélioré : si l'ATC parle français, les autres avions parlent français aussi.
+
 ## 0.43.0 — 28/12/2026
 
 - Nouveau : un assistant de premier lancement. Langue, voix, micro, touche, liaison DCS, puis un essai radio sans lancer DCS.

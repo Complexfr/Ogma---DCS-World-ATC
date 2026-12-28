@@ -22,7 +22,7 @@ import (
 )
 
 const (
-	version = "0.43.0"
+	version = "0.44.0"
 	uiAddr  = "127.0.0.1:47810"
 )
 
@@ -2051,6 +2051,20 @@ func (a *App) serve(l net.Listener) {
 	mux.HandleFunc("GET /controle", page(controlHTML))
 	mux.HandleFunc("GET /mission", page(createHTML))
 	mux.HandleFunc("GET /api/mission/choix", guard(func(w http.ResponseWriter, r *http.Request) { js(w, createLists()) }))
+	mux.HandleFunc("GET /api/mission/meteo", guard(func(w http.ResponseWriter, r *http.Request) {
+		m, n := r.FormValue("map"), r.FormValue("field")
+		i := slices.IndexFunc(fields, func(f *Airfield) bool { return f.Map == m && f.Name == n })
+		if i < 0 {
+			js(w, map[string]string{"error": "Aérodrome inconnu."})
+			return
+		}
+		x, err := fetchWx(r.Context(), fields[i])
+		if err != nil {
+			js(w, map[string]string{"error": "Météo réelle indisponible : " + err.Error() + ". Tes réglages n'ont pas changé."})
+			return
+		}
+		js(w, x)
+	}))
 	mux.HandleFunc("POST /api/mission", guard(func(w http.ResponseWriter, r *http.Request) {
 		var q mizAsk
 		if r.Header.Get("Content-Type") != "application/json" || json.NewDecoder(io.LimitReader(r.Body, 1<<16)).Decode(&q) != nil {

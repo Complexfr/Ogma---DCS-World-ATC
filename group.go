@@ -250,7 +250,11 @@ func (s *Shared) groupPlay(m groupMsg, mine bool) {
 	if mine || len(m.F) == 0 {
 		a.add("atc", m.Text, "")
 	} else {
-		a.logLine("atc", m.Text, "à "+m.Name)
+		if m.Name == "" { // un autre avion
+			a.logLine("autre", m.Text, m.Who)
+		} else {
+			a.logLine("atc", m.Text, "à "+m.Name)
+		}
 	}
 	if a.syn == nil || a.syn.fr == nil && isFrench(m.Text) {
 		a.subtitle(m.Who, m.Text, 'a', readTime(m.Text))

@@ -3,6 +3,7 @@ package main
 import (
 	"hash/fnv"
 	"math"
+	"slices"
 	"strings"
 	"time"
 )
@@ -51,12 +52,24 @@ type Line struct {
 	Voice int
 }
 
+// Talk est un échange entre l'ATC et un autre avion, sur une fréquence.
+type Talk struct {
+	F     *Airfield
+	Svc   string
+	Lines []Line
+	At    time.Time // pas avant
+	busy  bool      // une phrase est en cours d'émission
+	next  time.Time // phrase suivante, pas avant
+}
+
 // chatState suit ce qui a déjà été dit d'un autre avion.
 type chatState struct {
 	stage  string
 	at     time.Time
 	call   string
 	parked Vec
+	still  time.Time // immobile depuis
+	rwy    string    // piste autorisée au décollage
 	seen   bool
 }
 
@@ -83,8 +96,9 @@ func (e *Engine) chatCall(t *Track) string {
 }
 
 // chatter compose les échanges de l'ATC avec les autres avions du terrain,
-// d'après ce qu'ils font vraiment. Une seule situation par appel.
-func (e *Engine) chatter() (svc string, l []Line) {
+// d'après ce qu'ils font vraiment. skip écarte les avions des joueurs, qui
+// parlent eux-mêmes ; idle ne garde que les ordres donnés aux avions IA.
+func (e *Engine) chatter(idle bool, skip func(*Track) bool) (out []*Talk) {
 	now := e.Now()
 	if e.chat == nil {
 		e.chat = map[string]*chatState{}
@@ -99,12 +113,14 @@ func (e *Engine) chatter() (svc string, l []Line) {
 		return
 	}
 	if len(e.iaLines) > 0 {
-		l, e.iaLines = e.iaLines, nil
-		return svcTower, l
+		out = append(out, &Talk{F: e.F, Svc: svcTower, Lines: e.iaLines, At: now})
+		e.iaLines = nil
 	}
-	arr, dep := e.Runways()
+	if idle {
+		return
+	}
 	for _, t := range e.others(p) {
-		if t.Pos.Sub(e.F.Center()).Len() > 15*nm || helo(t.Type) {
+		if helo(t.Type) || e.sideOf(t) == "hostile" || skip != nil && skip(t) || t.Pos.Sub(e.F.Center()).Len() > 30*nm {
 			continue
 		}
 		c := e.chat[t.ID]
@@ -112,92 +128,193 @@ func (e *Engine) chatter() (svc string, l []Line) {
 			c = &chatState{call: e.chatCall(t), parked: t.Pos}
 			e.chat[t.ID] = c
 		}
-		first := !c.seen
-		c.seen = true
-		stage := e.chatStage(t, c)
-		if stage == "" || stage == c.stage {
-			continue
-		}
-		was := c.stage
-		c.stage, c.at = stage, now
-		if first && stage != "final" || len(l) > 0 {
-			continue // déjà dans cet état à notre arrivée
-		}
-		tower, ground := e.F.Name+" Tower", e.F.Name+" Ground"
-		say := func(s, text string) {
-			q := *p
-			q.Svc = s
-			l = append(l, Line{Who: map[string]string{svcTower: tower, svcGround: ground}[s], Text: c.call + ", " + text, Voice: e.seatVoice(&q)})
-		}
-		pilot := func(text string) {
-			l = append(l, Line{Who: c.call, Text: text, Pilot: true, Voice: clearVoices[hash(c.call)%len(clearVoices)]})
-		}
-		switch stage {
-		case "taxi":
-			svc = svcGround
-			hold := e.F.HoldText(dep)
-			if r := e.F.Route(t.Pos, dep); r != nil {
-				if hold = r.holdText(dep); len(r.Via) > 0 {
-					hold += ", via " + list(r.Via)
-				}
-			}
-			pilot(ground + ", " + c.call + ", request taxi")
-			say(svcGround, "taxi to "+hold+", "+trim(e.qnhText()))
-			pilot(hold + ", " + c.call)
-		case "roll":
-			svc = svcTower
-			rwy := dep
-			if math.Abs(angDiff(t.Trk, e.F.RwyHdg(rwy))) > 90 {
-				rwy = e.F.Other(rwy)
-			}
-			say(svcTower, "runway "+rwy+", "+e.windText()+"cleared for takeoff")
-			pilot("cleared for takeoff runway " + rwy + ", " + c.call)
-		case "away":
-			if was != "roll" {
-				continue
-			}
-			svc = svcTower
-			say(svcTower, "contact "+e.F.Name+" Approach, "+mhz(e.F.Freqs(svcApproach)[:1])+", good day")
-			pilot(mhz(e.F.Freqs(svcApproach)[:1]) + ", " + c.call)
-		case "final":
-			svc = svcTower
-			rwy := arr
-			if leg, _ := t.Leg(e.F, rwy); leg != "final" {
-				rwy = e.F.Other(rwy)
-			}
-			_, d := t.Leg(e.F, rwy)
-			if taken := e.runwayTaken(p, t); was == "wait" {
-				if c.stage = "wait"; !taken {
-					c.stage = "final"
-					say(svcTower, "runway "+rwy+", "+e.windText()+"cleared to land")
-					pilot("cleared to land runway " + rwy + ", " + c.call)
-				}
-				continue
-			}
-			pilot(tower + ", " + c.call + ", " + strings.Replace(miles(d), "miles", "mile", 1) + " final runway " + rwy)
-			if e.runwayTaken(p, t) {
-				say(svcTower, "continue approach runway "+rwy+", traffic on the runway")
-				pilot("continue approach, " + c.call)
-				c.stage = "wait"
-			} else {
-				say(svcTower, "runway "+rwy+", "+e.windText()+"cleared to land")
-				pilot("cleared to land runway " + rwy + ", " + c.call)
-			}
-		case "clear":
-			if was != "landed" {
-				continue
-			}
-			svc = svcGround
-			via := ""
-			if r := e.F.RouteTo(t.Pos, e.F.Parking); r != nil && len(r.Via) > 0 {
-				via = " via " + list(r.Via)
-			}
-			pilot(ground + ", " + c.call + ", runway vacated")
-			say(svcGround, "taxi to parking"+via)
-			pilot("taxi to parking" + via + ", " + c.call)
-		}
+		out = append(out, e.chatOf(p, t, c)...)
 	}
 	return
+}
+
+// chatOf donne les échanges dus à ce qu'un avion vient de faire.
+func (e *Engine) chatOf(p *Pilot, t *Track, c *chatState) (out []*Talk) {
+	now := e.Now()
+	first := !c.seen
+	c.seen = true
+	stage := e.chatStage(t, c)
+	if stage == "" || stage == c.stage && stage != "wait" && stage != "hold" {
+		return
+	}
+	was := c.stage
+	c.stage, c.at = stage, now
+	if first && stage != "final" && stage != "inbound" {
+		return // déjà dans cet état à notre arrivée
+	}
+	arr, dep := e.Runways()
+	var k *Talk
+	on := func(svc string, after time.Duration) {
+		k = &Talk{F: e.F, Svc: svc, At: now.Add(after)}
+		out = append(out, k)
+	}
+	add := func(who, text string, pilot bool, voice int) {
+		if e.speaksFrench(k.Svc) {
+			if voice = -1 - voice%6; pilot {
+				text = frSay(text, c.call) + "."
+			} else {
+				who, text = frWordsOf(who), e.french(k.Svc, text, c.call)
+			}
+		}
+		k.Lines = append(k.Lines, Line{Who: who, Text: text, Pilot: pilot, Voice: voice})
+	}
+	name := func() string { return e.F.Name + " " + svcNames[k.Svc] }
+	say := func(text string) {
+		q := *p
+		q.Svc = k.Svc
+		add(name(), c.call+", "+text, false, e.seatVoice(&q))
+	}
+	pilot := func(text string) { add(c.call, text, true, clearVoices[hash(c.call)%len(clearVoices)]) }
+	hello := func(text string) { pilot(name() + ", " + c.call + ", " + text) }
+	freq := func(svc string) string { return mhz(e.F.Freqs(svc)[:1]) }
+
+	switch stage {
+	case "taxi":
+		on(svcGround, 0)
+		hold := e.F.HoldText(dep)
+		if r := e.F.Route(t.Pos, dep); r != nil {
+			if hold = r.holdText(dep); len(r.Via) > 0 {
+				hold += ", via " + list(r.Via)
+			}
+		}
+		hello("request taxi")
+		say("taxi to " + hold + ", " + trim(e.qnhText()))
+		pilot(hold + ", " + c.call)
+	case "ready", "hold":
+		on(svcTower, 0)
+		why := e.runwayBlocked(p, t, dep)
+		if stage == "ready" {
+			hello("holding point runway " + dep + ", ready for departure")
+			if why != "" {
+				say("hold short runway " + dep + ", " + why)
+				pilot("holding short runway " + dep + ", " + c.call)
+				c.stage = "hold"
+				return
+			}
+		} else if why != "" {
+			return nil
+		}
+		say("runway " + dep + ", " + e.windText() + "cleared for takeoff")
+		pilot("cleared for takeoff runway " + dep + ", " + c.call)
+		c.stage, c.rwy = "go", dep
+	case "roll":
+		rwy := dep
+		if math.Abs(angDiff(t.Trk, e.F.RwyHdg(rwy))) > 90 {
+			rwy = e.F.Other(rwy)
+		}
+		if c.rwy == rwy {
+			return
+		}
+		on(svcTower, 0)
+		say("runway " + rwy + ", " + e.windText() + "cleared for takeoff")
+		pilot("cleared for takeoff runway " + rwy + ", " + c.call)
+	case "away":
+		c.rwy = ""
+		if was != "roll" && was != "go" {
+			return
+		}
+		on(svcTower, 0)
+		say("contact " + e.F.Name + " Approach, " + freq(svcApproach) + ", good day")
+		pilot(freq(svcApproach) + ", " + c.call)
+		on(svcApproach, 12*time.Second)
+		hello("airborne")
+		say("identified, report leaving the zone")
+		pilot("wilco, " + c.call)
+	case "out":
+		on(svcApproach, 0)
+		hello("leaving the zone")
+		say("frequency change approved, good day")
+		pilot("good day, " + c.call)
+	case "inbound":
+		on(svcApproach, 0)
+		at := t.Pos.Sub(e.F.Center())
+		hello(miles(at.Len()) + " " + cardinal(at.Hdg()) + ", inbound for landing")
+		say("identified, runway " + arr + " in use, " + trim(e.qnhText()))
+		pilot("runway " + arr + ", " + c.call)
+	case "tower":
+		on(svcApproach, 0)
+		say("contact " + e.F.Name + " Tower, " + freq(svcTower) + ", good day")
+		pilot(freq(svcTower) + ", " + c.call)
+	case "pattern":
+		on(svcTower, 0)
+		rwy := e.legRwy(t, "downwind")
+		hello("downwind runway " + rwy)
+		say("report final runway " + rwy)
+		pilot("wilco, " + c.call)
+	case "final", "wait":
+		on(svcTower, 0)
+		rwy := e.legRwy(t, "final")
+		why := e.runwayBlocked(p, t, "")
+		if stage == "wait" && (why != "" || rwy == "") {
+			return nil
+		}
+		if stage == "final" {
+			_, d := t.Leg(e.F, rwy)
+			hello(strings.Replace(miles(d), "miles", "mile", 1) + " final runway " + rwy)
+			if why != "" {
+				say("continue approach runway " + rwy + ", " + why)
+				pilot("continue approach, " + c.call)
+				c.stage = "wait"
+				return
+			}
+		}
+		say("runway " + rwy + ", " + e.windText() + "cleared to land")
+		pilot("cleared to land runway " + rwy + ", " + c.call)
+		c.stage = "final"
+	case "around":
+		on(svcTower, 0)
+		pilot(c.call + ", going around")
+		say("report downwind")
+		pilot("wilco, " + c.call)
+	case "clear":
+		on(svcGround, 0)
+		via := ""
+		if r := e.F.RouteTo(t.Pos, e.F.Parking); r != nil && len(r.Via) > 0 {
+			via = " via " + list(r.Via)
+		}
+		hello("runway vacated")
+		say("taxi to parking" + via)
+		pilot("taxi to parking" + via + ", " + c.call)
+		c.still = time.Time{}
+	}
+	return
+}
+
+// legRwy donne la piste dont l'avion suit cette branche.
+func (e *Engine) legRwy(t *Track, leg string) string {
+	arr, _ := e.Runways()
+	for _, r := range []string{arr, e.F.Other(arr)} {
+		if l, _ := t.Leg(e.F, r); l == leg {
+			return r
+		}
+	}
+	return ""
+}
+
+// runwayBlocked dit pourquoi un avion doit attendre. dep : piste de décollage,
+// vide pour un avion qui se pose.
+func (e *Engine) runwayBlocked(p *Pilot, t *Track, dep string) string {
+	if e.runwayTaken(p, t) {
+		return "traffic on the runway"
+	}
+	if dep == "" {
+		return ""
+	}
+	l := e.others(p)
+	if o := e.track(p); o != nil {
+		l = append(l, o)
+	}
+	for _, x := range l {
+		if leg, d := x.Leg(e.F, dep); x.ID != t.ID && leg == "final" && d < 3*nm {
+			return "traffic on final"
+		}
+	}
+	return ""
 }
 
 func helo(typ string) bool { return spokenType(typ) == "helicopter" }
@@ -218,61 +335,117 @@ func (e *Engine) runwayTaken(p *Pilot, t *Track) bool {
 
 // chatStage résume ce que fait un avion ; "" : rien à dire.
 func (e *Engine) chatStage(t *Track, c *chatState) string {
-	onRwy := t.onRunway(e.F)
-	switch {
-	case onRwy && (c.stage == "final" || c.stage == "wait" || c.stage == "landed"):
-		return "landed"
-	case onRwy && t.GS > 15:
-		return "roll"
-	case onRwy:
-		return ""
-	case t.Ground && c.stage == "landed":
-		return "clear"
-	case t.Ground && c.stage == "" && t.GS > 6 && t.Pos.Sub(c.parked).Len() > 30:
-		if _, a := e.F.Rel(e.F.RwyA, t.Pos); math.Abs(a) < 150 {
-			return ""
+	onRwy, center := t.onRunway(e.F), e.F.Center()
+	dist := t.Pos.Sub(center).Len()
+	in := func(l ...string) bool { return slices.Contains(l, c.stage) }
+	if t.Ground {
+		if t.GS > 1 {
+			c.still = time.Time{}
+		} else if c.still.IsZero() {
+			c.still = e.Now()
 		}
-		return "taxi"
-	case t.Ground:
+		if in("clear", "out") && !c.still.IsZero() && e.Now().Sub(c.still) > 3*time.Minute {
+			c.stage, c.parked, c.rwy = "", t.Pos, "" // garé : un autre vol peut suivre
+		}
+		off := math.Abs(angDiff(t.Trk, e.F.Course))
+		_, dep := e.Runways()
+		d, a := e.F.Rel(dep, t.Pos)
+		moved := t.Pos.Sub(c.parked).Len()
+		switch {
+		case onRwy && in("final", "wait", "landed", "around", "tower", "inbound", "pattern"):
+			return "landed"
+		case onRwy && t.GS > 15 && min(off, 180-off) < 30 && !in("clear"):
+			return "roll"
+		case onRwy:
+			return ""
+		case in("landed"):
+			return "clear"
+		case in("hold"):
+			return "hold"
+		case in("taxi") && math.Abs(a) < 260 && math.Abs(d) < 300 && moved > 60:
+			return "ready"
+		case in("") && t.GS > 6 && moved > 30 && math.Abs(a) >= 150:
+			return "taxi"
+		}
 		return ""
-	case c.stage == "roll" && t.agl(e.F) > 500:
-		return "away"
 	}
-	for _, r := range []string{e.F.RwyA, e.F.RwyB} {
-		if l, d := t.Leg(e.F, r); l == "final" && d < 5*nm && d > 0.7*nm && t.VS < 300 && t.GS < 260 {
+	agl, land := t.agl(e.F), t.VS < 300 && t.GS < 260
+	switch {
+	case in("roll", "go", "landed") && agl > 500:
+		return "away"
+	case in("final", "wait") && t.VS > 700 && agl > 150 && t.GS > 90:
+		return "around"
+	case in("wait"):
+		return "wait"
+	case in("roll", "go", "landed", "final"):
+		return ""
+	}
+	if r := e.legRwy(t, "final"); r != "" && land {
+		if _, d := t.Leg(e.F, r); d < 5*nm && d > 0.7*nm {
 			return "final"
 		}
+	}
+	home := math.Abs(angDiff(t.Trk, center.Sub(t.Pos).Hdg()))
+	switch {
+	case in("inbound") && dist < 10*nm && home < 60:
+		return "tower"
+	case in("away", "around") && agl < 3000 && t.GS < 300 && dist < 7*nm && math.Abs(t.VS) < 500 && e.legRwy(t, "downwind") != "":
+		return "pattern"
+	case in("away") && dist > 18*nm && home > 90:
+		return "out"
+	case (in("", "out") || in("away") && t.VS < -300) && dist > 10*nm && dist < 28*nm && home < 30 && t.GS < 420 && (t.VS < -300 || agl < 6000) && t.VS < 300:
+		return "inbound"
 	}
 	return ""
 }
 
 // ---- Côté application ----------------------------------------------------
 
+const talkLife = 40 * time.Second // au-delà, l'échange n'a plus de sens
+
+// talks met les nouveaux échanges à la suite et retire les anciens.
+func talks(l, more []*Talk, now time.Time) []*Talk {
+	return slices.DeleteFunc(append(l, more...), func(k *Talk) bool {
+		return !k.busy && (len(k.Lines) == 0 || now.Sub(k.At) > talkLife)
+	})
+}
+
 // ambiance joue ces échanges quand la fréquence est libre. Un message pour le
-// joueur, ou sa propre émission, les coupe.
+// joueur, ou sa propre émission, les coupe. En Partagé, voir airTalk.
 func (a *App) ambiance() {
+	var wait []*Talk
 	for range time.Tick(time.Second) {
 		a.mu.Lock()
-		if !a.cfg.Chatter || a.sh != nil || a.paused || a.e.Tr.Own == nil {
+		if a.sh != nil || a.paused || a.e.Tr.Own == nil {
+			wait = nil
 			a.mu.Unlock()
 			continue
 		}
-		svc, l := a.e.chatter()
-		epoch, e := a.epoch, a.e
+		epoch, e, now := a.epoch, a.e, a.e.Now()
+		wait = talks(wait, e.chatter(!a.cfg.Chatter, nil), now)
 		busy := func() bool {
 			return a.rxSvc != "" || len(a.speech) > 0 || a.talking || a.calibRec > 0 || a.epoch != epoch || a.e != e
 		}
-		p := *a.own()
-		p.Svc = svc
 		quiet := time.Since(a.own().lastAt) > 6*time.Second && time.Since(a.own().talkAt) > 6*time.Second
-		if len(l) == 0 || a.syn == nil || busy() || !quiet || !a.reaches(&p) {
+		if a.syn == nil || busy() || !quiet {
 			a.mu.Unlock()
 			continue
 		}
+		i := slices.IndexFunc(wait, func(k *Talk) bool {
+			p := *a.own()
+			p.Svc = k.Svc
+			return k.F == e.F && !now.Before(k.At) && a.reaches(&p)
+		})
+		if i < 0 {
+			a.mu.Unlock()
+			continue
+		}
+		l := wait[i].Lines
+		wait = slices.Delete(wait, i, i+1)
 		syn, c := a.syn, a.cfg
 		a.mu.Unlock()
 		for _, x := range l {
-			pcm, rate := syn.Say(spoken(x.Text), x.Voice, float32(c.Speed)*1.05)
+			pcm, rate := syn.Speak(x.Text, x.Voice, float32(c.Speed)*1.05)
 			a.mu.Lock()
 			stop := busy()
 			if !stop {
@@ -294,5 +467,95 @@ func (a *App) ambiance() {
 			}
 			time.Sleep(500 * time.Millisecond)
 		}
+	}
+}
+
+// airTalk fait entendre à tous les joueurs les échanges des autres avions,
+// phrase par phrase, pour laisser la place à qui appelle (verrou tenu).
+func (s *Shared) airTalk(now time.Time) {
+	a := s.a
+	if !s.active() {
+		s.talks = nil
+		return
+	}
+	peers := s.net.Peers()
+	flesh := func(t *Track) bool {
+		return t.ID == a.ownID || slices.ContainsFunc(peers, func(p srsPeer) bool { return (&seat{peer: p}).is(Obs{ID: t.ID, Pilot: t.Pilot}) })
+	}
+	engines := []*Engine{}
+	if a.e.Tr.Own != nil {
+		engines = append(engines, a.e)
+	}
+	for _, x := range s.seats {
+		if e := s.engine(x); !slices.Contains(engines, e) {
+			engines = append(engines, e)
+		}
+	}
+	done := map[*Airfield]bool{}
+	for _, e := range engines {
+		s.talks = talks(s.talks, e.chatter(!a.cfg.Chatter || done[e.F], flesh), now)
+		done[e.F] = true
+	}
+	taken := map[string]bool{} // un seul échange à la fois par position
+	for _, k := range s.talks {
+		seat := k.F.Name + k.Svc
+		if now.Before(k.At) || taken[seat] || len(k.Lines) == 0 {
+			continue
+		}
+		taken[seat] = true
+		if k.busy || now.Before(k.next) || slices.ContainsFunc(engines, func(e *Engine) bool { return e.F == k.F && e.inTalk(k.Svc, now) }) {
+			continue
+		}
+		s.airLine(k, peers, now)
+	}
+}
+
+// inTalk dit si le joueur vient de parler avec cette position.
+func (e *Engine) inTalk(svc string, now time.Time) bool {
+	p := e.Pilots["own"]
+	return p != nil && (p.Svc == svc || p.Svc == "" && svc == svcTower) && (now.Sub(p.lastAt) < 6*time.Second || now.Sub(p.talkAt) < 6*time.Second)
+}
+
+// airLine émet la phrase suivante sur les fréquences écoutées (verrou tenu).
+func (s *Shared) airLine(k *Talk, peers []srsPeer, now time.Time) {
+	x, fs := k.Lines[0], k.F.Freqs(k.Svc)
+	if s.grp != nil {
+		k.Lines = k.Lines[1:]
+		k.next = now.Add(time.Duration(len(x.Text))*70*time.Millisecond + time.Second)
+		m := groupMsg{T: saidATC, F: fs, Text: x.Text, Who: x.Who, Svc: k.Svc, Voice: x.Voice, Mood: 1}
+		s.cast(m)
+		s.groupPlay(m, false)
+		return
+	}
+	type call struct {
+		side int
+		on   tuning
+	}
+	var to []call
+	for _, p := range peers {
+		for _, t := range s.tuned(p) {
+			c := call{p.Coalition, t}
+			if slices.ContainsFunc(fs, func(v float64) bool { return math.Abs(v-t.MHz()) < 0.012 }) && !slices.Contains(to, c) {
+				to = append(to, c)
+			}
+		}
+	}
+	if slices.ContainsFunc(to, func(c call) bool { return s.net.busy(c.on.Hz) || s.net.Queued(c.on) > 0 }) {
+		return // quelqu'un parle
+	}
+	k.Lines = k.Lines[1:]
+	if len(to) == 0 {
+		k.next = now.Add(4 * time.Second) // dit dans le vide, sans voix
+		return
+	}
+	s.a.logLine("autre", x.Text, x.Who)
+	k.busy = true
+	left := len(to)
+	for _, c := range to {
+		s.speak(c.side, c.on, x.Text, x.Voice, func() {
+			if left--; left == 0 {
+				k.busy, k.next = false, time.Now().Add(300*time.Millisecond)
+			}
+		})
 	}
 }
