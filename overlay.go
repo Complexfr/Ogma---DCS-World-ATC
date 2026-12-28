@@ -73,6 +73,16 @@ func wrap(s string, n int) (l []string) {
 
 var subSizes = map[string]int{"petit": 15, "moyen": 20, "grand": 27}
 
+// subTr traduit un texte d'Ogma pour les sous-titres. La police de DCS n'a pas
+// toujours les caractères chinois : l'anglais les remplace.
+func (a *App) subTr(s string) string {
+	l := a.uiLang()
+	if l == "zh" {
+		l = "en"
+	}
+	return trText(l, s)
+}
+
 // subtitle affiche un message dans le jeu : couleur a (ATC), w (toi),
 // r (non reçu) ou g (phrase soufflée).
 func (a *App) subtitle(who, text string, kind byte, d time.Duration) {
@@ -81,6 +91,9 @@ func (a *App) subtitle(who, text string, kind byte, d time.Duration) {
 		return
 	}
 	const maxLines = 6
+	if kind == 'r' {
+		text = a.subTr(text)
+	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "S\t%.1f\t%s\t%d\n", d.Seconds(), c.Subs, subSizes[c.SubsSize])
 	l := wrap(text, 62)

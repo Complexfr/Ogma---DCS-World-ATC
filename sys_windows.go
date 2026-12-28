@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 	"unsafe"
@@ -416,3 +417,12 @@ func controllerModel(guid string) string {
 	}
 	return ""
 }
+
+// sysLang : langue d'affichage de Windows, par exemple « fr-FR ».
+var sysLang = sync.OnceValue(func() string {
+	l, err := windows.GetUserPreferredUILanguages(windows.MUI_LANGUAGE_NAME)
+	if err != nil || len(l) == 0 {
+		return ""
+	}
+	return l[0]
+})

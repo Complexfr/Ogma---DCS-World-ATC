@@ -27,6 +27,8 @@ func srsDirs() []string             { return []string{os.Getenv("OGMA_SRS")} } /
 func dikToVK(int) int               { return 0 }
 func controllerModel(string) string { return "" }
 
+func sysLang() string { return os.Getenv("OGMA_LANGUE") } // essais
+
 func dcsRunning() bool { return false }
 
 func runTray(*App) error { return errors.New("absent") }

@@ -1,5 +1,12 @@
 # Ogma, journal des modifications
 
+## 0.37.0 — 28/12/2026
+
+- Nouveau : la fenêtre et le guide existent aussi en anglais, en allemand, en espagnol et en chinois. La liste est en haut de la fenêtre. Au premier lancement, Ogma prend la langue de Windows.
+- La présentation sur GitHub existe dans les mêmes langues.
+- L'ATC ne change pas : anglais, ou français en option. Les phrases radio du guide restent en anglais.
+- Traductions faites par une IA, sans relecture par des personnes dont c'est la langue.
+
 ## 0.36.0 — 28/12/2026
 
 - Nouveau : « Fréquences d'un aérodrome », en haut de l'accueil. Choisis n'importe quel terrain pour voir ses fréquences, ses pistes et ses balises. L'ATC continue de suivre ton avion.

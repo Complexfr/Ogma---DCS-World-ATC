@@ -27,7 +27,7 @@ func TestGuide(t *testing.T) {
 
 // Les phrases françaises aussi.
 func TestGuideFrench(t *testing.T) {
-	l := regexp.MustCompile(`data-f="(\w*)" data-p="(\w*)"(?: data-v="(\w+)")?><b>([^<]+)</b>`).FindAllStringSubmatch(string(guideHTML), -1)
+	l := regexp.MustCompile(`data-f="(\w*)" data-p="(\w*)"(?: data-v="(\w+)")?><b lang="fr">([^<]+)</b>`).FindAllStringSubmatch(string(guideHTML), -1)
 	if len(l) < 15 {
 		t.Fatal(len(l), "phrases")
 	}

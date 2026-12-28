@@ -21,7 +21,7 @@ import (
 )
 
 const (
-	version = "0.36.0"
+	version = "0.37.0"
 	uiAddr  = "127.0.0.1:47810"
 )
 
@@ -78,6 +78,7 @@ type Config struct {
 	SrsKeys   bool     `json:"srsKeys"`   // reprendre les touches radio de SRS
 	KeepVoice bool     `json:"keepVoice"` // garder les derniers messages dits au micro
 	Lang      string   `json:"lang"`      // langue des positions civiles : "en" ou "fr"
+	UI        string   `json:"ui"`        // langue de la fenêtre, vide : celle de Windows
 	Moods     bool     `json:"moods"`     // contrôleurs au caractère varié
 	Subs      string   `json:"subs"`      // sous-titres dans DCS : "haut", "centre" ou "bas"
 	Copilot   string   `json:"copilot"`   // "", "collationne" ou "tout"
@@ -387,7 +388,7 @@ func newApp(dir string) *App {
 	a.e.Light = func(color, mean string) {
 		text := "Signal de la tour : " + color + ", " + mean + "."
 		a.add("info", text, "")
-		a.subtitle("Tour", "Signal "+color+" : "+mean, 'a', 12*time.Second)
+		a.subtitle(a.subTr("Tour"), a.subTr("Signal")+" "+a.subTr(color)+" : "+a.subTr(mean), 'a', 12*time.Second)
 	}
 	a.e.Out = func(p *Pilot, text string) {
 		if a.standby() {
@@ -901,7 +902,7 @@ func (a *App) teach(now time.Time) {
 	// Dans le jeu : une fois par étape, après le message de l'ATC.
 	if h.Say != "" && !a.hintAt.IsZero() && now.Sub(a.hintAt) > time.Second && a.rxSvc == "" && len(a.speech) == 0 && !a.talking {
 		a.hintAt = time.Time{}
-		a.subtitle("", "À dire : "+h.Say, 'g', 9*time.Second)
+		a.subtitle("", a.subTr("À dire : "+h.Say), 'g', 9*time.Second)
 	}
 }
 
@@ -1905,12 +1906,10 @@ func (a *App) serve(l net.Listener) {
 		json.NewEncoder(w).Encode(v)
 	}
 	mux.HandleFunc("GET /{$}", guard(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Write(windowPage())
+		a.inUI(w, windowPage(), "", false)
 	}))
 	mux.HandleFunc("GET /radios", guard(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Write(radiosHTML)
+		a.inUI(w, radiosHTML, "", false)
 	}))
 	mux.HandleFunc("GET /api/radios", guard(func(w http.ResponseWriter, r *http.Request) {
 		a.mu.Lock()
@@ -1924,16 +1923,20 @@ func (a *App) serve(l net.Listener) {
 	}))
 	page := func(b []byte) http.HandlerFunc {
 		return guard(func(w http.ResponseWriter, r *http.Request) {
-			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			w.Write(b)
+			a.inUI(w, b, "", false)
 		})
 	}
-	mux.HandleFunc("GET /guide", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /i18n.js", guard(a.serveI18n))
+	mux.HandleFunc("GET /guide", guard(func(w http.ResponseWriter, r *http.Request) {
 		a.mu.Lock()
-		n := a.e.sideName(svcAwacs)
+		n, fr := a.e.sideName(svcAwacs), a.uiLang() == "fr"
 		a.mu.Unlock()
-		page(bytes.ReplaceAll(guideHTML, []byte("Magic"), []byte(n)))(w, r)
-	})
+		b := guideHTML
+		if fr {
+			b = bytes.ReplaceAll(b, []byte("Magic"), []byte(n))
+		}
+		a.inUI(w, b, n, false)
+	}))
 	mux.HandleFunc("GET /calibrage", page(calibHTML))
 	mux.HandleFunc("GET /api/calib", guard(func(w http.ResponseWriter, r *http.Request) {
 		a.mu.Lock()
@@ -1952,13 +1955,11 @@ func (a *App) serve(l net.Listener) {
 	mux.HandleFunc("GET /rejeu", page(replayHTML))
 	mux.HandleFunc("GET /controle", page(controlHTML))
 	mux.HandleFunc("GET /plan", guard(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Write(a.planPage(true))
+		a.inUI(w, a.planPage(true), "", false)
 	}))
 	mux.HandleFunc("GET /api/plan/formulaire", guard(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Content-Disposition", `attachment; filename="Ogma-plan-de-vol.html"`)
-		w.Write(a.planPage(false))
+		a.inUI(w, a.planPage(false), "", true)
 	}))
 	mux.HandleFunc("GET /api/plan", guard(func(w http.ResponseWriter, r *http.Request) { js(w, a.planView()) }))
 	mux.HandleFunc("POST /api/plan", guard(func(w http.ResponseWriter, r *http.Request) {

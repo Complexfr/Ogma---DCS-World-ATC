@@ -126,10 +126,17 @@ func (t *tray) tip() string {
 	t.a.mu.Lock()
 	defer t.a.mu.Unlock()
 	_, s, _ := t.a.dcsState()
-	return "Ogma " + version + "\n" + s
+	return "Ogma " + version + "\n" + t.a.tr(s)
+}
+
+func (t *tray) tr(s string) string {
+	t.a.mu.Lock()
+	defer t.a.mu.Unlock()
+	return t.a.tr(s)
 }
 
 func (t *tray) notify(title, text string) {
+	title, text = t.tr(title), t.tr(text)
 	log.Printf("message : %s (affiché : %v)", title, t.send(nimMod, t.tip(), title, text))
 }
 
@@ -146,14 +153,14 @@ func (t *tray) quit() {
 func (t *tray) menu() {
 	m, _, _ := createMenu.Call()
 	add := func(f, id uintptr, s string) { appendMenu.Call(m, f, id, uintptr(unsafe.Pointer(w16(s)))) }
-	add(0, mOpen, "Ouvrir Ogma")
-	add(0, mRadios, "Radios de l'avion")
+	add(0, mOpen, t.tr("Ouvrir Ogma"))
+	add(0, mRadios, t.tr("Radios de l'avion"))
 	add(mfGrey, 0, strings.ReplaceAll(t.tip(), "\n", " : "))
 	if updateReady() {
-		add(0, mUpdate, "Installer la mise à jour et relancer")
+		add(0, mUpdate, t.tr("Installer la mise à jour et relancer"))
 	}
 	add(mfSep, 0, "")
-	add(0, mQuit, "Quitter Ogma")
+	add(0, mQuit, t.tr("Quitter Ogma"))
 	var p struct{ x, y int32 }
 	cursorPos.Call(uintptr(unsafe.Pointer(&p)))
 	setFore.Call(t.hwnd) // sans cela, le menu ne se ferme pas au clic ailleurs

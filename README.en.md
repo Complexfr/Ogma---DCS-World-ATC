@@ -1,0 +1,116 @@
+# Ogma, a voice air traffic controller for DCS World
+
+[Français](README.md) · **English** · [Deutsch](README.de.md) · [Español](README.es.md) · [中文](README.zh.md)
+
+**You talk on the radio, Ogma understands and answers out loud.** It handles ground, tower, approach, en-route control, AWACS, JTAC and the carrier, under visual and instrument rules. It guides you, separates you from other aircraft and helps you learn radio phraseology.
+
+Free, with no subscription or account. Everything runs on your PC, and nothing has to be installed on the DCS server. ATC speaks English by default, French as an option.
+
+The window and the guide are available in English, French, German, Spanish and Chinese.
+
+### [⬇ Download Ogma.exe](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
+
+Version 0.37.0 · Windows 10 or 11, 64-bit · [Changelog (in French)](CHANGELOG.md)
+
+![The Ogma window: aircraft radios, map, exchanges with Batumi Ground and menus](docs/images/window.en.png)
+
+*The Ogma window, with a sample flight.*
+
+## What it can do
+
+**Air traffic control**
+- Start-up, taxi, takeoff, traffic pattern, visual arrival, instrument or radar-guided approach.
+- “Line up and wait”, then takeoff clearance. Readbacks are checked, without needless replies.
+- Runway wrongly reported as occupied? Answer “runway is clear” and ATC gives it to you.
+- Answers your questions: QNH, runway in use, wind, weather, transition level, a station's frequency.
+- Pressure in your aircraft's unit, transition altitude and level based on the airfield and the QNH of the day.
+- Recognises the mission's map, even when an airfield exists on two maps (Syria and Sinai, Normandy and The Channel).
+- Runway chosen from the wind, ATIS, mission weather, flight plan.
+- Separation from the aircraft the server lets you see. If it hides them, Ogma guides you as if you were alone.
+- An indicator shows what a multiplayer server allows: your position, the other aircraft.
+- Frequencies read from the cockpit: each position only hears its own. Frequency and transponder code changes along the way.
+- Civil and military control depending on the theatre. Military controllers can give you one of your preset channels (“push channel 5”).
+
+**Military missions**
+- AWACS, with the callsign used in the mission: picture, guided intercept, missions over the radio.
+- Restricted areas and ranges read from the DCS mission, by their name.
+- JTAC, scored bombing range, air refuelling, coordinated strikes, scramble and rescue.
+- Carrier: departure, Case I, II and III, landing grades.
+- AI aircraft held when they are in your way, AI escort, missile trainer. Only if the game is hosted on the PC of a player who has Ogma.
+
+**Learning**
+- “Phraseology training”: a virtual aircraft, without starting DCS, and nine graded exercises.
+- School mode, which prompts your next phrase. Each message is graded, with a debriefing and charts.
+- Built-in guide, with every phrase to listen to.
+
+**Comfort**
+- Window and guide in five languages, chosen at the top of the window. Translations were made by an AI and have not been proofread by native speakers.
+- Subtitles in DCS and requests through the game chat.
+- Radio keys taken from SRS, or a joystick button.
+- On the home page, the frequencies, runways and beacons of any airfield.
+- Kneeboard pages: one per chosen airfield, written in one go and deleted with one click.
+- Copilot, voice checklists, display on a phone or tablet.
+- After each update, a page presents what is new. The version is shown at the top of the window.
+- “Controller” page, so that a person can hold a position themselves.
+
+**Theatres:** Caucasus, Syria, Persian Gulf, Nevada, Sinai, Kola, Afghanistan, Iraq, Germany, South Atlantic, Normandy and The Channel. 473 airfields. Detailed taxi routes, with taxiways and runway crossings, exist for the Caucasus and for 211 airfields in Syria, Germany, Kola and the Persian Gulf.
+
+## Which mode to choose
+
+| Mode | Where | Who hears ATC |
+| --- | --- | --- |
+| **Solo** | Anywhere, even on a public server | Only you |
+| **Friends only** | On someone else's server | Those who have Ogma and your code. The most recent Ogma controls |
+| **Shared** | On your private server, with [SRS](https://github.com/ciribob/DCS-SimpleRadioStandalone) | Every player tuned to ATC. One Ogma is enough |
+
+Only use Shared mode if the server's host agrees.
+
+## What you download
+
+- **`Ogma.exe`**: the whole program, in a single file of about 14 MB.
+- **Voices and speech recognition**: about 600 MB, downloaded once from Ogma. After that, everything works offline.
+- **The source code**: in this repository, for those who want to read or build it. You do not need it to fly.
+
+## Installing
+
+1. [Download `Ogma.exe`](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe) and put it in a folder of your own.
+2. Run it. Windows may show a warning because the program is not signed: “More info”, then “Run anyway”.
+3. Click **Download the voices**.
+4. Click **Install the link**, then restart DCS.
+5. In flight, tune an ATC frequency, hold your radio key and talk: “Batumi Ground, Colt 1-1, request taxi”.
+
+You need a microphone. SRS is only required for the Friends only and Shared modes.
+
+Ogma looks for new versions by itself: click “Install and restart Ogma” at the top right. Before version 0.34.4, or if that fails, close Ogma and replace `Ogma.exe` with [the latest version](../../raw/telechargement/Ogma.exe). Your settings are kept.
+
+## Where testing stands
+
+Ogma is young. Here is what has really been checked:
+
+- **In flight in DCS**: the link, reading the radios, ATIS, wind and frequency changes, in the F/A-18C over the Caucasus with version 0.19.0. Mission weather, presets and exchanges with ground, tower, approach and military control, in the F-16C at Senaki with 0.32.0. Version 0.33.0 fixes the faults found during that flight.
+- **With friends, in DCS**: contact with ground and tower, three Su-25s at Ramat David (Syria). Version 0.34.3 fixes the faults found during that flight; it has not flown yet.
+- **On a real SRS server, outside DCS**: control shared between three Ogmas, and Friends only mode.
+- **Only through automated tests and the built-in simulator**: everything else, including transition, the carrier, AI aircraft, presets and missions.
+
+Something not working? Report it in [Issues](../../issues), with the aircraft, the theatre and the phrase you said.
+
+## What Ogma changes on your PC
+
+- Nothing in the DCS installation folder.
+- In `Saved Games\DCS`: a script in `Scripts\Ogma`, another in `Scripts\Hooks`, a line at the end of `Export.lua`, and the kneeboard pages you ask for. The uninstall button removes them.
+- Your settings, the voices and the logs: `%LOCALAPPDATA%\Ogma`.
+
+Your microphone is only listened to while you hold your radio key. The sound never leaves your PC, except in Shared mode, where you talk through SRS. With friends, the text of your messages and your position go through the SRS server, encrypted.
+
+## Building
+
+Go 1.27 or later, from any system:
+
+```
+GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -H windowsgui" -o Ogma.exe .
+go test .
+```
+
+## Components
+
+See [assets/licences.txt](assets/licences.txt). Taxi layouts: facts taken from [DCS Aerodrome Charts](https://github.com/sivar2311/DCS-Aerodrome-Charts) by sivar2311, CC BY 4.0. Ogma is not affiliated with Eagle Dynamics or SRS. DCS World is a trademark of Eagle Dynamics.

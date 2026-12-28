@@ -1,14 +1,16 @@
 # Ogma, contrôleur aérien vocal pour DCS World
 
+**Français** · [English](README.en.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [中文](README.zh.md)
+
 **Tu parles à la radio, Ogma comprend et te répond de vive voix.** Il tient le sol, la tour, l'approche, le contrôle en route, l'AWACS, le JTAC et le porte-avions, à vue comme aux instruments. Il te guide, te sépare des autres avions et t'aide à apprendre la phraséologie.
 
 Gratuit, sans abonnement ni compte. Tout tourne sur ton PC, rien n'est à installer sur le serveur DCS. En anglais par défaut, en français en option.
 
-*Ogma is a free voice ATC for DCS World. You talk on the radio, it understands and answers in English. Everything runs on your PC. The app window and the guide are in French.*
+Fenêtre et guide en français, anglais, allemand, espagnol et chinois.
 
 ### [⬇ Télécharger Ogma.exe](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
 
-Version 0.36.0 · Windows 10 ou 11, 64 bits · [Nouveautés](CHANGELOG.md)
+Version 0.37.0 · Windows 10 ou 11, 64 bits · [Nouveautés](CHANGELOG.md)
 
 ![La fenêtre d'Ogma : radios de l'avion, carte, échanges avec le sol de Batumi et menus](docs/images/fenetre.png)
 
@@ -42,6 +44,7 @@ Version 0.36.0 · Windows 10 ou 11, 64 bits · [Nouveautés](CHANGELOG.md)
 - Guide intégré, avec toutes les phrases à écouter.
 
 **Confort**
+- Fenêtre et guide en cinq langues, au choix en haut de la fenêtre. Traductions faites par une IA, sans relecture par des personnes dont c'est la langue.
 - Sous-titres dans DCS et demandes par le chat du jeu.
 - Touches radio reprises de SRS, ou bouton de joystick.
 - Sur l'accueil, les fréquences, pistes et balises de l'aérodrome de ton choix.

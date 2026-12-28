@@ -86,11 +86,11 @@ func (a *App) phoneHandler(key string) http.Handler {
 				http.Redirect(w, r, "/"+key+"/", http.StatusFound)
 				return
 			}
-			h.Set("Content-Type", "text/html; charset=utf-8")
-			w.Write(phoneHTML)
+			a.inUI(w, phoneHTML, "", false)
+		case r.Method == "GET" && path == "i18n.js":
+			a.serveI18n(w, r)
 		case r.Method == "GET" && path == "controle":
-			h.Set("Content-Type", "text/html; charset=utf-8")
-			w.Write(controlHTML)
+			a.inUI(w, controlHTML, "", false)
 		case r.Method == "GET" && path == "api/controle":
 			h.Set("Content-Type", "application/json")
 			json.NewEncoder(w).Encode(a.controlView())

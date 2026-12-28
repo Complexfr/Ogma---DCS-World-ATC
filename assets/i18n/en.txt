@@ -1,0 +1,1750 @@
+Traffic <b></b>
+Voice <b></b>
+Mic <b></b>
+Guide
+Debriefing
+Flight plan
+Controller
+Install the link
+allows:
+Aircraft radios
+Map of traffic and reporting points around the airfield
+Centre on my aircraft
+Write to ATC
+Message to ATC
+Send
+Not during a flight: ATC stops for a few seconds. Your settings are kept.
+Install and restart Ogma
+Voices to install
+Download the voices
+Source
+Mode
+Solo
+Friends only
+Shared (SRS)
+Group code, the same for everyone
+A friend's code, or create one
+Create a code
+Copy
+Place the aircraft
+Parking
+Holding point
+Downwind
+Short arrival
+Long arrival
+Carrier
+Strike in progress
+Cancel the strike
+Checklist in progress
+Done
+Stop
+In flight
+Frequencies and radios
+Copilot and missions
+Airfield, runway and zones
+School and exercises
+Settings
+Aircraft and callsigns
+Voice, mic and keys
+Control realism
+DCS and subtitles
+Phone and tablet
+Sharing and updates
+New session
+Quit Ogma
+Closing the window leaves Ogma running next to the clock.
+‹ Back
+ATC frequencies
+Each position only hears its own frequency
+Presets with military controllers<small>“Push channel 5” instead of the frequency.</small>
+Use my SRS radio keys
+Open in a small window
+Detailed report
+SRS server
+Address, found automatically in Shared mode
+Relay for Friends only mode, optional
+The SRS server you play on
+Another SRS server, the same for everyone, if you do not want to go through the one you play on.
+Copilot
+On the radio
+Stays silent
+Reads back for me
+Also makes the calls
+You can also talk to them: “Copilot, request landing”.
+Checklists
+Missions over the radio
+The AWACS may give me missions
+Abandon the mission
+AI aircraft and missiles
+Command AI aircraft<small>In Solo, or in Shared if the game is hosted on this PC. ATC can make them wait for you, and an escort answers “Escort, cover me”.</small>
+Missile trainer<small>Calls missiles coming at you and says whether you would have been hit. With AI aircraft ticked, the missile is also destroyed before impact.</small>
+Airfield
+You can also call it on the radio: “Kobuleti Tower, Colt 1-1...”
+Runway in use
+Close the runway
+Restricted zones and ranges
+Read from the DCS mission by their name: “No fly”, “Restricted”, “Range”… ATC warns you before a restricted zone, then orders you out.
+Use the mission's zones
+Strike target
+Right-click the map to choose it.
+Add traffic
+On final
+On the runway
+Collision course
+Traffic pattern
+Enemy fighters
+Ground targets
+Remove
+School mode<small>Prompts the next phrase to say.</small>
+Instructor<small>A spoken review when you stop after a flight.</small>
+Scored exercises
+Exercise
+Start
+Aircraft callsign
+Your name in DCS
+Detected automatically
+AWACS callsign
+The mission's, otherwise Magic
+Pressure
+Both, your aircraft's unit first
+hPa only (QNH 1013)
+inHg only (altimeter 29.92)
+Military codes
+The AWACS, the JTAC and military control may ask you to authenticate.
+Fill in the codes
+Push-to-talk keys
+In addition to the SRS ones. They transmit on all your radios that are on.
+Joystick button
+Keyboard key
+Microphone
+Device
+Mic level
+Test my voice
+ATC voice
+Audio output
+Volume
+Speech rate
+Radio effect
+ATC language
+English
+French (option)
+In French, every station understands you in both languages. NATO code words stay in English.
+Speech recognition
+Accuracy
+Accurate
+Light
+CPU cores used
+Keep my last 60 messages<small>On this PC only, to fix misunderstood phrases.</small>
+Realistic radio range<small>Distance and terrain.</small>
+A personality for each controller
+Altimeter reminder at transition<small>The copilot calls “set 29.92” in the climb, the QNH in the descent. Silent if set to “Stays silent”.</small>
+Controller mistakes<small>Rare and quickly corrected.</small>
+Controller handover<small>The voice changes during the flight.</small>
+Other aircraft on the radio<small>ATC also talks to them, in Solo mode.</small>
+Subtitles in DCS
+Position
+Top
+Centre, for VR
+Bottom
+Size
+Small
+Medium
+Large
+Also show what Ogma understood
+Try it
+In the game chat, start with “atc”: “atc request taxi”. Other players see your message.
+Write the page
+Real-time Tacview
+Read positions through Tacview
+Server address
+example.com:42674
+Password
+DCS link
+Show Ogma on a device on the same network
+QR code of the address
+Share settings
+Codes, realism, checklists: a single file for your squadron.
+Create or open a file
+Update
+<span></span> <a target="_blank" rel="noopener">Download Ogma.exe directly</a>, then close Ogma and replace the old file.
+Check now
+What's new
+What's new in this version
+Check for a new version every day
+Licences
+Strike target at this point
+Time on target, in how many minutes
+Confirm
+Cancel
+Got it
+Live radio report
+Radio
+Frequency
+Status
+SRS key
+ATC listening
+Close
+Ogma radios
+The AWACS, the JTAC and military control challenge you on first contact. You have 30 seconds to answer. A wrong answer brings a new challenge; after three failures the station ignores you for 3 minutes. You can challenge them too.
+The rule comes from ACP 125, the Allies' public radio manual. The codes are made up on this PC, for the game only.
+Ask me to authenticate
+Method
+Table: two letters, you answer one letter
+RAMROD word: two digits, you answer two letters
+Password and reply
+Today's table
+The first letter of the challenge gives the row, the second a letter in that row. At the end of the table, go back to the start.
+Letter to answer
+Just below
+Just to the right
+Table, one row per line
+Word of the day
+Ten letters, all different. Each letter carries a digit.
+RAMROD word
+The station says
+You answer
+Choose simple English words: Ogma recognises them better.
+Save
+Draw new codes
+Put on the kneeboard
+DCS reads the kneeboard when the mission loads. In a shared game, everyone must have the same codes.
+Military codes, Ogma
+Read each phrase as you would in flight, with your usual accent and microphone. Ogma shows what it heard and whether it understood the request.
+The recordings stay on this PC. Read at least 15 phrases, then tune Ogma to your voice: it replays your phrases with several settings and keeps the best. Allow a few minutes, not during a flight.
+Start talking
+Next phrase
+Tune to my voice
+Normal setting
+Delete my recordings
+Test my voice, Ogma
+Radar
+Zoom in
+Zoom out
+Take a position
+Click a position at the top: you hold it, Ogma keeps the others. On yours, it no longer transmits and suggests each reply here.
+You can say it yourself on SRS, on the right frequency, or let Ogma's voice say it.
+To say
+Aircraft in contact
+Filed plans, not yet in contact
+Free message
+Say
+If I do not answer, Ogma speaks after
+never
+Ogma controller
+Scores and ranking
+Delete all flights
+Ogma debriefing
+radio
+map
+Map
+airfield
+check
+Checklist
+Map of traffic around the airfield
+Callsign
+Name in DCS or SRS
+Aircraft
+Number of aircraft
+Flight rules
+Departure
+Destination
+Alternate
+Departure, mission time
+Altitude, in feet
+Speed, in knots
+Planned duration, in minutes
+Endurance, in minutes
+Route, waypoints
+Direct Kutaisi, then work area
+People on board
+Mission
+Training, escort, close air support
+Remarks
+File the plan
+Save the file
+Copy the code
+Withdraw my plan
+Friends' plans
+Give them the form: it opens in a browser, without Ogma. They send you back the file or the code.
+Download the blank form
+Drop received files here, or paste the codes
+Add
+Choose files
+Flight plan, Ogma
+Replay
+Back to the debriefing
+Flight path
+Zoom in
+Zoom out
+Follow
+Play
+Moment in the flight
+Speed
+ATC voice at ×1
+Ogma replay
+Get your squadron set up the same way with a single file. Your callsign, name, keys, sound and passwords never go into it.
+Create a file
+Download the file
+Open a received file
+Nothing changes until you confirm. Your current settings are kept in config.json.bak.
+Choose a file
+Apply the ticked settings
+Share settings, Ogma
+Ogma guide
+Search for a phrase
+Getting started
+Talking on the radio
+Learn in six lessons
+School mode, score and debriefing
+Presets with military controllers
+Play the controller
+Map and kneeboard
+Radio range
+In DCS: subtitles and chat
+Playing with others: Shared mode
+Linking several Ogmas
+With friends, on someone else's server
+Other aircraft on the radio
+Copilot, crew chief and checklists
+Ogma on a phone or tablet
+AI aircraft, escort and missiles
+Visual departure
+Pressure and transition
+Visual arrival and traffic pattern
+Instrument flight (IFR)
+Runways, beacons and flight plan
+Closed runway
+Local procedures: Nellis
+Civil and military control
+Military authentication
+AWACS (Magic)
+Guided interception
+Surface-to-air threats
+Group strike
+Close air support with Warrior
+Range
+Range scores
+Scramble, return and rescue
+Helicopters
+Flying in formation
+Air-to-air refuelling
+Emergencies
+Special procedures
+Ways of speaking by country
+Controllers' personalities
+Speaking French
+Being better understood
+“Traffic on the runway” when the runway is empty
+“No station” on your frequency
+If the voices do not download
+Updating Ogma
+What Ogma does not do yet
+Ogma is a voice air traffic controller. You speak English into your microphone (or French, <a href="#francais">as an option</a>), it understands what you mean and answers. Everything runs on your PC, with no subscription.
+First use
+In the Ogma window, click <b>Download the voices</b> and wait for it to finish.
+Check your microphone: the level bar moves when you speak.
+Write your callsign, for example Colt 1-1. Your DCS name is accepted too.
+Click <b>Install the link</b> if the DCS status asks for it, then restart the mission.
+In flight, set an ATC frequency on a radio, hold your SRS radio key and speak.
+Without starting DCS
+Choose <b>Phraseology training</b> under Source: a virtual aircraft follows the instructions. It is the best place to learn. You can also type your messages instead of saying them.
+The DCS light
+<b>Green</b>: connected.
+<b>Orange</b>: DCS is paused, you are not in an aircraft yet, or the server blocks your position. The light says which.
+<b>Red</b>: DCS is not running, or the link is not installed.
+The server indicator
+On a multiplayer server, a line under the light shows what its owner allows, according to DCS itself: <b>✓</b> allowed, <b>✗</b> refused.
+<b>Your position</b> (“Allow Ownship Export”): without it, Ogma cannot see you and answers from what you report.
+<b>Other aircraft</b> (“Allow Object Export”): without them, Ogma guides you as if you were alone, with no traffic information.
+Only the server owner can change these settings. In single player, the line stays hidden if everything is allowed.
+The shape of a message
+Who you call, who you are, what you want. After that, your callsign and your request are enough.
+Full first call
+Contact already made
+What to read back
+Read back the runway, clearance, heading, altitude, frequency and transponder code. If you get the runway wrong, Ogma corrects you.
+Ask for a repeat
+Understood, I will do it
+I cannot
+Test the radio
+When ATC stays silent
+If you read an instruction back correctly, ATC says nothing: that is the rule, its silence means “correct”. It only speaks to correct a wrong runway or code. Only the IFR clearance gets “readback correct”.
+Reading back “report operations complete” does not end your mission
+To really end it, say only this
+Ask for information
+Ground, tower, approach, en-route control, the AWACS, Warrior and the range all answer these requests. “Say”, “request”, “what is” or “say again”: the wordings are equivalent.
+The pressure
+The runway in use
+The wind
+The weather
+Transition altitude and level
+A frequency: ground, tower, approach, control, military or AWACS
+The frequency of another airfield
+Frequencies
+Each position only hears its own frequency, shown in the Ogma window. The tower keeps the DCS frequency. Ground is at +0.2 MHz and approach at +0.4 MHz: that is Ogma's choice. The other agencies also have frequencies specific to Ogma.
+If Ogma does not answer
+The window shows “Not received”: you are not on the right frequency, or your radio is off.
+It asks “confirm…”: answer “affirm” or “negative”.
+It says “say again”: speak more slowly, in short sentences.
+To do in “Phraseology training”, with <b>School mode</b> ticked: Ogma prompts every phrase. Each lesson takes a few minutes.
+<b>Taxi and take off.</b> Start at “Parking”. Ask for start-up, taxi, then take-off.
+<b>Traffic pattern.</b> Start at “Downwind”. Report downwind, base and final, then vacate the runway.
+<b>Visual arrival.</b> Start at “Short arrival”. Call the tower and follow the reporting point you are given.
+<b>Radar vectors and ILS.</b> Start at “Long arrival”. Ask for “vectors”, then do it again with “request ILS approach”.
+<b>Threat.</b> In flight, add “Enemy fighters” and ask Magic for “bogey dope”.
+<b>Carrier.</b> Start at “Carrier”. Call Marshal and go all the way to the ball.
+The prompted phrase
+Tick <b>School mode</b> in <b>School and exercises</b>. Ogma writes in green the next phrase to say, and when to say it, in its window and in DCS. If there is nothing to say, it tells you what to do.
+The score of each message
+Ogma scores each message you say out of 10. It takes points off in these cases:
+message not understood: 5
+callsign forgotten: 3
+runway, heading, altitude or code not read back: 2 each
+“yes”, “OK”, “please”, “can I”: 1 each
+station not named on first call: 1
+message too long: 1
+The score is about words, not your accent. If Ogma misheard, it can be unfair.
+The debriefing
+<a href="/debrief">Debriefing</a> keeps your last 60 flights on this PC. For each one: radio score, strong points, points to work on with an example from the flight, progress, landings and transcript. Vertical speed at landing is approximate.
+<b>Skills</b>: readback, callsign, clarity, standard words, brevity, first call, speed, fluency. The white line shows your five previous flights.
+<b>Reaction time</b>: from the end of the ATC message to your first word, for each instruction and by flight phase. It is only measured by voice.
+<b>Estimated workload</b>: for each phase (ground, departure, en route, mission, approach, pattern, final), Ogma combines reaction, problem messages, hesitations and radio density. It is an estimate: nobody can read mental workload in a voice. The calculation is written under the charts.
+Review the flight
+The “Review the flight on the map” button replays your path, altitude and nearby aircraft, with the radio at the same moment. Click a message to jump to it. At ×1 speed, the ATC voice can read its messages again. Recording starts with your first radio message.
+The instructor
+Twenty seconds after you stop at parking, a voice gives a short review: radio, reactions, final, touchdown, weapons, then a single piece of advice. It speaks French if you chose ATC in French, otherwise English; the text stays in the debriefing. To turn it off: “Instructor” setting. At least two minutes of flight are needed.
+The <a href="/plan">Flight plan</a> page replaces the old destination setting. Fill in what you know, then “File the plan”. Only the callsign, the map and the departure or destination are required.
+What control does with it
+On first contact on the ground, it says “flight plan received”.
+It uses your destination, your altitude and the number of aircraft. “Request IFR clearance” is enough.
+The plan opens at take-off and closes after landing at the destination or alternate.
+It does not follow the route point by point: it says “via flight planned route” and guides you to the destination.
+Check your plan
+Close it yourself
+The answer
+Friends' plans
+<b>With Ogma:</b> in Shared or Friends only mode, everyone files their plan and every Ogma receives it, even remotely. Nothing to set on the router.
+<b>Without Ogma:</b> download the blank form and send it. It opens in a browser, on PC or phone. Your friend sends you back the file, or a code to paste, for example in Discord.
+Drop the received files on the page, several at once if you like, or paste the codes.
+In Shared mode, control matches a plan to its pilot by name, otherwise by callsign. So write the same one as in SRS. Unused plans also appear on the Controller page. A plan is kept for 18 hours.
+Every Ogma on the SRS server can read filed plans: do not write anything personal in them. Without a common SRS server, sending directly over the internet would need an outside service or router settings; the file and the code avoid both.
+A military controller gives you a channel of your radio instead of a frequency: “contact Magic, push channel 19”. A civil controller always gives the frequency. Military means: military en-route control, the AWACS, the JTAC, the carrier and the range. Airfield towers, ground and approach count as civil.
+<b>“Wrong preset, say frequency”</b>: the channel is not the right one. It gives you the frequency, and does not give that channel again for the rest of the mission.
+<b>“Say frequency”</b>: it gives you the frequency of the last change.
+Where the channels come from
+Ogma reads your aircraft's presets from the loaded mission. They are shown under your radios with the station listening on each one.
+A military station has no frequency in DCS. So Ogma gives it a free channel of your aircraft, never that of a tower within 60 NM. When there are too few channels, the last stations stay on frequencies.
+These stations also listen on their usual frequency.
+In Shared mode, each player gets the channel of their own aircraft.
+Limits
+If you change a preset in the cockpit or load a DTC cartridge in flight, Ogma does not see it: say “wrong preset”.
+On a server client, DCS may not provide the mission. With no presets read, everyone uses frequencies.
+MiG-21bis: frequencies only, its channel numbering is not confirmed.
+If your squadron talks on a channel taken by a station, Ogma may think you are calling it. In that case untick “Presets with military controllers” in <b>Frequencies and radios</b>.
+The <a href="/controle">Controller</a> page lets you hold one or more positions: ground, tower, approach, civil or military control, AWACS, JTAC, range. Ogma keeps the others.
+How it works
+Click a position to take it. Click again to give it back to Ogma.
+When a pilot calls you, their request appears on their strip and the reply Ogma would have given arrives in “To say”.
+Edit the text if you like, then “Say”: Ogma's voice transmits it on the frequency. Or say it yourself on SRS.
+To speak without waiting for a call, click an aircraft's strip: ready-made orders or free message.
+If you are afraid of being swamped, choose a delay: after it, Ogma gives its reply for you. A suggestion left alone disappears after three minutes.
+With friends
+The controller starts Ogma in Shared mode, on the same SRS server as the pilots. As soon as they take a position, their Ogma takes over from the others, provided everyone has version 0.28.0 or later. They write their SRS name in “Your name in DCS”, so that Ogma does not take their voice for a pilot's.
+Without being in the mission, they only see aircraft whose pilot also has Ogma in Shared mode. They choose the airfield in the settings.
+A friend next to you can control from a tablet: turn on display on a device on the same network, then open the address given by the Controller page.
+Good to know
+Ogma follows the situation as if its suggestion had been said. If you give a very different order, use the ready-made orders: it takes them into account.
+The <a href="/partage">Share settings</a> page creates a file to send to your squadron: airfield, language, SRS server address, realism, military codes, strike, checklists and local procedures. You tick what you want.
+Your callsign, name, keys, sound and passwords never go into it. Military codes are readable in the file: send it only to your team.
+Whoever receives the file sees its content before applying it. The SRS address is not ticked in advance. Their old settings stay in config.json.bak.
+In <b>School and exercises</b>: nine exercises, from visual departure to carrier landing. With the “Phraseology training” source, Ogma places the aircraft and the traffic. With DCS, place yourself. Each step is ticked once completed.
+Half of the score out of 10 comes from the steps, half from your phraseology. It is kept in the debriefing.
+Arrival with traffic
+Instrument approach
+IFR clearance
+Working with the AWACS
+Close air support
+In-flight emergency
+Carrier landing
+The map shows your aircraft, visible traffic, the mission's zones and, in green, the route given by ATC: taxi route, heading or entry point. Use the wheel to zoom. Beyond 15 nautical miles, the other airfields appear.
+“Write the kneeboard page” creates a page with the frequencies, runways and beacons of the chosen airfield. DCS reads it when the mission loads: it does not update it in flight, so the last clearance is not on it. To hear it again: “say again”.
+In VR, choose “Centre” subtitles. They use a DCS window, like the chat. This remains to be checked with a headset.
+A VHF or UHF radio works in line of sight. Low or behind a mountain, ATC can no longer hear you: the window says “out of radio range”. Climb or get closer.
+Within 10 miles of the airfield, the link is always good.
+At the edge of range, the voice is covered in noise and ATC says “you are weak and broken”.
+Rough figures over the sea: 45 miles at 700 feet, 180 miles at 20,000 feet.
+Terrain comes from real data in 5 km cells: the result is approximate.
+To avoid it, untick <b>Realistic radio range</b> in <b>Control realism</b>. In Shared mode, SRS sets the range.
+The DCS link adds a small script in Saved Games, never in the game folder. <b>The first time, close DCS and start it again</b>: it only reads these scripts at start-up.
+<b>Subtitles.</b> ATC messages appear at the top of the screen. The <b>DCS subtitles</b> button, at the top of the Ogma window, turns them off or on. Position and size are set in DCS link.
+<b>What Ogma understood.</b> Your phrase is shown too, and “Not received” if nobody is listening on your frequency.
+<b>Game chat.</b> Write “atc” then your request, for example “atc request taxi”. The answer is shown to you only, but your message is seen by other players.
+In Solo, only you hear ATC. In Shared, Ogma connects to your SRS server like a player and controls everyone. <b>One Ogma is enough</b>, preferably the game host's. The others install nothing: SRS is all they need.
+Connect SRS to your server, then choose Shared under <b>Mode</b>. Ogma joins the server SRS is connected to on its own, or waits for SRS to connect. Without SRS on this PC, write the server address.
+If SRS changes server, Ogma stays on the old one. Click Shared again to follow SRS. Only use this mode on a server whose host agrees: all players tuned to ATC hear it.
+Wait for “Connected”. “Ogma ATC” appears in the SRS client list.
+Everyone sets their radio to the ATC frequency shown by Ogma, and speaks with their usual SRS key.
+The callsign is the SRS name. “Viper 2-1 | Bob” is accepted both ways, and a DCS callsign said on the radio is remembered.
+ATC spaces players from one another and does not give a runway already promised to someone else.
+Ogma only transcribes what is said on its frequencies, and nothing leaves your PC.
+Positions come from the host's DCS. If the server hides them, everyone is guided as if they were alone.
+With the link installed on the host, a player without SRS can write “atc request taxi” in the game chat.
+An encrypted SRS key (KY-58) is not heard.
+Your PC works out everyone's speech: allow a few more seconds if several people talk at once.
+Several players can run Ogma in Shared mode, on the same SRS server. The programs find each other: only one controls, with a single voice for all.
+<b>Pooled positions.</b> Each Ogma gives the position of its aircraft. The one in control sees everyone, even if the server hides other aircraft.
+<b>Relay.</b> If the one in control drops out, another takes over within seconds and asks for the last request to be repeated. Current clearances are forgotten.
+<b>Who is in control?</b> The Mode section tells you. The first to arrive keeps control.
+Nothing to install on the server, no port to open: everything goes through SRS. Everyone needs version 0.22.0 or later.
+For flying together on a public server. <b>Only those who have Ogma and your code</b> talk to ATC and hear it. A single control guides you all and spaces you from one another. Other players are neither listened to nor controlled.
+Choose <b>Friends only</b> under <b>Mode</b>. One of you clicks <b>Create a code</b> and gives it to the others, who paste it.
+Connect SRS to the server as usual. Ogma joins it on its own.
+Give yourselves different callsigns in <b>Aircraft and callsigns</b>. If two are identical, ATC uses the player name.
+<b>Your voice.</b> Your SRS radio key still transmits on SRS: players tuned to that frequency hear you. To talk only to ATC, use Ogma's key, chosen in <b>Voice, mic and keys</b>.
+<b>What others see.</b> One “Ogma, sans voix” line per friend in the SRS client list, with no radio. Your positions and messages go through this SRS server, encrypted with the code. An admin may refuse this connection: ask them whether they agree.
+<b>Without going through that server.</b> In <b>Frequencies and radios</b>, all write the address of another SRS server, for example your own.
+<b>Positions.</b> Everyone gives their own, even if the server hides other aircraft. The server must allow the export of your own aircraft.
+<b>Language.</b> ATC speaks the language set by whoever is in control.
+<b>AI aircraft.</b> They do not obey in this mode.
+All keep the latest version. From 0.34.3, the most recent Ogma takes control and points out the friends who need to update. If the one in control stops, another takes over: then repeat your last request.
+In Solo, ATC also talks to the airfield's other aircraft: taxi, take-off, landing, vacating the runway. These exchanges follow what the aircraft really do, if the server shows their position. They stop as soon as you speak or ATC calls you. Only answer to your callsign.
+Not for you
+Each controller always keeps the same voice. To turn these exchanges off: “Other aircraft on the radio” setting.
+They talk to you on board, whatever your frequency. Hold your push-to-talk key and start with their name.
+“Copilot, request landing”: they make the request for you, on your frequency.
+“Copilot, take the radio”: they read back and make the expected calls. “Copilot, my radio”: they stay silent.
+“Copilot, read back only”: they only read back.
+“Copilot, what did he say”: they repeat the last instruction.
+They do not change the frequency: they tell you which one to set. Start-up, taxi and arrival are still up to you. Their messages do not count in your score.
+Crew chief
+“Crew chief, ready to start engine one”
+“Crew chief, remove the chocks”
+“Crew chief, ready to arm”
+“Crew chief, guide me to parking”: they guide you back to your starting spot, then say stop.
+It is only a voice. For fuel, weapons or ground power, use the DCS menu. DCS does not allow an aircraft to be moved backwards: no pushback.
+Say “before takeoff checklist”, “landing checklist” or “checklist”: the list suited to your aircraft is read item by item. Answer “checked”, or the expected answer, to go to the next item. “Cancel checklist” stops it. Buttons in the window and on the phone.
+These are memory aids written for Ogma, not official documents. For your own, create <b>checklists.txt</b> in Ogma's data folder: a line <b>[aircraft]</b>, a line <b>= takeoff | English title | French title</b>, then <b>item = answer | item = answer</b>.
+Open <b>Phone and tablet</b> and tick <b>Show Ogma on a device on the same network</b>.
+If Windows asks, allow Ogma on private networks.
+Scan the code with your phone, connected to the same network as the PC.
+You see the messages, the map, the frequencies and the checklists, and you can write to ATC. The address contains your access code: do not give it away. Everything stops when you untick the box.
+The AWACS may give you a rescue, a ferry flight, a passenger or a reconnaissance. It sometimes offers one itself, in flight, when the sky is quiet. To turn it all off, untick <b>The AWACS may give me missions</b>.
+Ask for a mission
+Choose the kind: rescue, ferry, passenger, reconnaissance
+Accept
+Abandon
+The destination is on the map. Ogma judges by your position: it creates neither survivor nor passenger in DCS.
+Open <b>Copilot and missions</b> and tick <b>Command AI aircraft</b>. It works in Solo, and in Shared when the game is hosted on the PC of a player who has Ogma and this option: their Ogma then takes control. It never works on someone else's server, nor in Friends only. No order is given to a player's aircraft.
+Traffic waits for you
+When you are waiting to take off or arriving, ATC holds the AI aircraft in your way, more than 3 miles from the runway, then releases it after you. An aircraft already on short final keeps its priority.
+An escort
+“I need an escort”: two aircraft join you. F-15C, Su-27 on the red side, P-51 or Bf 109 in 1944.
+“Escort, cover me”: they follow you and fire at whatever approaches.
+“Escort, attack”: they engage enemy aircraft within 90 km.
+“Escort, weapons hold”: they follow you without firing.
+“Escort, orbit here” then “Escort, go home”.
+In French too: “Escorte, couvrez-moi”, “attaquez”, “ne tirez plus”, “attendez ici”, “rentrez”.
+Missile trainer
+Tick <b>Missile trainer</b>. A voice calls the direction and distance of each missile coming at you, then “Break now”, then “You would have been hit” or how far away it passed. If AI aircraft are ticked too, the missile is destroyed just before impact and you carry on flying. Otherwise it explodes normally. A server that hides objects blocks the calls.
+If the window says DCS forbids scripts
+Some versions of DCS ask for a permission. Ogma does not add it itself, because it applies to every script installed in your Saved Games, not just Ogma. If you accept it, create or complete the file <b>Config\autoexec.cfg</b> in your DCS Saved Games with these three lines, then restart DCS:
+To go back, delete these lines.
+Listen to the ATIS
+Set a radio to the airfield's ATIS frequency, or click <b>Listen</b> next to that frequency. You hear the runway in use, the approach to expect, the wind, visibility, clouds, temperature and pressure. The letter changes when they change.
+Remember the letter
+Give the letter on first call: ATC tells you if it is current
+Ask for the same information on the radio
+On the ground
+Start-up
+Taxi to the holding point
+You follow taxiway Whiskey to holding point Alpha, then you will backtrack the runway. Read back the runway and the holding point
+Lost on the ground: the next turn, with the distance. Ask again at each turn
+Ogma also warns you if you leave the route
+The taxi message also gives the pressure and your transponder code. If you read back a wrong code, ground corrects you once.
+Read back the runway and the code
+Take off
+Ready at the holding point
+Line up and wait. This is not a take-off clearance
+Given once you are lined up and stopped. Read back the runway and the clearance
+Take off without waiting: the clearance comes at once if the runway is free
+The tower also directly clears an aircraft already lined up, a helicopter on its spot, or a departure just before an arrival, so as not to block the runway.
+In the air
+You leave the frequency
+Not ready
+Pressure in your unit
+ATC gives the pressure in your aircraft's unit, then in the other. F-16, F/A-18, A-10 or AH-64: inches of mercury first. Mirage 2000 or JF-17: hectopascals first. Russian aircraft: QNH, then millimetres. To hear only one unit, go to <b>Aircraft and callsigns</b>, pressure setting.
+In an F-16. Either one is enough for the readback
+Transition altitude and level
+DCS has none: Ogma adds them. Up to the <b>transition altitude</b>, you fly on QNH and speak in feet. From the <b>transition level</b> up, you fly on the standard setting, 29.92 or 1013, and speak in flight levels. Between the two, you climb or descend, you do not fly level.
+<b>Climb</b>: at the transition altitude, set 29.92 (1013).
+<b>Descent</b>: at the transition level, set the QNH.
+<b>Cross-check</b>: compare your altimeters after each change.
+The level is given by the ATIS, on arrival and with the first descent that goes below it.
+Descent through the transition
+You asked to level off between the two
+The altimeter reminder
+The copilot says “Transition altitude, set 29.92” in the climb, then “Transition level, set altimeter 29.91” in the descent. They only do so if they have the radio: set to <b>Stays silent</b>, they say nothing. The reminder can also be turned off alone, in <b>Control realism</b>.
+Where the values come from
+Published by the country: western Georgia 7,000 feet and FL 090, Tbilisi 11,000 and FL 130, Emirates and Oman 13,000 and FL 150, Germany 5,000, Finland 5,000, Kirkenes 7,000 (used for all of Norway), United States 18,000.
+Elsewhere, Ogma calculates: at least 5,000 feet, 3,000 above the airfield, 2,000 above terrain within 12 nautical miles, rounded up to the next thousand. It is not the real value.
+The level follows the day's pressure: at least 1,000 feet above the transition altitude. When the pressure drops, it goes up.
+In Nevada, the level is not said on the radio, as in real life. In 1944, everything stays in altitudes.
+The line at the top of the window shows both values. The 250-knot limit below FL 100 is not applied: combat aircraft are exempt.
+First call
+Be guided with headings
+Overhead arrival then break
+Downwind, full stop landing
+On base
+Go-around
+Runway vacated
+Back to parking
+Keep flying patterns
+Cross the zone
+Climb without levelling off after take-off
+Ask for the wind
+Ask for the pressure
+Traffic
+An aircraft to watch
+You see it
+You do not see it
+If the server hides other aircraft, Ogma guides you as if you were alone.
+Clearance on the ground. Read back the transponder code
+Change level
+Descend
+Hold
+ILS approach, if the runway has one in DCS
+Established on the centreline
+Ogma talks down to the threshold, you do not answer
+Missed approach
+Go back to visual
+The F/A-18C has no civil ILS: the radar approach is its default choice.
+Terrain
+Ogma knows the highest point of each cell of about 5 km, on 12 maps. It guides you 1,000 feet above it, refuses a descent that is too low and warns you if you descend towards terrain while being vectored or flying IFR. In visual flight, height remains your responsibility. Where terrain is too high around the centreline, it answers “unable vectors”.
+Safe altitude within 25 miles, and where the highest point is
+Climb immediately
+Ogma knows 473 airfields, 116 of them with several runways. It uses one runway at a time: the main one, or another if the crosswind on it exceeds 10 knots. Ask for the one you want.
+Wind and weather
+The runway in use faces the wind from 3 knots. It only changes if the wind moves to the other side.
+Five airfields in the Caucasus have different landing and departure directions, including Batumi. They keep them up to 6 knots of tailwind.
+Below 5 km visibility or a 1,500-foot ceiling, the ATIS announces an ILS or radar approach. If you are visual, ATC warns you and grants special VFR, or advises IFR below 1,500 m or 600 feet.
+Ogma reads the weather from the loaded mission. With dynamic weather, or if a server hides it, it keeps the wind measured at your aircraft and says nothing about clouds.
+Enter anyway, staying clear of clouds
+With parallel runways, add “left” or “right”
+Wrong parallel: correct it or ask for the other
+The airfield's TACAN, VOR, NDB and ILS, from the DCS beacons
+Bagram, Kabul and 1944 airfields with several runways are placed to within a few hundred metres: trust your eyes for the centreline, not radar vectors.
+Taxi and cross a runway
+In the Caucasus and at 211 airfields in Syria, Germany, Kola and the Persian Gulf, ATC follows the DCS taxi layout: it names the holding point and the taxiways when DCS names them. If the route crosses another runway, it says so at once, then clears the crossing when you get close and the runway is free.
+Taxi, but stop before runway 07
+Cross without stopping
+Wait: an aircraft is arriving
+Turn-by-turn guidance if you are lost
+Reporting points
+Outside the Caucasus, reporting points are real towns and villages around the airfield, visible on Ogma's map. ATC gives the heading and distance. 97 airfields have none: they use direction and distance.
+File it on the <a href="/plan">Flight plan</a> page. “request IFR clearance” then picks up the destination and level. Details in <a href="#plan">Flight plan</a>.
+If other aircraft are taxiing ahead of you, ground gives your number and a wait estimated at two minutes per aircraft.
+A runway closes in three cases: a bomb hit it, an aircraft or vehicle is stuck on it, or you click <b>Close the runway</b> for practice.
+Choose: wait or divert
+Wait
+Divert
+If the airfield has another open runway, ATC gives it to you.
+On short final, it sends you around.
+When it reopens, it calls you back.
+DCS does not report runway condition. Ogma tracks the bombs and wrecks it sees: a server that hides objects hides that too. The 45 minutes are Ogma's choice.
+Nellis has its own visual departures and recoveries, like the real base. They come from public documents: for DCS only. Runway 21 is preferred, even with 10 knots of tailwind.
+<b>Runway 21 departures</b>: FYTTR, DREAM, CRAIG. <b>Runway 03 departures</b>: FLEX, FYTTR.
+<b>Recoveries</b>: STRYK (both directions), ACTON (runway 21). The break is at 3,500 feet.
+Answer to “request strike recovery”
+Say “request flex departure”, “request strike recovery” or “what departures are available”. STRYK is said “strike”, FYTTR is said “fighter”.
+For another base, create <b>procedures.txt</b> in Ogma's data folder. A line <b>[Map | Airfield]</b>, then <b>dep NAME = ways to say it | 21 | instructions</b>, <b>rec NAME = ways to say it | 21 | point to report | instructions</b> and <b>point NAME = latitude longitude</b>. Read again at start-up.
+Away from airfields, two agencies follow you: one civil and one military. Their names change with the map: Tbilisi Radar, Nellis Control, Kingpin…
+Switch to military, separation is up to you
+Switch to civil
+End of the tactical mission
+Already on the ground
+“OAT” and “CAM” mean the military regime, “GAT” and “CAG” the civil regime. Ogma understands all four.
+Transponder
+Set the code, then press IDENT
+Say it is done
+Ident is only requested if traffic is moderate or heavy.
+The code changes with each agency: airfield, civil control, military control, neighbouring country. Ground, tower and approach of the same airfield share the same code. When you leave the frequency VFR, you go back to the common code.
+Modes by aircraft
+Mode 3: the 4-digit civil code, requested everywhere.
+Mode 1 (2 digits), mode 2 (4 digits) and mode 4 (encrypted, no code): requested only by the military, and only if your aircraft has them.
+F/A-18, F-16, F-15E, F-14, A-10C, M-2000C, Mirage F1, AH-64: all modes. F-5E, JF-17, C-101, SA342, UH-1H: 1, 3 and 4. Viggen: 3 and 4.
+MiG, Sukhoi, Ka-50, Mi-8, Mi-24 and 1944 aircraft: no code requested, identified by position.
+Military control request to an F/A-18
+Mode missing or failed: it is not requested again
+No transponder
+For some aircraft, the list of modes comes from the real aircraft and has not been checked in DCS. If a requested mode does not exist, say “negative”.
+The AWACS, the JTAC and military control may ask you to prove who you are. It is off to begin with. Open <a href="/codes">Military codes</a>, draw codes or write your own, then tick the box.
+The challenge: row T of your table, letter R
+Your answer: the letter just below. You have 30 seconds
+Three methods: the table, a ten-letter RAMROD word, or a password and its reply.
+A wrong answer brings a new challenge. After three failures, the station ignores you for 3 minutes.
+“Unable”: you do not have the codes. Call back when you do.
+Once recognised, you are left alone for an hour on that station. A distress call always gets through.
+You can challenge the station: “Magic, authenticate Alfa Bravo”. It answers with the same table.
+The <b>Put on the kneeboard</b> button writes a page of codes in DCS, read at the next mission. The words “authenticate” and “I authenticate”, the 30 seconds and the three tries come from ACP 125, a public manual. The codes are made up, for the game.
+The AWACS uses the callsign of the one in your mission: Overlord, Magic, Wizard, Focus or Darkstar. To choose another, write it in <b>Aircraft and callsigns</b>. This guide shows the name in use. With no AWACS in the mission, or if it cannot be read, it is Magic. A Russian AWACS only has a number: it keeps Magic.
+Magic answers on its own frequency. You can talk to it on one radio and keep the tower on the other. “BRAA” gives the heading to take, the distance, altitude and aspect of the group.
+Checking in
+The nearest non-friendly group
+Heading 320, 30 nautical miles, 20,000 feet, towards you
+All groups
+Who is at heading 320, 30 nautical miles?
+Heading to the airfield
+Heading to the carrier
+Heading to the tanker
+Your position from the airfield
+The vocabulary
+<b>hot</b>: coming towards you. <b>flank</b>: at an angle. <b>beam</b>: passing sideways. <b>drag</b>: moving away.
+<b>hostile</b>: enemy. <b>bogey</b>: unknown. <b>clean</b>: nothing seen.
+Once in contact, Magic warns you by itself of a nearby threat. It only sees what the server lets it see. If positions are hidden, it says “no picture available”.
+Magic takes you to the target: intercept heading, updated position, enemy manoeuvres, then the next group.
+Engage the nearest enemy group, within 100 miles
+Follow the “vector”
+You have it on radar: Magic stops the headings and only calls manoeuvres
+You lost it: the headings resume
+Go to the next group
+The target turned
+If an aircraft's side is unknown, Magic puts you behind it and says “identify, do not fire”. The server must show other aircraft.
+When in contact with Magic, you are warned before entering the range of an enemy site, with a heading to avoid it. Ogma's map shows the sites in red.
+The three nearest sites
+A route around the sites, drawn in green on the map. Magic calls each turn
+The same towards the strike or JTAC target
+Turn before the circle
+The ranges are those of the DCS units, ignoring your height and the terrain: it is on the safe side.
+Guns and shoulder-launched missiles are not called.
+Ogma sees enemy sites up to 150 miles away, and only if the server shows the units.
+One target, one time, and a slot for everyone. Right-click the map, choose the time, or ask Magic: it then takes the nearest enemy ground group.
+Create the strike, or join it if it exists
+Choose your role: escort, SEAD or strike
+Your slot, your altitude block and the departure time
+Cancel everything, for everyone
+The escort goes 3 minutes before the time, air defence suppression 2 minutes before, then the attackers, one minute between flights.
+Magic says “push” when it is time to go, then corrects you if you are more than 20 seconds off.
+In Shared mode, all players on the SRS server share the same strike. It works in single player too.
+The intervals and the 2,000-foot blocks are Ogma's choices.
+Warrior is the forward air controller. It sees the vehicles that the DCS export lets you see. If the server hides them, it tells you and does not control. To practise: “Phraseology training” source, “Ground targets” traffic.
+First contact
+Ask for the target coordinates
+Altitude, target, position, friendlies, egress
+Start of the pass, nose to the target
+Cleared to fire. “abort, abort, abort”: do not fire
+Pass complete: Warrior counts what is left
+Heading and distance
+Leave
+Range Control manages the passes and gives <a href="#score">your score</a>. The range comes from the mission, by its name: see <a href="#zones">Restricted zones and ranges</a>.
+Enter
+Each pass
+End of pass
+Leave
+Once cleared on the range, release: Range Control gives the impact distance and its clock position relative to your attack heading. “Shack”: within 5 metres. For a salvo, it gives the best impact and the average.
+12 metres short
+Your results and your rank
+The distance is to the nearest vehicle or object within 500 metres, otherwise to the centre of the range. Shells and cluster bombs are not scored. The ranking is in <a href="/debrief">Debriefing</a>. The server must allow objects to be read.
+On Magic's frequency.
+On the ground, ready: Magic sends you as soon as an enemy comes within 100 nautical miles
+Scramble take-off
+Mission report
+Return corridor, speed, altitude
+Check the transponder, read through SRS
+Crew ejected
+Marks the position under your aircraft
+Heading, distance and coordinates
+Recovered
+If you report your ejection on the distress frequency, your last position is marked. In Shared, all players can ask for it. Ogma creates neither helicopter nor survivor in DCS.
+At parking: take off on the spot, without taxiing
+Avoid the runway centreline
+Direct arrival to parking
+Before landing
+To use the runway, ask for it: “request landing runway 13”.
+Three frequencies: Marshal for arrival, Carrier Approach for the descent, Carrier Tower for the pattern and the ball. The ship must be visible through the DCS export. BRC is the ship's heading. The landing axis is about 9 degrees to the left.
+Case I: daytime, visual
+Within 50 nautical miles
+Hold 2,000 feet above the ship
+At 10 nautical miles, ship in sight
+Overhead
+Cleared to enter the pattern
+Alongside the ship, on the right, 800 feet
+Abeam, 600 feet
+Ball in sight, fuel in thousands of pounds
+Ball not seen: Paddles tells you where you are
+Case II and III: clouds or night
+Ogma chooses according to night, visibility and ceiling: Case II below 3,000 feet, Case III below 1,000 feet, below 5 nautical miles of visibility or at night. To change, ask for it.
+Ask for a Case III
+In the hold behind the ship
+Leaving at the given time
+Passing 5,000 feet
+Ogma then calls the distance, the axis and the heading, then “call the ball” at three quarters of a nautical mile.
+Afterwards
+Hook did not catch
+Catapult launch
+Airborne after the catapult
+Grade: O K, fair or no grade, with the deviations
+The grade comes from your position, twice a second. Ogma does not know which wire you caught and does not replace the DCS landing signal officer.
+The leader speaks for everyone. Ogma treats aircraft flying close to you as wingmen and does not call them to you as traffic.
+On arrival: ATC spaces the aircraft for separate landings
+The leader continues, the wingman drops 2 nautical miles behind
+On Magic's frequency. A tanker must be flying and visible through the DCS export.
+Heading to the tanker, updated until the join-up
+Slow down, join from the left, report when you see it
+Tanks full
+For the contact itself, talk to the DCS tanker on its own frequency: Ogma stops at the join-up.
+Ogma reads the zones of the DCS mission: trigger zones, and drawings from your side, neutral or common. There is nothing to draw. A mission contains many others, so <b>only the name counts</b>. The outline or radius is used as is.
+<b>Restricted zone</b>: the name contains <b>No fly</b>, <b>NFZ</b>, <b>ROZ</b>, <b>Restricted</b>, <b>Prohibited</b>, <b>Forbidden</b> or <b>Interdite</b>. Example: “No fly Bravo”.
+<b>Range</b>: the name starts or ends with <b>Range</b>, or contains <b>Bombing range</b> or <b>Champ de tir</b>. Example: “Bombing range Papa”.
+<b>Ceiling</b>, optional: add “below 5000” or “below FL150” to the name.
+The recognised list is in <b>Airfield, runway and zones</b>, where you can also choose to ignore them. A zone you take off from is not restricted for you.
+In multiplayer, DCS must give the mission to your PC. If the list stays empty, ask the mission author for the names.
+Before entry: heading to go around it
+Inside: heading to leave
+After 45 seconds, on 243.0 and 121.5
+If an aircraft comes to fly alongside you during that time, Ogma announces it as an interceptor: rock your wings and follow it. Ogma does not launch fighters; DCS does not allow it from outside.
+Low on fuel: not an emergency, but no more detours
+Distress
+Emergency without immediate danger
+Practise engine failure
+Abandon the approach
+Gear failure: low pass possible for a check
+Other failure
+Nearest suitable airfield, heading, distance and frequency
+Distress frequency, 121.5 and 243.0
+Monitored everywhere, even far from an airfield. A radio check is refused there, and a non-urgent message gets no reply.
+Answer to a distress call
+Transponder codes
+7700: ATC asks for the nature of the emergency.
+7600: radio failure. ATC speaks without waiting for an answer and clears you to land.
+7500: ATC asks for confirmation, only once.
+Ogma reads the code through SRS. The aircraft must have a transponder there.
+Gear up on short final: ATC calls “check gear, gear appears up”. This depends on DCS data that remains to be checked in flight.
+Hung ordnance
+Straight-in approach away from populated areas, no break
+Practice ordnance: de-arming at the end of the runway instead of isolated parking
+After de-arming
+Arresting cables
+Landing with the hook
+Brakes lost while taxiing: end-of-runway cable
+Cable released
+This is a voice procedure: as far as we know, DCS does not simulate airfield cables, your aircraft will not stop on them. Ogma assumes a cable on every runway of at least 1,800 metres.
+Birds and reports
+Report birds
+Turbulence, icing, clouds, wind shear or braking
+Ask for reports
+The ATIS repeats them for 45 minutes, for all players.
+Flying without a radio
+The tower no longer speaks, it uses light signals
+The same on the way back
+<b>Steady green</b>: take off, or land.
+<b>Flashing green</b>: taxi, or come back to land.
+<b>Steady red</b>: stop, or stay in the pattern.
+<b>Flashing red</b>: vacate the runway.
+<b>Flashing white</b>: go back to parking.
+The signals appear in the window and as a subtitle. If you have not spoken for 5 minutes, rock your wings within 5 nautical miles of the airfield and below 3,000 feet: the tower understands that you have no radio.
+Ogma follows international (ICAO) phraseology. In Nevada, it speaks like the FAA.
+International
+Nevada
+International: stay with tower while you are on the runway
+“Identified” becomes “radar contact”, “climb” becomes “climb and maintain”.
+Frequencies: “decimal” elsewhere, “point” in Nevada.
+Flight levels from 18,000 feet in Nevada, lower elsewhere: see <a href="#altimetrie">Pressure and transition</a>.
+QNH below 1000: the unit is said, “QNH 998 hectopascals”.
+Pressure at airfield level
+Each controller has their own voice, pace and way of greeting. Some point out your slips: “use standard phraseology”. The instructions do not change. Can be turned off in the settings.
+Their mistakes
+A controller sometimes makes a mistake: a runway, a heading, a callsign, a pressure. It is rare, once every six minutes at most, and never during an emergency, a go-around or radar vectors. They correct themselves at once with “correction”, or a few seconds later for a pressure. If you read back the wrong value, they admit their mistake.
+Only the value after “correction” counts
+To avoid it, untick <b>Controller mistakes</b>.
+The handover
+Every 30 to 55 minutes, another controller takes over. The voice changes and they tell you they have your information. There is nothing to repeat. Setting: <b>Controller handover</b>.
+In <b>Voice, mic and keys</b>, choose <b>ATC language: French</b>. One more voice and recognition model must be downloaded once. All stations then answer in French, including AWACS, JTAC, carrier and range. You can speak to them in French or English, even mixed.
+NATO code words stay in English: BRAA, hot, flank, bogey, tally, angels, Charlie. The other aircraft you hear speak English. The English phrases in this guide always work.
+On departure
+Check the radio
+Leave parking
+Ground's answer
+At the holding point
+The tower's answer
+Leaving the zone
+On arrival
+Be guided by headings
+On instruments
+The military way
+In the pattern
+Base leg
+Missed landing
+After landing
+Going back
+In combat
+AWACS: the nearest hostile group
+AWACS: all groups
+Heading, distance, altitude, aspect
+JTAC: receive a target
+Start of pass
+Carrier: first call
+Instead of “ball”
+At any time
+You see the other aircraft
+Message not understood
+Switch from civil to military
+Low on fuel
+The exact words are not required: « on est prêts à partir » works too. Say « remise de gaz » clearly, it is the phrase most often misheard.
+Open <a href="/calibrage">Test my voice</a>: you read 26 phrases and see which ones get through. From 15 read, <b>Tune to my voice</b> replays them with several settings and keeps the best, if it makes at least two more phrases understood.
+Press the key before speaking, release it after the last word.
+Leave a short silence after your callsign.
+Keep the “Accurate” model, unless your PC is slow.
+No need for exact words: “taking off” is as good as “cleared for takeoff”.
+ATC makes you wait for an aircraft that DCS shows it on the runway. If it is not there, say so: it believes you and gives you the runway.
+A stationary aircraft on the runway blocks you
+The runway is empty
+Also works: “nobody on the runway”, “no traffic on the runway”.
+An aircraft moving on the runway always counts, and so does a player ATC has already lined up or cleared for take-off.
+<b>Several of you leave together</b>: say so, “three ships, request line up” or “flight of three”. An aircraft of the same type stopped next to you is taken for a companion anyway.
+The message gives the airfield, the map and the frequencies Ogma uses. Compare them with yours.
+The same airfield may exist on two maps with different frequencies, like Ramat David on Syria and Sinai. Ogma reads the map from the mission, or works it out from the frequency you call.
+If you chose an airfield by hand, set <b>Automatic</b> again in <b>Airfield, runway and zones</b>.
+With friends, a single Ogma controls for everyone: all keep the same version. The most recent takes over from 0.34.3. As a fallback, switch to <b>Solo</b>.
+<b>Model replaced by its publisher</b>: update Ogma, then try again. Ogma may switch to the “Light” model by itself. You go back to “Accurate” in <b>Voice, mic and keys</b>.
+<b>File replaced by the network or antivirus</b>: try another connection, for example your phone's hotspot.
+<b>Download interrupted or file damaged</b>: start it again.
+About 1.5 GB of free space is needed during installation.
+Ogma looks for a new version when it opens, then once a day. When there is one, a box appears at the top right: click <b>Install and restart Ogma</b>. Your settings are kept. Do it outside a flight: ATC stops for a few seconds.
+<b>If it fails</b>, or if your version is older than 0.34.4: <a href="https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe" target="_blank" rel="noopener">download Ogma.exe</a>, quit Ogma by right-clicking its icon near the clock, then replace the old file.
+The file is checked before installation. Only GitHub is contacted, and no information about you is sent other than your internet address, as with any web page. The check can be turned off in the settings.
+On first launch after an update, a page shows the new version and what changes. To read it again: <b>Sharing and updates</b>, then <b>What's new in this version</b>. The version number is in the window title and next to the Ogma name.
+Zones of a mission whose name does not say they are restricted: see <a href="#zones">Restricted zones</a>.
+Bagram, Kabul and 1944 airfields with several runways: approximate position, unknown taxiway.
+Local procedures only exist for Nellis. Other bases are waiting for reliable public sources.
+Published departures and arrivals (SID, STAR): DCS does not contain them. ATC gives headings instead.
+The DCS ground crew: no documented command allows it to be controlled from outside without changing the installation. Use the DCS radio menu.
+Only runways that have an ILS in DCS offer one. Otherwise: radar approach.
+Taxi details: Caucasus, Syria, Germany, Kola and Persian Gulf only. Elsewhere, the holding point without the route. At about 60 runway ends, DCS does not draw the taxiway to the threshold: ATC then gives the holding point alone.
+Terrain comes from real data: the DCS terrain may differ slightly.
+Surface-to-air range ignores your height and the terrain.
+Clouds and visibility with dynamic weather: DCS does not provide them.
+No phrase matches.
+Ogma %s is available
+Installing version %s
+Downloading version %s. Ogma will restart.
+Version %s available. You have %s.
+Version %s available
+Version %s, up to date.
+Version %s
+%s See “Sharing and updates”.
+Version %s replaced by %s. Your settings are kept.
+You now have version %s. Your settings are kept.
+DCS subtitles: on
+DCS subtitles: off
+%s: you are on %s
+%s: no station on your radios
+%s, runway %s, closed, %s zones
+%s, runway %s, closed, %s zone
+%s, runway %s, closed
+%s, runway %s, %s zones
+%s, runway %s, %s zone
+%s, runway %s
+Traffic. %s
+French, mic ready
+English, mic ready
+%s of %s options on
+%s of %s options on
+%s visible
+%s visible
+simulated, %s visible
+simulated, %s visible
+simulated, not visible
+not visible
+%s: no
+Talk: %s
+SRS keys
+no key
+%s or %s
+Downloading… %s of %s
+Unpacking… %s of %s
+To download once (%s). After that, everything works offline.
+%s. To download once (%s). After that, everything works offline.
+Time on target %s, in %s min. %s
+Time on target %s. %s
+%s · Landing %s · Take-off %s · %s
+Not possible: %s.
+Offered: %s.
+Say “%s, request tasking” on the AWACS frequency.
+Connected. %s
+%s friend in the group.
+%s friends in the group.
+%s player on SRS.
+%s players on SRS.
+%s %s aircraft known through the other Ogmas.
+%s %s aircraft known through the other Ogmas.
+%s SRS is now on %s: click %s again to follow it there.
+%s. Trying again.
+%s · position unknown
+%s. Keys from SRS profile “%s”: %s.
+Keys from SRS profile “%s”: %s.
+Your name is also accepted: “%s”.
+%s s ago
+SRS profile “%s”
+nobody
+none
+none
+on
+off
+%s in progress.
+Range %s · %s NM · below %s ft
+Range %s · %s NM
+Restricted zone %s · %s NM · below %s ft
+Restricted zone %s · %s NM
+Wind %s
+wind %s
+%s (civil)
+%s (military)
+on %s
+%s at %s
+Flight of %s
+%s messages
+%s message
+%s out of 10
+%s out of 100
+%s s
+median of %s replies
+median of %s reply
+%s repeats requested
+%s repeat requested
+%s messages over ATC
+%s message over ATC
+%s, like your last flights
+%s compared with your last flights
+Answered after %s s.
+%s problem messages out of %s
+%s problem message out of %s
+Pauses: %s % of the message
+%s messages per minute
+Previous flights: %s.
+File saved: %s
+Closed at %s
+In flight since %s
+Your plan: %s
+sent by %s
+Folder: %s
+Heard: %s
+%s of %s
+Held by you · %s
+From a tablet on the same network: %s
+Plan: %s
+Straight line: %s
+Frequencies read from %s
+Presets read from %s
+%s (reported wrong)
+Exercise “%s”: %s
+Ogma cannot see you
+Airfield: %s (%s). Ground %s, tower %s, approach %s. En route: %s
+Server: %s
+Presets : %s
+Pause
+Flight not found.
+Ogma has stopped.
+No aircraft
+the cockpit
+TRANSMITTING
+RECEIVING
+Nobody can hear you
+No ATC on this frequency
+Ogma is no longer responding.
+take-off
+The other Ogma hands control to you in a few seconds.
+For a tablet on the same network, turn on “Phone and tablet” in Ogma's settings.
+Suggested message
+Ignore
+Nothing to say for now.
+Nobody has called yet.
+Pilot
+This file is too big.
+This file contains no usable settings.
+created with Ogma
+Settings applied.
+Fill in what you know, then file the plan. Control uses it for the clearance, destination and altitude.
+Fill in what you know, then save the file or copy the code, and send it to whoever is in control. Nothing goes to the internet from this page.
+min at
+Warning, endurance too short with a 20 min reserve
+departure
+alternate
+is not a known airfield on this map: control will read it but cannot guide you there.
+The departure or destination is missing.
+Ogma, flight plan
+Code copied. Paste it into Discord or a message.
+Copy refused by the browser: use the file.
+added.
+Refused, this is not a plan
+Received by control
+Filed
+Replace my plan
+Plans filed in a linked Ogma arrive here by themselves.
+No other Ogma linked for now.
+In Shared or Friends only mode, plans filed in their Ogma arrive here by themselves.
+Delete
+Code copied.
+Copy refused by the browser.
+received as a file
+No plan received.
+Repeat
+Heading to airfield
+Land
+Player
+Others
+On board
+Tower
+Approach
+Civil control
+Military control
+Ogma cannot be reached
+No checklist for this aircraft.
+Finished
+high
+No flight yet
+Talk to ATC, in DCS or in Phraseology training. The flight will appear here with its review.
+No scored pass. Declare a range in the mission, ask “Range Control” to enter, then drop bombs or fire rockets.
+Ranked on the average of the last ten passes, best impact of each pass.
+Passes
+Best
+Last passes
+Date
+Weapon
+Target
+Impact
+reference
+Reaction time to each instruction
+this flight
+Review the flight on the map
+Radio score
+Reaction time
+not measured
+you need to answer by voice
+Highest estimated workload
+not enough messages
+Unanswered instructions
+over ATC
+no repeat requested
+The instructor's view
+Not enough messages to judge.
+Your radio
+No skill above 8.5 on this flight.
+△ To work on
+Nothing notable on this flight.
+Skills, out of 10
+Bar: this flight. White line: average of your 5 previous flights.
+Radio skills out of 10
+See the numbers
+Skill
+This flight
+Before
+Messages
+What is counted
+Reaction and workload by flight phase
+Seconds between the end of the ATC message and your first word. Dotted line: 3 s reference.
+No reaction time: it is measured when you answer an instruction by voice.
+Median reaction time
+Shorter is better.
+no measurement
+Median of
+No answer measured
+Median reaction time by phase
+Estimated workload, out of 100
+An estimate, not a measurement of your state.
+Reaction
+with a problem out of
+Estimated workload by phase
+Phase
+Duration
+Your messages
+With a problem
+Unanswered
+Messages/min
+Workload
+Reaction time, 40 %: 0 at 3 s or less, 100 at 12 s or more.
+Problem messages, 30 %: instruction misread or unanswered, message not understood, repeat requested. 100 when half the messages are affected.
+Hesitations, 20 %: share of silence between your words and “er”. 0 at 10 %, 100 at 50 %.
+Radio density, 10 %: messages per minute both ways, 100 from 6.
+How workload is estimated
+Nobody can read your mental workload in your voice. Ogma adds up four clues that often move with it
+A missing clue is left out of the calculation. With fewer than two messages in a phase, nothing is shown. A slow answer can also come from a distraction, a deliberate choice or a long instruction. Mostly compare your phases with each other and your flights with each other.
+3 s reference: readback delay observed in airline pilots (Cardosi, cited by the DLR in 2025). The other limits are Ogma's choices, not a validated scale.
+Radio score, out of 10
+Score by flight
+Median reaction time, in seconds
+Reaction time by flight
+Your progress
+Score
+Highest workload
+Landings
+Transcript
+Said while ATC was speaking.
+Instruction left unanswered.
+Confirm: delete everything
+Not received
+Windows default
+Automatic, the nearest
+No DCS profile found in Saved Games.
+Uninstall the link
+Link removed.
+Link installed. Restart the mission or reconnect to the server.
+DCS subtitles
+Change code
+On someone else's server: only those who have Ogma and your code talk to ATC and hear it. No Ogma voice goes through SRS.
+All players on the SRS server talk to ATC and hear it through SRS, including you. If several have Ogma, only one controls and the others take over if needed.
+Only you hear ATC.
+Code created. Give it to your friends.
+Mission in progress
+Mission offered
+Reads back
+Reads back and makes calls
+Copilot silent
+School mode on
+Nine scored exercises
+Exercise in progress
+French
+mic ready
+Subtitles off
+Subtitles on
+On
+Off
+more
+Ogma stopped
+Ogma has stopped. You can close this window.
+your position
+other aircraft
+Ogma guides you as if you were alone.
+ready
+ready
+Transmitting
+Press a key…
+Press a joystick button, then release it…
+Choose a button
+unpacking
+Loading the voices…
+Everyone asks the AWACS for their slot: “request raid”.
+Reopen the runway
+Automatic, according to the wind
+Scan this code. If Windows asks for network permission, accept for private networks. Keep the address to yourself: it contains your access code.
+Off.
+The code is missing: create it and give it to your friends, or paste theirs.
+Waiting for SRS. Connect it to your server, Ogma will join by itself.
+in the group.
+No friends for now.
+on SRS.
+Nobody else on SRS.
+Connecting…
+aircraft
+through the other Ogmas.
+no ATC frequency
+Listen
+SRS settings not found on this PC.
+No radio key in SRS.
+Your DCS name will also be accepted once detected.
+Frequency source
+Last reading
+just now
+Keys
+no radio key in SRS
+SRS settings not found
+Explanation
+Everything DCS sends (device: MHz)
+Copied
+Cannot copy
+Strike
+Page written. DCS will read it the next time a mission loads.
+Not taken into account.
+No zone recognised in this mission.
+Ogma has been updated
+What's new in Ogma
+to read
+Tuning…
+Tuned to your voice.
+The microphone or the voices are not ready. Look at the main Ogma window.
+No phrase read.
+Click again to delete
+Example. The station
+No codes for now: click “Draw new codes”, or fill in your own.
+Saved.
+New codes saved.
+Page written. It appears at the next mission.
+the table must have 5 to 26 rows
+row %c: %d letters instead of %d
+row %c: the letter %c appears twice
+the RAMROD word must have 10 letters, it has %d
+RAMROD word: the letter %c appears twice
+fill in the password and a different reply
+authentication failed 3 times, this station is still ignoring you
+install the DCS link first
+the microphone or the voices are not ready
+release your radio key first
+nothing heard, check the microphone
+hit by a bomb
+aircraft stuck
+vehicle on the runway
+you, controller
+Go around
+You hold the position
+Ogma takes the position back
+this suggestion has already been said or has expired
+this aircraft is no longer in contact
+take this position first
+write a message
+Lined up
+Arrival
+Cleared to land
+Rolling on the runway
+Landing at %s, runway %s: %d kt, about %d ft/min on short final, %d m from the threshold and %d m from the centreline
+Take-off from
+Start-up, taxi and take-off.
+Start-up requested
+Taxi requested
+Cleared for take-off
+Downwind, final and landing.
+In the pattern
+Final reported
+Landed
+Join an airfield where other aircraft are flying patterns.
+Arrival reported
+Ask for an approach and fly it to the ground.
+Approach requested
+Approach in progress
+Ask for the clearance and read back the code.
+Clearance requested
+Code read back
+Check-in, picture, nearest threat, return.
+Picture requested
+Threat requested
+Return reported
+Nine-line, pass and assessment with Warrior.
+Nine-line received
+Pass reported
+Declare distress and land.
+Distress declared
+From the call to Marshal to the deck.
+Call to Marshal
+Pattern entry
+Ball called
+On deck
+Score %d out of 10. Steps: %d of %d. Phraseology: %s out of 10, %d messages.
+Time is up.
+the map is missing
+the departure or destination is missing
+this file is too big
+this flight plan cannot be read
+this is not an Ogma flight plan
+this code is incomplete: copy all of it
+no flight plan in this text
+Flight plan received from
+Flight plan filed
+Plan filed and sent to
+who is in control.
+Plan filed with control.
+Your plan has been withdrawn.
+Plan added
+Plan deleted.
+Reply from the Ogma of
+which is in control: it is not on the same map as you. All update Ogma
+transmits on
+you are not on that frequency.
+control is changing hands, repeat in a few seconds
+Off in Friends only: on someone else's server, AI aircraft do not obey.
+Waiting for DCS.
+DCS is not answering yet. Restart it once if the option has just been ticked.
+You are on someone else's server: aircraft cannot be commanded there.
+DCS forbids scripts from talking to the mission. See “AI aircraft” in the guide.
+Ready. Active as soon as your Ogma is in control.
+Active in this mission.
+Copied, we are going home.
+Holding fire, staying with you.
+Say again. Cover, attack, hold fire, wait or go home.
+the “Command AI aircraft” option is off
+Call us once you are airborne.
+Two aircraft joining on your right, we cover you.
+You would have been hit.
+Missile: hit, came from
+Missile evaded, passed at %d metres.
+Missile evaded, passed at %d m.
+another player
+You are no longer in control.
+The Ogma of
+is in control for
+Yours will take over if it drops out.
+is older than yours
+They need to update it.
+is on
+yours on
+newer than yours
+Update yours.
+your group
+everyone
+Your Ogma controls for the whole SRS server.
+Your Ogma controls for your group.
+You are taking over control.
+older
+newer)
+Your Ogma is in control.
+Your Ogma is in control. Standing by
+An older Ogma is already in control. All use the same version.
+is older: yours takes control.
+is in control. Yours will take over if it drops out.
+Waiting: the voice and recognition are not ready yet.
+Looking for other Ogmas…
+Another group is also on this server: if it is yours, check that you have the same code.
+downloading
+disabled
+Tower signal
+answered you, but you are
+%s%s transmits on %s, you are not on that frequency.
+another Ogma is in control, talk to it on SRS
+cockpit radio off
+the ATIS is a recording, it does not listen
+no radio %d in this aircraft
+cannot reach ATC
+is off
+channel %d should give %s. Go back to the previous frequency and say “wrong preset, say frequency”
+received %v
+DCS connected.
+connecting…
+DCS connected through Tacview.
+DCS disconnected. Ogma will reconnect by itself.
+DCS closed. Ogma will reconnect by itself.
+DCS connected, position blocked
+DCS connected, not in an aircraft yet
+Choose an aircraft: Ogma will follow you as soon as you are at the controls.
+DCS connected, without your position
+You are not in an aircraft yet, or the server blocks the export of your position.
+DCS paused
+The link resumes as soon as the mission runs.
+Restart the mission to activate the link, which also gives the wind and pressure.
+Install the link to get the wind and pressure too, then restart the mission.
+DCS not connected
+The link is not installed. Install it, then restart the mission.
+DCS running, not connected
+Ogma will connect as soon as you are in a mission. If you already are, unpause, or restart the mission if you have just installed the link.
+DCS not running
+Ogma will connect by itself as soon as you are in a mission.
+first choose French in the settings, to load its voice
+the voices are not downloaded yet
+Nothing heard. Check the microphone.
+to download
+The “Accurate” model has changed at its publisher. Ogma uses “Light” until it is updated.
+off
+Airfield: %s (%s). Ground %s, tower %s, approach %s.%s
+typed
+No joystick button detected.
+no DCS profile found in Saved Games
+Normal setting restored.
+subtitles are not active in DCS
+refused
+do not open the interface
+data folder
+restart after an update
+Local port 47810 is already used by another program.
+Data folder not accessible
+DCS link not possible: local port 47811 is not available. Close the program using it, then restart Ogma.
+on the ground
+on departure
+en route
+on mission
+on approach
+in the pattern
+on final
+Share of instructions fully read back.
+Share of messages with your callsign.
+Clarity
+Share of messages understood first time.
+Share of messages without casual words.
+Share of messages under 33 words.
+Share of first calls that name the station.
+Speed
+Time between the end of the instruction and the start of your answer.
+Fluency
+Share of silence between your words.
+You read back instructions in full.
+Your callsign is there in almost every message.
+You use standard words.
+Your messages are short.
+You name the station on first call.
+You answer instructions quickly.
+You speak without hesitation.
+Read back the runway, clearance, heading, altitude and code.
+Say your callsign in every message: at the start of a request, at the end of a readback.
+Use short sentences: station, callsign, request.
+Replace casual words with “affirm”, “negative”, “roger”, “wilco” and “request”.
+Split your long messages in two.
+On first call, name the station before your callsign.
+Note the instruction while ATC speaks, then answer at once. If you need time: “standby”.
+Prepare your sentence before pressing the key.
+Your answer started after
+%.0f % silence between words.
+Slower reactions
+Your answer comes in %s s there, against %s s over the whole flight. This is often the phase where flying takes the most attention: prepare your messages before entering it.
+This flight cannot be read.
+your network or antivirus replaced the file with something else, try another connection
+this model has just been replaced by its publisher, update Ogma or try again tomorrow
+cannot download, check your connection
+download refused (%s)
+download interrupted, start it again
+file damaged during download, start it again
+Zones read from the mission
+range
+answer %s
+unreadable answer
+version
+exists, but its program is missing on GitHub
+cannot write to the Ogma folder
+download interrupted
+file does not match, nothing was installed
+no update address in this version
+is available. Click “Install and restart Ogma” at the top right, outside a flight.
+no update to install
+updates only work on Windows
+update already in progress
+Cannot update
+Active in DCS.
+DCS could not open the window. Details are in dcs.log.
+Install the DCS link first.
+Inactive. If they have just been installed, close DCS and restart it once.
+Ready for the next DCS start.
+game chat
+port 47813 already in use
+this PC has no address on a local network
+channel %d (%s)
+of radio %d
+cleared to land
+give way and stay in the pattern
+flashing green
+come back to land, wait for steady green
+flashing red
+airfield unsafe, do not land
+cleared to taxi
+cleared for take-off
+stop
+vacate the runway
+flashing white
+go back to parking
+no en-route control on this map
+%s is on %s, you are transmitting on %s
+out of radio range: climb or get closer
+No path kept for this flight.
+Everything is allowed: Ogma follows you and separates you from other aircraft.
+Ogma cannot see you and answers from what you report, as if you were alone.
+Ogma cannot see you and answers from what you report.
+Ogma guides you as if you were alone, with no traffic information.
+Tacview provides the positions the server does not export.
+Bomb on a runway: it is closed.
+Impact %d m from the target (%s), at %d o'clock, %s.
+%d impacts, the best %d m from the target (%s), %d m on average, %s.
+centre of the range
+Ogma, shared settings
+Realistic radio range
+Controller mistakes
+Channels with the military
+Controller handover
+Controllers' personalities
+this is not an Ogma settings file
+SRS server address
+Ogma will connect to it in Shared mode. Only accept an address you know.
+Realism
+The codes are readable in the file.
+Table, RAMROD word and passwords
+time on target
+Local procedures
+cannot keep a copy of your settings: nothing has changed
+Local procedures will be read the next time Ogma starts.
+The strike is on another map
+import it once in the mission.
+is not listening
+the speech recognition model could not be loaded
+the synthetic voice is missing
+the synthetic voice could not be loaded
+Export.lua contains an incomplete Ogma block: remove it by hand
+positions sent late by Tacview, unusable
+disconnected
+this is not a real-time Tacview server
+connection refused, check the password
+connected
+DCS cockpit
+DCS is not sending your aircraft. Enter the aircraft and unpause.
+The mission was started before Ogma was updated. Restart the mission once to read your radios.
+The aircraft has radios, but none gives a frequency. Turn on aircraft power.
+This aircraft does not give its radios (as with simplified aircraft). Connect SRS to a server: Ogma will read your frequencies there.
+SRS server unreachable at
+incompatible SRS server version
+connection to the SRS server lost
+no microphone detected
+microphone unavailable (code %d): check microphone permission in Windows
+no audio output detected
+audio playback refused (code %d)
+Controller %d, button %d
+It asks for confirmation. Otherwise: “negative”, then your request.
+Radar approach: follow the headings without answering.
+Read back the instruction.
+Switch to
+Position unknown: make your request whenever you like.
+Ask for start-up.
+En route. Call approach about 40 miles from the airfield.
+Report your position and your request.
+Engines running, ready to taxi.
+Wait for the tower's clearance.
+Taxi to the holding point of runway
+At the holding point, before entering the runway.
+Line up and wait for take-off clearance.
+Take off.
+Report airborne.
+Instrument flight: follow the route, control will call you.
+When you leave the airfield zone.
+To say when passing
+At 5 miles, lined up with the runway.
+Follow the given headings.
+Report your position.
+Once lined up.
+Continue the approach and wait for clearance.
+Report final.
+Report base.
+Abeam the tower, on downwind.
+When you are on final.
+You are cleared. If the approach is bad
+going around”.
+Vacate the runway at the next exit.
+When the runway is vacated.
+On downwind, abeam the runway.
+On base.
+At 10 miles from the airfield.
+Over the runway.
+Abeam the threshold.
+Lined up with the runway, before the break.
+On final, at
+miles from the threshold.
+After the catapult launch.
+Ask for the catapult.
+First call to the carrier.
+Read back, then change frequency.
+When you see the ship, at 10 miles.
+At 3 miles behind the ship, 800 feet.
+Abeam the deck, on downwind.
+Once in the hold.
+At the given approach time.
+Follow the headings and altitude. Call the ball at three quarters of a mile.
+Keep the ball centred down to the deck.
+Callsign forgotten
+Station not named on first call
+Ogma did not understand. Keep it shorter: callsign, then request.
+Give your callsign
+On first call, name the station.
+Also read back
+Long message: make it two.
+Sinai
+no station on
+This is the frequency of %s on the %s map: set the airfield back to Automatic
+The chosen airfield is on the map
+but you are flying on
+Ogma is going back to automatic.
+760 millimetres
+Transition altitude, set
+Transition level, set
+Install the update and restart
+notification window refused
+icon refused by Windows
+message loop ended
+Ogma is still running
+ATC keeps working. Click the icon to reopen the window, right-click to quit.
+Ogma update ready
+Right-click the icon, then “Install the update and restart”.
+tuning already in progress
+recognition is not ready
+these phrases are in English: switch ATC to English to tune
+read at least %d phrases, %d so far
+Tuning interrupted
+The normal setting is still the best: %d phrases understood out of %d.
+Tuned to your voice: %d phrases understood out of %d, against %d before.
+Airfield frequencies
+My airfield
+My airfield: %s
+Back to my airfield
+Kneeboard pages
+One page per airfield: frequencies, runways and beacons. Write them before loading the mission.
+Chosen airfields
+Add my airfield: %s
+Clear the list
+Search
+New pages replace Ogma's previous airfield pages.
+Pages currently in DCS
+Delete these pages
+Also delete the military codes page
+Ogma only deletes its own pages. Other kneeboard files are left alone.
+Remove %s
+None yet. Tick them in the list.
+Write the %s pages
+No airfield with that name.
+No airfield page.
+Pages written. DCS will read them the next time a mission loads.
+Pages deleted.
+Runways %s
+%s airfield chosen
+%s airfields chosen
+No airfield chosen
+unreadable airfield list
+choose at least one airfield
+%d pages at most at a time
+an old page could not be deleted
+a page could not be deleted
+unknown airfield
+On the home page, the <b>Airfield frequencies</b> list shows ground, tower, approach, ATIS, runways and beacons for any airfield. It is only a lookup: ATC keeps following your aircraft. <b>Back to my airfield</b> shows yours again. A frequency in green is tuned on one of your radios.
+Open <b>Kneeboard pages</b>, tick the airfields you want, then write: one page per airfield, in the order of your list, 40 at most. DCS reads them when the mission loads. It does not update them in flight, so your last clearance is not on them. To hear it again: “say again”.
+Writing new pages replaces the old ones. <b>Delete these pages</b> removes them all. Ogma only deletes its own pages, never other kneeboard files.
+Window language
+The window language
+The list at the top of the window changes the language of Ogma and of this guide: French, English, German, Spanish or Chinese. On first launch, Ogma uses the Windows language, or English if it is not one of these. ATC does not change: it speaks English, or French as an option. The radio phrases in this guide therefore stay in English.
+The translations were made by an AI and have not been proofread by native speakers. Spotted an odd sentence? Report it on <a href="https://github.com/Complexfr/Ogma---DCS-World-ATC/issues" target="_blank" rel="noopener">GitHub</a>.
+Caucasus
+Syria
+Persian Gulf
+Germany
+Iraq
+South Atlantic
+Normandy
+The Channel
+Afghanistan
+%s MB
+You
+New: the window and the guide are also available in English, German, Spanish and Chinese. The list is at the top of the window. On first launch, Ogma uses the Windows language.
+The GitHub page is available in the same languages.
+ATC does not change: English, or French as an option. The radio phrases in the guide stay in English.
+Translations made by an AI, not proofread by native speakers.
+Open Ogma
+Not received: %s
+Say: %s
+New: “Airfield frequencies”, at the top of the home page. Choose any airfield to see its frequencies, runways and beacons. ATC keeps following your aircraft.
+New: “Kneeboard pages” writes one page per chosen airfield, 40 at most. Your list is kept.
+New: a button deletes the pages written by Ogma. Other kneeboard files are left alone.
+Writing new pages replaces the old ones.
+Phraseology training: no radio to read, every position can hear you.
+missing
+Ground
+Landing %s
+Takeoff %s
+landing %s
+takeoff %s
+runway %s
+unknown
+✓ Strengths
+Pauses
+Missions
+yes
+no
+the radio
+low
+medium
+%s (%s)
+Pilot: %s
+%s to %s
+%s ft · %s kt · heading %s
+Flight
+departure %s
+to %s
+Frequencies read from the cockpit
+Presets read from the mission, radio %s
+Presets read from the mission, radios %s and %s
+not ATC
