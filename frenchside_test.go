@@ -33,6 +33,7 @@ func heardMsg(p *Pilot, s string) {
 }
 
 func TestMain(m *testing.M) {
+	savedGames = func() []string { return nil } // jamais les Parties enregistrées de ce PC
 	code := m.Run()
 	var l []string
 	for x, s := range msgs.miss {

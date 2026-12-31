@@ -29,10 +29,13 @@ const (
 	hookLine  = `pcall(function() local l = require("lfs"); dofile(l.writedir() .. [[Scripts\Ogma\OgmaExport.lua]]) end)`
 )
 
-// savedGames cherche les profils DCS de l'utilisateur.
+// savedGames est remplacé par les essais, qui ne doivent pas toucher aux vrais profils.
+var savedGames = savedGamesDirs
+
+// dcsProfiles cherche les profils DCS de l'utilisateur.
 func dcsProfiles() []string {
 	var l []string
-	for _, base := range savedGamesDirs() {
+	for _, base := range savedGames() {
 		m, _ := filepath.Glob(filepath.Join(base, "DCS*"))
 		for _, d := range m {
 			if st, err := os.Stat(filepath.Join(d, "Config")); err == nil && st.IsDir() {

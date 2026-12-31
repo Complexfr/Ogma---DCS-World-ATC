@@ -1,0 +1,6 @@
+# Mêmes fins de ligne partout : les essais lisent ces fichiers, et le programme
+# les embarque. Sinon, Ogma.exe diffère selon le PC qui le compile.
+* text=auto eol=lf
+*.gz binary
+*.ico binary
+*.png binary
