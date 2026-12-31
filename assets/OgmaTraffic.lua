@@ -1,5 +1,5 @@
--- Trafic continu, écrit par Ogma dans la mission. Tourne chez l'hôte.
--- « pool » contient les vols possibles : kind (arr, dep, loc), cat, data.
+-- Continuous traffic, written into the mission by Ogma. Runs on the host.
+-- "pool" holds the possible flights: kind (arr, dep, loc), cat, data.
 local T = { n = 0, turn = 0, live = {}, idx = { arr = 0, dep = 0, loc = 0 }, last = -1e9 }
 OgmaTraffic = T
 local plan = { "dep", "arr", "arr", "dep", "loc", "arr", "dep" }
@@ -18,7 +18,7 @@ local function speed(u)
 	return math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z)
 end
 
--- Une place, ou l'entrée d'un arrivant, est libre si personne n'est tout près.
+-- A stand, or an arrival's entry point, is free if nobody is close by.
 local function free(x, y, air)
 	local r = air and 4000 or 35
 	for side = 0, 2 do
@@ -61,7 +61,7 @@ local function spawn(kind)
 	return false
 end
 
--- Retire les vols finis : posés et arrêtés, ou bloqués au sol trop longtemps.
+-- Removes finished flights: landed and stopped, or stuck on the ground too long.
 local function sweep(now)
 	local n = 0
 	for name, s in pairs(T.live) do

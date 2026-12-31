@@ -1,9 +1,9 @@
-# Checklists d'Ogma, écrites pour DCS. Ce ne sont pas des documents officiels.
-# Pour les tiennes : copie ce fichier dans le dossier de données d'Ogma sous le
-# nom checklists.txt, puis modifie-le.
-# [début du nom de l'avion chez DCS, plusieurs séparés par une virgule, * : tous]
-# = identifiant | titre anglais | titre français
-# point = réponse | point en français = réponse
+# Ogma's checklists, written for DCS. They are not official documents.
+# For your own: copy this file to Ogma's data folder under the name
+# checklists.txt, then edit it.
+# [start of the DCS aircraft name, several separated by commas, *: all]
+# = identifier | English title | French title
+# item = answer | item in French = answer
 
 [FA-18C]
 = takeoff | Before takeoff | Avant décollage

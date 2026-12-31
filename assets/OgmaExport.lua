@@ -1,5 +1,5 @@
--- Ogma : envoie ta position et celles que le serveur autorise à l'application
--- Ogma, en UDP sur ce PC seulement (127.0.0.1). Ne commande rien dans DCS.
+-- Ogma: sends your position, and those the server allows, to the Ogma application
+-- over UDP on this PC only (127.0.0.1). Controls nothing in DCS.
 local host, port = "127.0.0.1", 47811
 
 package.path = package.path .. ";.\\LuaSocket\\?.lua"
@@ -28,8 +28,8 @@ local function allowed(f)
 end
 local function send(s) udp:sendto(s, host, port) end
 
--- Radios du cockpit, en lecture seule : appareil, fréquence en Hz, marche.
--- Les avions simplifiés (FC3) n'en ont pas : rien n'est alors envoyé.
+-- Cockpit radios, read only: device, frequency in Hz, power.
+-- Simplified aircraft (FC3) have none: nothing is sent then.
 local plane, ids, scanned = nil, {}, -100
 local function radio(i)
   local d = call(GetDevice, i)
@@ -58,7 +58,7 @@ local function radios()
   return ',"r":[' .. table.concat(part, ",") .. "]"
 end
 
--- Ce que le serveur autorise, d'après DCS lui-même.
+-- What the server allows, according to DCS itself.
 local function rights()
   local part = {}
   for k, f in pairs({ own = LoIsOwnshipExportAllowed or false, obj = LoIsObjectExportAllowed or false }) do
@@ -77,11 +77,11 @@ local function own()
   local w = call(LoGetVectorWindVelocity)
   local wind = ""
   if type(w) == "table" then wind = string.format(',"wn":%.2f,"we":%.2f', num(w.x), num(w.z)) end
-  -- Position du train : la tour peut prévenir d'un train rentré en finale.
+  -- Gear position: the tower can warn about gear up on final.
   local m, gear = call(LoGetMechInfo), ""
   local g = type(m) == "table" and type(m.gear) == "table" and m.gear.value
   if type(g) == "number" and g == g then gear = string.format(',"gear":%.2f', g) end
-  -- Inclinaison : un battement d'ailes signale un avion sans radio.
+  -- Bank: rocking the wings signals an aircraft without radio.
   if type(d.Bank) == "number" and d.Bank == d.Bank then gear = gear .. string.format(',"bank":%.0f', math.deg(d.Bank)) end
   send(string.format('{"k":"o","id":%s,"type":%s,"pilot":%s,"lat":%.7f,"lon":%.7f,"alt":%.1f,"agl":%.1f,"mmhg":%.2f,"side":%s,"tod":%.0f,"v":9%s%s%s}',
     str(call(LoGetPlayerPlaneId)), str(d.Name), str(call(LoGetPilotName)), num(p.Lat), num(p.Long), num(p.Alt),
@@ -104,10 +104,10 @@ local function world()
   end
   for id, o in pairs(list) do
     local p, t = o.LatLongAlt, o.Type
-    -- level1 = 1 : aéronefs (avions et hélicoptères) ; 2 : véhicules à moins
-    -- de 60 milles ; 3 : navires
+    -- level1 = 1: aircraft (airplanes and helicopters); 2: vehicles within
+    -- 60 miles; 3: ships
     local k = p and type(t) == "table" and t.level1
-    -- level2 = 16 : défense sol-air, utile de plus loin que les autres véhicules
+    -- level2 = 16: air defence, useful from farther away than other vehicles
     local far = k == 2 and t.level2 == 16 and at and land < 220 and math.abs(num(p.Lat) - num(at.Lat)) < 2.5
       and math.abs(num(p.Long) - num(at.Long)) * math.cos(math.rad(num(at.Lat))) < 2.5
     if k == 2 and not far and (land >= 150 or not at or math.abs(num(p.Lat) - num(at.Lat)) > 1
@@ -122,8 +122,8 @@ local function world()
   flush()
 end
 
--- Bombes, roquettes et missiles en l'air, avec l'altitude du sol sous chacun :
--- ils donnent la distance d'impact au champ de tir. Les obus sont écartés.
+-- Bombs, rockets and missiles in flight, with the ground altitude under each: they
+-- give the impact distance at the range. Shells are left out.
 local falling = false
 local function targets()
   local list = call(LoGetWorldObjects)
@@ -161,7 +161,7 @@ local function shots()
   send('{"k":"b","l":[' .. table.concat(part, ",") .. "]}")
 end
 
--- Quand Ogma met ce fichier à jour, il se recharge sans relancer la mission.
+-- When Ogma updates this file, it reloads without restarting the mission.
 local good, lfs = pcall(require, "lfs")
 local path = good and lfs.writedir and lfs.writedir() .. [[Scripts\Ogma\OgmaExport.lua]]
 local function stamp() return path and lfs.attributes(path, "modification") end

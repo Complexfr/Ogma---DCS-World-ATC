@@ -1,6 +1,6 @@
-  -- Ogma, côté mission : avions IA mis en attente, escorte, missiles arrêtés
-  -- avant l'impact. Envoyé par OgmaHook.lua seulement si l'option est cochée.
-  -- N'agit jamais sur l'avion d'un joueur.
+  -- Ogma, mission side: AI aircraft put on hold, escort, missiles stopped before
+  -- impact. Sent by OgmaHook.lua only if the option is ticked.
+  -- Never acts on a player's aircraft.
   OGMA_M = { v = 1, held = {}, shots = {} }
   local M = OGMA_M
 
@@ -13,7 +13,7 @@
     return world.getPlayer and world.getPlayer() or nil
   end
 
-  -- Avion IA en vol portant ce nom, avec son groupe.
+  -- Airborne AI aircraft with this name, and its group.
   local function robot(name)
     local u = Unit.getByName(name)
     if not u or not u:isExist() or u:getPlayerName() or not u:inAir() then return end
@@ -31,7 +31,7 @@
     if h and h.group:isExist() then h.group:getController():popTask() end
   end
 
-  -- Attente sur place, à la même altitude. Levée d'office après cinq minutes.
+  -- Hold in place, at the same altitude. Released automatically after five minutes.
   function M.hold(name)
     local u, g = robot(name)
     if not u or M.held[name] then return end
@@ -43,7 +43,7 @@
     timer.scheduleFunction(function() if M.held[name] == h then M.go(name) end end, nil, timer.getTime() + 300)
   end
 
-  -- ---- Escorte ----
+  -- ---- Escort ----
   local MISSILE, SHORT = "{40EF17B7-F508-45de-8566-6FFECC0C1AB8}", "{6CEB49FC-DED8-4DED-B053-E1F033FF72D3}"
   local ALAMO, ARCHER = "{E8069896-8435-4B90-95C0-01A03AE6E400}", "{FBC29BFE-3D24-4C64-B81D-941239D12249}"
   local function load(t)
@@ -93,7 +93,7 @@
       route = { points = { { type = "Turning Point", action = "Turning Point", x = units[1].x, y = units[1].y, alt = alt, alt_type = "BARO", speed = speed,
         task = { id = "ComboTask", params = { tasks = {} } } } } },
     })
-    -- Un groupe neuf n'accepte pas d'ordre tout de suite.
+    -- A new group does not take orders right away.
     timer.scheduleFunction(function() M.order("cover", name) end, nil, timer.getTime() + 2)
   end
 
@@ -122,14 +122,14 @@
     elseif what == "attack" then
       roe(c, ROE.free)
       c:setTask({ id = "EngageTargets", params = { targetTypes = { "Planes", "Helicopters" }, maxDistEnabled = true, maxDist = 90000, priority = 0 } })
-    else -- cover : te suit et tire sur ce qui approche ; quiet : te suit sans tirer
+    else -- cover: follows you and fires at whatever comes close; quiet: follows you without firing
       roe(c, what == "quiet" and ROE.back or ROE.free)
       c:setTask({ id = "Escort", params = { groupId = u:getGroup():getID(), pos = { x = -300, y = 0, z = 250 }, lastWptIndexFlag = false,
         engagementDistMax = what == "quiet" and 0 or 45000, targetTypes = { "Planes", "Helicopters" } } })
     end
   end
 
-  -- ---- Entraîneur missile : arrêté juste avant l'impact ----
+  -- ---- Missile trainer: stopped just before impact ----
   local function watch()
     if not M.training then M.shots = {} return end
     local u = player(M.trainee)

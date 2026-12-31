@@ -1696,7 +1696,7 @@ Auf der Startseite zeigt die Liste <b>Frequenzen eines Platzes</b> Rollkontrolle
 Neue Seiten ersetzen die alten. <b>Diese Seiten löschen</b> entfernt alle. Ogma löscht nur seine eigenen Seiten, nie andere Kniebrettdateien.
 Sprache des Fensters
 Die Sprache des Fensters
-Die Liste oben im Fenster ändert die Sprache von Ogma und diesem Handbuch: Französisch, Englisch, Deutsch, Spanisch oder Chinesisch. Beim ersten Start nimmt Ogma die Sprache von Windows, oder Englisch, wenn sie nicht dabei ist. Der ATC ändert sich nicht: Er spricht Englisch, oder Französisch als Option. Die Funksprüche in diesem Handbuch bleiben daher auf Englisch.
+Die Liste oben im Fenster ändert die Sprache von Ogma und diesem Handbuch: Französisch, Englisch, Deutsch, Spanisch oder Chinesisch. Beim ersten Start ist Ogma auf Englisch. Der ATC ändert sich nicht: Er spricht Englisch, oder Französisch als Option. Die Funksprüche in diesem Handbuch bleiben daher auf Englisch.
 Die Übersetzungen stammen von einer KI und wurden nicht von Muttersprachlern geprüft. Ein seltsamer Satz? Melde ihn auf <a href="https://github.com/Complexfr/Ogma---DCS-World-ATC/issues" target="_blank" rel="noopener">GitHub</a>.
 Kaukasus
 Syrien
@@ -2373,3 +2373,11 @@ Behoben: Auf dem Rücksitz konnte dein eigenes Flugzeug als fremdes gemeldet wer
 Position unbekannt
 Das Fenster bleibt beim Start von DCS geschlossen, auch wenn du es offen gelassen hattest.
 Geändert: Das Ogma-Fenster im Spiel bleibt beim Start von DCS geschlossen, auch wenn es zuletzt offen war. Dein Tastenkürzel öffnet es, standardmäßig Strg + Umschalt + O.
+einige Dateien konnten nicht gelöscht werden, versuch es später noch einmal
+Server nicht erreichbar
+getrennt: %s
+Datenstrom unterbrochen
+unvollständiger Inhalt
+Version %s existiert, aber ihr Programm fehlt auf GitHub
+Audioausgabe nicht verfügbar (Code %d)
+kein Flugzeugträger in dieser Mission sichtbar

@@ -209,7 +209,7 @@ function draw(){const c=$('map'),r=devicePixelRatio||1,w=c.clientWidth,h=c.clien
 $('map').addEventListener('contextmenu',e=>{e.preventDefault();if(!st)return;const c=$('map'),w=c.clientWidth,h=c.clientHeight,rw=st.field.rwy,k=Math.min(w,h)/2/range,me=$('ctr').checked&&st.own,cx=me?me.x:rw[0]/2,cy=me?me.y:rw[1]/2;zp=[(e.offsetX-w/2)/k+cx,(h/2-e.offsetY)/k+cy];$('zd').showModal()});
 let zp=[0,0];$('zf').onsubmit=e=>{e.preventDefault();$('zd').close();post('raid',{arg:[zp[0].toFixed(3),zp[1].toFixed(3),$('zm').value].join(',')})};$('rstop').onclick=()=>post('raid',{arg:'stop'});$('zx').onclick=()=>$('zd').close();
 
-// Fréquences d'un aérodrome au choix : simple consultation, l'ATC continue de suivre le terrain de l'avion.
+// Frequencies of any airfield: for reference only, ATC keeps following the aircraft's airfield.
 let look=null,lookId='';
 $('fqs').onchange=()=>{cfg.look=$('fqs').value;save()};$('fqr').onclick=()=>{$('fqs').value='';$('fqs').onchange()};
 async function lookAt(id){lookId=id;look=null;if(id)try{const v=await(await fetch('/api/terrain?f='+encodeURIComponent(id))).json();if(lookId===id)look=v}catch(e){lookId='';note('Ogma ne répond plus.')}}
@@ -217,7 +217,7 @@ function glance(){const q=st.look,S=$('fqs');if(q.id!==lookId)lookAt(q.id);if(cf
  const on=new Set(st.radio.radios.filter(q=>q.state==='allumée').map(q=>parseFloat(q.freq).toFixed(3))),k=JSON.stringify([f.map,f.name,f.freqs,[...on]]),L=$('fql');if(L.dataset.k===k)return;L.dataset.k=k;
  L.replaceChildren(...f.freqs.filter(q=>svcFr[q.svc]&&!q.n).map(q=>{const d=document.createElement('div'),s=document.createElement('span'),v=q.l.slice(0,2).map(x=>x.toFixed(3));d.className='fq'+(v.some(x=>on.has(x))?' ok':'');s.textContent=v.join(' · ');d.append(svcFr[q.svc],s);return d}));
  $('fqn').textContent=[f.map,f.ilsText?'Pistes '+f.ilsText:'Pistes '+f.rwys.join(', '),f.nav].filter(Boolean).join(' · ')}
-// Planches kneeboard : une par aérodrome choisi.
+// Kneeboard pages: one per chosen airfield.
 const kid=f=>f.map+'|'+f.name,kname=id=>id.split('|')[1];
 function kbSave(l){cfg.boards=l;save();kbDraw()}
 function kbDraw(){const l=cfg.boards||[],q=$('kbq').value.trim().toLowerCase(),plain=x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');

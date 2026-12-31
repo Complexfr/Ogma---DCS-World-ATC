@@ -1,6 +1,6 @@
 # Ogma, ein Fluglotse mit Stimme für DCS World
 
-[Français](README.md) · [English](README.en.md) · **Deutsch** · [Español](README.es.md) · [中文](README.zh.md)
+[English](README.md) · [Français](README.fr.md) · **Deutsch** · [Español](README.es.md) · [中文](README.zh.md)
 
 **Du sprichst am Funk, Ogma versteht dich und antwortet mit Stimme.** Es übernimmt Rollkontrolle, Turm, Anflugkontrolle, Streckenkontrolle, AWACS, JTAC und Flugzeugträger, im Sicht- und im Instrumentenflug. Es führt dich, staffelt dich zu anderen Flugzeugen und hilft dir, die Sprechgruppen zu lernen.
 
@@ -10,7 +10,7 @@ Fenster und Handbuch gibt es auf Deutsch, Englisch, Französisch, Spanisch und C
 
 ### [⬇ Ogma.exe herunterladen](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
 
-Version 0.47.1 · Windows 10 oder 11, 64 Bit · [Änderungen (auf Französisch)](CHANGELOG.md)
+Version 0.47.1 · Windows 10 oder 11, 64 Bit · [Änderungen (auf Englisch)](CHANGELOG.md)
 
 ![Das Ogma-Fenster: Funkgeräte des Flugzeugs, Karte, Gespräch mit Batumi Ground und Menüs](docs/images/window.de.png)
 
@@ -82,7 +82,7 @@ Nutze den Modus Geteilt nur, wenn der Betreiber des Servers einverstanden ist.
 
 ## Was du herunterlädst
 
-- **`Ogma.exe`**: das ganze Programm in einer Datei von etwa 14 MB.
+- **`Ogma.exe`**: das ganze Programm in einer Datei von etwa 17 MB.
 - **Stimmen und Spracherkennung**: etwa 600 MB, einmal aus Ogma heraus geladen. Danach funktioniert alles offline.
 - **Der Quellcode**: in diesem Repository, für alle, die ihn lesen oder kompilieren wollen. Zum Fliegen brauchst du ihn nicht.
 
@@ -123,9 +123,13 @@ Go 1.27 oder neuer, auf jedem System:
 
 ```
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -H windowsgui" -o Ogma.exe .
-go test .
+go run ./tools/check test
 ```
+
+## Lizenz
+
+Copyright (C) 2026 Complexfr und Mitwirkende. Ogma ist freie Software unter der [GNU General Public License, Version 3](LICENSE) oder, nach deiner Wahl, jeder späteren Version. Es gibt keinerlei Garantie. Daten und Bestandteile Dritter behalten ihre eigene Lizenz.
 
 ## Bestandteile
 
-Siehe [assets/licences.txt](assets/licences.txt). Rollpläne: Fakten aus [DCS Aerodrome Charts](https://github.com/sivar2311/DCS-Aerodrome-Charts) von sivar2311, CC BY 4.0. Weitere Rollwege: © [OpenStreetMap](https://www.openstreetmap.org/copyright)-Mitwirkende, über Overture Maps, ODbL 1.0. Ogma steht in keiner Verbindung zu Eagle Dynamics oder SRS. DCS World ist eine Marke von Eagle Dynamics.
+Siehe [assets/licenses.txt](assets/licenses.txt). Rollpläne: Fakten aus [DCS Aerodrome Charts](https://github.com/sivar2311/DCS-Aerodrome-Charts) von sivar2311, CC BY 4.0. Weitere Rollwege: © [OpenStreetMap](https://www.openstreetmap.org/copyright)-Mitwirkende, über Overture Maps, ODbL 1.0. Ogma steht in keiner Verbindung zu Eagle Dynamics oder SRS. DCS World ist eine Marke von Eagle Dynamics.
