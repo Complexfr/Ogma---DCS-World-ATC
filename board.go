@@ -197,9 +197,9 @@ func (a *App) boardFields(arg string) ([]*Airfield, error) {
 // writeBoards écrit une planche par terrain dans chaque profil DCS où la liaison est
 // installée, à la place des planches de terrain qu'Ogma y avait mises.
 func (a *App) writeBoards(arg string) error {
-	a.mu.Lock()
-	l, err := a.boardFields(arg)
-	a.mu.Unlock()
+	var l []*Airfield
+	var err error
+	a.under(func() { l, err = a.boardFields(arg) })
 	if err != nil {
 		return err
 	}

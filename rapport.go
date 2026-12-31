@@ -27,7 +27,7 @@ var (
 	reHost  = regexp.MustCompile(`(?i)\bhttps?://\S+`)
 
 	// Seules ces lignes du journal sont reprises : les autres peuvent citer quelqu'un.
-	logKept = []string{"Ogma ", "UDP :", "config :", "modèles :", "carte :", "Presets :", "Météo de la mission", "Tacview :", "non reçu :", "version.json :", "recherche de mise à jour :", "mise à jour :", "joystick :", "écoute des joysticks", "contrôleur :", "icône", "nouveautés :", "scores :", "rejeu des vols :", "panic", "goroutine"}
+	logKept = []string{"Ogma ", "UDP :", "config :", "modèles :", "carte :", "Presets :", "Météo de la mission", "Tacview :", "non reçu :", "version.json :", "recherche de mise à jour :", "mise à jour :", "joystick :", "écoute des joysticks", "contrôleur :", "icône", "nouveautés :", "scores :", "rejeu des vols :"}
 )
 
 // scrubber remplace tout ce qui désigne quelqu'un.
@@ -135,7 +135,7 @@ func (a *App) makeReport() report {
 	var t strings.Builder
 	p := func(f string, x ...any) { fmt.Fprintf(&t, f+"\n", x...) }
 	p("Rapport d'Ogma %s, %s", version, time.Now().Format("02/01/2006 15:04"))
-	p("Contenu : défauts signalés, derniers vols, phrases non comprises, réglages utiles.")
+	p("Contenu : défauts signalés, derniers vols, phrases non comprises, dernier plantage, réglages utiles.")
 	p("Retiré : noms, pseudos, adresses, codes, dossiers. Aucun enregistrement de voix.")
 	p("Ce que tu as dit à la radio y est, en texte.")
 	p("")
@@ -221,6 +221,13 @@ func (a *App) makeReport() report {
 			if json.Unmarshal([]byte(y), &v) == nil {
 				p("  %s, %s : %s", clip(strings.Replace(v["date"], "T", " ", 1), 16), v["phase"], v["entendu"])
 			}
+		}
+	}
+	if b, err := os.ReadFile(crashFile(a.dir)); err == nil {
+		p("")
+		p("DERNIER PLANTAGE")
+		for _, y := range strings.Split(strings.TrimSpace(string(b)), "\n") {
+			p("  %s", y)
 		}
 	}
 	if b, err := os.ReadFile(filepath.Join(a.dir, "ogma.log")); err == nil {

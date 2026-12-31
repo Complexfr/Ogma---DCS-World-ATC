@@ -1712,6 +1712,70 @@ func (a *App) setup() map[string]any {
 	return map[string]any{"config": a.cfg, "in": in, "out": out, "profiles": prof, "download": size, "fields": list, "dir": a.dir}
 }
 
+// under agit sous verrou, et le rend même si f plante : net/http rattrape les
+// plantages d'une page, et un verrou gardé figerait tout Ogma.
+func (a *App) under(f func()) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	f()
+}
+
+// locked lit une valeur sous verrou, avec la même garantie.
+func locked[T any](a *App, f func() T) (v T) {
+	a.under(func() { v = f() })
+	return
+}
+
+// setConfig applique les réglages reçus de la fenêtre et rend les anciens et les nouveaux.
+func (a *App) setConfig(raw []byte) (old, n Config, err error) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	old = a.cfg
+	if err := json.Unmarshal(raw, &a.cfg); err != nil {
+		a.cfg = old
+		return old, old, err
+	}
+	a.cfg.Tune, a.cfg.Auth = old.Tune, old.Auth // réglés sur leurs propres pages
+	if a.cfg.Field != old.Field {
+		a.called, a.cfg.Runway = false, ""
+	}
+	a.apply()
+	a.lessonSet()
+	a.save()
+	n = a.cfg
+	if (n.Callsign != old.Callsign || n.Awacs != old.Awacs) && a.rec != nil {
+		a.rec.Expect(a.e.Words())
+	}
+	if n.Source != old.Source {
+		a.reset()
+		if n.Source == "sim" {
+			a.sim = newSim(a.e.F)
+		}
+	}
+	switch {
+	case n.Shared && (!old.Shared || n.Group != old.Group || n.Group && (n.GroupCode != old.GroupCode || n.GroupAddr != old.GroupAddr)):
+		a.joinSRS()
+	case n.Shared != old.Shared || n.Shared && n.SrsAddr != old.SrsAddr:
+		a.srsJoin = false
+		a.setShared()
+	}
+	if n.WithDCS != old.WithDCS {
+		if err := a.setWithDCS(); err != nil {
+			a.cfg.WithDCS = false
+			a.save()
+			a.setWithDCS()
+			a.add("info", "Ogma ne peut pas démarrer avec DCS : "+err.Error()+".", "")
+		}
+	}
+	if n.Phone != old.Phone {
+		a.setPhone()
+	}
+	if n.TacviewOn != old.TacviewOn || n.Tacview != old.Tacview || n.TacviewPw != old.TacviewPw {
+		a.startTacview()
+	}
+	return old, n, nil
+}
+
 func (a *App) command(body []byte) error {
 	var c struct {
 		Cmd, Arg string
@@ -1737,72 +1801,22 @@ func (a *App) command(body []byte) error {
 	case "appris-envoye":
 		a.lessonsSent(c.Arg == "non")
 	case "defauts-zero":
-		a.mu.Lock()
-		a.clearDefects()
-		a.mu.Unlock()
+		a.under(a.clearDefects)
 	case "controle":
 		a.mu.Lock()
 		defer a.mu.Unlock()
 		return a.controlCmd(c.Arg)
 	case "vu":
-		a.mu.Lock()
-		a.markSeen()
-		a.mu.Unlock()
+		a.under(a.markSeen)
 	case "check":
-		a.mu.Lock()
-		a.checkCmd(c.Arg)
-		a.mu.Unlock()
+		a.under(func() { a.checkCmd(c.Arg) })
 	case "mission-stop":
-		a.mu.Lock()
-		a.e.Mission = nil
-		a.mu.Unlock()
+		a.under(func() { a.e.Mission = nil })
 	case "config":
-		a.mu.Lock()
-		old := a.cfg
-		if err := json.Unmarshal(c.Config, &a.cfg); err != nil {
-			a.cfg = old
-			a.mu.Unlock()
+		old, n, err := a.setConfig(c.Config)
+		if err != nil {
 			return err
 		}
-		a.cfg.Tune, a.cfg.Auth = old.Tune, old.Auth // réglés sur leurs propres pages
-		if a.cfg.Field != old.Field {
-			a.called, a.cfg.Runway = false, ""
-		}
-		a.apply()
-		a.lessonSet()
-		a.save()
-		n := a.cfg
-		if (n.Callsign != old.Callsign || n.Awacs != old.Awacs) && a.rec != nil {
-			a.rec.Expect(a.e.Words())
-		}
-		if n.Source != old.Source {
-			a.reset()
-			if n.Source == "sim" {
-				a.sim = newSim(a.e.F)
-			}
-		}
-		switch {
-		case n.Shared && (!old.Shared || n.Group != old.Group || n.Group && (n.GroupCode != old.GroupCode || n.GroupAddr != old.GroupAddr)):
-			a.joinSRS()
-		case n.Shared != old.Shared || n.Shared && n.SrsAddr != old.SrsAddr:
-			a.srsJoin = false
-			a.setShared()
-		}
-		if n.WithDCS != old.WithDCS {
-			if err := a.setWithDCS(); err != nil {
-				a.cfg.WithDCS = false
-				a.save()
-				a.setWithDCS()
-				a.add("info", "Ogma ne peut pas démarrer avec DCS : "+err.Error()+".", "")
-			}
-		}
-		if n.Phone != old.Phone {
-			a.setPhone()
-		}
-		if n.TacviewOn != old.TacviewOn || n.Tacview != old.Tacview || n.TacviewPw != old.TacviewPw {
-			a.startTacview()
-		}
-		a.mu.Unlock()
 		if n.Mic != old.Mic {
 			a.openMic()
 		}
@@ -1810,27 +1824,21 @@ func (a *App) command(body []byte) error {
 			go a.voices(false)
 		}
 	case "srs-suivre":
-		a.mu.Lock()
-		a.joinSRS()
-		a.mu.Unlock()
+		a.under(a.joinSRS)
 	case "reset":
-		a.mu.Lock()
-		a.reset()
-		a.mu.Unlock()
+		a.under(a.reset)
 	case "place":
-		a.mu.Lock()
-		a.reset()
-		if a.sim.F != a.e.F {
-			a.sim.Move(a.e.F)
-		}
-		npc := a.sim.NPC
-		a.sim.Place(c.Arg)
-		a.sim.NPC = npc
-		a.mu.Unlock()
+		a.under(func() {
+			a.reset()
+			if a.sim.F != a.e.F {
+				a.sim.Move(a.e.F)
+			}
+			npc := a.sim.NPC
+			a.sim.Place(c.Arg)
+			a.sim.NPC = npc
+		})
 	case "scenario":
-		a.mu.Lock()
-		a.sim.Scenario(c.Arg)
-		a.mu.Unlock()
+		a.under(func() { a.sim.Scenario(c.Arg) })
 	case "download":
 		go a.voices(true)
 	case "capture":
@@ -1912,10 +1920,10 @@ func (a *App) command(body []byte) error {
 	case "calibrer-regler":
 		return a.tuneVoice()
 	case "calibrer-normal":
-		a.mu.Lock()
-		a.cfg.Tune, a.tuneText = Tune{}, "Réglage normal repris."
-		a.save()
-		a.mu.Unlock()
+		a.under(func() {
+			a.cfg.Tune, a.tuneText = Tune{}, "Réglage normal repris."
+			a.save()
+		})
 		go a.voices(false)
 		return nil
 	case "calibrer-zero":
@@ -2017,10 +2025,7 @@ func (a *App) serve(l net.Listener) {
 		a.inUI(w, radiosHTML, "", false)
 	}))
 	mux.HandleFunc("GET /api/radios", guard(func(w http.ResponseWriter, r *http.Request) {
-		a.mu.Lock()
-		v := a.radioView()
-		a.mu.Unlock()
-		js(w, v)
+		js(w, locked(a, a.radioView))
 	}))
 	mux.HandleFunc("GET /logo.svg", guard(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "image/svg+xml")
@@ -2033,9 +2038,9 @@ func (a *App) serve(l net.Listener) {
 	}
 	mux.HandleFunc("GET /i18n.js", guard(a.serveI18n))
 	mux.HandleFunc("GET /guide", guard(func(w http.ResponseWriter, r *http.Request) {
-		a.mu.Lock()
-		n, fr := a.e.sideName(svcAwacs), a.uiLang() == "fr"
-		a.mu.Unlock()
+		var n string
+		var fr bool
+		a.under(func() { n, fr = a.e.sideName(svcAwacs), a.uiLang() == "fr" })
 		b := guideHTML
 		if fr {
 			b = bytes.ReplaceAll(b, []byte("Magic"), []byte(n))
@@ -2044,17 +2049,11 @@ func (a *App) serve(l net.Listener) {
 	}))
 	mux.HandleFunc("GET /calibrage", page(calibHTML))
 	mux.HandleFunc("GET /api/calib", guard(func(w http.ResponseWriter, r *http.Request) {
-		a.mu.Lock()
-		v := a.calibView()
-		a.mu.Unlock()
-		js(w, v)
+		js(w, locked(a, a.calibView))
 	}))
 	mux.HandleFunc("GET /codes", page(authHTML))
 	mux.HandleFunc("GET /api/codes", guard(func(w http.ResponseWriter, r *http.Request) {
-		a.mu.Lock()
-		v := a.authView()
-		a.mu.Unlock()
-		js(w, v)
+		js(w, locked(a, a.authView))
 	}))
 	mux.HandleFunc("GET /debrief", page(debriefHTML))
 	mux.HandleFunc("GET /rejeu", page(replayHTML))
@@ -2088,9 +2087,7 @@ func (a *App) serve(l net.Listener) {
 		js(w, v)
 	}))
 	mux.HandleFunc("GET /api/mission/fichier", guard(func(w http.ResponseWriter, r *http.Request) {
-		a.mu.Lock()
-		f := a.miz
-		a.mu.Unlock()
+		f := locked(a, func() mizMade { return a.miz })
 		if f.b == nil {
 			http.Error(w, "aucune mission", 404)
 			return
@@ -2113,9 +2110,9 @@ func (a *App) serve(l net.Listener) {
 			return
 		}
 		b, _ := io.ReadAll(io.LimitReader(r.Body, 1<<19))
-		a.mu.Lock()
-		t, err := a.planCmd(string(b))
-		a.mu.Unlock()
+		var t string
+		var err error
+		a.under(func() { t, err = a.planCmd(string(b)) })
 		if err != nil {
 			js(w, map[string]string{"error": err.Error()})
 			return
@@ -2124,9 +2121,8 @@ func (a *App) serve(l net.Listener) {
 	}))
 	mux.HandleFunc("GET /campagne", page(campaignHTML))
 	mux.HandleFunc("GET /api/campagne", guard(func(w http.ResponseWriter, r *http.Request) {
-		a.mu.Lock()
-		b, _ := json.Marshal(a.campView())
-		a.mu.Unlock()
+		var b []byte
+		a.under(func() { b, _ = json.Marshal(a.campView()) })
 		w.Header().Set("Content-Type", "application/json")
 		w.Write(b)
 	}))
@@ -2148,10 +2144,7 @@ func (a *App) serve(l net.Listener) {
 	}))
 	mux.HandleFunc("GET /escadrille", page(squadHTML))
 	mux.HandleFunc("GET /api/escadrille", guard(func(w http.ResponseWriter, r *http.Request) {
-		a.mu.Lock()
-		v := a.squadView(time.Now())
-		a.mu.Unlock()
-		js(w, v)
+		js(w, locked(a, func() any { return a.squadView(time.Now()) }))
 	}))
 	mux.HandleFunc("POST /api/escadrille", guard(func(w http.ResponseWriter, r *http.Request) {
 		var c struct{ Do, Arg string }
@@ -2159,9 +2152,7 @@ func (a *App) serve(l net.Listener) {
 			http.Error(w, "refusé", 400)
 			return
 		}
-		a.mu.Lock()
-		err := a.squadDo(c.Do, c.Arg, time.Now())
-		a.mu.Unlock()
+		err := locked(a, func() error { return a.squadDo(c.Do, c.Arg, time.Now()) })
 		if err != nil {
 			js(w, map[string]string{"error": err.Error()})
 			return
@@ -2208,9 +2199,7 @@ func (a *App) serve(l net.Listener) {
 	mux.HandleFunc("GET /api/rejeu", guard(func(w http.ResponseWriter, r *http.Request) { js(w, a.replay(r.URL.Query().Get("id"))) }))
 	mux.HandleFunc("GET /api/vols", guard(func(w http.ResponseWriter, r *http.Request) { js(w, a.flights(r.URL.Query().Get("id"))) }))
 	mux.HandleFunc("GET /api/defauts", guard(func(w http.ResponseWriter, r *http.Request) {
-		a.mu.Lock()
-		l := slices.Clone(a.defects)
-		a.mu.Unlock()
+		l := locked(a, func() []defect { return slices.Clone(a.defects) })
 		slices.Reverse(l)
 		if l == nil {
 			l = []defect{}
@@ -2234,21 +2223,13 @@ func (a *App) serve(l net.Listener) {
 		io.WriteString(w, a.reportText())
 	}))
 	mux.HandleFunc("GET /api/tir", guard(func(w http.ResponseWriter, r *http.Request) {
-		a.mu.Lock()
-		v := a.book.view()
-		a.mu.Unlock()
-		js(w, v)
+		js(w, locked(a, func() any { return a.book.view() }))
 	}))
 	mux.HandleFunc("GET /api/carnet", guard(func(w http.ResponseWriter, r *http.Request) {
-		a.mu.Lock()
-		v := a.lb.view(time.Now())
-		a.mu.Unlock()
-		js(w, v)
+		js(w, locked(a, func() any { return a.lb.view(time.Now()) }))
 	}))
 	mux.HandleFunc("GET /api/qr", guard(func(w http.ResponseWriter, r *http.Request) {
-		a.mu.Lock()
-		u := a.phoneURL()
-		a.mu.Unlock()
+		u := locked(a, a.phoneURL)
 		w.Header().Set("Content-Type", "image/png")
 		w.Write(qrPNG(u))
 	}))
@@ -2262,10 +2243,7 @@ func (a *App) serve(l net.Listener) {
 		js(w, a.state(n))
 	}))
 	mux.HandleFunc("GET /api/nouveautes", guard(func(w http.ResponseWriter, r *http.Request) {
-		a.mu.Lock()
-		v := a.news()
-		a.mu.Unlock()
-		js(w, v)
+		js(w, locked(a, a.news))
 	}))
 	mux.HandleFunc("GET /api/planches", guard(func(w http.ResponseWriter, r *http.Request) { js(w, boardsView()) }))
 	mux.HandleFunc("GET /api/terrain", guard(func(w http.ResponseWriter, r *http.Request) { js(w, a.lookField(r.URL.Query().Get("f"))) }))
@@ -2333,7 +2311,7 @@ func main() {
 		fatalBox("Dossier de données inaccessible : " + err.Error())
 		return
 	}
-	if f, err := os.Create(filepath.Join(*dir, "ogma.log")); err == nil {
+	if f, err := openLog(*dir); err == nil {
 		log.SetOutput(f)
 	}
 	log.Print("Ogma ", version)

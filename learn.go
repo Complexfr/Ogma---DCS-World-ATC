@@ -408,9 +408,7 @@ func intentName(in string) string { return or(requestText[in], in) }
 
 // lessonsView prépare la page et l'envoi (verrou pris ici).
 func (a *App) lessonsView() lessonsView {
-	a.mu.Lock()
-	s := a.newScrubber(nil)
-	a.mu.Unlock()
+	s := locked(a, func() scrubber { return a.newScrubber(nil) })
 	v := lessonsView{Mine: []lessonView{}}
 	learned.mu.Lock()
 	v.Common = len(learned.common)
