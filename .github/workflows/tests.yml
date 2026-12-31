@@ -1,14 +1,16 @@
-# Checks every pull request and every change to main. Publishes nothing.
+# Checks every pull request and every change to main, and each version before release.yml
+# publishes it. Publishes nothing itself.
 name: Tests
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  workflow_call:
 permissions:
   contents: read
 concurrency:
-  group: tests-${{ github.ref }}
+  group: ${{ github.workflow }}-tests-${{ github.ref }}
   cancel-in-progress: true
 env:
   GO: 1.27.x

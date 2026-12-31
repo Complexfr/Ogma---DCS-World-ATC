@@ -13,5 +13,7 @@ Only the maintainer publishes. Prepare, then stop.
 3. Each French line also goes in `assets/i18n/fr.txt`, with its translations: see `translations`.
 4. `Version` line of the five READMEs.
 5. `go run ./tools/check all`.
-6. The maintainer builds `Ogma.exe`, pushes it with `version.json` to the `telechargement` branch,
-   and merges to `main`: `release.yml` then creates the GitHub release.
+6. The maintainer merges to `main`. `release.yml` runs every check, then builds `Ogma.exe` itself, puts
+   it on the `telechargement` branch, which the installed copies read, and creates the GitHub release.
+   If a check fails, nothing reaches the players. Never push to `telechargement` by hand: the players
+   would get a program that nothing has checked.
