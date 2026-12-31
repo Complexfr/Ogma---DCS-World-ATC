@@ -63,7 +63,7 @@ func (t *tray) quit() {
 		}
 	}
 	t.send(desktop.NimDel, "", "", "")
-	t.a.Recorder.LastSave(3 * time.Second)
+	t.a.close()
 	os.Exit(0)
 }
 
@@ -151,6 +151,8 @@ func runTray(a *App) error {
 			go showUI(a.Dir)
 		case m == desktop.WmTray && lp&0xFFFF == 0x205: // right click
 			t.menu()
+		case m == desktop.WmEndSession && wp != 0: // Windows is closing: it kills Ogma right after
+			a.close()
 		case m == restart && restart != 0: // Explorer has restarted
 			t.send(desktop.NimAdd, t.tip(), "", "")
 		default:

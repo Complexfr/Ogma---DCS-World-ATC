@@ -252,6 +252,16 @@ func splitProps(s string) []string {
 	return append(l, b.String())
 }
 
+// number reads a number of the stream. Go also accepts "NaN" and "Inf": the state sent to
+// the window could not be written with them.
+func number(s string) (float64, bool) {
+	f, err := strconv.ParseFloat(s, 64)
+	if err != nil || math.IsNaN(f) || math.IsInf(f, 0) {
+		return 0, false
+	}
+	return f, true
+}
+
 func (a *Acmi) Line(s string) {
 	if a.objs == nil {
 		a.objs = map[string]*tacObj{}
@@ -270,7 +280,7 @@ func (a *Acmi) Line(s string) {
 	if p[0] == "0" {
 		for _, x := range p[1:] {
 			k, v, _ := strings.Cut(x, "=")
-			f, _ := strconv.ParseFloat(v, 64)
+			f, _ := number(v)
 			switch k {
 			case "ReferenceLongitude":
 				a.refLon = f
@@ -299,7 +309,7 @@ func (a *Acmi) Line(s string) {
 			t := strings.Split(v, "|")
 			set := func(i int, dst *float64, have *bool, off float64) {
 				if i < len(t) && t[i] != "" {
-					if f, err := strconv.ParseFloat(t[i], 64); err == nil {
+					if f, ok := number(t[i]); ok {
 						*dst, *have = f+off, true
 					}
 				}
@@ -308,7 +318,7 @@ func (a *Acmi) Line(s string) {
 			set(1, &o.lat, &o.haveLat, a.refLat)
 			set(2, &o.alt, &o.haveAlt, 0)
 		case "AGL":
-			if f, err := strconv.ParseFloat(v, 64); err == nil {
+			if f, ok := number(v); ok {
 				o.agl = f
 			}
 		case "Type":
@@ -318,7 +328,7 @@ func (a *Acmi) Line(s string) {
 		case "Coalition":
 			o.side = v
 		case "Heading":
-			o.hdg, _ = strconv.ParseFloat(v, 64)
+			o.hdg, _ = number(v)
 		case "Pilot":
 			o.pilot = v
 		}

@@ -27,6 +27,7 @@ import (
 
 // State is what every part of the program shares. Mu protects it, and the engine too.
 type State struct {
+	Life                        *Life                               // what runs in the background
 	Mode                        func() (shared, active, group bool) // Shared mode, seen from below
 	Friends                     func() (mates int, lead string)     // the other Ogmas, and who controls
 	Noted                       func(who, text string)              // keeps a message with the flight
@@ -236,7 +237,7 @@ func (a *State) FrenchOn() bool {
 	return a.Cfg.Lang == "fr" && (a.Syn == nil || a.Syn.HasFrench() && a.RecName == "francais")
 }
 
-// Exit is replaced by the tray icon, which must disappear cleanly.
+// Exit closes Ogma; Main says how.
 var Exit = func() { os.Exit(0) }
 
 // ---- Interface ----------------------------------------------------------------

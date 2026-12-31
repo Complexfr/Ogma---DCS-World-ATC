@@ -149,50 +149,63 @@ func (c *srsConn) session() error {
 	sc := bufio.NewScanner(tcp)
 	sc.Buffer(make([]byte, 1<<16), 1<<24)
 	for sc.Scan() {
-		var m srsMsg
-		if json.Unmarshal(sc.Bytes(), &m) != nil {
-			continue
-		}
-		n.Mu.Lock()
-		switch m.MsgType {
-		case msgSync:
-			c.ready, n.err = true, ""
-			if n.Kick != nil || c == n.conns[0] {
-				n.Clients = map[string]*Peer{}
-			}
-			for _, p := range m.Clients {
-				if p != nil {
-					n.Clients[p.ClientGuid], n.seen[p.ClientGuid] = p, time.Now()
-				}
-			}
-			if !slices.Equal(c.tuned, c.sent) {
-				c.send(msgRadio)
-			}
-		case msgRadio, msgUpdate:
-			if m.Client == nil {
-				break
-			}
-			if old := n.Clients[m.Client.ClientGuid]; old != nil && m.Client.RadioInfo == nil {
-				m.Client.RadioInfo = old.RadioInfo
-			}
-			n.Clients[m.Client.ClientGuid], n.seen[m.Client.ClientGuid] = m.Client, time.Now()
-		case msgLeave:
-			if m.Client != nil {
-				delete(n.Clients, m.Client.ClientGuid)
-				delete(n.seen, m.Client.ClientGuid)
-			}
-		case msgBadVer:
-			n.err = "version du serveur SRS incompatible"
-		}
-		if n.Kick != nil {
-			select {
-			case n.Kick <- struct{}{}:
-			default:
-			}
-		}
-		n.Mu.Unlock()
+		c.receive(sc.Bytes())
 	}
 	return errors.New("connexion au serveur SRS perdue")
+}
+
+// receive handles a message from the server. Anything may come: the server and the
+// other players are not known.
+func (c *srsConn) receive(b []byte) {
+	var m srsMsg
+	if json.Unmarshal(b, &m) != nil {
+		return
+	}
+	n := c.net
+	n.Mu.Lock()
+	defer n.Mu.Unlock()
+	switch m.MsgType {
+	case msgSync:
+		c.welcome(m.Clients)
+	case msgRadio, msgUpdate:
+		if m.Client == nil {
+			break
+		}
+		if old := n.Clients[m.Client.ClientGuid]; old != nil && m.Client.RadioInfo == nil {
+			m.Client.RadioInfo = old.RadioInfo
+		}
+		n.Clients[m.Client.ClientGuid], n.seen[m.Client.ClientGuid] = m.Client, time.Now()
+	case msgLeave:
+		if m.Client != nil {
+			delete(n.Clients, m.Client.ClientGuid)
+			delete(n.seen, m.Client.ClientGuid)
+		}
+	case msgBadVer:
+		n.err = "version du serveur SRS incompatible"
+	}
+	if n.Kick != nil {
+		select {
+		case n.Kick <- struct{}{}:
+		default:
+		}
+	}
+}
+
+// welcome handles the list of the players, sent on connection (lock held).
+func (c *srsConn) welcome(l []*Peer) {
+	n := c.net
+	c.ready, n.err = true, ""
+	if n.Kick != nil || c == n.conns[0] {
+		n.Clients = map[string]*Peer{}
+	}
+	for _, p := range l {
+		if p != nil {
+			n.Clients[p.ClientGuid], n.seen[p.ClientGuid] = p, time.Now()
+		}
+	}
+	if !slices.Equal(c.tuned, c.sent) {
+		c.send(msgRadio)
+	}
 }
 
 // voice receives the voice and keeps the UDP link alive.

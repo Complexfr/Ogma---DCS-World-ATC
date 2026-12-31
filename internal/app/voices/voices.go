@@ -128,7 +128,13 @@ func (a *Voices) KeyRadio(radio int) (l []float64, on bool, why string) {
 }
 
 func (a *Voices) SpeakLoop() {
-	for s := range a.Speech {
+	for {
+		var s core.Speech
+		select {
+		case <-a.Life.Done():
+			return
+		case s = <-a.Speech:
+		}
 		a.Mu.Lock()
 		syn, c, ok := a.Syn, a.Cfg, s.Epoch == a.Epoch
 		voice, mood := a.E.Banter.VoiceOf(s.P), a.E.Persona(s.P).Speed
@@ -170,7 +176,7 @@ func (a *Voices) SpeakLoop() {
 		err := desktop.PlayPCM(c.Out, desk.Weaken(desktop.Radio(pcm, max(rate, 1), c.Volume, c.Radio), rate, q, c.Volume), rate, func() bool {
 			a.Mu.Lock()
 			defer a.Mu.Unlock()
-			return s.Epoch != a.Epoch
+			return s.Epoch != a.Epoch || a.Life.Over()
 		})
 		a.Mu.Lock()
 		a.SoundErr = ""
@@ -217,7 +223,7 @@ func (a *Voices) PttLoop() {
 	var tuned []float64
 	var check, over bool
 	var press time.Time
-	for range time.Tick(15 * time.Millisecond) {
+	for range a.Life.Every(15 * time.Millisecond) {
 		a.Mu.Lock()
 		k, j, m, cap, rec, prof := a.Cfg.PTT, a.Cfg.JoyPTT, a.Mic, a.Capture != "" || a.CalibRec > 0 || !a.Alone(), a.Rec, a.SrsProfile()
 		a.Mu.Unlock()

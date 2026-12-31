@@ -48,6 +48,13 @@ func (s *fakeSRS) Join(peer any) {
 	s.cl[fmt.Sprint(p["ClientGuid"])] = p
 }
 
+// Present counts the clients connected.
+func (s *fakeSRS) Present() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return len(s.to)
+}
+
 func (s *fakeSRS) cast(kind int, client map[string]any) {
 	b, _ := json.Marshal(map[string]any{"MsgType": kind, "Client": client, "Version": ""})
 	for _, c := range s.to {

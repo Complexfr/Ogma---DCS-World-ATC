@@ -87,7 +87,9 @@ func (a *Lessons) WatchCommon() {
 			log.Print("shared phrases: ", err)
 			wait = time.Hour
 		}
-		time.Sleep(wait)
+		if !a.Life.Pause(wait) {
+			return
+		}
 	}
 }
 

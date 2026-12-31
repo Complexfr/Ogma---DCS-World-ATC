@@ -42,26 +42,27 @@ var (
 )
 
 const (
-	WmTray      = 0x8001 // WM_APP + 1
-	MOpen       = 1
-	MUpdate     = 2
-	MQuit       = 3
-	MRadios     = 4
-	NimAdd      = 0
-	NimMod      = 1
-	NimDel      = 2
-	NifMsg      = 1
-	NifIcon     = 2
-	NifTip      = 4
-	NifInfo     = 0x10
-	MfGrey      = 1
-	MfSep       = 0x800
-	WmClose     = 0x10
-	uiClass     = "Chrome_WidgetWin_1"
-	RadiosTitle = "Ogma radios"
-	newExe      = "Ogma-update.exe"
-	oldNewExe   = "Ogma-maj.exe" // its name up to 0.47.1, still accepted
-	afterArg    = "-apres-maj"
+	WmTray       = 0x8001 // WM_APP + 1
+	MOpen        = 1
+	MUpdate      = 2
+	MQuit        = 3
+	MRadios      = 4
+	NimAdd       = 0
+	NimMod       = 1
+	NimDel       = 2
+	NifMsg       = 1
+	NifIcon      = 2
+	NifTip       = 4
+	NifInfo      = 0x10
+	MfGrey       = 1
+	MfSep        = 0x800
+	WmClose      = 0x10
+	WmEndSession = 0x16
+	uiClass      = "Chrome_WidgetWin_1"
+	RadiosTitle  = "Ogma radios"
+	newExe       = "Ogma-update.exe"
+	oldNewExe    = "Ogma-maj.exe" // its name up to 0.47.1, still accepted
+	afterArg     = "-apres-maj"
 )
 
 type NotifyData struct {

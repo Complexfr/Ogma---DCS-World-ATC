@@ -512,7 +512,7 @@ func RerunNeeded(dir, skip string) bool {
 
 // WatchReruns replays the flights when DCS is closed, then says what changed.
 func (a *Recorder) WatchReruns() {
-	for time.Sleep(15 * time.Second); ; time.Sleep(2 * time.Minute) {
+	for ok := a.Life.Pause(15 * time.Second); ok; ok = a.Life.Pause(2 * time.Minute) {
 		a.Mu.Lock()
 		busy, cur := a.DcsRunning || a.DcsLive || a.Talking, a.Session.Recd.Id
 		if !busy && cur != "" { // DCS closed: this flight is over

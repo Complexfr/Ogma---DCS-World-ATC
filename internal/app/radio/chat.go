@@ -22,7 +22,7 @@ type Chat struct {
 // player, or their own transmission, cuts them off. In Shared mode, see airTalk.
 func (a *Chat) Ambiance() {
 	var wait []*model.Talk
-	for range time.Tick(time.Second) {
+	for range a.Life.Every(time.Second) {
 		a.Mu.Lock()
 		if a.Sharing.Sh != nil || a.Paused || a.E.Tr.Own == nil {
 			wait = nil
@@ -32,7 +32,7 @@ func (a *Chat) Ambiance() {
 		epoch, e, now := a.Epoch, a.E, a.E.Now()
 		wait = ambiance.Talks(wait, e.Banter.Chatter(!a.Cfg.Chatter, nil), now)
 		busy := func() bool {
-			return a.RxSvc != "" || len(a.Speech) > 0 || a.Talking || a.CalibRec > 0 || a.Epoch != epoch || a.E != e
+			return a.Life.Over() || a.RxSvc != "" || len(a.Speech) > 0 || a.Talking || a.CalibRec > 0 || a.Epoch != epoch || a.E != e
 		}
 		quiet := time.Since(a.Own().LastAt) > 6*time.Second && time.Since(a.Own().TalkAt) > 6*time.Second
 		if a.Syn == nil || busy() || !quiet {

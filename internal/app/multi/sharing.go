@@ -127,13 +127,18 @@ type deciders interface {
 	Transmit(text string, tuned []float64, on bool)
 }
 
-// SetShared opens or closes Shared mode according to the settings (lock held).
-func (a *Sharing) SetShared() {
+// Leave closes the connection to the SRS server (lock held).
+func (a *Sharing) Leave() {
 	if a.Sh != nil {
 		a.Sh.Net.Close()
 		a.Sh = nil
 	}
-	if !a.Cfg.Shared {
+}
+
+// SetShared opens or closes Shared mode according to the settings (lock held).
+func (a *Sharing) SetShared() {
+	a.Leave()
+	if !a.Cfg.Shared || a.Life.Over() {
 		return
 	}
 	s := &Shared{A: a, Seats: map[string]*Seat{}, world: map[string]seenObs{}, ships: map[string]seenObs{}, in: make(chan srs.Talk, 20), atis: map[*geo.Airfield]*atc.Engine{}, runs: map[srs.Tuning]*atisRun{}}
@@ -149,7 +154,7 @@ func (a *Sharing) SetShared() {
 		s.Grp = g
 		s.Net = srs.NewGroupNet(at)
 		a.Sh = s
-		go s.groupLoop()
+		a.Life.Go(s.groupLoop)
 		return
 	}
 	s.Net = srs.NewNet(a.Cfg.SrsAddr, func(t srs.Talk) {
@@ -159,7 +164,7 @@ func (a *Sharing) SetShared() {
 		}
 	})
 	a.Sh = s
-	go func() {
+	a.Life.Go(func() {
 		for {
 			select {
 			case <-s.Net.Stop:
@@ -168,7 +173,7 @@ func (a *Sharing) SetShared() {
 				s.hear(t)
 			}
 		}
-	}()
+	})
 }
 
 // names extracts the accepted callsigns from the nickname: "Viper 1-1 | Bob" has two.

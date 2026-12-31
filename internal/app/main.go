@@ -7,10 +7,11 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"os/signal"
 	"strings"
+	"syscall"
 	"time"
 
-	"ogma/internal/adapter/dcs"
 	"ogma/internal/adapter/desktop"
 	"ogma/internal/adapter/online"
 	"ogma/internal/app/core"
@@ -69,31 +70,11 @@ func Main(version, news string) {
 	}
 	log.Print("Ogma ", online.Version)
 	a := newApp(*dir)
-	if _, err := dcs.ListenExport(a.Link.OnExport); err != nil {
-		log.Print("UDP: ", err)
-		a.Add("info", "Liaison avec DCS impossible : le port local 47811 n'est pas disponible. Ferme le programme qui l'utilise, puis relance Ogma.", "")
-	}
-	dcs.RefreshHooks(a.Cfg.WithDCS)
-	go a.ticks()
-	go a.Link.WatchDCS()
-	go a.Recorder.WatchReruns()
-	go a.Voices.SpeakLoop()
-	go a.Recorded.AtisLoop()
-	go a.Chat.Ambiance()
-	go desktop.RunJoysticks()
-	go a.WatchSRS()
-	go a.Finder.FollowSRS()
-	go a.Updates.WatchOnline()
-	go a.Lessons.WatchCommon()
-	go a.Finder.WatchSRSState()
-	go a.Voices.PttLoop()
-	go func() { a.Voices.OpenMic(); a.Voices.Voices(false) }()
-	a.Mu.Lock()
-	a.Sharing.SetShared()
-	a.Phone.SetPhone()
-	a.Link.StartTacview()
-	a.Mu.Unlock()
-	go a.serve(l)
+	core.Exit = func() { a.close(); os.Exit(0) }
+	a.start(l)
+	stop := make(chan os.Signal, 1)
+	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
+	go func() { <-stop; core.Exit() }()
 	if !*noWin && !*quiet {
 		go showUI(*dir)
 	}

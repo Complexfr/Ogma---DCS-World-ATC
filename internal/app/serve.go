@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"mime"
-	"net"
 	"net/http"
 	"slices"
 	"strings"
@@ -22,7 +21,8 @@ import (
 	"ogma/internal/domain/station"
 )
 
-func (a *App) serve(l net.Listener) {
+// routes lists the pages and the requests of the window.
+func (a *App) routes() http.Handler {
 	mux := http.NewServeMux()
 	// Only Ogma's own page may talk to the program.
 	guard := func(h http.HandlerFunc) http.HandlerFunc {
@@ -286,5 +286,5 @@ func (a *App) serve(l net.Listener) {
 		}
 		js(w, map[string]bool{"ok": true})
 	}))
-	http.Serve(l, mux)
+	return mux
 }

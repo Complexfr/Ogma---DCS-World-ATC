@@ -27,7 +27,7 @@ func (a *App) teach(now time.Time) {
 
 func (a *App) ticks() {
 	last, sec := time.Now(), time.Time{}
-	for now := range time.Tick(250 * time.Millisecond) {
+	for now := range a.Life.Every(250 * time.Millisecond) {
 		a.Mu.Lock()
 		dt := min(now.Sub(last).Seconds(), 1)
 		last = now

@@ -23,7 +23,7 @@ type Finder struct {
 // the port to other programs the rest of the time.
 func (a *Finder) WatchSRSState() {
 	b := make([]byte, 65536)
-	for ; ; time.Sleep(time.Second) {
+	for ok := true; ok; ok = a.Life.Pause(time.Second) {
 		a.Mu.Lock()
 		need, port := a.NeedSRS() || a.needXP(), a.SrsPort
 		a.Mu.Unlock()
@@ -32,12 +32,12 @@ func (a *Finder) WatchSRSState() {
 		}
 		c, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: port})
 		if err != nil {
-			time.Sleep(10 * time.Second)
+			a.Life.Pause(10 * time.Second)
 			continue
 		}
 		for {
 			a.Mu.Lock()
-			need = (a.NeedSRS() || a.needXP()) && port == a.SrsPort
+			need = (a.NeedSRS() || a.needXP()) && port == a.SrsPort && !a.Life.Over()
 			a.Mu.Unlock()
 			if !need {
 				break
@@ -87,10 +87,7 @@ func (a *Finder) needXP() bool {
 // address typed by hand is used if SRS is not connected to anything.
 func (a *Finder) JoinSRS() {
 	a.Sharing.Joining = a.Cfg.Shared
-	if a.Sharing.Sh != nil {
-		a.Sharing.Sh.Net.Close()
-		a.Sharing.Sh = nil
-	}
+	a.Sharing.Leave()
 	if a.Cfg.Group && (a.Cfg.GroupAddr != "" || !srs.GroupReady(a.Cfg.GroupCode)) {
 		a.Sharing.Joining = false
 		a.Sharing.SetShared()
@@ -111,6 +108,8 @@ func (a *Finder) FollowSRS() {
 			a.SrsFound(srs.Server(dir))
 		}
 		select {
+		case <-a.Life.Done():
+			return
 		case <-a.Kick:
 		case <-time.After(2 * time.Second):
 		}

@@ -36,7 +36,7 @@ type Phone struct {
 const phonePort = 47813
 
 type phoneServer struct {
-	l   net.Listener
+	s   *http.Server // nil when closed
 	key string
 	err string
 }
@@ -51,14 +51,19 @@ func newPhoneKey() string {
 	return string(b)
 }
 
+// Close shuts the page of the phone, and the connections already open (lock held).
+func (a *Phone) Close() {
+	if a.Server.s != nil {
+		a.Server.s.Close()
+		a.Server.s = nil
+	}
+}
+
 // SetPhone opens or closes access according to the setting (lock held).
 func (a *Phone) SetPhone() {
-	if a.Server.l != nil {
-		a.Server.l.Close()
-		a.Server.l = nil
-	}
+	a.Close()
 	a.Server.err = ""
-	if !a.Cfg.Phone {
+	if !a.Cfg.Phone || a.Life.Over() {
 		return
 	}
 	if len(a.Cfg.PhoneKey) < 12 {
@@ -71,9 +76,9 @@ func (a *Phone) SetPhone() {
 		log.Print("phone: ", err)
 		return
 	}
-	a.Server.l, a.Server.key = l, a.Cfg.PhoneKey
 	s := &http.Server{Handler: a.phoneHandler(a.Cfg.PhoneKey), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 20 * time.Second, MaxHeaderBytes: 1 << 14}
-	go s.Serve(l)
+	a.Server.s, a.Server.key = s, a.Cfg.PhoneKey
+	a.Life.Go(func() { s.Serve(l) })
 }
 
 func (a *Phone) phoneHandler(key string) http.Handler {
@@ -161,7 +166,7 @@ func lanIP() string {
 
 func (a *Phone) PhoneURL() string {
 	ip := lanIP()
-	if a.Server.l == nil || ip == "" {
+	if a.Server.s == nil || ip == "" {
 		return ""
 	}
 	return fmt.Sprintf("http://%s:%d/%s/", ip, phonePort, a.Server.key)

@@ -39,9 +39,9 @@ func (a *Recorded) onAtis(l []float64) bool {
 
 // AtisLoop plays the ATIS in a loop. ATC and the pilot come first.
 func (a *Recorded) AtisLoop() {
-	for range time.Tick(500 * time.Millisecond) {
+	for range a.Life.Every(500 * time.Millisecond) {
 		a.Mu.Lock()
-		busy := func() bool { return a.RxSvc != "" || len(a.Speech) > 0 || a.Talking || a.CalibRec > 0 }
+		busy := func() bool { return a.Life.Over() || a.RxSvc != "" || len(a.Speech) > 0 || a.Talking || a.CalibRec > 0 }
 		if a.Syn == nil || !a.Alone() || !a.atisOn() || busy() {
 			a.Mu.Unlock()
 			continue
@@ -70,7 +70,7 @@ func (a *Recorded) AtisLoop() {
 		on := a.atisOn()
 		a.Mu.Unlock()
 		if on && done {
-			time.Sleep(3 * time.Second)
+			a.Life.Pause(3 * time.Second)
 		}
 	}
 }

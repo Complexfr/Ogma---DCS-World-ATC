@@ -30,11 +30,15 @@ func (a *Updates) WatchOnline() {
 		if on {
 			if err := a.LookOnline(); err != nil {
 				log.Print("update check: ", err)
-				time.Sleep(time.Hour) // offline at startup: retry sooner
+				if !a.Life.Pause(time.Hour) { // offline at startup: retry sooner
+					return
+				}
 				continue
 			}
 		}
-		time.Sleep(24 * time.Hour)
+		if !a.Life.Pause(24 * time.Hour) {
+			return
+		}
 	}
 }
 

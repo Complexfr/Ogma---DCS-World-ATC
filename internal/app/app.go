@@ -2,8 +2,11 @@ package app
 
 import (
 	"encoding/json"
+	"io"
+	"net/http"
 	"os"
 	"path/filepath"
+	"sync"
 	"time"
 
 	"ogma/internal/adapter/dcs"
@@ -71,6 +74,10 @@ type App struct {
 	Link        *link.Link
 	hint        model.Hint
 	hintAt      time.Time
+
+	export  io.Closer    // messages from DCS
+	window  *http.Server // pages of the window
+	closing sync.Once
 }
 
 // wire gives each part the others it needs, from the lowest to the highest.

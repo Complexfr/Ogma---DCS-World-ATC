@@ -33,8 +33,8 @@ import (
 var (
 	// Long simulated flights, with nothing running in parallel: no use to the race detector.
 	long = regexp.MustCompile(`^(TestStressEngine|TestVectorsAboveTerrain|TestMarathon|TestEveryPoint|TestRandom|TestPlaces|TestManyPilots|TestCreateEverywhere)$`)
-	// These tests listen on Ogma's fixed UDP ports: never two at a time.
-	ports = regexp.MustCompile(`^(TestPanelLua|TestOverlayLua|TestExportLua)$`)
+	// These tests listen on Ogma's fixed ports: never two at a time.
+	ports = regexp.MustCompile(`^(TestPanelLua|TestOverlayLua|TestExportLua|TestExportPort|TestStartAndClose|TestCloseShared|TestWindowServer|TestPhoneServer)$`)
 
 	failed bool
 )

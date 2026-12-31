@@ -322,6 +322,9 @@ func (n *Net) voicePacket(b []byte) {
 	}
 	n.Mu.Lock()
 	defer n.Mu.Unlock()
+	if n.rx == nil { // link between friends: no voice is expected, but one may come
+		return
+	}
 	if p := n.Clients[v.guid]; n.mine(v.guid) || p != nil && p.ogma() && !n.All {
 		return
 	}

@@ -86,7 +86,7 @@ func (a *Radios) SrsProfile() *srs.Profile {
 func (a *Radios) WatchSRS() {
 	var seen time.Time
 	was := ""
-	for ; ; time.Sleep(3 * time.Second) {
+	for ok := true; ok; ok = a.Life.Pause(3 * time.Second) {
 		for _, d := range desktop.SrsDirs() {
 			t := srs.Stamp(d)
 			if t.IsZero() {

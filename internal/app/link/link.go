@@ -135,11 +135,17 @@ func (a *Link) OnExport(m dcs.ExportMsg) {
 	}
 }
 
-func (a *Link) StartTacview() {
+// StopTacview closes the connection to Tacview (lock held).
+func (a *Link) StopTacview() {
 	if a.tacStop != nil {
 		close(a.tacStop)
 		a.tacStop = nil
 	}
+}
+
+// StartTacview connects to Tacview according to the settings (lock held).
+func (a *Link) StartTacview() {
+	a.StopTacview()
 	a.TacStatus = "désactivé"
 	addr, pw, auto := a.Cfg.Tacview, a.Cfg.TacviewPw, false
 	if !a.Cfg.TacviewOn || addr == "" {
@@ -147,41 +153,43 @@ func (a *Link) StartTacview() {
 	}
 	stop := make(chan struct{})
 	a.tacStop = stop
-	go dcs.RunTacview(addr, pw, stop, func(l, ships []traffic.Obs, author string) {
-		a.Mu.Lock()
-		defer a.Mu.Unlock()
-		if a.tacStop != stop || auto && !a.LocalTac(l, author) || a.Cfg.Source != "dcs" {
-			return
-		}
-		now := time.Now()
-		if !auto || len(l) > 1 {
-			a.LastTac = now
-		}
-		if now.Sub(a.LastWorld) > 5*time.Second {
-			for _, o := range ships {
-				a.Sharing.Put(o, now, true)
+	a.Life.Go(func() {
+		dcs.RunTacview(addr, pw, stop, func(l, ships []traffic.Obs, author string) {
+			a.Mu.Lock()
+			defer a.Mu.Unlock()
+			if a.tacStop != stop || auto && !a.LocalTac(l, author) || a.Cfg.Source != "dcs" {
+				return
 			}
-		}
-		for _, o := range l {
-			if now.Sub(a.LastOwn) > 5*time.Second && o.Pilot != "" && strings.EqualFold(o.Pilot, a.E.Tr.OwnPilot) {
-				a.E.Tr.SetOwn(o, now)
-				if a.Sharing.Sh != nil {
-					a.Sharing.Sh.Put(o, now, false)
+			now := time.Now()
+			if !auto || len(l) > 1 {
+				a.LastTac = now
+			}
+			if now.Sub(a.LastWorld) > 5*time.Second {
+				for _, o := range ships {
+					a.Sharing.Put(o, now, true)
 				}
-				continue
 			}
-			a.Sharing.Put(o, now, false)
-		}
-	}, func(s string) {
-		a.Mu.Lock()
-		defer a.Mu.Unlock()
-		if a.tacStop == stop && a.TacStatus != s {
-			a.TacStatus = s
-			if s != "connexion…" && s != a.tacLogged { // a failure repeated every 3 s is only logged once
-				a.tacLogged = s
-				log.Print("Tacview: ", s)
+			for _, o := range l {
+				if now.Sub(a.LastOwn) > 5*time.Second && o.Pilot != "" && strings.EqualFold(o.Pilot, a.E.Tr.OwnPilot) {
+					a.E.Tr.SetOwn(o, now)
+					if a.Sharing.Sh != nil {
+						a.Sharing.Sh.Put(o, now, false)
+					}
+					continue
+				}
+				a.Sharing.Put(o, now, false)
 			}
-		}
+		}, func(s string) {
+			a.Mu.Lock()
+			defer a.Mu.Unlock()
+			if a.tacStop == stop && a.TacStatus != s {
+				a.TacStatus = s
+				if s != "connexion…" && s != a.tacLogged { // a failure repeated every 3 s is only logged once
+					a.tacLogged = s
+					log.Print("Tacview: ", s)
+				}
+			}
+		})
 	})
 }
 
@@ -216,7 +224,7 @@ func (a *Link) LocalTac(l []traffic.Obs, author string) bool {
 
 // WatchDCS checks whether the game is running and the link is installed.
 func (a *Link) WatchDCS() {
-	for {
+	for ok := true; ok; ok = a.Life.Pause(3 * time.Second) {
 		run, hook := desktop.DcsRunning(), false
 		for _, d := range dcs.DcsProfiles() {
 			hook = hook || dcs.HookInstalled(d)
@@ -228,7 +236,6 @@ func (a *Link) WatchDCS() {
 			a.Add("info", "DCS fermé. Ogma se reconnectera tout seul.", "")
 		}
 		a.Mu.Unlock()
-		time.Sleep(3 * time.Second)
 	}
 }
 

@@ -12,6 +12,7 @@ type Base struct {
 
 // NewBase builds the shared parts around s.
 func NewBase(s *State) *Base {
+	s.Life = newLife()
 	d := &Base{State: s}
 	d.Language = &Language{State: s}
 	d.Subtitles = &Subtitles{State: s, Language: d.Language}
