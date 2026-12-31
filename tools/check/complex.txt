@@ -43,7 +43,6 @@
 17 internal/app/radio Crew.checks
 16 internal/app/radio Crew.chiefAsk
 18 internal/app/radio Scores.ScoreTick
-22 internal/app/voices Voices.PttLoop
 25 internal/app/voices Voices.Voices
 23 internal/domain/atc Engine.Addressed
 19 internal/domain/atc Engine.Prior

@@ -291,7 +291,9 @@ func tests(race, short bool, shards int) {
 	defer os.RemoveAll(tmp)
 	args, name := []string{"test", "-c"}, "tests"
 	if race {
-		args, name = append(args, "-race"), "race"
+		// The voice codec is C code translated to Go: it computes offsets from a null pointer,
+		// which the pointer checks added by -race refuse.
+		args, name = append(args, "-race", "-gcflags=github.com/kazzmir/opus-go/...=-d=checkptr=0"), "race"
 	}
 	out, err := output(nil, "go", "list", "-f", "{{if or .TestGoFiles .XTestGoFiles}}{{.ImportPath}} {{.Dir}}{{end}}", "./...")
 	if err != nil {

@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"ogma/internal/adapter/desktop"
-	"ogma/internal/adapter/srs"
 	"ogma/internal/adapter/voice"
 	"ogma/internal/app/cockpit"
 	"ogma/internal/app/core"
@@ -232,86 +231,9 @@ func (a *Voices) Listen(text string) error {
 }
 
 func (a *Voices) PttLoop() {
-	down, sending := false, false
-	last := 1 // last radio selected by an SRS key
-	var tuned []float64
-	var check, over bool
-	var press time.Time
+	k := Keying{A: a}
 	for range a.Life.Every(15 * time.Millisecond) {
-		a.Mu.Lock()
-		k, j, m, cap, rec, prof := a.Cfg.PTT, a.Cfg.JoyPTT, a.Mic, a.Capture != "" || a.CalibRec > 0 || !a.Alone(), a.Rec, a.SrsProfile()
-		a.Mu.Unlock()
-		if cap || m == nil {
-			continue
-		}
-		radio, on := prof.Keyed(srs.Down)
-		if radio > 0 {
-			last = radio
-		}
-		if on && radio == 0 {
-			radio = last
-		}
-		if !on && (desktop.Pressed(k) || desktop.Pressed(j)) {
-			radio, on = 0, true
-		}
-		if on == down {
-			continue
-		}
-		down = on
-		if on {
-			a.Mu.Lock()
-			a.TxRadio = radio
-			var why string
-			tuned, check, why = a.KeyRadio(radio)
-			if sending = why == ""; sending {
-				a.Talking = true
-				press, over = time.Now(), a.RxSvc != "" && a.RxSvc != "bord"
-				a.Last = core.Attempt{Press: press}
-			} else { // nobody listening: nothing is recorded
-				a.Last = core.Attempt{Press: time.Now(), Why: why}
-				a.HeardNote, a.HeardAt = why, time.Now()
-				a.Subtitle("", "Non reçu : "+why, 'r', 6*time.Second)
-				log.Print("transmission with no recipient: ", why)
-			}
-			a.Mu.Unlock()
-			if sending {
-				m.Start()
-			}
-			continue
-		}
-		a.Mu.Lock()
-		a.Talking, a.TxRadio = false, -1
-		a.Mu.Unlock()
-		if !sending {
-			continue
-		}
-		time.Sleep(120 * time.Millisecond) // end of the last word
-		pcm := m.Stop()
-		if len(pcm) < desktop.MicRate*7/10 || rec == nil {
-			a.Mu.Lock()
-			a.Last.Short = rec != nil
-			a.Mu.Unlock()
-			continue
-		}
-		meta := analysis.MeasureVoice(pcm, desktop.MicRate, press)
-		meta.Over = over
-		go func(l []float64, on bool) {
-			t := time.Now()
-			text := strings.TrimSpace(rec.Transcribe(pcm, desktop.MicRate))
-			a.keepVoice(pcm, text)
-			if text == "" {
-				a.Mu.Lock()
-				a.Last.Empty, a.Last.Weak = true, rmsOf(pcm) < weakSound
-				a.Add("info", "Rien entendu. Vérifie le micro.", "")
-				a.Mu.Unlock()
-				return
-			}
-			note := fmt.Sprintf("%.1f s", time.Since(t).Seconds())
-			if on {
-				note += " · " + station.Mhz(l)
-			}
-			a.HearVoice(text, note, l, on, &meta)
-		}(tuned, check)
+		k.look()
 	}
 }
 
@@ -470,4 +392,23 @@ func (a *Voices) keepVoice(pcm []float32, text string) {
 		os.Remove(l[i])
 		os.Remove(strings.TrimSuffix(l[i], ".wav") + ".txt")
 	}
+}
+
+// understand writes down a recorded message, and gives it to ATC on these frequencies.
+func (a *Voices) understand(pcm []float32, rec core.Recogniser, l []float64, on bool, meta analysis.VoiceMeta) {
+	t := time.Now()
+	text := strings.TrimSpace(rec.Transcribe(pcm, desktop.MicRate))
+	a.keepVoice(pcm, text)
+	if text == "" {
+		a.Under(func() {
+			a.Last.Empty, a.Last.Weak = true, rmsOf(pcm) < weakSound
+			a.Add("info", "Rien entendu. Vérifie le micro.", "")
+		})
+		return
+	}
+	note := fmt.Sprintf("%.1f s", time.Since(t).Seconds())
+	if on {
+		note += " · " + station.Mhz(l)
+	}
+	a.HearVoice(text, note, l, on, &meta)
 }

@@ -174,7 +174,7 @@ func (s *Sim) reached(tag string, p *model.Pilot) {
 		c := o.Pos
 		o.Q = []Wp{{c.Add(geo.Vec{X: -2 * geo.Nm, Y: 0}), o.Alt, 230, ""}, {c.Add(geo.Vec{X: -2 * geo.Nm, Y: 2 * geo.Nm}), o.Alt, 230, ""}, {c.Add(geo.Vec{X: 0, Y: 2 * geo.Nm}), o.Alt, 230, ""}, {c, o.Alt, 230, "hold"}}
 	case "aligne":
-		if s.phase == model.PhTakeoff {
+		if s.phase == model.PhTakeoff && p != nil { // nil: new session during the line-up
 			s.takeoff(o, p.Rwy, p.Circuits)
 		}
 	case "rotation":

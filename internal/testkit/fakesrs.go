@@ -3,6 +3,7 @@ package testkit
 import (
 	"bufio"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net"
 	"sync"
@@ -11,7 +12,7 @@ import (
 )
 
 // fakeSRS relays client state like the SRS server: full list on connection, then
-// only what changes. It knows the messages of SRS, not the code under test.
+// only what changes. It also relays the voice, to every client. It knows the messages of SRS, not the code under test.
 type fakeSRS struct {
 	Addr string
 	mu   sync.Mutex
@@ -25,7 +26,12 @@ func NewFakeSRS(t *testing.T) *fakeSRS {
 		t.Fatal(err)
 	}
 	s := &fakeSRS{Addr: l.Addr().String(), cl: map[string]map[string]any{}, to: map[string]net.Conn{}}
-	t.Cleanup(func() { l.Close() })
+	u, err := net.ListenPacket("udp", s.Addr) // the voice uses the same port
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { l.Close(); u.Close() })
+	go relay(u)
 	go func() {
 		for {
 			c, err := l.Accept()
@@ -36,6 +42,30 @@ func NewFakeSRS(t *testing.T) *fakeSRS {
 		}
 	}()
 	return s
+}
+
+// relay sends each voice packet to the other clients. A client makes itself known with a
+// packet that only holds its identifier.
+func relay(u net.PacketConn) {
+	known, b := map[string]net.Addr{}, make([]byte, 1<<16)
+	for {
+		n, from, err := u.ReadFrom(b)
+		if errors.Is(err, net.ErrClosed) {
+			return
+		}
+		if err != nil { // Windows reports here that a client has left
+			continue
+		}
+		known[from.String()] = from
+		if n <= 22 {
+			continue
+		}
+		for k, to := range known {
+			if k != from.String() {
+				u.WriteTo(b[:n], to)
+			}
+		}
+	}
 }
 
 // Join adds a player already connected.
