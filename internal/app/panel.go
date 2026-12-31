@@ -9,7 +9,7 @@ import (
 
 	"ogma/internal/adapter/dcs"
 	"ogma/internal/adapter/store"
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/station"
 )
 
@@ -88,9 +88,9 @@ func (a *App) panelBody(now time.Time) (l []string) {
 	if them != "" {
 		line("w", them, 6)
 	}
-	h := atc.Hint{}
+	h := model.Hint{}
 	if !a.follower() { // otherwise a friend's Ogma holds the situation
-		h = a.e.Hint(p)
+		h = a.e.Coach.Hint(p)
 	}
 	if h.Why != "" {
 		line("g", a.subTr(h.Why), 2)
@@ -145,20 +145,20 @@ func (a *App) panelBody(now time.Time) (l []string) {
 }
 
 // panelAsks are the common requests, depending on the situation.
-func (a *App) panelAsks(p *atc.Pilot) []string {
+func (a *App) panelAsks(p *model.Pilot) []string {
 	o := a.e.Tr.Own
 	switch {
 	case p.Confirm != nil:
 		return []string{"affirm", "negative", "say again", "standby"}
-	case o != nil && !o.Ground && (p.Phase == atc.PhInbound || p.Phase == atc.PhPattern || p.Phase == atc.PhCleared):
+	case o != nil && !o.Ground && (p.Phase == model.PhInbound || p.Phase == model.PhPattern || p.Phase == model.PhCleared):
 		return []string{"say again", "say altimeter", "say wind", "going around", "runway in sight", "say runway in use"}
 	case o != nil && !o.Ground:
 		return []string{"say again", "say altimeter", "inbound for landing", "request vectors to final", "radio check", "say runway in use"}
-	case p.Phase == atc.PhLineup:
+	case p.Phase == model.PhLineup:
 		return []string{"say again", "ready for departure", "say wind", "standby"}
-	case p.Phase == atc.PhRollout:
+	case p.Phase == model.PhRollout:
 		return []string{"say again", "runway vacated", "request taxi to parking", "radio check"}
-	case p.Phase == atc.PhNew || p.Phase == atc.PhStart || p.Phase == atc.PhLeft:
+	case p.Phase == model.PhNew || p.Phase == model.PhStart || p.Phase == model.PhLeft:
 		return []string{"say again", "radio check", "request start-up", "request taxi", "say altimeter", "say runway in use"}
 	}
 	return []string{"say again", "ready for line-up", "say altimeter", "say wind", "request taxi to parking", "radio check"}

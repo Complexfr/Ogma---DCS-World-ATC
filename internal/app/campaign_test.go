@@ -126,7 +126,7 @@ func TestCampaignFlight(t *testing.T) {
 		t.Fatal("on the ground:", c.Next.Seen)
 	}
 	fly(40, up, 15000, 350)
-	if s := r.E.Camp(r.E); !strings.Contains(s, "2 hostile fighters inbound to Batumi") {
+	if s := r.E.Camp(r.E.State, r.E.Tasks.Bears); !strings.Contains(s, "2 hostile fighters inbound to Batumi") {
 		t.Error("mission told:", s)
 	}
 	alive["Hostile 1 "+tag+"-1"] = false
@@ -136,13 +136,13 @@ func TestCampaignFlight(t *testing.T) {
 	}
 	alive["Hostile 1 "+tag+"-2"] = false
 	fly(35, up, 15000, 350)
-	if c.Next.Seen.Kills != 2 || c.Next.guess() != cpOK || !strings.Contains(r.E.CampSay, "mission accomplished") {
-		t.Fatalf("%+v %q %q", c.Next.Seen, c.Next.guess(), r.E.CampSay)
+	if c.Next.Seen.Kills != 2 || c.Next.guess() != cpOK || !strings.Contains(r.E.Tasks.CampSay, "mission accomplished") {
+		t.Fatalf("%+v %q %q", c.Next.Seen, c.Next.guess(), r.E.Tasks.CampSay)
 	}
-	r.E.Talks = nil
+	r.E.Banter.Talks = nil
 	fly(20, down, 0, 5)
-	if c.Next.Seen.Landed != "Batumi" || len(r.E.Talks) != 1 || !strings.Contains(r.E.Talks[0].Lines[0].Text, "2 of 2 hostile fighters destroyed") {
-		t.Fatalf("%+v %v", c.Next.Seen, r.E.Talks)
+	if c.Next.Seen.Landed != "Batumi" || len(r.E.Banter.Talks) != 1 || !strings.Contains(r.E.Banter.Talks[0].Lines[0].Text, "2 of 2 hostile fighters destroyed") {
+		t.Fatalf("%+v %v", c.Next.Seen, r.E.Banter.Talks)
 	}
 	// Mission restarted: everything starts from scratch.
 	for n := range alive {

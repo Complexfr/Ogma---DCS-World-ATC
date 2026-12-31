@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"ogma/internal/adapter/srs"
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/station"
 	"ogma/internal/testkit/simkit"
 )
@@ -21,8 +21,8 @@ func TestAirTalk(t *testing.T) {
 	n := &srs.Net{Stop: make(chan struct{}), Queue: map[float64]chan func(){}}
 	s := &Shared{a: a, net: n, seats: map[string]*seat{}, vote: srs.Election{Role: srs.RoleATC}}
 	a.sh = s
-	k := &atc.Talk{F: r.E.F, Svc: station.Tower, At: now, Lines: []atc.Line{{Who: "x", Text: "un"}, {Who: "y", Text: "deux"}}}
-	s.talks = []*atc.Talk{k}
+	k := &model.Talk{F: r.E.F, Svc: station.Tower, At: now, Lines: []model.Line{{Who: "x", Text: "un"}, {Who: "y", Text: "deux"}}}
+	s.talks = []*model.Talk{k}
 	p := r.E.Pilots["own"]
 	p.Svc, p.LastAt = station.Tower, now
 	s.airTalk(now)
@@ -40,7 +40,7 @@ func TestAirTalk(t *testing.T) {
 	}
 	// With friends: the message goes to everyone, on the position's frequency.
 	s.grp = &srs.Friends{}
-	s.talks = []*atc.Talk{{F: r.E.F, Svc: station.Ground, At: now, Lines: []atc.Line{{Who: "Batumi Ground", Text: "Jedi 1-1, taxi", Voice: 3}}}}
+	s.talks = []*model.Talk{{F: r.E.F, Svc: station.Ground, At: now, Lines: []model.Line{{Who: "Batumi Ground", Text: "Jedi 1-1, taxi", Voice: 3}}}}
 	s.airTalk(now)
 	if len(s.grp.Out) != 1 || fmt.Sprint(s.grp.Out[0].F) != fmt.Sprint(r.E.F.Freqs(station.Ground)) {
 		t.Error("group:", s.grp.Out)

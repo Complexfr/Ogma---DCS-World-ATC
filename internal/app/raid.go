@@ -16,7 +16,7 @@ func (a *App) raidCmd(arg string) error {
 	e := a.e
 	if arg == "stop" {
 		if e.Air.Raid != nil && !e.Air.Raid.Over {
-			e.RaidStop()
+			e.Raids.RaidStop()
 		}
 		return nil
 	}
@@ -37,7 +37,7 @@ func (a *App) raidCmd(arg string) error {
 	}
 	lat, lon := e.F.Geo(geo.Vec{X: v[0] * geo.Nm, Y: v[1] * geo.Nm})
 	old := e.Air.Raid
-	e.NewRaid(lat, lon, int(v[2]), "")
+	e.Raids.NewRaid(lat, lon, int(v[2]), "")
 	if old != nil && !old.Over { // the time changes: flights keep their place
 		e.Air.Raid.Slots = old.Slots
 		e.Air.Raid.Plan()
@@ -49,12 +49,12 @@ func (a *App) raidCmd(arg string) error {
 func (a *App) tacView() map[string]any {
 	e := a.e
 	sams := []map[string]any{}
-	for _, s := range e.Sams() {
+	for _, s := range e.Raids.Sams() {
 		sams = append(sams, map[string]any{"name": s.Name, "x": s.Pos.X / geo.Nm, "y": s.Pos.Y / geo.Nm, "r": s.Reach / geo.Nm})
 	}
 	route := [][2]float64{}
-	if e.RouteMap == e.F.Map {
-		for _, g := range e.Route {
+	if e.Raids.RouteMap == e.F.Map {
+		for _, g := range e.Raids.Route {
 			v := e.F.Local(g.Lat, g.Lon)
 			route = append(route, [2]float64{v.X / geo.Nm, v.Y / geo.Nm})
 		}

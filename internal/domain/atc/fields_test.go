@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/sim"
 	"ogma/internal/domain/traffic"
@@ -17,7 +18,7 @@ import (
 func fly(t *testing.T, f *geo.Airfield, rwy, place string) *simkit.Rig {
 	r := &simkit.Rig{T: t, E: atc.New(f), S: sim.New(f), Now: time.Unix(1e9, 0)}
 	r.E.Now = func() time.Time { return r.Now }
-	r.E.Out = func(p *atc.Pilot, s string) { r.Last = s; r.Out = append(r.Out, s) }
+	r.E.Out = func(p *model.Pilot, s string) { r.Last = s; r.Out = append(r.Out, s) }
 	r.E.Force = rwy
 	r.S.Place(place)
 	r.P = r.E.Pilot("own", "Colt 1-1")
@@ -44,7 +45,7 @@ func TestEveryCaucasusField(t *testing.T) {
 				}
 				r.Hear("Colt 1-1 ready for departure")
 				r.Cleared()
-				r.Until(400, "envol", func() bool { return r.P.Phase == atc.PhDep })
+				r.Until(400, "envol", func() bool { return r.P.Phase == model.PhDep })
 				for _, pt := range f.Points {
 					if !f.Allowed(pt, rwy) {
 						continue
@@ -88,7 +89,7 @@ func TestSwitchField(t *testing.T) {
 	e.Pilot("own", "Colt 1-1")
 	k := geo.FieldNamed("Caucase", "Kutaisi")
 	e.Tr.SetOwn(traffic.Obs{Lat: k.Lat, Lon: k.Lon, AltM: 50, AGLm: 1}, time.Now())
-	if !e.Follow() || e.F != k {
+	if !e.Vectors.Follow() || e.F != k {
 		t.Error("nearest airfield not tracked:", e.F.Name)
 	}
 }

@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 )
 
 // With OGMA_ECHO=1, the test pilot reads back every ATC message, in several ways.
@@ -39,7 +40,7 @@ func readbacks(last string) []string {
 	return o
 }
 
-func Echo(e *atc.Engine, p *atc.Pilot, keep *string) {
+func Echo(e *atc.Engine, p *model.Pilot, keep *string) {
 	if !echoOn || e.French || p.Last == "" || reAsks.MatchString(p.Last) || p.LastKind == "clearance" || p.Confirm != nil {
 		return
 	}
@@ -47,7 +48,7 @@ func Echo(e *atc.Engine, p *atc.Pilot, keep *string) {
 	defer func() { e.Out = out }()
 	for _, s := range readbacks(last) {
 		said := ""
-		e.Out = func(_ *atc.Pilot, x string) { said = x }
+		e.Out = func(_ *model.Pilot, x string) { said = x }
 		was := fmt.Sprint(p.Phase, p.Pending, p.Svc, p.Sent, p.Rwy, p.Kind, p.Circuits, p.Reg, p.Rule, p.IFR.On, p.IFR.App, p.Vector, p.Rush, p.Exit, p.Via)
 		q := e.Hear(p, s)
 		now := fmt.Sprint(p.Phase, p.Pending, p.Svc, p.Sent, p.Rwy, p.Kind, p.Circuits, p.Reg, p.Rule, p.IFR.On, p.IFR.App, p.Vector, p.Rush, p.Exit, p.Via)

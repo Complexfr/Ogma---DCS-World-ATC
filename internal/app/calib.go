@@ -12,6 +12,7 @@ import (
 	"ogma/internal/adapter/store"
 	"ogma/internal/adapter/voice"
 	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/nlu"
 	"ogma/internal/domain/station"
@@ -24,27 +25,27 @@ import (
 type calibPhrase struct{ text, intent, phase, svc string }
 
 var calibPhrases = []calibPhrase{
-	{"{field} Ground, {call}, radio check", "radiocheck", atc.PhNew, ""},
-	{"{call}, request start-up", "startup", atc.PhNew, ""},
-	{"{call}, request taxi", "taxi", atc.PhStart, ""},
-	{"{field} Tower, {call}, ready for departure", "ready", atc.PhHold, ""},
-	{"{call}, holding short, request takeoff", "takeoff", atc.PhHold, ""},
-	{"{call}, airborne", "airborne", atc.PhTakeoff, ""},
-	{"{call}, leaving your frequency", "leave", atc.PhDep, ""},
-	{"{field} Approach, {call}, 20 miles north, inbound for landing", "inbound", atc.PhNew, ""},
-	{"{call}, request vectors for visual approach", "vectors", atc.PhInbound, ""},
-	{"{call}, request ILS approach", "ifr", atc.PhInbound, ""},
-	{"{call}, established on the localizer", "final", atc.PhInbound, ""},
-	{"{call}, downwind, full stop", "downwind", atc.PhPattern, ""},
-	{"{call}, turning base, three greens", "base", atc.PhPattern, ""},
-	{"{call}, on final", "final", atc.PhPattern, ""},
-	{"{call}, going around", "goaround", atc.PhCleared, ""},
-	{"{call}, runway vacated", "vacated", atc.PhRollout, ""},
-	{"{call}, traffic in sight", "sight", atc.PhInbound, ""},
-	{"{call}, say altimeter", "altimeter", atc.PhNew, ""},
-	{"{call}, squawk ident", "squawking", atc.PhEnroute, ""},
-	{"{call}, request military control, tactical", "regime", atc.PhEnroute, ""},
-	{"{call}, operations complete", "opsdone", atc.PhEnroute, ""},
+	{"{field} Ground, {call}, radio check", "radiocheck", model.PhNew, ""},
+	{"{call}, request start-up", "startup", model.PhNew, ""},
+	{"{call}, request taxi", "taxi", model.PhStart, ""},
+	{"{field} Tower, {call}, ready for departure", "ready", model.PhHold, ""},
+	{"{call}, holding short, request takeoff", "takeoff", model.PhHold, ""},
+	{"{call}, airborne", "airborne", model.PhTakeoff, ""},
+	{"{call}, leaving your frequency", "leave", model.PhDep, ""},
+	{"{field} Approach, {call}, 20 miles north, inbound for landing", "inbound", model.PhNew, ""},
+	{"{call}, request vectors for visual approach", "vectors", model.PhInbound, ""},
+	{"{call}, request ILS approach", "ifr", model.PhInbound, ""},
+	{"{call}, established on the localizer", "final", model.PhInbound, ""},
+	{"{call}, downwind, full stop", "downwind", model.PhPattern, ""},
+	{"{call}, turning base, three greens", "base", model.PhPattern, ""},
+	{"{call}, on final", "final", model.PhPattern, ""},
+	{"{call}, going around", "goaround", model.PhCleared, ""},
+	{"{call}, runway vacated", "vacated", model.PhRollout, ""},
+	{"{call}, traffic in sight", "sight", model.PhInbound, ""},
+	{"{call}, say altimeter", "altimeter", model.PhNew, ""},
+	{"{call}, squawk ident", "squawking", model.PhEnroute, ""},
+	{"{call}, request military control, tactical", "regime", model.PhEnroute, ""},
+	{"{call}, operations complete", "opsdone", model.PhEnroute, ""},
 	{"Magic, {call}, bogey dope", "dope", "", station.Awacs},
 	{"Magic, {call}, picture", "picture", "", station.Awacs},
 	{"Marshal, {call}, inbound for recovery", "inbound", "", station.Marshal},

@@ -49,7 +49,7 @@ func (a *App) depField() *geo.Airfield {
 	if a.look.dep != nil {
 		return a.look.dep
 	}
-	if f := a.e.FiledPlan(); f != nil {
+	if f := a.e.Plans.FiledPlan(); f != nil {
 		return geo.FieldNamed(f.Plan.Map, f.Plan.Dep)
 	}
 	return nil

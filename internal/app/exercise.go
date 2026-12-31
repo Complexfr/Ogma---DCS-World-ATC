@@ -6,7 +6,7 @@ import (
 	"slices"
 	"time"
 
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/carrier"
 	"ogma/internal/domain/phrase"
 )
 
@@ -96,9 +96,9 @@ func (a *App) watchExercise(now time.Time) {
 		d["x:squawk"] = true
 	}
 	switch a.e.CV.Phase {
-	case atc.CvCharlie, atc.CvBall:
+	case carrier.CvCharlie, carrier.CvBall:
 		d["x:charlie"] = true
-	case atc.CvDeck:
+	case carrier.CvDeck:
 		d["x:deck"] = true
 	}
 	left := 0

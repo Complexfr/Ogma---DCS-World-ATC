@@ -7,23 +7,23 @@ import (
 	"time"
 
 	"ogma/internal/adapter/srs"
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/traffic"
 )
 
 func TestPlanRead(t *testing.T) {
-	p, err := atc.Plan{Call: " Colt 1-1 ", Map: "Caucase", Dep: "Batumi", Dest: "Kutaisi", Off: "9h05", Level: 900000, Rules: "ifr", N: 0, Notes: "<b>été</b>"}.Normal()
+	p, err := model.Plan{Call: " Colt 1-1 ", Map: "Caucase", Dep: "Batumi", Dest: "Kutaisi", Off: "9h05", Level: 900000, Rules: "ifr", N: 0, Notes: "<b>été</b>"}.Normal()
 	if err != nil || p.Off != "09:05" || p.Level != 60000 || p.Rules != "IFR" || p.N != 1 || p.Call != "Colt 1-1" || strings.Contains(p.Notes, "<") {
 		t.Fatalf("%+v %v", p, err)
 	}
-	l, err := readPlans("salut !\n" + p.Code() + "\net le mien " + atc.Plan{Call: "Uzi 2", Map: "Syrie", Dest: "Incirlik"}.Code() + " merci")
+	l, err := readPlans("salut !\n" + p.Code() + "\net le mien " + model.Plan{Call: "Uzi 2", Map: "Syrie", Dest: "Incirlik"}.Code() + " merci")
 	if err != nil || len(l) != 2 || l[0] != p || l[1].Call != "Uzi 2" {
 		t.Errorf("codes: %+v %v", l, err)
 	}
 	b, _ := json.Marshal(struct {
 		Ogma string `json:"ogma"`
-		atc.Plan
+		model.Plan
 	}{planTag, p})
 	_ = b
 	q := p
@@ -32,7 +32,7 @@ func TestPlanRead(t *testing.T) {
 	if l, err := readPlans("\ufeff" + string(b)); err != nil || l[0] != p {
 		t.Errorf("file: %+v %v", l, err)
 	}
-	for _, x := range []string{"", "{}", `{"ogma":"x"}`, atc.PlanCode, atc.PlanCode + "abc", p.Code()[:60], `{"ogma":"` + planTag + `","call":"a"}`, `{"ogma":"` + planTag + `","call":"a","map":"Lune","dep":"b"}`, strings.Repeat("a", 1<<19)} {
+	for _, x := range []string{"", "{}", `{"ogma":"x"}`, model.PlanCode, model.PlanCode + "abc", p.Code()[:60], `{"ogma":"` + planTag + `","call":"a"}`, `{"ogma":"` + planTag + `","call":"a","map":"Lune","dep":"b"}`, strings.Repeat("a", 1<<19)} {
 		if l, err := readPlans(x); err == nil {
 			t.Errorf("accepted: %.40q %+v", x, l)
 		}
@@ -66,7 +66,7 @@ func TestPlanFlight(t *testing.T) {
 	}
 	// Read back on the next launch.
 	b := newApp(a.dir)
-	if b.plans.Mine == nil || b.plans.Mine.Closed == "" || b.e.Plan.Dest == nil || b.e.Plan.Dest.Name != "Kutaisi" {
+	if b.plans.Mine == nil || b.plans.Mine.Closed == "" || b.e.Plans.Plan.Dest == nil || b.e.Plans.Plan.Dest.Name != "Kutaisi" {
 		t.Errorf("after restart: %+v", b.plans.Mine)
 	}
 	// A plan for another map does not interfere.
@@ -76,16 +76,16 @@ func TestPlanFlight(t *testing.T) {
 	// Take-off, then arrival at the destination.
 	file(`{"do":"file","plan":{"call":"Colt 1-1","map":"Caucase","dep":"Kutaisi","dest":"Batumi"}}`)
 	p, f := a.own(), a.plans.Mine
-	a.e.PlanTick(p, &traffic.Track{AltFt: 3000, GS: 250, Pos: geo.Vec{X: 9000, Y: 9000}}, true)
+	a.e.Plans.PlanTick(p, &traffic.Track{AltFt: 3000, GS: 250, Pos: geo.Vec{X: 9000, Y: 9000}}, true)
 	if f.Active == "" {
 		t.Error("not activated in flight")
 	}
-	p.Phase = atc.PhRollout
+	p.Phase = model.PhRollout
 	stop := &traffic.Track{Ground: true, GS: 10, Pos: a.e.F.Parking}
 	r.n = len(a.log)
-	a.e.PlanTick(p, stop, false)
-	a.e.PlanTick(p, stop, true)
-	a.e.PlanTick(p, stop, true)
+	a.e.Plans.PlanTick(p, stop, false)
+	a.e.Plans.PlanTick(p, stop, true)
+	a.e.Plans.PlanTick(p, stop, true)
 	if s := r.heard(); strings.Count(s, "flight plan closed at") != 1 || f.Closed == "" {
 		t.Errorf("closing: %q", s)
 	}
@@ -94,13 +94,13 @@ func TestPlanFlight(t *testing.T) {
 func TestPlanBook(t *testing.T) {
 	a := newApp(t.TempDir())
 	m := srs.Mate{Guid: "g", Pilot: "Bob"}
-	p1, _ := atc.Plan{Call: "Viper 1", Pilot: "Bob", Map: "Caucase", Dest: "Batumi"}.Normal()
+	p1, _ := model.Plan{Call: "Viper 1", Pilot: "Bob", Map: "Caucase", Dest: "Batumi"}.Normal()
 	p2 := p1
 	p2.Level = 9000
-	cast := func(l ...atc.Plan) string {
+	cast := func(l ...model.Plan) string {
 		var s []string
 		for _, p := range l {
-			s = append(s, strings.TrimPrefix(p.Code(), atc.PlanCode))
+			s = append(s, strings.TrimPrefix(p.Code(), model.PlanCode))
 		}
 		return strings.Join(s, ",")
 	}
@@ -123,7 +123,7 @@ func TestPlanBook(t *testing.T) {
 	if a.planCast() != "" {
 		t.Error("a plan received through SRS is sent back")
 	}
-	if _, err := a.planCmd(`{"do":"import","text":"` + (atc.Plan{Call: "Uzi 3", Map: "Caucase", Dep: "Batumi"}).Code() + `"}`); err != nil {
+	if _, err := a.planCmd(`{"do":"import","text":"` + (model.Plan{Call: "Uzi 3", Map: "Caucase", Dep: "Batumi"}).Code() + `"}`); err != nil {
 		t.Fatal(err)
 	}
 	if a.planCast() == "" {

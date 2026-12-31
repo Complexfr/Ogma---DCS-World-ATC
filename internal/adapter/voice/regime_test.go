@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/nlu"
 	"ogma/internal/domain/station"
@@ -55,7 +55,7 @@ func TestRegimeVoice(t *testing.T) {
 			}
 			x := rec.Transcribe(a, sr)
 			q := nlu.Parse(x, "Colt 1-1", nil, geo.Batumi)
-			reg, _ := atc.RegimeOf(q.Norm)
+			reg, _ := model.RegimeOf(q.Norm)
 			if (c.want == "" && q.Svc == station.Civil) || c.want != "" && q.Intent == c.want && (c.reg == "" || reg == c.reg) {
 				ok[v]++
 			} else {

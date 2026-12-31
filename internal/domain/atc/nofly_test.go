@@ -2,6 +2,8 @@ package atc
 
 import (
 	"testing"
+
+	"ogma/internal/domain/atc/tactical"
 )
 
 func TestAreaKind(t *testing.T) {
@@ -16,7 +18,7 @@ func TestAreaKind(t *testing.T) {
 		{"redair", "", 0, ""}, {"musique 1", "", 0, ""}, {"SA-10 range", "", 0, ""}, {"SAM range ring", "", 0, ""}, {"in range", "", 0, ""}, {"Enter range", "", 0, ""},
 		{"Fly by tower", "", 0, ""}, {"fuite", "", 0, ""}, {"CONTESTED ZONE - ARIANE-1", "", 0, ""}, {"orange zone", "", 0, ""}, {"AWACS-1", "", 0, ""}, {"tirailleurs", "", 0, ""}, {"range 40 nm", "", 0, ""},
 	} {
-		label, top, isRange, ok := AreaKind(c.name)
+		label, top, isRange, ok := tactical.AreaKind(c.name)
 		kind := ""
 		if ok {
 			kind = map[bool]string{true: "tir", false: "non"}[isRange]

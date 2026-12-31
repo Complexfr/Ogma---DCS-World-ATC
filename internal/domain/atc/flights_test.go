@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/sim"
 	"ogma/internal/domain/station"
@@ -40,7 +41,7 @@ func newBot(f *geo.Airfield, place, typ string) *bot {
 	b.s.Place(place)
 	b.s.Own.Typ = typ
 	b.e.Now = func() time.Time { return b.now }
-	b.e.Out = func(p *atc.Pilot, x string) {
+	b.e.Out = func(p *model.Pilot, x string) {
 		if b.e.French {
 			if m := testkit.Leftover.FindString(strings.ReplaceAll(x, "contact radar", "")); m != "" {
 				b.left = m + " in " + x
@@ -53,7 +54,7 @@ func newBot(f *geo.Airfield, place, typ string) *bot {
 	return b
 }
 
-func (b *bot) p() *atc.Pilot { return b.e.Pilots["own"] }
+func (b *bot) p() *model.Pilot { return b.e.Pilots["own"] }
 
 func (b *bot) run(sec float64) {
 	for i := 0; i < int(sec*4); i++ {
@@ -150,11 +151,11 @@ func TestEveryField(t *testing.T) {
 					b.freq = b.e.F.Freqs(station.Tower)[0]
 					b.run(5)
 					b.say("Colt 1-1, ready for departure")
-					if !b.until(720, func() bool { return b.p().Phase == atc.PhTakeoff }) {
+					if !b.until(720, func() bool { return b.p().Phase == model.PhTakeoff }) {
 						fail(b, "no takeoff clearance")
 						return
 					}
-					if !b.until(400, func() bool { return !b.e.Tr.Own.Ground && b.p().Phase == atc.PhDep }) {
+					if !b.until(400, func() bool { return !b.e.Tr.Own.Ground && b.p().Phase == model.PhDep }) {
 						fail(b, "never airborne")
 					}
 					continue
@@ -168,7 +169,7 @@ func TestEveryField(t *testing.T) {
 					return
 				}
 				b.say("Colt 1-1, on final, gear down")
-				if !b.until(120, func() bool { return b.p().Phase == atc.PhCleared || b.p().Phase == atc.PhRollout }) {
+				if !b.until(120, func() bool { return b.p().Phase == model.PhCleared || b.p().Phase == model.PhRollout }) {
 					fail(b, "no landing clearance")
 					return
 				}
@@ -225,11 +226,11 @@ func TestApproachEverywhere(t *testing.T) {
 				}
 				if !b.until(2400, func() bool {
 					p, o := b.p(), b.e.Tr.Own
-					if l, d := o.Leg(f, p.Rwy); l == "final" && d < 4*geo.Nm && p.Phase != atc.PhCleared && p.IFR.App == "" {
+					if l, d := o.Leg(f, p.Rwy); l == "final" && d < 4*geo.Nm && p.Phase != model.PhCleared && p.IFR.App == "" {
 						b.log = append(b.log, "PILOTE finale")
 						b.e.Receive(p, "Colt 1-1, on final", []float64{b.freq})
 					}
-					return p.Phase == atc.PhRollout || p.Landed || p.Phase == atc.PhNew
+					return p.Phase == model.PhRollout || p.Landed || p.Phase == model.PhNew
 				}) {
 					mu.Lock()
 					got[2]++

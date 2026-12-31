@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 )
 
 // "Friends only" mode: shared control for those who have Ogma and the same code,
@@ -56,7 +56,7 @@ type GroupMsg struct {
 
 type GroupWind struct {
 	Dir, Kt, QNH float64
-	Wx           atc.Weather
+	Wx           model.Weather
 }
 
 type GroupState struct {

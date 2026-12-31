@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/traffic"
 	"ogma/internal/testkit/simkit"
@@ -20,7 +20,7 @@ func TestWakeAndFuel(t *testing.T) {
 		}
 	}
 	put()
-	if w := r.E.Wake(&atc.Pilot{Rwy: "31"}, true); w == "" {
+	if w := r.E.Runway.Wake(&model.Pilot{Rwy: "31"}, true); w == "" {
 		t.Error("wake forgotten")
 	}
 	r = simkit.NewRig(t, "inbound")

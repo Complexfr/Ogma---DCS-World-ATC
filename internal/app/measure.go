@@ -11,13 +11,14 @@ import (
 
 	"ogma/internal/adapter/store"
 	"ogma/internal/domain/analysis"
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/carrier"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/station"
 )
 
 // spoke is called at the end of an ATC message to this pilot (lock held).
-func (a *App) spoke(p *atc.Pilot) {
+func (a *App) spoke(p *model.Pilot) {
 	now := time.Now()
 	if a.ends = append(a.ends, now); len(a.ends) > 6 {
 		a.ends = a.ends[1:]
@@ -84,13 +85,13 @@ func (a *App) legNow() string {
 	}
 	p := e.Pilots["own"]
 	if p == nil {
-		p = &atc.Pilot{}
+		p = &model.Pilot{}
 	}
 	if o.Ground {
 		switch {
-		case o.OnRunway(e.F) && (p.Phase == atc.PhLineup || p.Phase == atc.PhTakeoff):
+		case o.OnRunway(e.F) && (p.Phase == model.PhLineup || p.Phase == model.PhTakeoff):
 			return "depart"
-		case o.OnRunway(e.F) && o.GS > 40 && (p.Phase == atc.PhCleared || p.Phase == atc.PhRollout || p.Phase == atc.PhPattern):
+		case o.OnRunway(e.F) && o.GS > 40 && (p.Phase == model.PhCleared || p.Phase == model.PhRollout || p.Phase == model.PhPattern):
 			return "finale"
 		}
 		return "sol"
@@ -107,7 +108,7 @@ func (a *App) legNow() string {
 		case station.Marshal, station.BoatApp:
 			return "approche"
 		case station.Boat:
-			if e.CV.Phase == atc.CvBall {
+			if e.CV.Phase == carrier.CvBall {
 				return "finale"
 			}
 			return "tour"
@@ -115,15 +116,15 @@ func (a *App) legNow() string {
 			return "mission"
 		}
 	}
-	out := p.Phase == atc.PhTakeoff || p.Phase == atc.PhDep
+	out := p.Phase == model.PhTakeoff || p.Phase == model.PhDep
 	switch {
 	case out && leg != "downwind" && leg != "base" && far < 10*geo.Nm:
 		return "depart"
 	case leg == "final" && !out:
 		return "finale"
-	case leg != "" && !(p.Phase == atc.PhDep && far > 3*geo.Nm), p.Phase == atc.PhPattern || p.Phase == atc.PhCleared:
+	case leg != "" && !(p.Phase == model.PhDep && far > 3*geo.Nm), p.Phase == model.PhPattern || p.Phase == model.PhCleared:
 		return "tour"
-	case p.Phase == atc.PhInbound || p.Svc == station.Approach && !out:
+	case p.Phase == model.PhInbound || p.Svc == station.Approach && !out:
 		return "approche"
 	}
 	return "route"

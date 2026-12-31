@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 )
 
 func fakeFlight() *Flight {
@@ -15,7 +15,7 @@ func fakeFlight() *Flight {
 	add := func(ph string, react float64, keys ...string) {
 		at = at.Add(20 * time.Second)
 		f.Lines = append(f.Lines, FlightLine{Time: at.Format("15:04:05"), Who: "atc", Text: "runway 13", Ph: ph})
-		g := &atc.Grade{Score: 10 - 2*len(keys), Keys: keys, Echo: true}
+		g := &model.Grade{Score: 10 - 2*len(keys), Keys: keys, Echo: true}
 		for range keys {
 			g.Tips = append(g.Tips, "conseil")
 		}

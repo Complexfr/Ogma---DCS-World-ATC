@@ -17,7 +17,7 @@ import (
 	"ogma/assets"
 	"ogma/internal/adapter/srs"
 	"ogma/internal/adapter/store"
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/phrase"
 	"ogma/internal/domain/traffic"
@@ -34,20 +34,20 @@ const (
 )
 
 type planBook struct {
-	Mine *atc.Filed   `json:"mine"`
-	Got  []*atc.Filed `json:"got"`
+	Mine *model.Filed   `json:"mine"`
+	Got  []*model.Filed `json:"got"`
 }
 
-var rePlanCode = regexp.MustCompile(atc.PlanCode + `([A-Za-z0-9_-]+)`)
+var rePlanCode = regexp.MustCompile(model.PlanCode + `([A-Za-z0-9_-]+)`)
 
 // readPlans finds the plans in a file or pasted text.
-func readPlans(text string) (l []atc.Plan, err error) {
+func readPlans(text string) (l []model.Plan, err error) {
 	if len(text) > 1<<18 {
 		return nil, errors.New("ce fichier est trop gros")
 	}
 	text = strings.TrimSpace(strings.TrimPrefix(text, "\ufeff"))
 	add := func(b []byte) {
-		var p atc.Plan
+		var p model.Plan
 		if json.Unmarshal(b, &p) != nil {
 			err = errors.New("ce plan de vol est illisible")
 			return
@@ -93,7 +93,7 @@ func (a *App) loadPlans() {
 		a.plans = planBook{}
 		return
 	}
-	ok := func(f *atc.Filed) bool {
+	ok := func(f *model.Filed) bool {
 		if f == nil || time.Since(f.At) > planLife {
 			return false
 		}
@@ -104,7 +104,7 @@ func (a *App) loadPlans() {
 	if !ok(a.plans.Mine) {
 		a.plans.Mine = nil
 	}
-	a.plans.Got = slices.DeleteFunc(a.plans.Got, func(f *atc.Filed) bool { return !ok(f) })
+	a.plans.Got = slices.DeleteFunc(a.plans.Got, func(f *model.Filed) bool { return !ok(f) })
 }
 
 func (a *App) savePlans() {
@@ -113,13 +113,13 @@ func (a *App) savePlans() {
 }
 
 // flightPlan converts a filed plan for the engine.
-func (a *App) enginePlan(f *atc.Filed) atc.FlightPlan {
-	return atc.FlightPlan{Dest: geo.FieldNamed(f.Plan.Map, f.Plan.Dest), Level: f.Plan.Level, File: f, Save: a.savePlans}
+func (a *App) enginePlan(f *model.Filed) model.FlightPlan {
+	return model.FlightPlan{Dest: geo.FieldNamed(f.Plan.Map, f.Plan.Dest), Level: f.Plan.Level, File: f, Save: a.savePlans}
 }
 
 // planOf finds the plan received from a player, by name or callsign.
-func (b *planBook) planOf(m string, names []string) *atc.Filed {
-	for _, by := range []func(atc.Plan) string{func(p atc.Plan) string { return p.Pilot }, func(p atc.Plan) string { return p.Call }} {
+func (b *planBook) planOf(m string, names []string) *model.Filed {
+	for _, by := range []func(model.Plan) string{func(p model.Plan) string { return p.Pilot }, func(p model.Plan) string { return p.Call }} {
 		for _, f := range b.Got {
 			k := phrase.RadioName(by(f.Plan))
 			if f.Plan.Map == m && len(k) > 2 && slices.ContainsFunc(names, func(n string) bool { return strings.EqualFold(phrase.RadioName(n), k) }) {
@@ -131,7 +131,7 @@ func (b *planBook) planOf(m string, names []string) *atc.Filed {
 }
 
 // receive stores a plan from elsewhere. True if it is new.
-func (a *App) receivePlan(p atc.Plan, src, from, guid string) bool {
+func (a *App) receivePlan(p model.Plan, src, from, guid string) bool {
 	b := &a.plans
 	for _, f := range b.Got {
 		if f.Plan == p {
@@ -141,7 +141,7 @@ func (a *App) receivePlan(p atc.Plan, src, from, guid string) bool {
 			return false
 		}
 	}
-	n := &atc.Filed{ID: newPlanID(), Src: src, From: from, Guid: guid, At: time.Now(), Plan: p}
+	n := &model.Filed{ID: newPlanID(), Src: src, From: from, Guid: guid, At: time.Now(), Plan: p}
 	for i, f := range b.Got { // same flight, corrected plan
 		if strings.EqualFold(f.Plan.Call, p.Call) && strings.EqualFold(f.Plan.Pilot, p.Pilot) && f.Plan.Map == p.Map && (src != "srs" || f.Src != "srs" || f.Guid == guid || f.Guid == "") {
 			b.Got[i] = n
@@ -159,8 +159,8 @@ func (a *App) receivePlan(p atc.Plan, src, from, guid string) bool {
 func (a *App) planCast() string {
 	var l []string
 	n := 0
-	add := func(f *atc.Filed) {
-		if c := strings.TrimPrefix(f.Plan.Code(), atc.PlanCode); len(c) < planSize && n+len(c) < 40000 {
+	add := func(f *model.Filed) {
+		if c := strings.TrimPrefix(f.Plan.Code(), model.PlanCode); len(c) < planSize && n+len(c) < 40000 {
 			l, n = append(l, c), n+len(c)
 		}
 	}
@@ -185,12 +185,12 @@ func (a *App) planHear(m srs.Mate) {
 		return
 	}
 	a.planSeen[m.Guid] = m.Plans
-	keep, news := map[atc.Plan]bool{}, 0
+	keep, news := map[model.Plan]bool{}, 0
 	for i, c := range strings.Split(m.Plans, ",") {
 		if c == "" || i >= maxPlans || len(c) > planSize {
 			continue
 		}
-		l, err := readPlans(atc.PlanCode + c)
+		l, err := readPlans(model.PlanCode + c)
 		if err != nil {
 			continue
 		}
@@ -205,7 +205,7 @@ func (a *App) planHear(m srs.Mate) {
 		}
 	}
 	n := len(a.plans.Got)
-	a.plans.Got = slices.DeleteFunc(a.plans.Got, func(f *atc.Filed) bool { return f.Src == "srs" && f.Guid == m.Guid && !keep[f.Plan] })
+	a.plans.Got = slices.DeleteFunc(a.plans.Got, func(f *model.Filed) bool { return f.Src == "srs" && f.Guid == m.Guid && !keep[f.Plan] })
 	if news > 0 || len(a.plans.Got) != n {
 		a.savePlans()
 	}
@@ -215,7 +215,7 @@ func (a *App) planHear(m srs.Mate) {
 func (a *App) planCmd(arg string) (string, error) {
 	var c struct {
 		Do, ID, Text string
-		Plan         atc.Plan
+		Plan         model.Plan
 	}
 	if json.Unmarshal([]byte(arg), &c) != nil {
 		return "", errors.New("demande illisible")
@@ -227,7 +227,7 @@ func (a *App) planCmd(arg string) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		a.plans.Mine = &atc.Filed{ID: newPlanID(), Src: "ici", At: time.Now(), Plan: p}
+		a.plans.Mine = &model.Filed{ID: newPlanID(), Src: "ici", At: time.Now(), Plan: p}
 		a.cfg.PlanDest, a.cfg.PlanLevel = "", 0 // settings from before 0.29.0
 		a.save()
 		a.savePlans()
@@ -255,7 +255,7 @@ func (a *App) planCmd(arg string) (string, error) {
 		a.savePlans()
 		return "Plan ajouté : " + strings.Join(names, ", ") + ".", nil
 	case "drop":
-		a.plans.Got = slices.DeleteFunc(a.plans.Got, func(f *atc.Filed) bool { return f.ID == c.ID })
+		a.plans.Got = slices.DeleteFunc(a.plans.Got, func(f *model.Filed) bool { return f.ID == c.ID })
 		a.savePlans()
 		return "Plan supprimé.", nil
 	}
@@ -264,7 +264,7 @@ func (a *App) planCmd(arg string) (string, error) {
 
 type planData struct {
 	Maps map[string]map[string][2]float64 `json:"maps"`
-	Seed atc.Plan                         `json:"seed"`
+	Seed model.Plan                       `json:"seed"`
 	App  bool                             `json:"app"`
 }
 
@@ -282,7 +282,7 @@ func planMaps() map[string]map[string][2]float64 {
 // planPage prepares the page, for Ogma or as a standalone form for friends.
 func (a *App) planPage(app bool) []byte {
 	a.mu.Lock()
-	d := planData{App: app, Maps: planMaps(), Seed: atc.Plan{Map: a.e.F.Map, Dep: a.e.F.Main().Name, N: 1, Rules: "VFR"}}
+	d := planData{App: app, Maps: planMaps(), Seed: model.Plan{Map: a.e.F.Map, Dep: a.e.F.Main().Name, N: 1, Rules: "VFR"}}
 	m := a.plans.Mine
 	if m != nil {
 		d.Seed = m.Plan
@@ -295,14 +295,14 @@ func (a *App) planPage(app bool) []byte {
 		if a.plane != "" {
 			d.Seed.Plane = traffic.PlaneName(a.plane)
 		}
-		if n := a.e.Plan; n.File == nil && n.Dest != nil {
+		if n := a.e.Plans.Plan; n.File == nil && n.Dest != nil {
 			d.Seed.Dest, d.Seed.Level, d.Seed.Rules = n.Dest.Name, n.Level, "IFR"
 		}
 	}
 	a.mu.Unlock()
 	if !app { // nothing personal: only what the mission has in common
 		s := d.Seed
-		d.Seed = atc.Plan{Map: s.Map, Dep: s.Dep, Dest: s.Dest, Off: s.Off, Task: s.Task, N: 1, Rules: s.Rules}
+		d.Seed = model.Plan{Map: s.Map, Dep: s.Dep, Dest: s.Dest, Off: s.Off, Task: s.Task, N: 1, Rules: s.Rules}
 	}
 	b, _ := json.Marshal(d) // escapes < and >: safe in the page
 	return []byte(strings.Replace(string(assets.Plan), "/*DONNEES*/null", string(b), 1))
@@ -312,9 +312,9 @@ func (a *App) planView() map[string]any {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	type row struct {
-		atc.Filed        // a copy: the page is written without the lock
-		Line      string `json:"line"`
-		Code      string `json:"code"`
+		model.Filed        // a copy: the page is written without the lock
+		Line        string `json:"line"`
+		Code        string `json:"code"`
 	}
 	got := []row{}
 	for _, f := range a.plans.Got {

@@ -5,6 +5,9 @@ import (
 	"testing"
 	"time"
 
+	"ogma/internal/domain/atc/desk"
+	"ogma/internal/domain/atc/model"
+	"ogma/internal/domain/atc/tower"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/station"
 	"ogma/internal/domain/traffic"
@@ -20,7 +23,7 @@ func TestBombedRunway(t *testing.T) {
 		t.Error("a bomb on the runway closes it")
 	}
 	for n, want := range map[string]bool{"weapons.bombs.Mk_82": true, "GBU_12": true, "FAB_250": true, "AIM_120C": false, "HYDRA_70_M151": false, "weapons.shells.M61": false} {
-		if ReBomb.MatchString(n) != want {
+		if tower.ReBomb.MatchString(n) != want {
 			t.Error(n)
 		}
 	}
@@ -48,20 +51,20 @@ func TestReach(t *testing.T) {
 		t.Error("behind the mountains:", q)
 	}
 	said := ""
-	e.Out = func(p *Pilot, s string) { said = s }
+	e.Out = func(p *model.Pilot, s string) { said = s }
 	lost := false
-	e.Lost = func(*Pilot) { lost = true }
+	e.Lost = func(*model.Pilot) { lost = true }
 	at(70, 300, 300)
 	p := e.Pilot("own", "Colt 1-1")
-	if why := e.Receive(p, "Batumi Tower, Colt 1-1, radio check", geo.Batumi.Freqs(station.Tower)[:1]); why != TooFar || said != "" {
+	if why := e.Receive(p, "Batumi Tower, Colt 1-1, radio check", geo.Batumi.Freqs(station.Tower)[:1]); why != desk.TooFar || said != "" {
 		t.Error(why, said)
 	}
 	p.Svc = station.Tower
-	if e.say(p, "", "", "test"); said != "" || !lost {
+	if e.Say(p, "", "", "test"); said != "" || !lost {
 		t.Error("reply heard out of range")
 	}
 	x := make([]float32, 8000)
-	for i, v := range Weaken(x, 8000, 0.2, 1) {
+	for i, v := range desk.Weaken(x, 8000, 0.2, 1) {
 		if math.Abs(float64(v)) > 0.2 {
 			t.Fatal("noise too loud", i, v)
 		}

@@ -52,11 +52,11 @@ func TestNoTransponder(t *testing.T) {
 	r.Run(3)
 	r.Route(station.Military, "Georgia Military, Colt 1-1, tactical")
 	r.Want("mode 1 code")
-	r.E.SetXP(atoi(r.P.Code), false)
-	r.E.SetModes(-1, true)
+	r.E.Regimes.SetXP(atoi(r.P.Code), false)
+	r.E.Transponder.SetModes(-1, true)
 	n := r.Said("mode 1 not observed")
 	for i := 0; i < 60 && !n(); i++ {
-		r.E.SetXP(atoi(r.P.Code), false)
+		r.E.Regimes.SetXP(atoi(r.P.Code), false)
 		r.Run(1)
 	}
 	if !n() {

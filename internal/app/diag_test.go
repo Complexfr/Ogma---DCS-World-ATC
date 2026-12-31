@@ -8,6 +8,7 @@ import (
 
 	"ogma/internal/adapter/desktop"
 	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/sim"
 )
@@ -48,7 +49,7 @@ func TestDiagnose(t *testing.T) {
 // The assistant's radio check, from the message to the answer.
 func TestDiagnoseTrial(t *testing.T) {
 	a := diagApp(t)
-	a.e.Out = func(p *atc.Pilot, s string) { a.emit(p, s) }
+	a.e.Out = func(p *model.Pilot, s string) { a.emit(p, s) }
 	a.hearVoice("Batumi Ground, Colt 1-1, radio check", "", nil, false, nil)
 	if d := a.diagnose(time.Now()); d.Trial != "reçu" || d.Main != "" {
 		t.Fatalf("%+v", d)

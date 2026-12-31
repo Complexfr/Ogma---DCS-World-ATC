@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"ogma/assets"
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 )
 
@@ -97,11 +97,11 @@ func TestCopilotFlight(t *testing.T) {
 	c.want(c.heard(), "start-up approved")
 	c.want(c.say("Copilot request taxi"), "taxi to")
 	at := c.n
-	for i := 0; i < 1200 && c.a.own().Phase != atc.PhDep; i++ {
+	for i := 0; i < 1200 && c.a.own().Phase != model.PhDep; i++ {
 		c.run(1)
 	}
 	c.say("copilot, request vectors for visual approach")
-	for i := 0; i < 2400 && !(c.a.own().Phase == atc.PhNew && c.a.e.Tr.Own.Ground); i++ {
+	for i := 0; i < 2400 && !(c.a.own().Phase == model.PhNew && c.a.e.Tr.Own.Ground); i++ {
 		c.run(1)
 	}
 	c.n = at

@@ -12,11 +12,11 @@ import (
 
 func TestMissions(t *testing.T) {
 	r := simkit.NewRig(t, "far")
-	r.E.Missions = true
+	r.E.Tasks.Missions = true
 	for _, k := range []string{"rescue", "ferry", "passenger", "reconnaissance"} {
-		r.E.Mission = nil
+		r.E.Tasks.Mission = nil
 		r.Side1(station.Awacs, "Magic, Colt 1-1, request "+k+" tasking", "say if you accept")
-		m := r.E.Mission
+		m := r.E.Tasks.Mission
 		r.Side1(station.Awacs, "Colt 1-1, accept", "tasking confirmed")
 		for range 2 {
 			at := geo.Vec{}
@@ -26,7 +26,7 @@ func TestMissions(t *testing.T) {
 			case m.Dest != nil:
 				at = r.E.FieldPos(m.Dest)
 			default:
-				at = m.Pos(r.E)
+				at = m.Pos(r.E.State)
 			}
 			done := r.Said("complete")
 			for range 170 {
@@ -39,7 +39,7 @@ func TestMissions(t *testing.T) {
 				r.E.Tr.Own = nil
 				r.E.Tr.SetOwn(traffic.Obs{ID: "1", Type: "F-16C_50", Lat: lat, Lon: lon, AltM: 300, AGLm: agl}, r.Now)
 				r.E.Tr.Own.Ground = agl == 0
-				r.E.MissionTick(r.E.SidePilot(station.Awacs), r.Now.Sub(r.E.SidePilot(station.Awacs).LastAt) > 5*time.Second)
+				r.E.Tasks.MissionTick(r.E.SidePilot(station.Awacs), r.Now.Sub(r.E.SidePilot(station.Awacs).LastAt) > 5*time.Second)
 				if done() {
 					break
 				}
@@ -48,10 +48,10 @@ func TestMissions(t *testing.T) {
 				break
 			}
 		}
-		if r.E.Mission != nil {
-			t.Errorf("%s: not finished, %+v", k, r.E.Mission)
+		if r.E.Tasks.Mission != nil {
+			t.Errorf("%s: not finished, %+v", k, r.E.Tasks.Mission)
 		}
 	}
-	r.E.Missions = false
+	r.E.Tasks.Missions = false
 	r.Side1(station.Awacs, "Magic, Colt 1-1, request tasking", "no tasking")
 }

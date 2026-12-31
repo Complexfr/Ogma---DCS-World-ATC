@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"ogma/internal/adapter/dcs"
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 )
 
@@ -25,7 +25,7 @@ func (a *App) onWeather(m dcs.ExportMsg) {
 		a.e.QNH = q
 	}
 	if fresh {
-		log.Printf("Mission weather: %q, %s%s", m.Preset, a.e.WindText(), atc.Trim(a.e.WxText()))
+		log.Printf("Mission weather: %q, %s%s", m.Preset, a.e.WindText(), model.Trim(a.e.WxText()))
 	}
 }
 
@@ -37,6 +37,6 @@ func (a *App) setWind(north, east float64) {
 // staleWeather forgets the weather when the script no longer sends it.
 func (a *App) staleWeather(now time.Time) {
 	if !a.e.Wx.At.IsZero() && now.Sub(a.e.Wx.At) > 15*time.Second {
-		a.e.Wx, a.groundWind = atc.Weather{}, false
+		a.e.Wx, a.groundWind = model.Weather{}, false
 	}
 }

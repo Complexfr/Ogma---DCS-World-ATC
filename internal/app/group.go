@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"ogma/internal/adapter/srs"
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/french"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/station"
@@ -125,13 +125,13 @@ func (s *Shared) groupPlay(m srs.GroupMsg, mine bool) {
 }
 
 // groupSay answers a friend, and the others on the same frequency (lock held).
-func (s *Shared) groupSay(x *seat, p *atc.Pilot, text string) {
+func (s *Shared) groupSay(x *seat, p *model.Pilot, text string) {
 	e := s.engine(x)
 	svc := p.Svc
 	if svc == "" {
 		svc = station.Tower
 	}
-	m := srs.GroupMsg{T: srs.SaidATC, F: e.SvcFreqs(p), Text: text, Who: e.Shown(p, svc), Svc: svc, Voice: e.VoiceOf(p), Mood: e.Persona(p).Speed}
+	m := srs.GroupMsg{T: srs.SaidATC, F: e.SvcFreqs(p), Text: text, Who: e.Shown(p, svc), Svc: svc, Voice: e.Banter.VoiceOf(p), Mood: e.Persona(p).Speed}
 	for _, p := range x.mates {
 		m.Crew = append(m.Crew, p.ClientGuid)
 	}
@@ -192,15 +192,15 @@ func (s *Shared) groupSend(now time.Time, force bool) {
 	if l, on := a.tuned(); on {
 		st.F = l[:min(len(l), 8)]
 	}
-	if a.e.XPOn() {
-		st.XP = &[2]int{a.e.XPCode, 0}
-		if a.e.Now().Sub(a.e.XPIdent) < 4*time.Second {
+	if a.e.Regimes.XPOn() {
+		st.XP = &[2]int{a.e.Transponder.XPCode, 0}
+		if a.e.Now().Sub(a.e.Transponder.XPIdent) < 4*time.Second {
 			st.XP[1] = 1
 		}
 	}
 	if s.active() {
 		for _, x := range s.seats {
-			if !x.host && x.eng.WantXP() {
+			if !x.host && x.eng.Regimes.WantXP() {
 				for _, p := range x.all() {
 					st.Ask = append(st.Ask, p.ClientGuid)
 				}

@@ -8,7 +8,8 @@ import (
 	"time"
 
 	"ogma/internal/adapter/dcs"
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
+	"ogma/internal/domain/atc/tactical"
 	"ogma/internal/domain/geo"
 )
 
@@ -46,33 +47,33 @@ func (a *App) staleAreas(now time.Time) {
 		a.areas, a.areaEnd = nil, false
 		a.setAreas()
 	}
-	if l := a.e.NoFly; len(l) > 0 && l[0].Map != a.e.F.Map {
+	if l := a.e.Zones.NoFly; len(l) > 0 && l[0].Map != a.e.F.Map {
 		a.setAreas() // the map was corrected afterwards
 	}
 }
 
 // setAreas gives ATC the recognised zones, if the option is ticked.
 func (a *App) setAreas() {
-	a.e.NoFly = nil
+	a.e.Zones.NoFly = nil
 	if !a.cfg.Areas || a.cfg.Source != "dcs" {
 		return
 	}
 	free := strings.Fields("Alpha Bravo Charlie Delta Echo Foxtrot Golf Hotel India Juliett")
 	seen := map[string]bool{}
 	taken := func(s string) bool {
-		return slices.ContainsFunc(a.e.NoFly, func(z atc.NoFly) bool { return z.Name == s })
+		return slices.ContainsFunc(a.e.Zones.NoFly, func(z model.NoFly) bool { return z.Name == s })
 	}
-	var unnamed []atc.NoFly
+	var unnamed []model.NoFly
 	for n := 1; n <= 60; n++ {
 		m, ok := a.areas[n]
 		if !ok || !onGlobe(m.Lat, m.Lon) {
 			continue
 		}
-		label, top, isRange, ok := atc.AreaKind(m.Text)
+		label, top, isRange, ok := tactical.AreaKind(m.Text)
 		if !ok {
 			continue
 		}
-		z := atc.NoFly{Map: a.e.F.Map, Name: label, Lat: m.Lat, Lon: m.Lon, Radius: m.Radius / geo.Nm, Top: top, Range: isRange}
+		z := model.NoFly{Map: a.e.F.Map, Name: label, Lat: m.Lat, Lon: m.Lon, Radius: m.Radius / geo.Nm, Top: top, Range: isRange}
 		if len(m.Pts) > 2 {
 			z.Pts, z.Radius = m.Pts, 0
 			// The centre of a drawn outline is its first point: use the middle.
@@ -96,7 +97,7 @@ func (a *App) setAreas() {
 		key := fmt.Sprint(isRange, z.Name, math.Round(z.Lat*1000), math.Round(z.Lon*1000))
 		if !seen[key] { // same zone both drawn and declared
 			seen[key] = true
-			a.e.NoFly = append(a.e.NoFly, z)
+			a.e.Zones.NoFly = append(a.e.Zones.NoFly, z)
 		}
 	}
 	for _, z := range unnamed { // no name of their own: the first free letter
@@ -107,7 +108,7 @@ func (a *App) setAreas() {
 				break
 			}
 		}
-		a.e.NoFly = append(a.e.NoFly, z)
+		a.e.Zones.NoFly = append(a.e.Zones.NoFly, z)
 	}
 	if s := a.areaText(); s != a.areaSaid {
 		if a.areaSaid = s; s != "" {
@@ -118,7 +119,7 @@ func (a *App) setAreas() {
 
 func (a *App) areaText() string {
 	var l []string
-	for _, z := range a.e.NoFly {
+	for _, z := range a.e.Zones.NoFly {
 		l = append(l, map[bool]string{true: "champ de tir ", false: "zone interdite "}[z.Range]+z.Name)
 	}
 	return strings.Join(l, ", ")
@@ -126,7 +127,7 @@ func (a *App) areaText() string {
 
 func (a *App) zoneView() []map[string]any {
 	l := []map[string]any{}
-	for _, z := range a.e.NoFly {
+	for _, z := range a.e.Zones.NoFly {
 		if z.Map != a.e.F.Map {
 			continue
 		}

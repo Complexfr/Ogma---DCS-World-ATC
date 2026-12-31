@@ -21,7 +21,8 @@ import (
 
 	"ogma/internal/adapter/desktop"
 	"ogma/internal/adapter/store"
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/desk"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/french"
 	"ogma/internal/domain/nlu"
 	"ogma/internal/testkit"
@@ -185,7 +186,7 @@ func TestReportInEnglish(t *testing.T) {
 		}
 	}
 	for _, s := range []string{"not received: radio du cockpit éteinte", "Tacview: connecté", "Tacview: déconnecté : serveur injoignable", "Presets: FA-18C_hornet cartouche DTC [[262]]",
-		"not received: aucune station sur 262.000", "not received: aucun porte-avions visible dans cette mission", "not received: aucun contrôle en route sur ce théâtre", "not received: l'ATIS est un enregistrement, il n'écoute pas", "not received: " + atc.TooFar} {
+		"not received: aucune station sur 262.000", "not received: aucun porte-avions visible dans cette mission", "not received: aucun contrôle en route sur ce théâtre", "not received: l'ATIS est un enregistrement, il n'écoute pas", "not received: " + desk.TooFar} {
 		if x := techEnglish(s); x == s || strings.ContainsAny(x, "éèàê") {
 			t.Errorf("%q: %q", s, x)
 		}
@@ -476,7 +477,7 @@ func TestLastSave(t *testing.T) {
 // What a page receives does not change while it is being written.
 func TestPageCopies(t *testing.T) {
 	a := newApp(t.TempDir())
-	a.plans.Mine = &atc.Filed{ID: "1"}
+	a.plans.Mine = &model.Filed{ID: "1"}
 	b, _ := json.Marshal(a.planView())
 	page := a.planView()
 	a.plans.Mine.Closed = "12:00"

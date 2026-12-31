@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/french"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/nlu"
@@ -18,14 +18,14 @@ import (
 func TestPresetContact(t *testing.T) {
 	r := simkit.PresetRig(t)
 	for _, svc := range []string{station.Ground, station.Tower, station.Approach, station.Civil} { // never with a civil controller
-		p := &atc.Pilot{Svc: svc}
+		p := &model.Pilot{Svc: svc}
 		if s := r.E.On(p, station.Military); strings.Contains(s, "channel") || !strings.Contains(s, " on ") {
 			t.Error(svc, s)
 		}
 	}
 	p := r.E.SidePilot(station.Awacs)
 	p.Svc = station.Awacs
-	s := r.E.BoatOn(p, station.Marshal)
+	s := r.E.Carrier.BoatOn(p, station.Marshal)
 	if !strings.HasPrefix(s, "contact Marshal, push channel ") {
 		t.Fatal(s)
 	}
@@ -48,7 +48,7 @@ func TestPresetContact(t *testing.T) {
 	// The channel is wrong: the frequency, and never that channel again.
 	r.E.HearSide(station.Awacs, "Colt 1-1, wrong preset, say frequency")
 	r.Want("contact Marshal on 2")
-	if s := r.E.BoatOn(p, station.Marshal); strings.Contains(s, "channel") {
+	if s := r.E.Carrier.BoatOn(p, station.Marshal); strings.Contains(s, "channel") {
 		t.Error("wrong channel given again", s)
 	}
 }
@@ -60,7 +60,7 @@ func TestPresetWords(t *testing.T) {
 		"what's the frequency for Marshal": false, "give me the frequency": false, "unable channel, request the frequency": false, "channel 5 is incorrect": false,
 		"le preset n'est pas bon": true, "mauvais canal, donnez-moi la fréquence": true, "quelle est la fréquence": true, "le canal est faux": true, "je n'ai pas ce canal": true} {
 		p.Svc, r.E.BadCh = station.Awacs, nil
-		r.E.BoatOn(p, station.Marshal)
+		r.E.Carrier.BoatOn(p, station.Marshal)
 		raw := ""
 		if fr {
 			raw = s
@@ -72,7 +72,7 @@ func TestPresetWords(t *testing.T) {
 			t.Errorf("%q %q : %q", raw, s, r.Last)
 		}
 	}
-	r.E.BoatOn(p, station.Marshal)
+	r.E.Carrier.BoatOn(p, station.Marshal)
 	for _, s := range []string{"request bogey dope", "say TACAN channel", "Magic, Colt 1-1, picture", "inbound for landing", "leaving your frequency", "commencing", "no joy"} {
 		var q nlu.Parsed
 		if r.E.PresetTalk(p, nlu.Normalize(s, "Colt 1-1", geo.Batumi, &q), s, "") {

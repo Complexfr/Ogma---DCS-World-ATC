@@ -5,7 +5,8 @@ import (
 	"time"
 
 	"ogma/internal/adapter/dcs"
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/tactical"
+	"ogma/internal/domain/atc/tower"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/traffic"
 )
@@ -14,7 +15,7 @@ import (
 func (a *App) shots(m dcs.ExportMsg, now time.Time) {
 	x, e := &a.fire, a.e
 	if x.Shots == nil || x.F == nil || x.F.Main() != e.F.Main() { // positions are in the airfield's frame
-		x.Shots, x.Salvos, x.F = map[string]*atc.Shot{}, map[string]*atc.Salvo{}, e.F
+		x.Shots, x.Salvos, x.F = map[string]*tactical.Shot{}, map[string]*tactical.Salvo{}, e.F
 	}
 	here := map[string]bool{}
 	for _, r := range m.L {
@@ -31,7 +32,7 @@ func (a *App) shots(m dcs.ExportMsg, now time.Time) {
 		here[id] = true
 		s := x.Shots[id]
 		if s == nil {
-			s = &atc.Shot{Name: atc.GunName(name), Bomb: atc.ReBomb.MatchString(name), P1: pos, A1: v[2], T1: now}
+			s = &tactical.Shot{Name: tactical.GunName(name), Bomb: tower.ReBomb.MatchString(name), P1: pos, A1: v[2], T1: now}
 			s.By, s.Hdg = a.shooter(x.F, pos, v[2], now)
 			s.Unknown = s.By == ""
 			x.Shots[id] = s
@@ -52,7 +53,7 @@ func (a *App) shots(m dcs.ExportMsg, now time.Time) {
 		}
 		k := x.Salvos[s.By]
 		if k == nil {
-			k = &atc.Salvo{}
+			k = &tactical.Salvo{}
 			x.Salvos[s.By] = k
 		}
 		k.L, k.At = append(k.L, s.End()), now
@@ -106,16 +107,16 @@ func (a *App) scoreTick(now time.Time) {
 		if who == "" {
 			who = a.own().Callsign
 		}
-		if s, ok := e.Spot(k.L, x.Targets, x.F); ok {
+		if s, ok := e.Ranges.Spot(k.L, x.Targets, x.F); ok {
 			s.Who, s.Plane, s.At = who, traffic.PlaneName(plane), now
 			a.book.Add(s)
 			if by == "own" {
 				a.logLine("info", s.French(), "")
 				a.note("vol", s.French(), nil)
 			}
-			e.CallSpot(&s)
+			e.Ranges.CallSpot(&s)
 		} else {
-			e.CallSpot(nil)
+			e.Ranges.CallSpot(nil)
 		}
 	}
 }

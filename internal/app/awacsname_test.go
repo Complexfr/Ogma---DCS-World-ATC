@@ -5,13 +5,13 @@ import (
 	"time"
 
 	"ogma/internal/adapter/dcs"
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/station"
 )
 
 func TestAwacsName(t *testing.T) {
 	for s, w := range map[string]string{"overlord 1-1": "Overlord", " Darkstar11": "Darkstar", "dark  STAR": "Dark Star", "123": "", "<b>": "B", "Éclair": "Eclair"} {
-		if x := atc.AwacsWord(s); x != w {
+		if x := desk.AwacsWord(s); x != w {
 			t.Errorf("%q : %q", s, x)
 		}
 	}

@@ -15,7 +15,7 @@ import (
 func chatRun(r *simkit.Rig, sec int) (said []string) {
 	for i := 0; i < sec; i++ {
 		r.Run(1)
-		for _, k := range r.E.Chatter(false, nil) {
+		for _, k := range r.E.Banter.Chatter(false, nil) {
 			for _, x := range k.Lines {
 				said = append(said, k.Svc+" | "+x.Who+" : "+x.Text)
 			}
@@ -91,7 +91,7 @@ func TestChatterQuiet(t *testing.T) {
 	r.S.Scenario("final")
 	for i := 0; i < 200; i++ {
 		r.Run(1)
-		if l := r.E.Chatter(false, func(*traffic.Track) bool { return true }); len(l) > 0 {
+		if l := r.E.Banter.Chatter(false, func(*traffic.Track) bool { return true }); len(l) > 0 {
 			t.Fatal("spoke for a player:", l[0].Lines)
 		}
 	}

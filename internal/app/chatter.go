@@ -8,6 +8,8 @@ import (
 	"ogma/internal/adapter/desktop"
 	"ogma/internal/adapter/srs"
 	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/ambiance"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/traffic"
 )
@@ -15,7 +17,7 @@ import (
 // ambiance plays these exchanges when the frequency is free. A message for the
 // player, or their own transmission, cuts them off. In Shared mode, see airTalk.
 func (a *App) ambiance() {
-	var wait []*atc.Talk
+	var wait []*model.Talk
 	for range time.Tick(time.Second) {
 		a.mu.Lock()
 		if a.sh != nil || a.paused || a.e.Tr.Own == nil {
@@ -24,7 +26,7 @@ func (a *App) ambiance() {
 			continue
 		}
 		epoch, e, now := a.epoch, a.e, a.e.Now()
-		wait = atc.Talks(wait, e.Chatter(!a.cfg.Chatter, nil), now)
+		wait = ambiance.Talks(wait, e.Banter.Chatter(!a.cfg.Chatter, nil), now)
 		busy := func() bool {
 			return a.rxSvc != "" || len(a.speech) > 0 || a.talking || a.calibRec > 0 || a.epoch != epoch || a.e != e
 		}
@@ -33,7 +35,7 @@ func (a *App) ambiance() {
 			a.mu.Unlock()
 			continue
 		}
-		i := slices.IndexFunc(wait, func(k *atc.Talk) bool {
+		i := slices.IndexFunc(wait, func(k *model.Talk) bool {
 			p := *a.own()
 			p.Svc = k.Svc
 			return k.F == e.F && !now.Before(k.At) && a.reaches(&p)
@@ -95,7 +97,7 @@ func (s *Shared) airTalk(now time.Time) {
 	}
 	done := map[*geo.Airfield]bool{}
 	for _, e := range engines {
-		s.talks = atc.Talks(s.talks, e.Chatter(!a.cfg.Chatter || done[e.F], flesh), now)
+		s.talks = ambiance.Talks(s.talks, e.Banter.Chatter(!a.cfg.Chatter || done[e.F], flesh), now)
 		done[e.F] = true
 	}
 	taken := map[string]bool{} // only one exchange at a time per position
@@ -105,7 +107,7 @@ func (s *Shared) airTalk(now time.Time) {
 			continue
 		}
 		taken[seat] = true
-		if k.Busy || now.Before(k.Next) || slices.ContainsFunc(engines, func(e *atc.Engine) bool { return e.F == k.F && e.InTalk(k.Svc, now) }) {
+		if k.Busy || now.Before(k.Next) || slices.ContainsFunc(engines, func(e *atc.Engine) bool { return e.F == k.F && e.Banter.InTalk(k.Svc, now) }) {
 			continue
 		}
 		s.airLine(k, peers, now)
@@ -113,7 +115,7 @@ func (s *Shared) airTalk(now time.Time) {
 }
 
 // airLine transmits the next phrase on the monitored frequencies (lock held).
-func (s *Shared) airLine(k *atc.Talk, peers []srs.Peer, now time.Time) {
+func (s *Shared) airLine(k *model.Talk, peers []srs.Peer, now time.Time) {
 	x, fs := k.Lines[0], k.F.Freqs(k.Svc)
 	if s.grp != nil {
 		k.Lines = k.Lines[1:]

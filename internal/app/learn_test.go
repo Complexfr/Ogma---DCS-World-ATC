@@ -9,6 +9,7 @@ import (
 
 	"ogma/assets"
 	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/nlu"
 	"ogma/internal/domain/station"
@@ -22,9 +23,9 @@ func withLessons(t *testing.T) *App {
 	return &App{dir: t.TempDir(), cfg: Config{Learn: true, Common: true}, e: atc.New(geo.Batumi)}
 }
 
-func downwindPilot(e *atc.Engine) *atc.Pilot {
+func downwindPilot(e *atc.Engine) *model.Pilot {
 	p := e.Pilot("own", "Colt 1-1")
-	p.Phase, p.Svc, p.Contacted, p.Greeted = atc.PhPattern, station.Tower, true, true
+	p.Phase, p.Svc, p.Contacted, p.Greeted = model.PhPattern, station.Tower, true, true
 	return p
 }
 
@@ -32,7 +33,7 @@ func TestLearnRephrase(t *testing.T) {
 	a := withLessons(t)
 	e := a.e
 	var out []string
-	e.Out = func(_ *atc.Pilot, s string) { out = append(out, s) }
+	e.Out = func(_ *model.Pilot, s string) { out = append(out, s) }
 	e.Teach = a.taughtBy
 	bad := "Colt 1-1, zorglub runway 13"
 	for i, want := range []string{"", "confirm downwind"} {
@@ -90,7 +91,7 @@ func TestLearnSafety(t *testing.T) {
 		t.Error("a known phrase must not go through learning")
 	}
 	a.cfg.Learn = false
-	a.taughtBy(&atc.Pilot{}, "", "abcdef", "base", 2)
+	a.taughtBy(&model.Pilot{}, "", "abcdef", "base", 2)
 	if nlu.Learned.Mine["abcdef"] != nil {
 		t.Error("learned despite the setting")
 	}
@@ -99,9 +100,9 @@ func TestLearnSafety(t *testing.T) {
 func TestLearnSend(t *testing.T) {
 	a := withLessons(t)
 	a.cfg.Pilot = "Gribouille"
-	nlu.Learned.Teach("", "zorglub runway 13", "downwind", atc.PhPattern, "", 2)
-	nlu.Learned.Teach("", "gribouille zorg", "base", atc.PhPattern, "", 2)
-	nlu.Learned.Teach("", "plouf", "base", atc.PhPattern, "", 1)
+	nlu.Learned.Teach("", "zorglub runway 13", "downwind", model.PhPattern, "", 2)
+	nlu.Learned.Teach("", "gribouille zorg", "base", model.PhPattern, "", 2)
+	nlu.Learned.Teach("", "plouf", "base", model.PhPattern, "", 1)
 	v := a.lessonsView()
 	if !strings.Contains(v.Body, "zorglub => downwind ; zorglub runway # ; x2 ; en") || strings.Contains(v.Body, "ribouille") || strings.Contains(v.Body, "plouf") {
 		t.Fatal(v.Body)

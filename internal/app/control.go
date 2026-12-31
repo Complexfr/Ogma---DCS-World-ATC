@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/desk"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/nlu"
 	"ogma/internal/domain/station"
@@ -25,7 +27,7 @@ type proposal struct {
 	key  string // player: "own" or their seat
 	x    *seat
 	e    *atc.Engine
-	p    *atc.Pilot
+	p    *model.Pilot
 	svc  string
 	text string
 }
@@ -40,7 +42,7 @@ const askLife = 3 * time.Minute
 
 var heldSvcs = []string{station.Ground, station.Tower, station.Approach, station.Civil, station.Military, station.Awacs, station.Jtac, station.Range}
 
-func pilotSvc(p *atc.Pilot) string {
+func pilotSvc(p *model.Pilot) string {
 	switch {
 	case p.Svc != "":
 		return p.Svc
@@ -54,7 +56,7 @@ func pilotSvc(p *atc.Pilot) string {
 func (a *App) controls() bool { return a.e.Air != nil && len(a.e.Air.Held) > 0 }
 
 // propose keeps the message if a person holds the position (lock held).
-func (a *App) propose(x *seat, e *atc.Engine, p *atc.Pilot, text string) bool {
+func (a *App) propose(x *seat, e *atc.Engine, p *model.Pilot, text string) bool {
 	svc := pilotSvc(p)
 	if !e.IsHeld(svc) {
 		return false
@@ -73,7 +75,7 @@ func (a *App) propose(x *seat, e *atc.Engine, p *atc.Pilot, text string) bool {
 }
 
 // utter has a message spoken by Ogma's voice, without going through the screen again.
-func (a *App) utter(x *seat, p *atc.Pilot, svc, text string) {
+func (a *App) utter(x *seat, p *model.Pilot, svc, text string) {
 	if p.Svc != svc && p.Svc != "" { // they have changed frequency since
 		q := *p
 		q.Svc = svc
@@ -113,7 +115,7 @@ func (a *App) controlSaid(text string, l []float64) bool {
 	}
 	on := ""
 	for _, svc := range heldSvcs {
-		q := &atc.Pilot{Svc: svc}
+		q := &model.Pilot{Svc: svc}
 		if own := a.e.Pilots["own"]; own != nil && station.EnRoute(svc) {
 			c := *own
 			c.Svc = svc
@@ -155,12 +157,12 @@ func (a *App) controlSaid(text string, l []float64) bool {
 
 // orders are the screen's ready-made phrases. %s: the runway.
 var orders = []struct{ key, name, text, kind, phase string }{
-	{"taxi", "Rouler", "taxi to holding point runway %s", "taxi", atc.PhTaxi},
-	{"lineup", "S'aligner", "runway %s, line up and wait", "lineup", atc.PhLineup},
-	{"takeoff", "Décoller", "runway %s, cleared for takeoff", "takeoff", atc.PhTakeoff},
+	{"taxi", "Rouler", "taxi to holding point runway %s", "taxi", model.PhTaxi},
+	{"lineup", "S'aligner", "runway %s, line up and wait", "lineup", model.PhLineup},
+	{"takeoff", "Décoller", "runway %s, cleared for takeoff", "takeoff", model.PhTakeoff},
 	{"continue", "Continuer", "runway %s, continue approach", "", ""},
-	{"land", "Atterrir", "runway %s, cleared to land", "land", atc.PhCleared},
-	{"goaround", "Remettre les gaz", "go around", "goaround", atc.PhPattern},
+	{"land", "Atterrir", "runway %s, cleared to land", "land", model.PhCleared},
+	{"goaround", "Remettre les gaz", "go around", "goaround", model.PhPattern},
 	{"hold", "Tenir position", "hold position", "", ""},
 	{"standby", "Attendre", "standby", "", ""},
 }
@@ -185,7 +187,7 @@ func (a *App) controlCmd(arg string) error {
 		if !slices.Contains(heldSvcs, c.Svc) || a.e.Air == nil {
 			return fmt.Errorf("position inconnue")
 		}
-		k := atc.SeatKey(a.e, c.Svc)
+		k := desk.SeatKey(a.e.State, c.Svc)
 		if a.e.Air.Held == nil {
 			a.e.Air.Held = map[string]bool{}
 		}
@@ -195,7 +197,7 @@ func (a *App) controlCmd(arg string) error {
 			break
 		}
 		delete(a.e.Air.Held, k)
-		s.asks = slices.DeleteFunc(s.asks, func(x *proposal) bool { return atc.SeatKey(x.e, x.svc) == k })
+		s.asks = slices.DeleteFunc(s.asks, func(x *proposal) bool { return desk.SeatKey(x.e.State, x.svc) == k })
 		a.logLine("info", "Ogma reprend la position "+a.e.Station(a.own(), c.Svc)+".", "")
 	case "delay":
 		s.delay = min(max(c.Delay, 0), 120)
@@ -283,7 +285,7 @@ func (a *App) controlSeat(key string) (*seat, *atc.Engine) {
 	return nil, nil
 }
 
-var phaseNames = map[string]string{atc.PhNew: "Contact", atc.PhStart: "Mise en route", atc.PhTaxi: "Roulage", atc.PhHold: "Point d'attente", atc.PhLineup: "Aligné", atc.PhTakeoff: "Décollage", atc.PhDep: "Départ", atc.PhInbound: "Arrivée", atc.PhPattern: "Tour de piste", atc.PhCleared: "Autorisé à atterrir", atc.PhRollout: "Roule sur la piste", atc.PhLeft: "Parti", atc.PhEnroute: "En route"}
+var phaseNames = map[string]string{model.PhNew: "Contact", model.PhStart: "Mise en route", model.PhTaxi: "Roulage", model.PhHold: "Point d'attente", model.PhLineup: "Aligné", model.PhTakeoff: "Décollage", model.PhDep: "Départ", model.PhInbound: "Arrivée", model.PhPattern: "Tour de piste", model.PhCleared: "Autorisé à atterrir", model.PhRollout: "Roule sur la piste", model.PhLeft: "Parti", model.PhEnroute: "En route"}
 
 // controlView is the state of the controller screen.
 func (a *App) controlView() map[string]any {
@@ -308,7 +310,7 @@ func (a *App) controlView() map[string]any {
 	}
 	now := time.Now()
 	strips := []strip{}
-	own, flying := map[string]bool{}, map[*atc.Filed]bool{}
+	own, flying := map[string]bool{}, map[*model.Filed]bool{}
 	add := func(key, name string, e *atc.Engine) {
 		p := e.Pilots["own"]
 		if p == nil {
@@ -338,7 +340,7 @@ func (a *App) controlView() map[string]any {
 			d := v.Sub(a.e.F.Center())
 			s.Type, s.Pos, s.Dist, s.Brg = traffic.PlaneName(o.Type), &q, d.Len()/geo.Nm, int(d.Hdg())
 		}
-		if f := e.FiledPlan(); f != nil && f.Closed == "" {
+		if f := e.Plans.FiledPlan(); f != nil && f.Closed == "" {
 			s.Plan = f.Plan.Line()
 			flying[f] = true
 		}
@@ -359,11 +361,11 @@ func (a *App) controlView() map[string]any {
 	}
 	pos := []map[string]any{}
 	for _, svc := range heldSvcs {
-		q := &atc.Pilot{Svc: svc, Rule: a.own().Rule}
+		q := &model.Pilot{Svc: svc, Rule: a.own().Rule}
 		if len(a.e.SvcFreqs(q)) == 0 {
 			continue // no en-route control on the historical maps
 		}
-		pos = append(pos, map[string]any{"svc": svc, "name": a.e.Station(q, svc), "freq": atc.SvcFreq(a.e, q), "held": a.e.IsHeld(svc)})
+		pos = append(pos, map[string]any{"svc": svc, "name": a.e.Station(q, svc), "freq": desk.SvcFreq(a.e.State, q), "held": a.e.IsHeld(svc)})
 	}
 	tr := []point{}
 	for _, t := range a.e.Tr.List() {
@@ -382,7 +384,7 @@ func (a *App) controlView() map[string]any {
 		os = append(os, map[string]string{"key": o.key, "name": o.name})
 	}
 	plans := []map[string]string{}
-	for _, f := range append([]*atc.Filed{a.plans.Mine}, a.plans.Got...) {
+	for _, f := range append([]*model.Filed{a.plans.Mine}, a.plans.Got...) {
 		if f != nil && !flying[f] && f.Closed == "" && f.Plan.Map == a.e.F.Map {
 			plans = append(plans, map[string]string{"call": f.Plan.Call, "line": f.Plan.Line()})
 		}
@@ -401,5 +403,5 @@ func (a *App) controlView() map[string]any {
 	}
 	arr, dep := a.e.Runways()
 	return map[string]any{"tab": tab, "positions": pos, "strips": strips, "asks": asks, "plans": plans, "traffic": tr, "log": l, "orders": os, "delay": a.control.delay, "mode": mode, "link": link, "standby": a.standby(),
-		"arr": arr, "dep": dep, "wind": atc.Trim(a.e.WindText()), "qnh": atc.Trim(a.e.QnhText()), "field": fieldView(a.e, a.e.F, a.own()), "voice": a.syn != nil}
+		"arr": arr, "dep": dep, "wind": model.Trim(a.e.WindText()), "qnh": model.Trim(a.e.QnhText()), "field": fieldView(a.e, a.e.F, a.own()), "voice": a.syn != nil}
 }

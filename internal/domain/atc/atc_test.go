@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/sim"
 	"ogma/internal/testkit/simkit"
@@ -32,7 +32,7 @@ func TestDepartureAndUnauthorised(t *testing.T) {
 	if r.Last != "" {
 		t.Error("readback not silent")
 	}
-	r.Until(250, "envol", func() bool { return r.P.Phase == atc.PhDep })
+	r.Until(250, "envol", func() bool { return r.P.Phase == model.PhDep })
 	r.Until(300, "sortie", r.Said("frequency change approved"))
 }
 
@@ -45,7 +45,7 @@ func TestHoldForFinal(t *testing.T) {
 	r.Hear("holding short")
 	busy := false
 	r.Until(300, "autorisation", func() bool {
-		if r.P.Phase == atc.PhTakeoff {
+		if r.P.Phase == model.PhTakeoff {
 			for _, n := range r.E.Tr.List() {
 				busy = busy || n.OnRunway(geo.Batumi) || !n.Ground
 			}
@@ -147,7 +147,7 @@ func TestBusyPattern(t *testing.T) {
 func TestNoPosition(t *testing.T) {
 	r := simkit.NewRig(t, "parking")
 	r.E.Tr.Own = nil
-	r.E.Out = func(p *atc.Pilot, s string) { r.Last = s; fmt.Println("  ATC", s) }
+	r.E.Out = func(p *model.Pilot, s string) { r.Last = s; fmt.Println("  ATC", s) }
 	for _, x := range [][2]string{{"request taxi", "taxi to holding"}, {"ready for departure", "line up and wait"}, {"immediate departure", "cleared for takeoff"}, {"taking off", ""}, {"Colt 1-1 leaving the frequency", "frequency change approved"},
 		{"Colt 1-1 8 miles north inbound for landing", "join right downwind"}, {"right downwind", "report base"}, {"turning final", "cleared to land"}, {"cleared to land runway 13", ""}, {"runway vacated", "taxi to parking"},
 		{"request traffic information", "not available"}} {

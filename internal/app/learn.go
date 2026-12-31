@@ -14,7 +14,7 @@ import (
 
 	"ogma/internal/adapter/online"
 	"ogma/internal/adapter/store"
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/nlu"
 	"ogma/internal/domain/phrase"
 )
@@ -55,7 +55,7 @@ func (a *App) lessonSet() {
 	nlu.Learned.Mu.Unlock()
 }
 
-func (a *App) taughtBy(p *atc.Pilot, svc, norm, in string, w int) {
+func (a *App) taughtBy(p *model.Pilot, svc, norm, in string, w int) {
 	if !a.cfg.Learn || a.crew.quiet {
 		return
 	}

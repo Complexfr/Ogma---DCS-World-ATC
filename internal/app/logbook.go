@@ -7,7 +7,8 @@ import (
 	"time"
 
 	"ogma/internal/domain/analysis"
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/carrier"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/phrase"
 	"ogma/internal/domain/traffic"
 )
@@ -29,8 +30,8 @@ func (a *App) logEntry(kind, field string, score float64, text string) {
 
 // logTick tracks the leg (lock held). Only flights in DCS count.
 func (a *App) logTick(now time.Time) {
-	t := a.e.Traps
-	a.e.Traps = nil
+	t := a.e.Carrier.Traps
+	a.e.Carrier.Traps = nil
 	if a.lb == nil || a.cfg.Source == "sim" {
 		return
 	}
@@ -39,7 +40,7 @@ func (a *App) logTick(now time.Time) {
 		return
 	}
 	g.Ifr = g.Ifr || p.IFR.App != "" && !o.Ground
-	g.Clear = g.Clear || p.Phase == atc.PhCleared && !o.Ground
+	g.Clear = g.Clear || p.Phase == model.PhCleared && !o.Ground
 	for _, x := range t {
 		a.logTrap(x)
 	}
@@ -79,7 +80,7 @@ func (a *App) logLanding(field string, vs, axis float64) {
 	a.logEntry(kind, field, score, text)
 }
 
-func (a *App) logTrap(x atc.Trap) {
+func (a *App) logTrap(x carrier.Trap) {
 	g := a.leg
 	a.leg = analysis.Leg{}
 	lso, words := 6.0, "Passe trop peu mesurée"
@@ -109,10 +110,10 @@ func (a *App) logTrap(x atc.Trap) {
 func (a *App) logTanker(o *traffic.Track, now time.Time) {
 	g := &a.leg
 	near := func(t *traffic.Track) bool {
-		if t.Ground || t.GS < 100 || !atc.ReTanker.MatchString(t.Type) {
+		if t.Ground || t.GS < 100 || !model.ReTanker.MatchString(t.Type) {
 			return false
 		}
-		d, c := atc.Astern(t, o.Pos, t.Trk)
+		d, c := carrier.Astern(t, o.Pos, t.Trk)
 		up := t.AltFt - o.AltFt
 		return d > 0 && d < 80 && math.Abs(c) < 45 && up > -10 && up < 90 && math.Abs(t.GS-o.GS) < 10
 	}

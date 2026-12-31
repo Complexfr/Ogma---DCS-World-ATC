@@ -8,7 +8,7 @@ import (
 
 	"ogma/internal/adapter/dcs"
 	"ogma/internal/adapter/store"
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/french"
 )
 
@@ -30,14 +30,14 @@ func (a *App) authView() map[string]any {
 }
 
 // setAuth saves the codes; if incomplete, they are kept but turned off.
-func (a *App) setAuth(c atc.Auth) error {
+func (a *App) setAuth(c model.Auth) error {
 	n, err := c.Normal()
 	on := n.On
 	if err != nil {
 		n.On = false
 	}
 	if n != a.cfg.Auth {
-		a.e.AuthState = atc.AuthState{}
+		a.e.Codes.AuthState = model.AuthState{}
 	}
 	a.cfg.Auth = n
 	a.apply()

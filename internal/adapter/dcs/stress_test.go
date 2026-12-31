@@ -13,6 +13,7 @@ import (
 
 	"ogma/internal/adapter/srs"
 	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/french"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/phrase"
@@ -85,7 +86,7 @@ func TestStressEngine(t *testing.T) {
 		e.Now = func() time.Time { return now }
 		var hist []string
 		next := 0.0
-		check := func(p *atc.Pilot, x string) {
+		check := func(p *model.Pilot, x string) {
 			hist = append(hist, "ATC "+x)
 			if m := re.FindStringSubmatch(x); m != nil && strings.Contains(x, "contact ") {
 				next, _ = strconv.ParseFloat(m[1], 64)
@@ -174,8 +175,8 @@ func TestStressEngine(t *testing.T) {
 				} else {
 					e.Receive(p, msg, tuned)
 				}
-				e.SetXP(r.Intn(7778)-1, r.Intn(6) == 0)
-				e.SetModes(r.Intn(75)-1, r.Intn(2) == 0)
+				e.Regimes.SetXP(r.Intn(7778)-1, r.Intn(6) == 0)
+				e.Transponder.SetModes(r.Intn(75)-1, r.Intn(2) == 0)
 				run([]float64{1, 4, 12, 45}[r.Intn(4)])
 				e.CurrentAtis()
 				if e.French {

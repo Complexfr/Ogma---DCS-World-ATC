@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/station"
 	"ogma/internal/testkit/simkit"
@@ -68,7 +68,7 @@ func TestControlScreen(t *testing.T) {
 	n = len(a.log)
 	do(`{"do":"free","key":"own","svc":"tower","order":"land"}`)
 	p := a.own()
-	if l := heard(n); len(l) != 1 || !strings.Contains(l[0], "cleared to land") || p.Phase != atc.PhCleared {
+	if l := heard(n); len(l) != 1 || !strings.Contains(l[0], "cleared to land") || p.Phase != model.PhCleared {
 		t.Errorf("landing: %q, %s", l, p.Phase)
 	}
 	n = len(a.log)

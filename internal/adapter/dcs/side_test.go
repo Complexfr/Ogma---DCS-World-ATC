@@ -3,7 +3,7 @@ package dcs
 import (
 	"testing"
 
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 )
 
 func TestShipExport(t *testing.T) {
@@ -14,7 +14,7 @@ func TestShipExport(t *testing.T) {
 	}
 	a := Acmi{}
 	a.Line("a1,T=1|2|3|0|0|90,Type=Sea+Watercraft+AircraftCarrier,Name=CVN-73,Coalition=Enemies,Heading=90")
-	if _, s := a.Objects(); len(s) != 1 || s[0].Hdg != 90 || !atc.ReCarrier.MatchString(s[0].Type) {
+	if _, s := a.Objects(); len(s) != 1 || s[0].Hdg != 90 || !model.ReCarrier.MatchString(s[0].Type) {
 		t.Error(s)
 	}
 }

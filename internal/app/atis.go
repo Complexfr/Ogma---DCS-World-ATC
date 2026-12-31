@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"ogma/internal/adapter/desktop"
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 )
 
 // atisOn says whether one of the aircraft's radios is listening to the active airfield's ATIS.
@@ -39,7 +39,7 @@ func (a *App) atisLoop() {
 		}
 		_, text := a.e.CurrentAtis()
 		syn, c, f := a.syn, a.cfg, a.e.F
-		voice := a.e.VoiceOf(&atc.Pilot{Svc: "atis"})
+		voice := a.e.Banter.VoiceOf(&model.Pilot{Svc: "atis"})
 		if a.atisSaid != text {
 			a.atisSaid = text
 			a.add("atis", text, "")

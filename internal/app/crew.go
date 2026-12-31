@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"ogma/assets"
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/french"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/nlu"
@@ -74,7 +74,7 @@ func crewVoice(by string, french bool) int {
 	if french {
 		return -1 - phrase.Hash(by)%6
 	}
-	return atc.ClearVoices[phrase.Hash(by)%len(atc.ClearVoices)]
+	return model.ClearVoices[phrase.Hash(by)%len(model.ClearVoices)]
 }
 
 // crewHear handles what is addressed to the crew. True if the message is not for
@@ -151,7 +151,7 @@ func (a *App) callUp(s string) string {
 	if svc == "" || p.Sent != "" && p.Sent != p.Svc {
 		if svc = p.Sent; svc == "" {
 			svc = station.Tower
-			if o := e.Tr.Own; o != nil && o.Ground && (p.Phase == atc.PhNew || p.Phase == atc.PhStart) {
+			if o := e.Tr.Own; o != nil && o.Ground && (p.Phase == model.PhNew || p.Phase == model.PhStart) {
 				svc = station.Ground
 			}
 		}
@@ -197,7 +197,7 @@ func (a *App) copilotTick(now time.Time) {
 		return
 	}
 	p := a.own()
-	h := a.e.Hint(p)
+	h := a.e.Coach.Hint(p)
 	due := p.Due(now) || p.Confirm != nil
 	if h.Say == "" || a.cfg.Copilot == copRead && !due || !due && (rePilotOnly.MatchString(h.Say) || !p.Contacted) {
 		c.phrase = ""
@@ -462,11 +462,11 @@ func (a *App) checkAsk(t string) {
 	if id == "" { // depending on the phase
 		o, ph := a.e.Tr.Own, a.own().Phase
 		switch {
-		case o == nil || o.Ground && (ph == atc.PhNew || ph == ""):
+		case o == nil || o.Ground && (ph == model.PhNew || ph == ""):
 			id = "start"
-		case o.Ground && ph == atc.PhStart:
+		case o.Ground && ph == model.PhStart:
 			id = "taxi"
-		case ph == atc.PhRollout:
+		case ph == model.PhRollout:
 			id = "after"
 		case o.Ground:
 			id = "takeoff"

@@ -30,6 +30,10 @@ import (
 	"ogma/internal/adapter/voice"
 	"ogma/internal/domain/analysis"
 	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/ambiance"
+	"ogma/internal/domain/atc/desk"
+	"ogma/internal/domain/atc/model"
+	"ogma/internal/domain/atc/tactical"
 	"ogma/internal/domain/french"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/nlu"
@@ -86,7 +90,7 @@ type Config struct {
 	Slots     bool        `json:"slots"`     // slots between players
 	Relief    bool        `json:"relief"`    // controller handover
 	Range     bool        `json:"range"`     // realistic radio range, terrain included
-	Auth      atc.Auth    `json:"auth"`      // military authentication
+	Auth      model.Auth  `json:"auth"`      // military authentication
 	SubsOff   bool        `json:"subsOff"`   // subtitles off
 	Phone     bool        `json:"phone"`     // access from a phone on the network
 	PhoneKey  string      `json:"phoneKey"`
@@ -138,15 +142,15 @@ type App struct {
 	srsKick chan struct{}
 	srsJoin bool   // waiting for SRS to be connected
 	srsAt   string // server SRS is connected to
-	presets atc.PresetBook
+	presets desk.PresetBook
 	dtcKey  string
 	dtcCh   [][]float64
 	crew    crewState
 	ia      iaState
 	threats map[string]*threat // missiles coming at you
 	phone   phoneServer
-	book    *atc.Book  // range scores
-	fire    atc.Firing // munitions in the air
+	book    *model.Book     // range scores
+	fire    tactical.Firing // munitions in the air
 	mu      sync.Mutex
 	dir     string
 	cfg     Config
@@ -200,7 +204,7 @@ type App struct {
 	tipsAt            time.Time
 	atisAsk           bool // ATIS requested with a click
 	atisSaid          string
-	hint              atc.Hint
+	hint              model.Hint
 	hintAt            time.Time
 	chatID            string // player to answer in the chat
 
@@ -242,7 +246,7 @@ type App struct {
 }
 
 type speech struct {
-	p     *atc.Pilot
+	p     *model.Pilot
 	who   string // station talking, for the subtitles
 	text  string
 	epoch int
@@ -303,21 +307,21 @@ func (a *App) apply() {
 	if s := a.e.F.StripOf(a.cfg.Runway); s == nil {
 		a.cfg.Runway = ""
 	} else if s != a.e.F {
-		a.e.SetStrip(s)
+		a.e.Strips.SetStrip(s)
 	}
 	a.setAreas()
-	a.e.Moods, a.e.Missions = a.cfg.Moods, a.cfg.Missions
+	a.e.Moods, a.e.Tasks.Missions = a.cfg.Moods, a.cfg.Missions
 	a.e.Slips, a.e.Relief = a.cfg.Slips, a.cfg.Relief
-	a.e.Surprise, a.e.Often = a.cfg.Surprise, atc.SurpriseEvery(a.cfg.Often)
-	a.cfg.Awacs = atc.AwacsWord(a.cfg.Awacs)
+	a.e.Surprises.Surprise, a.e.Surprises.Often = a.cfg.Surprise, ambiance.SurpriseEvery(a.cfg.Often)
+	a.cfg.Awacs = desk.AwacsWord(a.cfg.Awacs)
 	a.setAwacs()
 	a.setBook()
 	a.e.Range = a.cfg.Range && (!a.cfg.Shared || a.cfg.Group) // in "Shared" mode, SRS handles the range
-	if a.e.Auth = a.cfg.Auth; a.e.Auth.On {
-		if n, err := a.e.Auth.Normal(); err == nil {
-			a.e.Auth = n
+	if a.e.Codes.Auth = a.cfg.Auth; a.e.Codes.Auth.On {
+		if n, err := a.e.Codes.Auth.Normal(); err == nil {
+			a.e.Codes.Auth = n
 		} else {
-			a.e.Auth.On = false
+			a.e.Codes.Auth.On = false
 		}
 	}
 	if m, n, ok := strings.Cut(a.cfg.Look, "|"); a.cfg.Look != lookDep && a.cfg.Look != lookNear && (!ok || geo.FieldNamed(m, n) == nil) {
@@ -332,12 +336,12 @@ func (a *App) apply() {
 	a.e.French = a.frenchOn()
 	phrase.UsPoint.Store(a.e.Us())
 	a.cfg.PlanLevel = int(geo.Clamp(float64(a.cfg.PlanLevel), 0, 60000))
-	a.e.Plan = atc.FlightPlan{Level: a.cfg.PlanLevel}
+	a.e.Plans.Plan = model.FlightPlan{Level: a.cfg.PlanLevel}
 	if m, n, ok := strings.Cut(a.cfg.PlanDest, "|"); ok {
-		a.e.Plan.Dest = geo.FieldNamed(m, n)
+		a.e.Plans.Plan.Dest = geo.FieldNamed(m, n)
 	}
 	if f := a.plans.Mine; f != nil {
-		a.e.Plan = a.enginePlan(f)
+		a.e.Plans.Plan = a.enginePlan(f)
 	}
 	if a.cfg.InHg {
 		a.cfg.Press, a.cfg.InHg = "inhg", false
@@ -398,8 +402,8 @@ func (a *App) reset() {
 	}
 	a.e = atc.New(old.F)
 	a.e.Tr.Own = nil
-	a.e.Out, a.e.Miss, a.e.Teach, a.e.Grade, a.e.Light, a.e.Book = old.Out, old.Miss, old.Teach, old.Grade, old.Light, old.Book
-	a.fire = atc.Firing{}
+	a.e.Out, a.e.Miss, a.e.Teach, a.e.Grade, a.e.Light, a.e.Ranges.Book = old.Out, old.Miss, old.Teach, old.Grade, old.Light, old.Ranges.Book
+	a.fire = tactical.Firing{}
 	a.lastWorld, a.worldOK = time.Time{}, false
 	a.apply()
 }
@@ -410,18 +414,18 @@ func newApp(dir string) *App {
 		nlu.UseLocal(string(b))
 	}
 	a := &App{dir: dir, e: atc.New(geo.Batumi), sim: sim.New(geo.Batumi), srsPort: 7082, srsKick: make(chan struct{}, 1), txRadio: -1, speech: make(chan speech, 20), voiceOK: "absente", tacStatus: "désactivé"}
-	a.book = atc.LoadBook(store.DataFile(dir, "range.json"))
+	a.book = tactical.LoadBook(store.DataFile(dir, "range.json"))
 	a.lb = analysis.LoadLogbook(store.DataFile(dir, "logbook.json"))
 	a.squad = loadSquad(dir)
 	a.camp = loadCampaign(dir)
 	a.panel = dcs.LoadPanel(dir)
-	a.e.Book = a.book
+	a.e.Ranges.Book = a.book
 	a.e.Light = func(color, mean string) {
 		text := "Signal de la tour : " + color + ", " + mean + "."
 		a.add("info", text, "")
 		a.subtitle(a.subTr("Tour"), a.subTr("Signal")+" "+a.subTr(color)+" : "+a.subTr(mean), 'a', 12*time.Second)
 	}
-	a.e.Out = func(p *atc.Pilot, text string) {
+	a.e.Out = func(p *model.Pilot, text string) {
 		if a.standby() {
 			return // another Ogma controls
 		}
@@ -430,13 +434,13 @@ func newApp(dir string) *App {
 		}
 		a.emit(p, text)
 	}
-	a.e.Lost = func(p *atc.Pilot) {
+	a.e.Lost = func(p *model.Pilot) {
 		if now := time.Now(); now.Sub(a.missed) > 20*time.Second {
 			a.missed = now
-			a.add("info", a.e.Station(p, p.Svc)+" t'a répondu, mais tu es "+atc.TooFar+".", "")
+			a.add("info", a.e.Station(p, p.Svc)+" t'a répondu, mais tu es "+desk.TooFar+".", "")
 		}
 	}
-	a.e.Grade = func(p *atc.Pilot, g atc.Grade) {
+	a.e.Grade = func(p *model.Pilot, g model.Grade) {
 		if a.crew.quiet {
 			return // copilot phrase
 		}
@@ -445,7 +449,7 @@ func newApp(dir string) *App {
 			r.n, r.sum = r.n+1, r.sum+g.Score
 		}
 	}
-	a.e.Miss = func(p *atc.Pilot, heard, norm string) {
+	a.e.Miss = func(p *model.Pilot, heard, norm string) {
 		if !a.crew.quiet {
 			a.last.missed = true
 		}
@@ -470,7 +474,7 @@ func newApp(dir string) *App {
 }
 
 // emit plays an ATC message to the player on this PC (lock held).
-func (a *App) emit(p *atc.Pilot, text string) {
+func (a *App) emit(p *model.Pilot, text string) {
 	a.last.answer = time.Now()
 	if a.sh != nil && a.sh.grp != nil { // friends on the same frequency hear it too
 		a.sh.groupSay(a.sh.hostSeat(), p, text)
@@ -488,7 +492,7 @@ func (a *App) emit(p *atc.Pilot, text string) {
 	if !a.reaches(p) {
 		if now := time.Now(); now.Sub(a.missed) > 20*time.Second {
 			a.missed = now
-			a.add("info", fmt.Sprintf("%s%s émet sur %s, tu n'es pas sur cette fréquence.", a.e.Station(p, p.Svc), "", atc.SvcFreq(a.e, p)), "")
+			a.add("info", fmt.Sprintf("%s%s émet sur %s, tu n'es pas sur cette fréquence.", a.e.Station(p, p.Svc), "", desk.SvcFreq(a.e.State, p)), "")
 		}
 		return
 	}
@@ -604,7 +608,7 @@ func (a *App) transmit(text string, tuned []float64, on bool) {
 }
 
 // own returns the pilot without changing the callsign they use.
-func (a *App) own() *atc.Pilot {
+func (a *App) own() *model.Pilot {
 	if p := a.e.Pilots["own"]; p != nil {
 		return p
 	}
@@ -660,7 +664,7 @@ func (a *App) keyRadio(radio int) (l []float64, on bool, why string) {
 	if len(a.e.Listeners(l)) == 0 {
 		why = a.e.Deaf(l)
 		if c := &a.e.Push; c.Ch > 0 && a.e.Now().Sub(c.At) < 3*time.Minute {
-			why += fmt.Sprintf(" : le canal %d devait donner %s. Reviens sur la fréquence d'avant et dis « wrong preset, say frequency »", c.Ch, atc.FreqWords(c.Mhz))
+			why += fmt.Sprintf(" : le canal %d devait donner %s. Reviens sur la fréquence d'avant et dis « wrong preset, say frequency »", c.Ch, model.FreqWords(c.Mhz))
 		} else {
 			why += a.deafHelp(l)
 		}
@@ -725,7 +729,7 @@ func (a *App) watchSRS() {
 }
 
 // reaches tells whether a message from a position gets to your headset.
-func (a *App) reaches(p *atc.Pilot) bool {
+func (a *App) reaches(p *model.Pilot) bool {
 	tuned, on := a.tuned()
 	if !on || p.Svc == "" {
 		return true
@@ -939,9 +943,9 @@ func (a *App) setPlayer(name string) {
 
 // teach updates the prompted phrase, in the window and in the game.
 func (a *App) teach(now time.Time) {
-	h := atc.Hint{}
+	h := model.Hint{}
 	if a.cfg.School {
-		h = a.e.Hint(a.own())
+		h = a.e.Coach.Hint(a.own())
 	}
 	if h.Why != a.hint.Why {
 		a.hintAt = now
@@ -982,7 +986,7 @@ func (a *App) ticks() {
 			if !a.paused && !a.standby() {
 				a.e.Tick()
 			}
-			if a.cfg.Source == "dcs" && a.cfg.Field == "" && a.e.Follow() {
+			if a.cfg.Source == "dcs" && a.cfg.Field == "" && a.e.Vectors.Follow() {
 				a.cfg.Runway = ""
 			}
 			a.fieldChanged()
@@ -1076,7 +1080,7 @@ func (a *App) speakLoop() {
 	for s := range a.speech {
 		a.mu.Lock()
 		syn, c, ok := a.syn, a.cfg, s.epoch == a.epoch
-		voice, mood := a.e.VoiceOf(s.p), a.e.Persona(s.p).Speed
+		voice, mood := a.e.Banter.VoiceOf(s.p), a.e.Persona(s.p).Speed
 		a.mu.Unlock()
 		if syn == nil || !ok {
 			continue
@@ -1112,7 +1116,7 @@ func (a *App) speakLoop() {
 			q = a.e.Signal(s.p.Svc)
 		}
 		a.mu.Unlock()
-		err := desktop.PlayPCM(c.Out, atc.Weaken(desktop.Radio(pcm, max(rate, 1), c.Volume, c.Radio), rate, q, c.Volume), rate, func() bool {
+		err := desktop.PlayPCM(c.Out, desk.Weaken(desktop.Radio(pcm, max(rate, 1), c.Volume, c.Radio), rate, q, c.Volume), rate, func() bool {
 			a.mu.Lock()
 			defer a.mu.Unlock()
 			return s.epoch != a.epoch
@@ -1413,7 +1417,7 @@ func (a *App) state(since int) map[string]any {
 	}
 	ships := []point{}
 	for _, t := range a.e.Tr.Ships {
-		if atc.ReCarrier.MatchString(t.Type) {
+		if model.ReCarrier.MatchString(t.Type) {
 			ships = append(ships, toPoint(t, strings.ReplaceAll(t.Type, "_", "-")))
 		}
 	}
@@ -1430,7 +1434,7 @@ func (a *App) state(since int) map[string]any {
 	}
 	return map[string]any{"version": online.Version, "log": l, "last": a.n, "traffic": tr, "ships": ships, "own": own, "dcs": dcs, "dcsColor": color, "dcsHelp": help, "hooked": a.hooked, "sees": a.e.Tr.SeesOthers, "tacview": a.tacStatus,
 		"online": a.onlineView(), "phone": a.phoneView(), "check": a.checkView(), "copilot": a.cfg.Copilot, "awacs": a.e.SideName(station.Awacs), "mission": a.missionView(), "subs": a.overlayText(), "ia": a.iaText(), "hint": a.hint, "zones": a.zoneView(), "ex": a.exerciseView(), "path": a.pathView(), "shared": a.sharedView(), "voice": a.voiceOK, "dl": a.dl, "mic": a.micErr, "level": lvl, "talking": a.talking, "ptt": a.pttName, "joy": a.joyName, "joys": desktop.Joys.Names(), "capture": a.capture, "phase": p.Phase, "rwy": p.Rwy,
-		"tac": a.tacView(), "shut": a.e.ShutView(), "arr": arr, "dep": dep, "wind": atc.Trim(a.e.WindText()), "qnh": atc.Trim(a.e.QnhText()), "trans": a.e.TransView(), "rights": a.rightsView(time.Now()), "wx": atc.Trim(a.e.WxText()), "source": a.cfg.Source, "field": fieldView(a.e, a.e.F, p), "look": a.lookView(), "radio": a.radioView(), "defects": len(a.defects), "learned": nlu.Learned.Count(), "diag": a.diagnose(time.Now())}
+		"tac": a.tacView(), "shut": a.e.ShutView(), "arr": arr, "dep": dep, "wind": model.Trim(a.e.WindText()), "qnh": model.Trim(a.e.QnhText()), "trans": a.e.TransView(), "rights": a.rightsView(time.Now()), "wx": model.Trim(a.e.WxText()), "source": a.cfg.Source, "field": fieldView(a.e, a.e.F, p), "look": a.lookView(), "radio": a.radioView(), "defects": len(a.defects), "learned": nlu.Learned.Count(), "diag": a.diagnose(time.Now())}
 }
 
 // radioView describes what your radio hears and transmits, for the interface.
@@ -1534,7 +1538,7 @@ func (a *App) pathView() map[string]any {
 	at := func(v geo.Vec) { l = append(l, [2]float64{v.X / geo.Nm, v.Y / geo.Nm}) }
 	if p != nil && o != nil {
 		switch {
-		case o.Ground && p.Hold != nil && p.Phase == atc.PhTaxi:
+		case o.Ground && p.Hold != nil && p.Phase == model.PhTaxi:
 			for _, v := range p.Hold.Path {
 				at(v)
 			}
@@ -1570,7 +1574,7 @@ func (a *App) lookField(id string) map[string]any {
 	if f != e.F {
 		e = atc.New(f)
 	}
-	v := fieldView(e, f, &atc.Pilot{})
+	v := fieldView(e, f, &model.Pilot{})
 	ils := []string{}
 	for _, s := range f.Strips {
 		for _, r := range []string{s.RwyA, s.RwyB} {
@@ -1585,7 +1589,7 @@ func (a *App) lookField(id string) map[string]any {
 	return v
 }
 
-func fieldView(e *atc.Engine, f *geo.Airfield, p *atc.Pilot) map[string]any {
+func fieldView(e *atc.Engine, f *geo.Airfield, p *model.Pilot) map[string]any {
 	type pt struct {
 		Name string  `json:"name"`
 		X    float64 `json:"x"`
@@ -1768,7 +1772,7 @@ func (a *App) command(body []byte) error {
 	case "check":
 		a.under(func() { a.checkCmd(c.Arg) })
 	case "mission-stop":
-		a.under(func() { a.e.Mission = nil })
+		a.under(func() { a.e.Tasks.Mission = nil })
 	case "config":
 		old, n, err := a.setConfig(c.Config)
 		if err != nil {
@@ -1910,7 +1914,7 @@ func (a *App) command(body []byte) error {
 	case "mettre-a-jour":
 		return a.upgrade()
 	case "codes":
-		var n atc.Auth
+		var n model.Auth
 		if err := json.Unmarshal(c.Config, &n); err != nil {
 			return err
 		}
@@ -1920,7 +1924,7 @@ func (a *App) command(body []byte) error {
 	case "codes-nouveaux":
 		a.mu.Lock()
 		defer a.mu.Unlock()
-		return a.setAuth(atc.NewAuth(a.cfg.Auth))
+		return a.setAuth(tactical.NewAuth(a.cfg.Auth))
 	case "codes-planche":
 		return a.writeAuthBoard()
 	case "raid":

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/french"
 	"ogma/internal/domain/geo"
 	"ogma/internal/testkit/simkit"
@@ -29,7 +30,7 @@ func TestWeatherText(t *testing.T) {
 		{ExportMsg{Dyn: true, Vis: 80000, Dens: f64(9), T: f64(15)}, "temperature 15", false},
 	} {
 		e.Wx = WeatherOf(x.m, time.Now())
-		if g := atc.Trim(e.WxText()); g != x.want || e.Imc() != x.imc {
+		if g := model.Trim(e.WxText()); g != x.want || e.Imc() != x.imc {
 			t.Errorf("%s, bad weather %v", g, e.Imc())
 		}
 		french.ToFrench(e.AtisText(), "", func(s string) { t.Error("no translation:", s) })
@@ -56,7 +57,7 @@ func TestBadWeather(t *testing.T) {
 	if c := r.E.BoatCase(); c != 2 {
 		t.Error(c)
 	}
-	r.E.Wx = atc.Weather{}
+	r.E.Wx = model.Weather{}
 	if c := r.E.BoatCase(); c != 1 || r.E.Imc() {
 		t.Error(c)
 	}

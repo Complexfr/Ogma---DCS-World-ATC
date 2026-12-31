@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/nlu"
 	"ogma/internal/domain/station"
@@ -15,10 +16,10 @@ import (
 // Feedback from the flight of 27/12: repeated instruction taken for a report.
 func TestReportEcho(t *testing.T) {
 	r := simkit.NewRig(t, "inbound")
-	r.P.Svc, r.P.Phase = station.Military, atc.PhEnroute
+	r.P.Svc, r.P.Phase = station.Military, model.PhEnroute
 	r.Hear("Georgia Military, Colt 1-1, request tactical clearance")
 	for i := 0; !strings.Contains(r.Last, "report operations complete") && i < 3; i++ {
-		r.P.XP.Wait, r.P.CodeBy = false, r.E.Org(r.P)
+		r.P.XP.Wait, r.P.CodeBy = false, r.E.Transponder.Org(r.P)
 		r.P.Code = "3731"
 		r.Hear("Colt 1-1, request tactical clearance")
 	}
@@ -87,9 +88,9 @@ func TestTransition(t *testing.T) {
 	}
 	o.AltFt = 15000
 	r.P.IFR.On = true
-	r.E.Level(r.P, nlu.Parsed{Norm: "request descent 5000 feet"}, o)
+	r.E.Instruments.Level(r.P, nlu.Parsed{Norm: "request descent 5000 feet"}, o)
 	r.Want("descend 5000 feet, altimeter 29.92, QNH 1013, transition level 090")
-	r.E.Level(r.P, nlu.Parsed{Norm: "request descent 8000 feet"}, o)
+	r.E.Instruments.Level(r.P, nlu.Parsed{Norm: "request descent 8000 feet"}, o)
 	r.Want("8000 feet not available, transition layer, descend 7000 feet")
 
 	for _, f := range geo.Fields {

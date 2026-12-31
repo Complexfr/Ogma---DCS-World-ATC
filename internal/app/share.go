@@ -14,7 +14,8 @@ import (
 
 	"ogma/internal/adapter/online"
 	"ogma/internal/adapter/store"
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/desk"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/nlu"
 )
@@ -35,7 +36,7 @@ type shareFile struct {
 	Lang      string          `json:"lang,omitempty"`
 	SrsAddr   string          `json:"srsAddr,omitempty"`
 	Real      map[string]bool `json:"realisme,omitempty"`
-	Auth      *atc.Auth       `json:"codes,omitempty"`
+	Auth      *model.Auth     `json:"codes,omitempty"`
 	Raid      *shareRaid      `json:"raid,omitempty"`
 	Checks    string          `json:"checklists,omitempty"`
 	Procedure string          `json:"procedures,omitempty"`
@@ -145,7 +146,7 @@ func readShare(b []byte) (s shareFile, err error) {
 	if json.Unmarshal(b, &s) != nil || s.Ogma != shareTag {
 		return shareFile{}, errors.New("ce n'est pas un fichier de réglages Ogma")
 	}
-	s.Version = atc.PlainName(s.Version, 16)
+	s.Version = model.PlainName(s.Version, 16)
 	maps := map[string]bool{}
 	for _, f := range geo.Fields {
 		maps[f.Map] = true
@@ -158,7 +159,7 @@ func readShare(b []byte) (s shareFile, err error) {
 	}
 	if s.SrsAddr != "" {
 		h, p, err := net.SplitHostPort(s.SrsAddr)
-		if n := 0; err != nil || h == "" || len(s.SrsAddr) > 120 || atc.PlainName(s.SrsAddr, 120) != s.SrsAddr || strings.ContainsAny(h, "/ @?#") {
+		if n := 0; err != nil || h == "" || len(s.SrsAddr) > 120 || model.PlainName(s.SrsAddr, 120) != s.SrsAddr || strings.ContainsAny(h, "/ @?#") {
 			s.SrsAddr = ""
 		} else if _, err := fmt.Sscan(p, &n); err != nil || n < 1 || n > 65535 {
 			s.SrsAddr = ""
@@ -182,7 +183,7 @@ func readShare(b []byte) (s shareFile, err error) {
 		}
 	}
 	if r := s.Raid; r != nil {
-		r.Name = atc.PlainName(r.Name, 24)
+		r.Name = model.PlainName(r.Name, 24)
 		if d := time.Until(r.TOT); !maps[r.Map] || !onGlobe(r.Lat, r.Lon) || d < 3*time.Minute || d > 6*time.Hour {
 			s.Raid = nil
 		}
@@ -233,14 +234,14 @@ func (s shareFile) parts() []sharePart {
 	if s.Checks != "" {
 		var i []string
 		for _, p := range parseChecks(s.Checks) {
-			i = append(i, atc.PlainName(strings.Join(p.planes, ", "), 80))
+			i = append(i, model.PlainName(strings.Join(p.planes, ", "), 80))
 		}
 		add("checklists", "Checklists", "", i...)
 	}
 	if s.Procedure != "" {
 		var i []string
 		for _, p := range nlu.ParseLocal(s.Procedure) {
-			i = append(i, atc.PlainName(p.Field+", "+p.MapName, 80))
+			i = append(i, model.PlainName(p.Field+", "+p.MapName, 80))
 		}
 		add("procedures", "Procédures locales", "", i...)
 	}
@@ -322,7 +323,7 @@ func (a *App) shareApply(s shareFile) (notes []string, err error) {
 		if r.Map != a.e.F.Map {
 			notes = append(notes, "Le raid est sur une autre carte ("+r.Map+") : importe-le une fois dans la mission.")
 		} else {
-			a.e.Air.Raid = &atc.Raid{Map: r.Map, Name: r.Name, Lat: r.Lat, Lon: r.Lon, TOT: a.e.Now().Add(time.Until(r.TOT))}
+			a.e.Air.Raid = &desk.Raid{Map: r.Map, Name: r.Name, Lat: r.Lat, Lon: r.Lon, TOT: a.e.Now().Add(time.Until(r.TOT))}
 		}
 	}
 	return notes, nil

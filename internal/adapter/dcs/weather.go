@@ -5,12 +5,13 @@ import (
 	"strings"
 	"time"
 
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/desk"
+	"ogma/internal/domain/atc/model"
 )
 
 // WeatherOf translates the script's message: DCS units and codes.
-func WeatherOf(m ExportMsg, now time.Time) atc.Weather {
-	w := atc.Weather{At: now, Temp: m.T}
+func WeatherOf(m ExportMsg, now time.Time) model.Weather {
+	w := model.Weather{At: now, Temp: m.T}
 	if m.Dyn {
 		return w
 	}
@@ -32,7 +33,7 @@ func WeatherOf(m ExportMsg, now time.Time) atc.Weather {
 			if n == 2 {
 				v = 3000
 			}
-			w.VisM = atc.MinKnown(w.VisM, v)
+			w.VisM = desk.MinKnown(w.VisM, v)
 		}
 	case p != "" && n >= 0: // name given by DCS: Light Scattered, Scattered, Broken, Overcast
 		switch {
@@ -63,7 +64,7 @@ func WeatherOf(m ExportMsg, now time.Time) atc.Weather {
 		w.FogM, w.FogTop = m.Fog, m.FogTop
 	}
 	if m.Dust > 0 {
-		w.Dust, w.VisM = true, atc.MinKnown(w.VisM, m.Dust)
+		w.Dust, w.VisM = true, desk.MinKnown(w.VisM, m.Dust)
 	}
 	return w
 }

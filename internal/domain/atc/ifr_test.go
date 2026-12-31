@@ -3,6 +3,7 @@ package atc
 import (
 	"testing"
 
+	"ogma/internal/domain/atc/civil"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/nlu"
 )
@@ -20,7 +21,7 @@ func TestProcedureIntents(t *testing.T) {
 		}
 	}
 	for s, v := range map[string]int{"flight level 1 6 0": 16000, "flight level 240": 24000, "angels 15": 15000, "5 thousand feet": 5000, "5000 feet": 5000, "1 2 thousand 5 hundred": 12500} {
-		if g := levelOf(s); g != v {
+		if g := civil.LevelOf(s); g != v {
 			t.Errorf("%q -> %d", s, g)
 		}
 	}

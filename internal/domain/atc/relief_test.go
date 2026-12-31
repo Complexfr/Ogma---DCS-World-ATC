@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/sim"
 	"ogma/internal/testkit/simkit"
@@ -20,7 +20,7 @@ func TestLowAlert(t *testing.T) {
 	r.Run(2)
 	r.S.Own.Pos, r.S.Own.Alt, r.S.Own.Spd = geo.Batumi.Center().Add(geo.DirVec(90).Mul(8*geo.Nm)), 3000, 300
 	r.S.Own.Q = []sim.Wp{{P: geo.Batumi.Center().Add(geo.DirVec(90).Mul(40 * geo.Nm)), Alt: 3000, Spd: 300, Tag: ""}}
-	r.P.Phase = atc.PhInbound
+	r.P.Phase = model.PhInbound
 	r.Until(40, "alerte", r.Said("low altitude alert"))
 }
 

@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"ogma/internal/adapter/dcs"
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/french"
 	"ogma/internal/domain/nlu"
 	"ogma/internal/domain/traffic"
@@ -112,7 +112,7 @@ func TestPanelAsks(t *testing.T) {
 		o := &traffic.Track{}
 		o.Ground = !air
 		a.e.Tr.Own = o
-		for _, ph := range []string{atc.PhNew, atc.PhStart, atc.PhTaxi, atc.PhHold, atc.PhLineup, atc.PhRollout, atc.PhInbound, atc.PhPattern, atc.PhEnroute} {
+		for _, ph := range []string{model.PhNew, model.PhStart, model.PhTaxi, model.PhHold, model.PhLineup, model.PhRollout, model.PhInbound, model.PhPattern, model.PhEnroute} {
 			p.Phase = ph
 			l := a.panelAsks(p)
 			if len(l) > dcs.PanelButtons-2 {

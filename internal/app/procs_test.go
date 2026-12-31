@@ -7,7 +7,8 @@ import (
 
 	"ogma/internal/adapter/dcs"
 	"ogma/internal/adapter/store"
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
+	"ogma/internal/domain/atc/tactical"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/phrase"
 	"ogma/internal/domain/station"
@@ -20,11 +21,11 @@ func TestRangeScore(t *testing.T) {
 	a.cfg.Source, a.plane = "dcs", "FA-18C_hornet"
 	a.setPlayer("Bob")
 	var out []string
-	a.e.Out = func(p *atc.Pilot, s string) { simkit.HeardMsg(t, p, s); out = append(out, s) }
+	a.e.Out = func(p *model.Pilot, s string) { simkit.HeardMsg(t, p, s); out = append(out, s) }
 	f := a.e.F
 	c := geo.Vec{X: 20000, Y: 5000}
 	lat, lon := f.Geo(c)
-	a.e.NoFly = []atc.NoFly{{Map: f.Map, Name: "Alpha", Lat: lat, Lon: lon, Radius: 5, Range: true}}
+	a.e.Zones.NoFly = []model.NoFly{{Map: f.Map, Name: "Alpha", Lat: lat, Lon: lon, Radius: 5, Range: true}}
 	a.e.SidePilot(station.Range).Ranged = true
 	now := time.Now()
 	drop := func(miss geo.Vec, n int) string {
@@ -62,8 +63,8 @@ func TestRangeScore(t *testing.T) {
 	a.shots(dcs.ExportMsg{K: "b"}, now)
 	a.scoreTick(now.Add(3 * time.Second))
 	t.Log(out, a.book.L)
-	a.book.Add(atc.Score{Who: "Al", M: 3, N: 1})
-	a.book.Add(atc.Score{Who: "Bob", M: 40, N: 1})
+	a.book.Add(model.Score{Who: "Al", M: 3, N: 1})
+	a.book.Add(model.Score{Who: "Bob", M: 40, N: 1})
 	if r := a.book.Ranks(); r[0].Who != "Al" || len(r) != 2 {
 		t.Errorf("ranking %+v", r)
 	}
@@ -72,7 +73,7 @@ func TestRangeScore(t *testing.T) {
 	if len(out) == 0 || !strings.Contains(out[0], "rank 2 of 2") {
 		t.Error(out)
 	}
-	if b := atc.LoadBook(store.DataFile(a.dir, "range.json")); len(b.L) != len(a.book.L) {
+	if b := tactical.LoadBook(store.DataFile(a.dir, "range.json")); len(b.L) != len(a.book.L) {
 		t.Error("scores not kept")
 	}
 }

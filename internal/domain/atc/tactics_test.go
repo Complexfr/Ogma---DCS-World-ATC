@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/station"
 	"ogma/internal/domain/traffic"
@@ -39,7 +40,7 @@ func newTac(t *testing.T) *tac {
 	r.e.Now = func() time.Time { return r.now }
 	r.e.Pilot("own", "Colt 1-1")
 	r.e.Tr.SeesOthers = true
-	r.e.Out = func(p *atc.Pilot, s string) {
+	r.e.Out = func(p *model.Pilot, s string) {
 		simkit.HeardMsg(t, p, s)
 		r.out = append(r.out, s)
 		t.Logf("%5.0fs %s", r.now.Sub(time.Unix(1e9, 0)).Seconds(), s)
@@ -105,7 +106,7 @@ func TestIntercept(t *testing.T) {
 	n := len(r.out)
 	steer := func(sec int) {
 		for range sec {
-			if i := r.e.Icpt; i != nil {
+			if i := r.e.Intercept.Icpt; i != nil {
 				r.hdg = geo.Norm360(r.hdg + geo.Clamp(geo.AngDiff(i.Hdg, r.hdg), -6, 6))
 			}
 			r.run(1)
@@ -160,7 +161,7 @@ func TestSams(t *testing.T) {
 	r.foe["s"] = &tacFoe{typ: "SA-11 Buk LN 9A310M1", side: "red", pos: r.pos.Add(geo.Vec{X: 0, Y: 60 * geo.Nm}), land: true}
 	r.run(3)
 	from, to := r.pos, r.pos.Add(geo.Vec{X: 0, Y: 130 * geo.Nm})
-	route, ok := r.e.Saferoute(from, to, r.e.Sams())
+	route, ok := r.e.Raids.Saferoute(from, to, r.e.Raids.Sams())
 	if !ok || len(route) < 3 || len(route) > 6 {
 		t.Error(ok, route)
 	}
@@ -172,7 +173,7 @@ func TestSams(t *testing.T) {
 		t.Error("detour too long", long/geo.Nm)
 	}
 	r.say("Colt 1-1, request safe route to Sukhumi", "route to Sukhumi")
-	if r.e.Icpt != nil || len(r.e.Route) < 2 {
+	if r.e.Intercept.Icpt != nil || len(r.e.Raids.Route) < 2 {
 		t.Error("route not kept")
 	}
 }
@@ -190,12 +191,12 @@ func TestRaid(t *testing.T) {
 	b.Tr.SeesOthers = true
 	b.Tr.SetOwn(traffic.Obs{ID: "v", Type: "F-16C_50", Side: "blue", Lat: geo.Batumi.Lat, Lon: geo.Batumi.Lon - 1, AltM: 6000, AGLm: 5000}, r.now)
 	var said string
-	b.Out = func(p *atc.Pilot, s string) { simkit.HeardMsg(t, p, s); said = s }
+	b.Out = func(p *model.Pilot, s string) { simkit.HeardMsg(t, p, s); said = s }
 	b.HearSide(station.Awacs, "Magic, Viper 2-1, join the raid as SEAD")
 	if !strings.Contains(said, "raid as suppression") || !strings.Contains(said, "2 flights in the package") || !strings.Contains(said, "block 16 to 17") {
 		t.Error(said)
 	}
-	if d := r.e.Slot().Tot.Sub(b.Slot().Tot); d != 2*time.Minute {
+	if d := r.e.Raids.Slot().Tot.Sub(b.Raids.Slot().Tot); d != 2*time.Minute {
 		t.Error("slots:", d)
 	}
 	// Hold in place, then leave on command.
@@ -212,7 +213,7 @@ func TestRaid(t *testing.T) {
 	}
 	for range 500 {
 		r.hdg = r.foe["t"].pos.Sub(r.pos).Hdg()
-		if _, k, l := r.e.RaidSpeed(r.e.Air.Raid, r.e.Slot()); l > 30 {
+		if _, k, l := r.e.Raids.RaidSpeed(r.e.Air.Raid, r.e.Raids.Slot()); l > 30 {
 			r.gs = geo.Clamp(k, 250, 550)
 		}
 		r.run(1)

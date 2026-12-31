@@ -4,14 +4,14 @@ import (
 	"time"
 
 	"ogma/internal/adapter/dcs"
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/desk"
 )
 
 func (a *App) onAwacs(m dcs.ExportMsg) {
 	if a.cfg.Source != "dcs" {
 		return
 	}
-	a.awacs, a.awacsAt = atc.AwacsWord(m.Text), time.Now()
+	a.awacs, a.awacsAt = desk.AwacsWord(m.Text), time.Now()
 	a.setAwacs()
 }
 

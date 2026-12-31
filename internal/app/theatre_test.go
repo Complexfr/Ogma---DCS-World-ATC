@@ -7,7 +7,7 @@ import (
 
 	"ogma/internal/adapter/dcs"
 	"ogma/internal/adapter/srs"
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/traffic"
 	"ogma/internal/testkit"
@@ -40,7 +40,7 @@ func TestTheatre(t *testing.T) {
 	if why := call(118.8); why != "" || !isAt(a, sy) {
 		t.Fatal(why, a.e.F.Map)
 	}
-	a.e.Follow()
+	a.e.Vectors.Follow()
 	if !isAt(a, sy) {
 		t.Error("went back to", a.e.F.Map)
 	}
@@ -52,9 +52,9 @@ func TestTheatre(t *testing.T) {
 	// DCS names the map: it prevails, even when in contact.
 	a, call = setup()
 	a.e.SetField(si)
-	a.own().Contacted, a.own().Phase = true, atc.PhTaxi
+	a.own().Contacted, a.own().Phase = true, model.PhTaxi
 	a.onOverlay(dcs.ExportMsg{K: "t", Text: "Syria"})
-	if !a.e.Follow() || !isAt(a, sy) {
+	if !a.e.Vectors.Follow() || !isAt(a, sy) {
 		t.Error("DCS map ignored")
 	}
 	if why := call(118.2); !strings.Contains(why, "carte Syrie : Sol 118.8") || !isAt(a, sy) {
@@ -65,7 +65,7 @@ func TestTheatre(t *testing.T) {
 		t.Error(a.e.Theatre)
 	}
 	a.onOverlay(dcs.ExportMsg{K: "t", Text: "Caucasus"}) // position still on the old map
-	a.e.Follow()
+	a.e.Vectors.Follow()
 	if !isAt(a, sy) {
 		t.Error("position ignored:", a.e.F.Name)
 	}
@@ -134,7 +134,7 @@ func TestTheatreSeats(t *testing.T) {
 		x.eng.Tr.SetOwn(traffic.Obs{ID: "2", Type: "Su-25", Pilot: "ami", Lat: lat, Lon: lon, AltM: 10, AGLm: 1}, now)
 		if c.name != "host on the wrong map" {
 			if !c.manual {
-				a.e.Follow()
+				a.e.Vectors.Follow()
 			}
 			s.tick(now)
 			if x.eng.F != sy {

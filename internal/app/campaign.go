@@ -16,6 +16,8 @@ import (
 	"ogma/internal/adapter/mission"
 	"ogma/internal/adapter/store"
 	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/desk"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/phrase"
 	"ogma/internal/domain/station"
@@ -501,20 +503,20 @@ func (a *App) campTick(now time.Time) {
 		c.save()
 	}
 	order := *m
-	a.e.Camp = func(e *atc.Engine) string { return campOrder(e, &order) }
+	a.e.Camp = func(e *desk.State, bears func(geo.Vec) string) string { return campOrder(e, &order, bears) }
 	a.campRadio(m, w, now)
 }
 
 // campOrder is the mission told by the AWACS, seen from the aircraft asking for it.
-func campOrder(e *atc.Engine, m *campMission) string {
+func campOrder(e *desk.State, m *campMission, bears func(geo.Vec) string) string {
 	if e.Tr.Own == nil {
 		return ""
 	}
-	return campText(e, m, e.Bears)
+	return campText(e, m, bears)
 }
 
 // campText tells the mission; where locates a point for the listener.
-func campText(e *atc.Engine, m *campMission, where func(geo.Vec) string) string {
+func campText(e *desk.State, m *campMission, where func(geo.Vec) string) string {
 	from := geo.FieldNamed(e.F.Map, m.From)
 	if from == nil {
 		return ""
@@ -546,7 +548,7 @@ func (a *App) campSpoken(m *campMission) string {
 	}
 	e := atc.New(from)
 	e.French = a.e.French
-	s := campText(e, m, func(v geo.Vec) string {
+	s := campText(e.State, m, func(v geo.Vec) string {
 		v = v.Sub(e.F.Center())
 		return "heading " + e.Mag(v.Hdg()) + ", " + phrase.Miles(v.Len())
 	})
@@ -576,7 +578,7 @@ func (a *App) campRadio(m *campMission, w *campWatch, now time.Time) {
 		if q.Svc != station.Ground && q.Svc != station.Approach {
 			q.Svc = station.Tower
 		}
-		e.Talks = append(e.Talks, &atc.Talk{F: e.F, Svc: q.Svc, At: now.Add(15 * time.Second), Lines: []atc.Line{e.LineOf(q.Svc, e.F.Name+" "+station.Names[q.Svc], p.Callsign, p.Callsign+", message from operations, "+say+", welcome back", false, e.SeatVoice(&q))}})
+		e.Banter.Talks = append(e.Banter.Talks, &model.Talk{F: e.F, Svc: q.Svc, At: now.Add(15 * time.Second), Lines: []model.Line{e.Banter.LineOf(q.Svc, e.F.Name+" "+station.Names[q.Svc], p.Callsign, p.Callsign+", message from operations, "+say+", welcome back", false, e.SeatVoice(&q))}})
 		return
 	}
 	done := m.Kind == cpStrike && m.Seen.Targets >= 6 || m.Kind != cpFerry && m.Kind != cpStrike && m.Seen.Kills >= m.Foes
@@ -586,7 +588,7 @@ func (a *App) campRadio(m *campMission, w *campWatch, now time.Time) {
 		if m.Kind == cpStrike {
 			what = "enemy column destroyed"
 		}
-		e.CampSay = what + ", mission accomplished, return to " + m.To
+		e.Tasks.CampSay = what + ", mission accomplished, return to " + m.To
 	}
 }
 

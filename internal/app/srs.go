@@ -44,8 +44,8 @@ func (a *App) watchSRSState() {
 					if x.Status == 0 {
 						code = -1
 					}
-					a.e.SetXP(code, x.Status == 2)
-					a.e.SetModes(x.Mode1, x.Mode4)
+					a.e.Regimes.SetXP(code, x.Status == 2)
+					a.e.Transponder.SetModes(x.Mode1, x.Mode4)
 				}
 				a.mu.Unlock()
 			}
@@ -69,7 +69,7 @@ func (a *App) needSRS() bool {
 // needXP: ATC is waiting for a code or an ident (lock held). The port is only
 // taken during that wait, so as not to get in the way of other panels.
 func (a *App) needXP() bool {
-	return a.cfg.Source == "dcs" && time.Since(a.lastOwn) < 5*time.Second && (a.e.WantXP() || a.follower() && time.Since(a.sh.grp.WantXP) < 4*time.Second)
+	return a.cfg.Source == "dcs" && time.Since(a.lastOwn) < 5*time.Second && (a.e.Regimes.WantXP() || a.follower() && time.Since(a.sh.grp.WantXP) < 4*time.Second)
 }
 
 // radioState tells where the radios come from, or why they are missing (lock held).

@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"ogma/internal/adapter/dcs"
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/testkit"
 )
 
@@ -77,7 +77,7 @@ func TestOverlayLua(t *testing.T) {
 		t.Error(p)
 	}
 	a.mu.Lock()
-	if w := atc.Trim(a.e.WindText() + a.e.WxText()); !strings.HasPrefix(w, "wind 26") || !strings.HasSuffix(w, "8 knots, visibility 800 meters, fog, broken clouds 2500 feet, temperature 12") {
+	if w := model.Trim(a.e.WindText() + a.e.WxText()); !strings.HasPrefix(w, "wind 26") || !strings.HasSuffix(w, "8 knots, visibility 800 meters, fog, broken clouds 2500 feet, temperature 12") {
 		t.Error(w)
 	}
 	a.subtitle("Batumi Tower", "essai", 'a', 300*time.Millisecond)

@@ -87,7 +87,7 @@ func TestIdentDensity(t *testing.T) {
 	r.Crowd(12)
 	r.Route(station.Civil, "Tbilisi Radar, Colt 1-1, VFR")
 	r.Want(" ident")
-	r.E.SetXP(0, true) // SRS sees the ident
+	r.E.Regimes.SetXP(0, true) // SRS sees the ident
 	r.Until(20, "ident lu", r.Said("ident observed"))
 	n = r.Said("squawk ident")
 	r.Until(400, "nouvel ident en trafic dense", n)
@@ -111,7 +111,7 @@ func TestWrongCode(t *testing.T) {
 	}
 	f := r.Said(fmt.Sprint("I read ", code))
 	for i := 0; i < 60 && !f(); i++ {
-		r.E.SetXP(code, false)
+		r.E.Regimes.SetXP(code, false)
 		r.Run(1)
 	}
 	if !f() {

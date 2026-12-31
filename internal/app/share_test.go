@@ -8,17 +8,18 @@ import (
 	"testing"
 	"time"
 
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
+	"ogma/internal/domain/atc/tactical"
 )
 
 func TestShare(t *testing.T) {
 	a, b := newApp(t.TempDir()), newApp(t.TempDir())
 	a.cfg.Callsign, a.cfg.Pilot, a.cfg.TacviewPw, a.cfg.PhoneKey, a.cfg.Mic = "Secret 1-1", "MonPseudo", "motdepasse", "cletelephone", "MicroUn"
 	a.cfg.SrsAddr, a.cfg.Slips, a.cfg.Lang = "srs.exemple.fr:5002", false, "fr"
-	if err := a.setAuth(atc.NewAuth(atc.Auth{})); err != nil {
+	if err := a.setAuth(tactical.NewAuth(model.Auth{})); err != nil {
 		t.Fatal(err)
 	}
-	a.e.NewRaid(42, 42, 60, "Pont")
+	a.e.Raids.NewRaid(42, 42, 60, "Pont")
 	checks := "[F-16C]\n= pret | Ready | Prêt\nFuel = set | Carburant = réglé\n"
 	proc := "[Caucase|Batumi]\ncircuit 1500\n"
 	os.WriteFile(filepath.Join(a.dir, "checklists.txt"), []byte(checks), 0o644)

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/french"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/phrase"
@@ -83,7 +83,7 @@ func TestPressure(t *testing.T) {
 		r.P.Svc = station.Ground
 		r.Hear("Batumi Ground, Colt 1-1, request taxi")
 		r.Want("altimeter 29.97, QNH 1015")
-		if g := atc.ReadbackText(r.P.Last); strings.Contains(g, "QNH") || !strings.Contains(g, "altimeter 29.97") {
+		if g := model.ReadbackText(r.P.Last); strings.Contains(g, "QNH") || !strings.Contains(g, "altimeter 29.97") {
 			t.Error(g)
 		}
 		r.Run(8)
@@ -115,7 +115,7 @@ func TestLineUpFirst(t *testing.T) {
 	if r.Last != "" {
 		t.Error("readback:", r.Last)
 	}
-	r.Until(120, "en l'air", func() bool { return r.P.Phase == atc.PhDep })
+	r.Until(120, "en l'air", func() bool { return r.P.Phase == model.PhDep })
 	for _, s := range []string{"request immediate departure", "ready for expedited takeoff", "ready for departure, request expedite takeoff"} {
 		r := simkit.NewRig(t, "hold")
 		r.Hear("Batumi Tower, Colt 1-1, " + s)
@@ -125,7 +125,7 @@ func TestLineUpFirst(t *testing.T) {
 	r = simkit.NewRig(t, "hold")
 	r.Hear("Batumi Tower, Colt 1-1, ready for departure")
 	r.Run(25)
-	if r.P.Phase == atc.PhLineup {
+	if r.P.Phase == model.PhLineup {
 		r.Hear("Colt 1-1, lined up on runway, ready for departure, request unrestricted climb to eight thousand feet")
 		r.Want("unrestricted climb approved")
 	}

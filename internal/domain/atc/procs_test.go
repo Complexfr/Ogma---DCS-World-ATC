@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/testkit/simkit"
 )
@@ -18,7 +18,7 @@ func TestHungOrdnance(t *testing.T) {
 	r.Hear("Colt 1-1, hung bomb on station 4")
 	r.Want("straight-in approach")
 	r = simkit.NewRig(t, "parking")
-	r.P.Phase, r.P.Contacted, r.P.Hung = atc.PhRollout, true, "live"
+	r.P.Phase, r.P.Contacted, r.P.Hung = model.PhRollout, true, "live"
 	r.Hear("Batumi Ground, Colt 1-1, runway vacated")
 	r.Want("isolated parking")
 	r.Hear("Colt 1-1, dearm complete")
@@ -41,7 +41,7 @@ func TestCable(t *testing.T) {
 	r = simkit.NewRig(t, "parking")
 	r.S.Own.Pos = geo.Batumi.From("13", -1000, 0)
 	r.Run(1)
-	r.P.Phase, r.P.Contacted = atc.PhRollout, true
+	r.P.Phase, r.P.Contacted = model.PhRollout, true
 	r.Hear("Batumi Tower, Colt 1-1, cable, cable, cable")
 	r.Want("departure end cable")
 	r.Hear("Colt 1-1, in the cable")
@@ -69,7 +69,7 @@ func TestReports(t *testing.T) {
 	r.Hear("Colt 1-1, any pilot reports")
 	r.Want("braking action poor")
 	r.Now = r.Now.Add(time.Hour)
-	if s := r.E.Air.AtisText(r.E); s != "" {
+	if s := r.E.Air.AtisText(r.E.State); s != "" {
 		t.Error("expired report kept:", s)
 	}
 }

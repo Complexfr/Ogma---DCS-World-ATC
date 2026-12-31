@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/desk"
 )
 
 func TestPresetDTC(t *testing.T) {
@@ -20,13 +20,13 @@ func TestPresetDTC(t *testing.T) {
 	}
 	z.Close()
 	o.Close()
-	if l := atc.DtcPresets(Cartridges(f), "FA-18C_hornet", []string{"A", "autre"}); len(l) != 2 || len(l[0]) != 2 || l[0][0] != 250.5 || l[0][1] != 262 {
+	if l := desk.DtcPresets(Cartridges(f), "FA-18C_hornet", []string{"A", "autre"}); len(l) != 2 || len(l[0]) != 2 || l[0][0] != 250.5 || l[0][1] != 262 {
 		t.Error(l)
 	}
-	if l := atc.DtcPresets(Cartridges(f), "F-16C_50", []string{"B"}); len(l) != 2 || l[0][0] != 305 {
+	if l := desk.DtcPresets(Cartridges(f), "F-16C_50", []string{"B"}); len(l) != 2 || l[0][0] != 305 {
 		t.Error(l)
 	}
-	if atc.DtcPresets(Cartridges(f), "F-16C_50", []string{"A"}) != nil || atc.DtcPresets(Cartridges(f+"x"), "F-16C_50", []string{"B"}) != nil {
+	if desk.DtcPresets(Cartridges(f), "F-16C_50", []string{"A"}) != nil || desk.DtcPresets(Cartridges(f+"x"), "F-16C_50", []string{"B"}) != nil {
 		t.Error("cartridge made up")
 	}
 }

@@ -19,6 +19,8 @@ import (
 	"ogma/internal/adapter/online"
 	"ogma/internal/adapter/store"
 	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/desk"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/traffic"
 )
@@ -49,31 +51,31 @@ type recEvent struct {
 
 // recEnv is the general situation, written when it changes.
 type recEnv struct {
-	V       string      `json:"v"` // Ogma version
-	T0      string      `json:"t0,omitempty"`
-	Map     string      `json:"map"`
-	Field   string      `json:"field"`
-	Lock    bool        `json:"lock,omitempty"` // airfield chosen by hand
-	Theatre geo.Theatre `json:"theatre"`
-	Plane   string      `json:"plane,omitempty"`
-	Call    string      `json:"call"`
-	Names   []string    `json:"names,omitempty"`
-	Force   string      `json:"force,omitempty"`
-	WindDir float64     `json:"windDir"`
-	WindKt  float64     `json:"windKt"`
-	WindOK  bool        `json:"windOK"`
-	QNH     float64     `json:"qnh"`
-	InHg    bool        `json:"inhg,omitempty"`
-	HPa     bool        `json:"hpa,omitempty"`
-	Wx      atc.Weather `json:"wx"`
-	French  bool        `json:"french,omitempty"`
-	Range   bool        `json:"range,omitempty"`
-	Moods   bool        `json:"moods,omitempty"`
-	Awacs   string      `json:"awacs,omitempty"`
-	Own     [][]float64 `json:"own,omitempty"` // preset channels
-	OwnType string      `json:"ownType,omitempty"`
-	Busy    []float64   `json:"busy,omitempty"`
-	Sees    bool        `json:"sees"`
+	V       string        `json:"v"` // Ogma version
+	T0      string        `json:"t0,omitempty"`
+	Map     string        `json:"map"`
+	Field   string        `json:"field"`
+	Lock    bool          `json:"lock,omitempty"` // airfield chosen by hand
+	Theatre geo.Theatre   `json:"theatre"`
+	Plane   string        `json:"plane,omitempty"`
+	Call    string        `json:"call"`
+	Names   []string      `json:"names,omitempty"`
+	Force   string        `json:"force,omitempty"`
+	WindDir float64       `json:"windDir"`
+	WindKt  float64       `json:"windKt"`
+	WindOK  bool          `json:"windOK"`
+	QNH     float64       `json:"qnh"`
+	InHg    bool          `json:"inhg,omitempty"`
+	HPa     bool          `json:"hpa,omitempty"`
+	Wx      model.Weather `json:"wx"`
+	French  bool          `json:"french,omitempty"`
+	Range   bool          `json:"range,omitempty"`
+	Moods   bool          `json:"moods,omitempty"`
+	Awacs   string        `json:"awacs,omitempty"`
+	Own     [][]float64   `json:"own,omitempty"` // preset channels
+	OwnType string        `json:"ownType,omitempty"`
+	Busy    []float64     `json:"busy,omitempty"`
+	Sees    bool          `json:"sees"`
 }
 
 type recorder struct {
@@ -360,7 +362,7 @@ func rerun(l []recEvent) recResult {
 	now := t0
 	var lock, sees bool
 	call := ""
-	own := func() *atc.Pilot {
+	own := func() *model.Pilot {
 		if p := e.Pilots["own"]; p != nil {
 			return p
 		}
@@ -375,7 +377,7 @@ func rerun(l []recEvent) recResult {
 		if e == nil {
 			e = atc.New(f)
 			e.Now = func() time.Time { return now }
-			e.Out = func(p *atc.Pilot, s string) {
+			e.Out = func(p *model.Pilot, s string) {
 				if n := len(res.Msgs); n > 0 && now.Sub(t0).Seconds()-last < 1.5 {
 					res.Msgs[n-1].Got = append(res.Msgs[n-1].Got, s)
 				} else {
@@ -393,7 +395,7 @@ func rerun(l []recEvent) recResult {
 		}
 		e.French, e.Range, e.Moods = v.French, v.Range, v.Moods
 		if v.Own != nil && e.Presets == nil {
-			e.Presets = &atc.PresetBook{Own: v.Own, Type: v.OwnType, Busy: v.Busy}
+			e.Presets = &desk.PresetBook{Own: v.Own, Type: v.OwnType, Busy: v.Busy}
 		}
 		if e.Presets != nil {
 			e.Presets.At = now
@@ -416,7 +418,7 @@ func rerun(l []recEvent) recResult {
 			e.Tr.SeesOthers = sees
 			e.Tick()
 			if !lock {
-				e.Follow()
+				e.Vectors.Follow()
 			}
 		}
 		now = t0.Add(time.Duration(x.T * float64(time.Second)))

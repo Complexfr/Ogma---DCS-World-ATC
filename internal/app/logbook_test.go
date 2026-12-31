@@ -8,6 +8,8 @@ import (
 	"ogma/internal/adapter/store"
 	"ogma/internal/domain/analysis"
 	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/carrier"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/sim"
 	"ogma/internal/domain/traffic"
@@ -24,7 +26,7 @@ func logApp(t *testing.T) *App {
 // A complete traffic pattern, with the radio, goes into the logbook.
 func TestLogbookCircuit(t *testing.T) {
 	a := logApp(t)
-	a.e.Grade = func(p *atc.Pilot, g atc.Grade) { a.graded(g) }
+	a.e.Grade = func(p *model.Pilot, g model.Grade) { a.graded(g) }
 	now := time.Now()
 	a.e.Now = func() time.Time { return now }
 	a.flight()
@@ -91,7 +93,7 @@ func TestLogbookScores(t *testing.T) {
 	a.cfg.Source = "dcs"
 	for _, g := range []string{"O K pass", "fair pass", "no grade", ""} {
 		a.leg = analysis.Leg{Sum: 27, N: 3}
-		a.logTrap(atc.Trap{Ship: "CVN_71", LSO: g, Case: 1})
+		a.logTrap(carrier.Trap{Ship: "CVN_71", LSO: g, Case: 1})
 		t.Logf("%+v", a.lb.L[len(a.lb.L)-1])
 	}
 	if a.lb.State(analysis.Qualifs[2], time.Now()).Done != 2 {

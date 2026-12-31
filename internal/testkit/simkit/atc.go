@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/sim"
 )
@@ -17,7 +18,7 @@ type Rig struct {
 	T    *testing.T
 	E    *atc.Engine
 	S    *sim.Sim
-	P    *atc.Pilot
+	P    *model.Pilot
 	Now  time.Time
 	Out  []string
 	Last string
@@ -27,7 +28,7 @@ func NewRig(t *testing.T, place string) *Rig {
 	r := &Rig{T: t, E: atc.New(geo.Batumi), S: sim.New(geo.Batumi), Now: time.Unix(1e9, 0)}
 	r.S.Place(place)
 	r.E.Now = func() time.Time { return r.Now }
-	r.E.Out = func(p *atc.Pilot, s string) {
+	r.E.Out = func(p *model.Pilot, s string) {
 		HeardMsg(t, p, s)
 		r.Last = s
 		r.Out = append(r.Out, s)

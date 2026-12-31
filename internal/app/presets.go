@@ -8,13 +8,13 @@ import (
 	"time"
 
 	"ogma/internal/adapter/dcs"
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/desk"
 )
 
 // onPresets receives the channels of an aircraft (takes the lock, but not while it
 // reads the mission file).
 func (a *App) onPresets(m dcs.ExportMsg) {
-	if m.Type == "" || atc.NoPresets[m.Type] || !atc.GoodPresets(m.Ch) {
+	if m.Type == "" || desk.NoPresets[m.Type] || !desk.GoodPresets(m.Ch) {
 		return
 	}
 	own := m.Own != nil && *m.Own
@@ -25,7 +25,7 @@ func (a *App) onPresets(m dcs.ExportMsg) {
 		}
 	}
 	if own && m.Dtc != "" && m.File != "" && locked(a, func() bool { return a.cfg.Source == "dcs" && a.dtcKey != dtc }) {
-		ch := atc.DtcPresets(dcs.Cartridges(m.File), m.Type, strings.Split(m.Dtc, "|"))
+		ch := desk.DtcPresets(dcs.Cartridges(m.File), m.Type, strings.Split(m.Dtc, "|"))
 		a.under(func() { a.dtcKey, a.dtcCh = dtc, ch })
 	}
 	a.mu.Lock()
@@ -66,7 +66,7 @@ func (a *App) setBook() {
 
 func (a *App) stalePresets(now time.Time) {
 	if !a.presets.At.IsZero() && now.Sub(a.presets.At) > 15*time.Second {
-		a.presets = atc.PresetBook{Logged: a.presets.Logged}
+		a.presets = desk.PresetBook{Logged: a.presets.Logged}
 		a.setBook()
 	}
 }

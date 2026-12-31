@@ -14,6 +14,8 @@ import (
 	"ogma/internal/adapter/voice"
 	"ogma/internal/domain/analysis"
 	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/desk"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/phrase"
 	"ogma/internal/domain/station"
@@ -61,10 +63,10 @@ type Shared struct {
 	runs    map[srs.Tuning]*atisRun
 
 	vote   srs.Election
-	told   string       // last controller announced
-	shared int          // aircraft known by the other Ogmas
-	grp    *srs.Friends // with friends mode, nil in Shared
-	talks  []*atc.Talk  // exchanges of the other aircraft, to be transmitted
+	told   string        // last controller announced
+	shared int           // aircraft known by the other Ogmas
+	grp    *srs.Friends  // with friends mode, nil in Shared
+	talks  []*model.Talk // exchanges of the other aircraft, to be transmitted
 }
 
 // setShared opens or closes Shared mode according to the settings (lock held).
@@ -118,7 +120,7 @@ func (s *Shared) engine(x *seat) *atc.Engine {
 	return x.eng
 }
 
-func (s *Shared) pilot(x *seat) *atc.Pilot {
+func (s *Shared) pilot(x *seat) *model.Pilot {
 	if x.host {
 		return s.a.own()
 	}
@@ -196,12 +198,12 @@ func (s *Shared) seat(peer srs.Peer) *seat {
 			n = append([]string{c}, n...)
 		}
 		e.Range = a.cfg.Range
-		e.Lost = func(p *atc.Pilot) {
-			s.cast(srs.GroupMsg{T: srs.SaidNote, To: x.peer.ClientGuid, Text: e.Station(p, p.Svc) + " t'a répondu, mais tu es " + atc.TooFar})
+		e.Lost = func(p *model.Pilot) {
+			s.cast(srs.GroupMsg{T: srs.SaidNote, To: x.peer.ClientGuid, Text: e.Station(p, p.Svc) + " t'a répondu, mais tu es " + desk.TooFar})
 		}
 	}
 	e.Pilot("own", n[0]).Names = n
-	e.Out = func(p *atc.Pilot, text string) {
+	e.Out = func(p *model.Pilot, text string) {
 		if !a.propose(x, e, p, text) {
 			s.say(x, p, text)
 		}
@@ -266,9 +268,9 @@ func (s *Shared) put(o traffic.Obs, now time.Time, ship bool) {
 // weather copies the wind and pressure known by the host.
 func (s *Shared) weather(e *atc.Engine) {
 	m := s.a.e
-	e.Missions, e.Slips, e.Relief = m.Missions, m.Slips, m.Relief
-	e.Surprise, e.Often, e.Camp = m.Surprise, m.Often, m.Camp
-	e.French, e.NoFly, e.Air, e.Book, e.Auth = m.French, m.NoFly, m.Air, m.Book, m.Auth
+	e.Tasks.Missions, e.Slips, e.Relief = m.Tasks.Missions, m.Slips, m.Relief
+	e.Surprises.Surprise, e.Surprises.Often, e.Camp = m.Surprises.Surprise, m.Surprises.Often, m.Camp
+	e.French, e.Zones.NoFly, e.Air, e.Ranges.Book, e.Codes.Auth = m.French, m.Zones.NoFly, m.Air, m.Ranges.Book, m.Codes.Auth
 	e.Wx, e.Presets, e.Guest = m.Wx, m.Presets, true
 	e.Awacs = m.Awacs
 	e.InHg, e.HPa = m.InHg, m.HPa
@@ -407,7 +409,7 @@ func (s *Shared) remap(x *seat, l []float64) {
 	}
 	if x.eng.Remap(l) && !a.e.Theatre.Sure && a.cfg.Source == "dcs" && a.cfg.Field == "" {
 		a.e.Theatre = x.eng.Theatre
-		if a.e.Follow() {
+		if a.e.Vectors.Follow() {
 			a.fieldChanged()
 		}
 	}
@@ -425,7 +427,7 @@ func (s *Shared) said(p srs.Peer, text, note string, l []float64, on srs.Tuning,
 	s.remap(x, l)
 	e, me := x.eng, x.eng.Pilots["own"]
 	text = e.English(text)
-	if c := atc.LearnCall(text); c != "" && !slices.Contains(me.Names, c) {
+	if c := desk.LearnCall(text); c != "" && !slices.Contains(me.Names, c) {
 		me.Names = append(slices.Clip(me.Names[:min(len(me.Names), 5)]), c)
 	}
 	if len(l) > 0 {
@@ -492,7 +494,7 @@ func (s *Shared) tuned(p srs.Peer) (l []srs.Tuning) {
 }
 
 // say transmits the ATC reply to a player (lock held).
-func (s *Shared) say(x *seat, p *atc.Pilot, text string) {
+func (s *Shared) say(x *seat, p *model.Pilot, text string) {
 	if s.grp != nil {
 		s.groupSay(x, p, text)
 		return
@@ -519,11 +521,11 @@ func (s *Shared) say(x *seat, p *atc.Pilot, text string) {
 	default:
 		if now := time.Now(); x.chat == "" && now.Sub(x.missed) > 30*time.Second {
 			x.missed = now
-			a.logLine("info", x.peer.Name+" n'écoute pas "+e.Station(p, p.Svc)+", "+atc.SvcFreq(e, p)+".", "")
+			a.logLine("info", x.peer.Name+" n'écoute pas "+e.Station(p, p.Svc)+", "+desk.SvcFreq(e.State, p)+".", "")
 		}
 		return
 	}
-	s.speak(x.peer.Coalition, on, text, e.VoiceOf(p), func() {
+	s.speak(x.peer.Coalition, on, text, e.Banter.VoiceOf(p), func() {
 		if p.LastAt = time.Now(); x.host {
 			a.spoke(p)
 		}
@@ -599,33 +601,33 @@ func (s *Shared) tick(now time.Time) {
 			break
 		}
 	}
-	var all []*atc.Engine
+	var all []*desk.State
 	for k, x := range s.seats {
 		if now.Sub(x.talked) > 20*time.Minute {
 			delete(s.seats, k)
 			continue
 		}
-		all = append(all, s.engine(x))
+		all = append(all, s.engine(x).State)
 	}
 	a.e.Peers = nil
 	for _, x := range s.seats {
 		e := s.engine(x)
-		e.Peers, e.Slots = all, s.a.cfg.Slots
+		e.Peers, e.Slotter.Slots = all, s.a.cfg.Slots
 		s.iaSeat(x, e)
-		if i := x.iff(); i != nil && e.WantXP() {
+		if i := x.iff(); i != nil && e.Regimes.WantXP() {
 			code := i.Mode3
 			if i.Status == 0 {
 				code = -1
 			}
-			e.SetXP(code, i.Status == 2)
+			e.Regimes.SetXP(code, i.Status == 2)
 		}
 		if x.host {
 			continue
 		}
 		s.weather(e)
-		e.Plan = atc.FlightPlan{}
+		e.Plans.Plan = model.FlightPlan{}
 		if f := a.plans.planOf(e.F.Map, x.named(e.Pilots["own"])); f != nil {
-			e.Plan = a.enginePlan(f)
+			e.Plans.Plan = a.enginePlan(f)
 		}
 		e.Tick()
 		if a.e.Theatre.Sure { // everyone flies on the same map
@@ -633,7 +635,7 @@ func (s *Shared) tick(now time.Time) {
 		} else if a.e.Tr.Own != nil {
 			e.Theatre = geo.Theatre{Map: a.e.F.Map}
 		}
-		e.Follow()
+		e.Vectors.Follow()
 	}
 	s.airTalk(now)
 	for t, side := range atis {
@@ -681,7 +683,7 @@ func (s *Shared) atisOn(t srs.Tuning, side int, now time.Time) {
 	}
 	_, text := e.CurrentAtis()
 	r.busy = true
-	s.speak(side, t, text, e.VoiceOf(&atc.Pilot{Svc: "atis"}), func() { r.busy, r.next = false, time.Now().Add(4*time.Second) })
+	s.speak(side, t, text, e.Banter.VoiceOf(&model.Pilot{Svc: "atis"}), func() { r.busy, r.next = false, time.Now().Add(4*time.Second) })
 }
 
 // view describes Shared mode for the window (lock held).

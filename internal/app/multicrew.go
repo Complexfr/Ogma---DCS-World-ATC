@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"ogma/internal/adapter/srs"
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/traffic"
 )
 
@@ -175,7 +175,7 @@ func (s *Shared) crewTick(peers []srs.Peer, now time.Time) {
 func (x *seat) all() []srs.Peer { return append([]srs.Peer{x.peer}, x.mates...) }
 
 // named returns the names under which a flight plan may have been filed.
-func (x *seat) named(me *atc.Pilot) (l []string) {
+func (x *seat) named(me *model.Pilot) (l []string) {
 	for _, p := range x.all() {
 		l = append(l, p.Name)
 	}
@@ -216,7 +216,7 @@ func (s *Shared) crewSaid(p srs.Peer, text, note string, l []float64, on bool) (
 	a.logLine("joueur", text, p.Name+" · "+note)
 	n := a.n
 	teach, miss := a.e.Teach, a.e.Miss
-	a.e.Teach, a.e.Miss = func(*atc.Pilot, string, string, string, int) {}, func(*atc.Pilot, string, string) {}
+	a.e.Teach, a.e.Miss = func(*model.Pilot, string, string, string, int) {}, func(*model.Pilot, string, string) {}
 	defer func() { a.e.Teach, a.e.Miss = teach, miss }()
 	a.transmit(text, l, on)
 	for _, x := range a.log {

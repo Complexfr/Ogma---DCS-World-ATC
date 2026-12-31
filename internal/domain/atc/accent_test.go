@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/nlu"
 	"ogma/internal/testkit"
@@ -28,7 +29,7 @@ func TestAccentScore(t *testing.T) {
 		e := New(f)
 		p := e.Pilot("own", "Colt 1-1")
 		p.Phase = c.Phase
-		if c.Phase != PhNew && c.Phase != PhTaxi && c.Phase != PhHold {
+		if c.Phase != model.PhNew && c.Phase != model.PhTaxi && c.Phase != model.PhHold {
 			p.Rwy = "13"
 		}
 		q := nlu.Parse(h.Heard, "Colt 1-1", e.Prior(p), f)

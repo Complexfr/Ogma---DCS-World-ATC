@@ -14,7 +14,8 @@ import (
 
 	"ogma/internal/adapter/store"
 	"ogma/internal/domain/analysis"
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/coach"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/phrase"
 	"ogma/internal/domain/traffic"
@@ -37,7 +38,7 @@ func (a *App) flight() *analysis.Flight {
 	return f
 }
 
-func (a *App) note(who, text string, g *atc.Grade) {
+func (a *App) note(who, text string, g *model.Grade) {
 	f := a.flight()
 	if len(f.Lines) < 2000 {
 		f.Lines = append(f.Lines, analysis.FlightLine{Time: time.Now().Format("15:04:05"), Who: who, Text: text, Grade: g, Ph: a.legNow()})
@@ -49,7 +50,7 @@ func (a *App) note(who, text string, g *atc.Grade) {
 }
 
 // graded stores the grade of the message the pilot just said.
-func (a *App) graded(g atc.Grade) {
+func (a *App) graded(g model.Grade) {
 	f := a.flight()
 	for i := len(f.Lines) - 1; i >= 0 && i >= len(f.Lines)-3; i-- {
 		if f.Lines[i].Who == "moi" && f.Lines[i].Grade == nil {
@@ -175,7 +176,7 @@ func (a *App) flights(id string) any {
 		}
 		out = append(out, f)
 	}
-	return map[string]any{"flights": out, "faults": atc.FaultNames, "any": store.HasFlights(a.dir)}
+	return map[string]any{"flights": out, "faults": coach.FaultNames, "any": store.HasFlights(a.dir)}
 }
 
 // clearFlights deletes every flight, even one with only a recording.

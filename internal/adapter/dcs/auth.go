@@ -17,7 +17,7 @@ import (
 	"golang.org/x/image/font/opentype"
 	"golang.org/x/image/math/fixed"
 
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 )
 
 func AuthBoardPath(profile string) string {
@@ -25,7 +25,7 @@ func AuthBoardPath(profile string) string {
 }
 
 // AuthBoard draws the current codes for the kneeboard.
-func AuthBoard(c atc.Auth) ([]byte, error) {
+func AuthBoard(c model.Auth) ([]byte, error) {
 	const W, H = 768, 1024
 	face := func(b []byte, size float64) font.Face {
 		f, err := opentype.Parse(b)
@@ -48,7 +48,7 @@ func AuthBoard(c atc.Auth) ([]byte, error) {
 	text(big, ink, 40, 56, "AUTHENTICATION")
 	y := 96
 	switch c.Mode {
-	case atc.AuthTable:
+	case model.AuthTable:
 		how := "row, then letter: answer the letter just below"
 		if c.Rule == "droite" {
 			how = "row, then letter: answer the letter to its right"
@@ -68,7 +68,7 @@ func AuthBoard(c atc.Auth) ([]byte, error) {
 			}
 			y += dy
 		}
-	case atc.AuthRamrod:
+	case model.AuthRamrod:
 		text(reg, ink, 40, y, "two digits: answer the two letters")
 		for i := range len(c.Ramrod) {
 			text(big, amber, 60+i*62, y+70, fmt.Sprint((i+1)%10))

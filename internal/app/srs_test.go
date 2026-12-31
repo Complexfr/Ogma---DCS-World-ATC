@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"ogma/internal/adapter/dcs"
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 )
 
 func TestHornetRadios(t *testing.T) {
@@ -94,7 +94,7 @@ func TestMisheardStation(t *testing.T) {
 	} {
 		r := newCrewRig(t, "parking")
 		out := ""
-		r.a.e.Out = func(_ *atc.Pilot, s string) { out = s }
+		r.a.e.Out = func(_ *model.Pilot, s string) { out = s }
 		why := r.a.e.Receive(r.a.own(), say, []float64{131.2})
 		if ok != (why == "") || ok != strings.Contains(out, "Batumi Ground") {
 			t.Errorf("%s : %q, %q", say, why, out)

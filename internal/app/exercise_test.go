@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/sim"
 )
@@ -13,8 +14,8 @@ func TestExercise(t *testing.T) {
 	a := &App{dir: t.TempDir(), e: atc.New(geo.Batumi), sim: sim.New(geo.Batumi), speech: make(chan speech, 50)}
 	a.cfg = Config{Callsign: "Colt 1-1", Source: "sim", Moods: true}
 	a.e.Pilot("own", "Colt 1-1")
-	a.e.Out = func(p *atc.Pilot, s string) { t.Log(s) }
-	a.e.Grade = func(p *atc.Pilot, g atc.Grade) { a.run.n, a.run.sum = a.run.n+1, a.run.sum+g.Score }
+	a.e.Out = func(p *model.Pilot, s string) { t.Log(s) }
+	a.e.Grade = func(p *model.Pilot, g model.Grade) { a.run.n, a.run.sum = a.run.n+1, a.run.sum+g.Score }
 	now := time.Now()
 	a.e.Now = func() time.Time { return now }
 	a.e.Did = map[string]bool{}

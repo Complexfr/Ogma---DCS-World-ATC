@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"ogma/internal/domain/analysis"
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/station"
 	"ogma/internal/domain/traffic"
@@ -122,15 +122,15 @@ func TestLegNow(t *testing.T) {
 		phase string
 		want  string
 	}{
-		{nil, atc.PhNew, ""},
-		{at(0, 900, h, 0, 0, true), atc.PhTaxi, "sol"},
-		{at(-300, 0, h, 0, 0, true), atc.PhLineup, "depart"},
-		{at(-1500, 0, h, 100, 0, true), atc.PhRollout, "finale"},
-		{at(-4*geo.Nm, 0, h, 250, 2000, false), atc.PhTakeoff, "depart"},
-		{at(0, 1.5*geo.Nm, h+180, 220, 1500, false), atc.PhPattern, "tour"},
-		{at(3*geo.Nm, 0, h, 150, 900, false), atc.PhCleared, "finale"},
-		{at(20*geo.Nm, 5*geo.Nm, h, 300, 6000, false), atc.PhInbound, "approche"},
-		{at(60*geo.Nm, 5*geo.Nm, h, 300, 20000, false), atc.PhLeft, "route"},
+		{nil, model.PhNew, ""},
+		{at(0, 900, h, 0, 0, true), model.PhTaxi, "sol"},
+		{at(-300, 0, h, 0, 0, true), model.PhLineup, "depart"},
+		{at(-1500, 0, h, 100, 0, true), model.PhRollout, "finale"},
+		{at(-4*geo.Nm, 0, h, 250, 2000, false), model.PhTakeoff, "depart"},
+		{at(0, 1.5*geo.Nm, h+180, 220, 1500, false), model.PhPattern, "tour"},
+		{at(3*geo.Nm, 0, h, 150, 900, false), model.PhCleared, "finale"},
+		{at(20*geo.Nm, 5*geo.Nm, h, 300, 6000, false), model.PhInbound, "approche"},
+		{at(60*geo.Nm, 5*geo.Nm, h, 300, 20000, false), model.PhLeft, "route"},
 	} {
 		a.e.Tr.Own, p.Phase = c.o, c.phase
 		if got := a.legNow(); got != c.want {

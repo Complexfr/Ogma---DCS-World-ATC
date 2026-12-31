@@ -3,7 +3,7 @@ package atc_test
 import (
 	"testing"
 
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/station"
 	"ogma/internal/testkit/simkit"
@@ -27,7 +27,7 @@ func TestRange(t *testing.T) {
 	r := simkit.NewRig(t, "far")
 	r.Side1(station.Range, "Range Control, Colt 1-1, request range entry", "no range is open")
 	lat, lon := geo.Batumi.Geo(r.E.Tr.Own.Pos)
-	r.E.NoFly = []atc.NoFly{{Map: "Caucase", Name: "Alpha", Lat: lat, Lon: lon, Radius: 5, Range: true}}
+	r.E.Zones.NoFly = []model.NoFly{{Map: "Caucase", Name: "Alpha", Lat: lat, Lon: lon, Radius: 5, Range: true}}
 	r.Side1(station.Range, "Colt 1-1, in hot", "continue dry")
 	r.Side1(station.Range, "Colt 1-1, request range entry", "is yours")
 	r.Side1(station.Range, "Colt 1-1, in hot", "cleared hot")
@@ -49,7 +49,7 @@ func TestAlertAndRescue(t *testing.T) {
 	r.Side1(station.Awacs, "Magic, Colt 1-1, vector to survivor", "survivor bears")
 	r.Side1(station.Awacs, "Magic, Colt 1-1, survivor on board", "outstanding")
 	r.Side1(station.Awacs, "Magic, Colt 1-1, vector to survivor", "no survivor")
-	r.E.SetXP(4312, false)
+	r.E.Regimes.SetXP(4312, false)
 	r.Side1(station.Awacs, "Magic, Colt 1-1, parrot check", "parrot sweet, mode 3 4312")
 	r.Side1(station.Awacs, "Magic, Colt 1-1, returning to base", "safe corridor direct Batumi")
 }
