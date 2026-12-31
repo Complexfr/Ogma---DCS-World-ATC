@@ -240,16 +240,28 @@ func (a *App) recSave() {
 		return
 	}
 	defer f.Close()
-	st, err := f.Stat()
-	if err != nil {
-		return
+	r.send(f)
+}
+
+// send writes the compressed blocks. If only a part could be written, the next call
+// continues from there: an interruption only loses the last block.
+func (r *recorder) send(w io.Writer) {
+	n, _ := w.Write(r.out)
+	r.out = r.out[n:]
+}
+
+// lastSave writes what is still in memory before Ogma closes. It gives up after a while,
+// so that a stuck Ogma can always be closed.
+func (a *App) lastSave(wait time.Duration) {
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		a.under(func() { a.saveFlight(); a.recSave() })
+	}()
+	select {
+	case <-done:
+	case <-time.After(wait):
 	}
-	// One complete block at a time: an interruption only loses the last one.
-	if _, err := f.Write(r.out); err != nil {
-		f.Truncate(st.Size()) // no half block, it would hide the next ones
-		return
-	}
-	r.out = nil
 }
 
 func (a *App) recSaid(text string, tuned []float64, on bool) {

@@ -312,17 +312,17 @@ func (a *App) planView() map[string]any {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	type row struct {
-		*atc.Filed
-		Line string `json:"line"`
-		Code string `json:"code"`
+		atc.Filed        // a copy: the page is written without the lock
+		Line      string `json:"line"`
+		Code      string `json:"code"`
 	}
 	got := []row{}
 	for _, f := range a.plans.Got {
-		got = append(got, row{f, f.Plan.Line(), f.Plan.Code()})
+		got = append(got, row{*f, f.Plan.Line(), f.Plan.Code()})
 	}
 	v := map[string]any{"got": got, "shared": a.sh != nil, "mates": 0, "lead": ""}
 	if f := a.plans.Mine; f != nil {
-		v["mine"] = row{f, f.Plan.Line(), f.Plan.Code()}
+		v["mine"] = row{*f, f.Plan.Line(), f.Plan.Code()}
 	}
 	if a.sh != nil {
 		l, _ := a.sh.mates(time.Now())

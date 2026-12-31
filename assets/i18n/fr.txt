@@ -2374,3 +2374,10 @@ position inconnue
 La fenêtre reste fermée au lancement de DCS, même si tu l'avais laissée ouverte.
 Changé : la fenêtre d'Ogma en jeu reste fermée au lancement de DCS, même si elle était ouverte la dernière fois. Ton raccourci l'ouvre, Ctrl + Maj + O par défaut.
 certains fichiers n'ont pas pu être effacés, réessaie plus tard
+serveur injoignable
+déconnecté : %s
+flux interrompu
+contenu incomplet
+la version %s existe, mais son programme manque sur GitHub
+sortie audio indisponible (code %d)
+aucun porte-avions visible dans cette mission

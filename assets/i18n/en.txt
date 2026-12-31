@@ -2374,3 +2374,10 @@ position unknown
 The window stays closed when DCS starts, even if you had left it open.
 Changed: the in-game Ogma window stays closed when DCS starts, even if it was open last time. Your shortcut opens it, Ctrl + Shift + O by default.
 some files could not be deleted, try again later
+server unreachable
+disconnected: %s
+data stream interrupted
+incomplete content
+version %s exists, but its program is missing on GitHub
+audio output unavailable (code %d)
+no carrier visible in this mission

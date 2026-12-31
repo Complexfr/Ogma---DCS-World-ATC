@@ -2374,3 +2374,10 @@ posición desconocida
 La ventana permanece cerrada al iniciar DCS, aunque la hubieras dejado abierta.
 Cambiado: la ventana de Ogma en el juego permanece cerrada al iniciar DCS, aunque estuviera abierta la última vez. Tu atajo la abre, por defecto Ctrl + Mayús + O.
 algunos archivos no se han podido borrar, inténtalo más tarde
+servidor inaccesible
+desconectado: %s
+flujo de datos interrumpido
+contenido incompleto
+la versión %s existe, pero falta su programa en GitHub
+salida de audio no disponible (código %d)
+ningún portaaviones visible en esta misión

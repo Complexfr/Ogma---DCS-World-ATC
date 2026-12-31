@@ -2374,3 +2374,10 @@ Position unbekannt
 Das Fenster bleibt beim Start von DCS geschlossen, auch wenn du es offen gelassen hattest.
 Geändert: Das Ogma-Fenster im Spiel bleibt beim Start von DCS geschlossen, auch wenn es zuletzt offen war. Dein Tastenkürzel öffnet es, standardmäßig Strg + Umschalt + O.
 einige Dateien konnten nicht gelöscht werden, versuch es später noch einmal
+Server nicht erreichbar
+getrennt: %s
+Datenstrom unterbrochen
+unvollständiger Inhalt
+Version %s existiert, aber ihr Programm fehlt auf GitHub
+Audioausgabe nicht verfügbar (Code %d)
+kein Flugzeugträger in dieser Mission sichtbar

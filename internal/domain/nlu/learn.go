@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"maps"
 	"regexp"
 	"slices"
 	"sort"
@@ -236,7 +237,9 @@ func (l *Lessons) List() []Lesson {
 	defer l.Mu.Unlock()
 	all := make([]Lesson, 0, len(l.Mine))
 	for _, x := range l.Mine {
-		all = append(all, *x)
+		y := *x
+		y.Votes = maps.Clone(x.Votes) // the page is written without the lock
+		all = append(all, y)
 	}
 	sort.Slice(all, func(i, j int) bool {
 		return all[i].At > all[j].At || all[i].At == all[j].At && all[i].Key < all[j].Key

@@ -60,6 +60,7 @@ const (
 	uiClass     = "Chrome_WidgetWin_1"
 	RadiosTitle = "Ogma radios"
 	newExe      = "Ogma-update.exe"
+	oldNewExe   = "Ogma-maj.exe" // its name up to 0.47.1, still accepted
 	afterArg    = "-apres-maj"
 )
 
@@ -115,7 +116,11 @@ func updatePath() (cur, upd string) {
 	if err != nil {
 		return "", ""
 	}
-	return cur, filepath.Join(filepath.Dir(cur), newExe)
+	upd = filepath.Join(filepath.Dir(cur), newExe)
+	if old := filepath.Join(filepath.Dir(cur), oldNewExe); !store.Exists(upd) && store.Exists(old) {
+		upd = old
+	}
+	return cur, upd
 }
 
 func UpdateFile() string { _, upd := updatePath(); return upd }

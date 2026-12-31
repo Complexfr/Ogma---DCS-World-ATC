@@ -94,6 +94,7 @@ func statusEnglish(s string) string {
 // techEnglish translates what follows the prefix of a line of ogma.log, such as the reason
 // after "not received: ".
 func techEnglish(line string) string {
+	line = strings.Replace(line, "cartouche DTC", "DTC cartridge", 1)
 	if head, text, ok := strings.Cut(line, ": "); ok {
 		return head + ": " + statusEnglish(text)
 	}

@@ -62,6 +62,7 @@ func (t *tray) quit() {
 		}
 	}
 	t.send(desktop.NimDel, "", "", "")
+	t.a.lastSave(3 * time.Second)
 	os.Exit(0)
 }
 

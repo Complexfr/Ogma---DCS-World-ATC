@@ -121,7 +121,7 @@ func static() {
 // The domain decides without touching the outside world: these are the only packages
 // of the standard library it may import.
 var pure = strings.Fields(`bufio bytes compress/gzip compress/zlib container/heap crypto/rand encoding/base64
-	encoding/json errors fmt hash/fnv io iter log math math/big math/rand math/rand/v2 path regexp slices sort
+	encoding/json errors fmt hash/fnv io iter log maps math math/big math/rand math/rand/v2 path regexp slices sort
 	strconv strings sync sync/atomic time unicode unicode/utf8`)
 
 // misplaced tells why package p may not import i, "" if it may.

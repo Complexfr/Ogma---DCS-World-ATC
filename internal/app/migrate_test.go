@@ -1,18 +1,30 @@
 package app
 
 import (
+	"bytes"
+	"compress/gzip"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"ogma/internal/adapter/desktop"
 	"ogma/internal/adapter/store"
+	"ogma/internal/domain/atc"
 	"ogma/internal/domain/french"
+	"ogma/internal/domain/nlu"
+	"ogma/internal/testkit"
 )
 
 // The files of a flight that could not be renamed are still read, listed and deleted.
@@ -172,8 +184,9 @@ func TestReportInEnglish(t *testing.T) {
 			t.Error("what was said is changed:", x)
 		}
 	}
-	for _, s := range []string{"not received: radio du cockpit éteinte", "Tacview: connecté"} {
-		if x := techEnglish(s); x == s || french(x) {
+	for _, s := range []string{"not received: radio du cockpit éteinte", "Tacview: connecté", "Tacview: déconnecté : serveur injoignable", "Presets: FA-18C_hornet cartouche DTC [[262]]",
+		"not received: aucune station sur 262.000", "not received: aucun porte-avions visible dans cette mission", "not received: aucun contrôle en route sur ce théâtre", "not received: l'ATIS est un enregistrement, il n'écoute pas", "not received: " + atc.TooFar} {
+		if x := techEnglish(s); x == s || strings.ContainsAny(x, "éèàê") {
 			t.Errorf("%q: %q", s, x)
 		}
 	}
@@ -358,5 +371,122 @@ func TestConfigCopy(t *testing.T) {
 	}
 	if page.Boards[0] != "Caucasus|Batumi" || a.cfg.Boards[0] != "Syria|Incirlik" {
 		t.Error("shared list:", page.Boards, a.cfg.Boards)
+	}
+}
+
+// Every error that the adapters may write in the log has its translation, for the window
+// and for the report.
+func TestErrorsTranslated(t *testing.T) {
+	var text func(e ast.Expr) string
+	text = func(e ast.Expr) string {
+		switch e := e.(type) {
+		case *ast.BasicLit:
+			s, _ := strconv.Unquote(e.Value)
+			return reVerb.ReplaceAllString(s, "404")
+		case *ast.BinaryExpr:
+			return text(e.X) + text(e.Y)
+		}
+		return "404" // a value
+	}
+	n := 0
+	for _, p := range []string{"internal/adapter/voice/*.go", "internal/adapter/online/*.go", "internal/adapter/dcs/sources.go", "internal/adapter/desktop/*.go", "internal/app/online.go", "internal/app/tray_windows.go"} {
+		l, _ := filepath.Glob(testkit.Path(p))
+		for _, f := range l {
+			if strings.HasSuffix(f, "_test.go") || strings.HasSuffix(f, "sys_other.go") {
+				continue
+			}
+			tree, err := parser.ParseFile(token.NewFileSet(), f, nil, 0)
+			if err != nil {
+				t.Fatal(err)
+			}
+			ast.Inspect(tree, func(x ast.Node) bool {
+				c, ok := x.(*ast.CallExpr)
+				if !ok || len(c.Args) == 0 {
+					return true
+				}
+				name := ""
+				switch f := c.Fun.(type) {
+				case *ast.SelectorExpr:
+					name = f.Sel.Name
+				case *ast.Ident:
+					name = f.Name
+				}
+				if s := text(c.Args[0]); (name == "New" || name == "Errorf" || name == "status") && s != "404" {
+					if n++; statusEnglish(s) == s {
+						t.Errorf("%s: no translation for %q", filepath.Base(f), s)
+					}
+				}
+				return true
+			})
+		}
+	}
+	if n < 30 {
+		t.Error("errors not found:", n)
+	}
+}
+
+// A block cut by a full disk is completed by the next save.
+func TestRecordingHalfBlock(t *testing.T) {
+	a := newApp(t.TempDir())
+	r := &a.recd
+	r.id = "2026-12-01 10-00-00"
+	r.put(recEvent{K: "m", Text: "one"})
+	a.recSave()
+	var z, disk bytes.Buffer
+	w := gzip.NewWriter(&z)
+	w.Write([]byte(`{"k":"m","text":"two"}` + "\n"))
+	w.Close()
+	r.out = z.Bytes()
+	r.send(cutWriter{&disk, 10})
+	f, _ := os.OpenFile(recPath(a.dir, r.id), os.O_APPEND|os.O_WRONLY, 0)
+	f.Write(disk.Bytes())
+	f.Close()
+	r.put(recEvent{K: "m", Text: "three"})
+	a.recSave()
+	l, err := readRec(recPath(a.dir, r.id))
+	if err != nil || len(l) != 3 || l[1].Text != "two" || l[2].Text != "three" {
+		t.Error("unreadable:", l, err)
+	}
+}
+
+type cutWriter struct {
+	w io.Writer
+	n int
+}
+
+func (c cutWriter) Write(b []byte) (int, error) {
+	n, _ := c.w.Write(b[:min(c.n, len(b))])
+	return n, io.ErrShortWrite
+}
+
+// Closing Ogma keeps the last minute of the flight, and never waits for ever.
+func TestLastSave(t *testing.T) {
+	a := newApp(t.TempDir())
+	a.recd.id = "2026-12-01 10-00-00"
+	a.recd.put(recEvent{K: "m", Text: "one"})
+	a.lastSave(time.Minute)
+	if l, _ := readRec(recPath(a.dir, a.recd.id)); len(l) != 1 {
+		t.Error("lost when closing:", l)
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.lastSave(10 * time.Millisecond)
+}
+
+// What a page receives does not change while it is being written.
+func TestPageCopies(t *testing.T) {
+	a := newApp(t.TempDir())
+	a.plans.Mine = &atc.Filed{ID: "1"}
+	b, _ := json.Marshal(a.planView())
+	page := a.planView()
+	a.plans.Mine.Closed = "12:00"
+	if c, _ := json.Marshal(page); string(c) != string(b) {
+		t.Error("flight plan shared with the page")
+	}
+	l := nlu.Lessons{Mine: map[string]*nlu.Lesson{"x": {Key: "x", Votes: map[string]int{"taxi": 1}}}}
+	seen := l.List()
+	l.Mine["x"].Votes["taxi"] = 2
+	if seen[0].Votes["taxi"] != 1 {
+		t.Error("learned phrases shared with the page")
 	}
 }
