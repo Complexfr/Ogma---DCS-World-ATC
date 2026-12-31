@@ -36,7 +36,7 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with: { go-version: "${{ env.GO }}", check-latest: true }
       - run: go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
-      - run: GOOS=windows govulncheck .
+      - run: GOOS=windows govulncheck ./...
 
   linux:
     runs-on: ubuntu-latest

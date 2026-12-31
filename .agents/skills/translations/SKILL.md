@@ -13,7 +13,7 @@ they are the lookup keys.
 3. Add its translation on the **same line number** of `en.txt`, `de.txt`, `es.txt` and `zh.txt`.
    Keep `%s`, HTML tags and links identical.
 4. Changing a French text means changing its line in `fr.txt` too, or the translations are lost.
-5. `go test -run 'TestI18n|TestGuide' .`
+5. `go test -run 'TestI18n|TestGuide' ./internal/app`
 
 What ATC says on the radio is separate: English in the code, French in `assets/french.txt` and
-`assets/french-tactical.txt`, first matching line wins. Try it with `go test -run TestFrench .`
+`assets/french-tactical.txt`, first matching line wins. Try it with `go test -run TestFrench ./internal/domain/...`

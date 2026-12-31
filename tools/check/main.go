@@ -17,6 +17,7 @@ import (
 	"go/token"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"regexp"
 	"runtime"
@@ -111,7 +112,48 @@ func static() {
 	defer os.RemoveAll(tmp)
 	run("Ogma.exe builds", []string{"GOOS=windows", "GOARCH=amd64", "CGO_ENABLED=0"}, "build", "-trimpath", "-ldflags", "-s -w -H windowsgui", "-o", filepath.Join(tmp, "Ogma.exe"), ".")
 	rule("comments are in English", french())
+	rule("the layers are respected (see Architecture in AGENTS.md)", layers())
 	rule(".claude/skills matches .agents/skills (go run ./tools/check sync)", stale())
+}
+
+// The domain decides without touching the outside world.
+var outside = regexp.MustCompile(`^(os|net|syscall|unsafe|path/filepath|plugin|embed)(/|$)`)
+
+// layers lists the imports that go against the architecture. The compiler already
+// refuses cycles.
+func layers() (bad []string) {
+	const domain, adapter, app, kit = "ogma/internal/domain/", "ogma/internal/adapter/", "ogma/internal/app", "ogma/internal/testkit"
+	for _, goos := range []string{"windows", "linux"} {
+		out, err := output([]string{"GOOS=" + goos}, "go", "list", "-f", `{{.ImportPath}} {{join .Imports " "}}`, "./...")
+		if err != nil {
+			return []string{out}
+		}
+		for _, l := range strings.Split(strings.TrimSpace(out), "\n") {
+			f := strings.Fields(l)
+			p := f[0]
+			for _, i := range f[1:] {
+				own := strings.HasPrefix(i, "ogma/")
+				why := ""
+				switch {
+				case strings.HasPrefix(i, kit) && !strings.HasPrefix(p, kit):
+					why = "is for tests"
+				case strings.HasPrefix(p, domain) && own && i != "ogma/assets" && !strings.HasPrefix(i, domain):
+					why = "is outside the domain"
+				case strings.HasPrefix(p, domain) && !own && (outside.MatchString(i) || strings.Contains(i, ".")):
+					why = "does not belong in the domain: ask for it through a port"
+				case strings.HasPrefix(p, adapter) && i == app:
+					why = "is above the adapters"
+				case p == "ogma/assets" && own:
+					why = "is not needed to embed files"
+				}
+				if why != "" {
+					bad = append(bad, p+": "+i+" "+why)
+				}
+			}
+		}
+	}
+	slices.Sort(bad)
+	return slices.Compact(bad)
 }
 
 func rule(what string, bad []string) {
@@ -135,7 +177,16 @@ func isFrench(s string) bool {
 
 // french lists the comments that look French in the Go and Lua files.
 func french() (bad []string) {
-	files, _ := filepath.Glob("*.go")
+	var files []string
+	filepath.WalkDir(".", func(f string, d os.DirEntry, err error) error {
+		if err == nil && d.IsDir() && strings.HasPrefix(d.Name(), ".") && f != "." {
+			return filepath.SkipDir
+		}
+		if filepath.Ext(f) == ".go" {
+			files = append(files, filepath.ToSlash(f))
+		}
+		return nil
+	})
 	for _, f := range files {
 		b, _ := os.ReadFile(f)
 		fs := token.NewFileSet()
@@ -202,8 +253,8 @@ func stale() (bad []string) {
 	return
 }
 
-// tests builds the tests once, then runs them in shards that share nothing but the
-// processor.
+// tests builds the tests of every package once, then runs them in shards that share
+// nothing but the processor.
 func tests(race, short bool, shards int) {
 	start := time.Now()
 	tmp, err := os.MkdirTemp("", "ogma-check")
@@ -212,47 +263,78 @@ func tests(race, short bool, shards int) {
 		return
 	}
 	defer os.RemoveAll(tmp)
-	bin, args, name := filepath.Join(tmp, "ogma.test.exe"), []string{"test", "-c"}, "tests"
+	args, name := []string{"test", "-c"}, "tests"
 	if race {
 		args, name = append(args, "-race"), "race"
 	}
-	if out, err := output(nil, "go", append(args, "-o", bin, ".")...); err != nil {
+	out, err := output(nil, "go", "list", "-f", "{{if or .TestGoFiles .XTestGoFiles}}{{.ImportPath}} {{.Dir}}{{end}}", "./...")
+	if err != nil {
+		report(name+": packages", out, err)
+		return
+	}
+	type pkg struct{ name, dir, bin string }
+	var pkgs []pkg
+	args = append(args, "-o", tmp+string(filepath.Separator))
+	for _, l := range strings.Split(strings.TrimSpace(out), "\n") {
+		p, dir, _ := strings.Cut(strings.TrimSpace(l), " ")
+		bin := path.Base(p) + ".test"
+		if runtime.GOOS == "windows" {
+			bin += ".exe"
+		}
+		pkgs = append(pkgs, pkg{path.Base(p), dir, filepath.Join(tmp, bin)})
+		args = append(args, p)
+	}
+	if out, err := output(nil, "go", args...); err != nil {
 		report(name+": build", out, err)
 		return
 	}
-	list, err := output(nil, bin, "-test.list", "^Test")
-	if err != nil {
-		report(name+": list", list, err)
-		return
+	parts := make([]map[int][]string, max(1, shards)+1) // tests of each package
+	for i := range parts {
+		parts[i] = map[int][]string{}
 	}
-	parts := make([][]string, max(1, shards)+1)
-	for i, t := range strings.Fields(list) {
-		switch {
-		case short && long.MatchString(t):
-		case ports.MatchString(t):
-			parts[0] = append(parts[0], t)
-		default:
-			k := 1 + i%(len(parts)-1)
-			parts[k] = append(parts[k], t)
+	n := 0
+	for i, p := range pkgs {
+		list, err := output(nil, p.bin, "-test.list", "^Test")
+		if err != nil {
+			report(name+": list of "+p.name, list, err)
+			return
+		}
+		for _, t := range strings.Fields(list) {
+			switch {
+			case short && long.MatchString(t):
+			case ports.MatchString(t):
+				parts[0][i] = append(parts[0][i], t)
+			default:
+				k := 1 + n%(len(parts)-1)
+				parts[k][i] = append(parts[k][i], t)
+				n++
+			}
 		}
 	}
-	parts = slices.DeleteFunc(parts, func(p []string) bool { return len(p) == 0 })
 	var wg sync.WaitGroup
 	var mu sync.Mutex
 	pass, skip := 0, []string{}
-	for i, p := range parts {
+	for _, part := range parts {
 		wg.Go(func() {
-			out, err := output(nil, bin, "-test.v", "-test.timeout", "30m", "-test.run", "^("+strings.Join(p, "|")+")$")
-			mu.Lock()
-			defer mu.Unlock()
-			pass += strings.Count(out, "\n--- PASS: ")
-			for _, l := range strings.Split(out, "\n") {
-				if t, ok := strings.CutPrefix(l, "--- SKIP: "); ok {
-					skip = append(skip, strings.Fields(t)[0])
+			for i, p := range pkgs {
+				if len(part[i]) == 0 {
+					continue
 				}
-			}
-			if err != nil {
-				report(fmt.Sprintf("%s, shard %d of %d", name, i+1, len(parts)), failures(out), err)
+				c := exec.Command(p.bin, "-test.v", "-test.timeout", "30m", "-test.run", "^("+strings.Join(part[i], "|")+")$")
+				c.Dir = p.dir
+				b, err := c.CombinedOutput()
+				out := string(b)
+				mu.Lock()
+				pass += strings.Count(out, "\n--- PASS: ")
+				for _, l := range strings.Split(out, "\n") {
+					if t, ok := strings.CutPrefix(l, "--- SKIP: "); ok {
+						skip = append(skip, strings.Fields(t)[0])
+					}
+				}
+				if err != nil {
+					report(name+", package "+p.name, failures(out), err)
+				}
+				mu.Unlock()
 			}
 		})
 	}

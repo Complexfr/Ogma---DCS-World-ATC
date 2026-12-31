@@ -9,10 +9,10 @@ whatever the tool (Claude Code, Codex, T3 Code, Gemini, Cursor, Copilot...). Peo
 One command, the same as CI, on any system with Go 1.27:
 
 ```
-go run ./tools/check          # formatting, go.mod, vet, Windows build, repository rules (under a minute)
+go run ./tools/check          # formatting, go.mod, vet, Windows build, layers, repository rules (under a minute)
 go run ./tools/check test     # full test suite, in parallel shards
 go run ./tools/check race     # race detector, without the long flights
-go test -run '^TestName$' .   # one test
+go test -run '^TestName$' ./internal/domain/atc   # one test
 ```
 
 - Before you call a change done: `check`, then `check test`. Add `check race` if you touched a
@@ -30,9 +30,9 @@ go test -run '^TestName$' .   # one test
 - **Keep old installs working.** Do not rename or remove without a fallback:
   - `assets/phrases.json` and `assets/paquets.json`: installed copies download them from `main`.
   - the `telechargement` branch: the updater reads it.
-  - files of the data folder: read them through `dataPath`, rename them in `migrate.go`.
+  - files of the data folder: read them through `store.DataPath`, rename them in `store/migrate.go`.
   - JSON keys, command-line flags, `/api/...` routes, SRS message formats.
-- **Lock**: `a.mu` protects `App` and `Engine`. Comments say "lock held" when the caller must hold
+- **Lock**: `a.mu` (`internal/app`) protects `App` and `Engine`. Comments say "lock held" when the caller must hold
   it. Use `a.under(func() {...})` or `locked(a, func() T {...})`, never a bare `Lock` without `defer`:
   net/http recovers panics, and a kept lock freezes the program. No network or disk wait under it.
 - **Privacy**: the microphone never leaves the PC. Reports go through `scrubber`. Log lines reach a
@@ -46,27 +46,56 @@ go test -run '^TestName$' .   # one test
 - No new dependency without a reason in the pull request, a compatible licence (GPL-3.0-or-later)
   and a line in `assets/licenses.txt`.
 
+## Architecture
+
+Ports and adapters: the domain decides, the adapters talk to the outside, the application connects
+them. Dependencies only point inwards.
+
+```
+main.go ──> internal/app ──> internal/adapter/* ──> internal/domain/* ──> assets
+                  └───────────────────────────────────────┘
+```
+
+- **`internal/domain`** has the rules. No disk, network, window, or third-party module: it asks
+  through a port. Ports: `atc.Ports` (what the controller says and orders, and the time) and
+  `port.Storage` (one saved document).
+- **`internal/adapter`** has one package per outside system. An adapter may use the domain and other
+  adapters, never `internal/app`.
+- **`internal/app`** holds the state (`App`), the lock, the HTTP pages and the commands. It reaches
+  the voice and the microphone through the interfaces of `ports.go`.
+- **`internal/testkit`** is for tests only: `simkit` flies the simulator, `testkit` has the fake SRS
+  server and `Path`, which finds a file of the repository.
+- `go run ./tools/check` refuses an import that goes the wrong way, and the compiler refuses cycles.
+- Domain packages, from the lowest: `station`, `geo`, `phrase`, `traffic`, `french`, `nlu`, `atc`,
+  `sim`, `analysis`. A function goes in the lowest package that has all it needs.
+- Export a name only if another package uses it. A field exported in a structure sent as JSON needs
+  a tag: `json:"-"` if the page or the file must not see it.
+- Many tests of `atc` are in the external package `atc_test`, because they fly the simulator.
+
 ## Where things are
 
-Everything is in `package main`, at the root.
-
-| Area | Files |
+| Area | Place |
 |---|---|
-| Startup, HTTP on 47810, settings, commands | `main.go` |
-| ATC engine: phases, clearances, separation | `atc.go`, `ops.go`, `control.go`, `sim.go`, `flight.go` |
-| Understanding the pilot | `nlu.go`, `plaintalk.go`, `frenchin.go`, `learn.go` |
-| What ATC says, in French | `french.go`, `frenchvoice.go`, `assets/french*.txt` |
-| IFR, en-route, weather, ATIS | `ifr.go`, `regime.go`, `transition.go`, `weather.go`, `atis.go` |
-| Airfields, taxi routes, terrain | `geo.go`, `taxi.go`, `taxiways.go`, `relief.go` |
-| Military: AWACS, carrier, range, strike | `awacs.go`, `intercept.go`, `carrier.go`, `lso.go`, `score.go`, `raid.go` |
-| DCS link (UDP 47811 in, 47812 out) | `sources.go`, `overlay.go`, `panel.go`, `assets/Ogma*.lua` |
-| Voice: recognition, synthesis, sound | `sherpa.go`, `models.go`, `phonemes.go`, `sound.go`, `audio.go` |
-| Multiplayer through SRS | `srs.go`, `srsnet.go`, `shared.go`, `group.go`, `link.go` |
-| Missions and campaign | `mission_builder.go`, `campaign.go` |
-| Reports, recordings, crashes | `defect.go`, `report.go`, `recording.go`, `crash.go` |
-| Data folder names, old and new | `migrate.go` |
-| Windows only | `*_windows.go`; other systems: `sys_other.go`, `lib_unix.go` |
-| Pages | `assets/*.html`, translated by `i18n.go` and `assets/i18n.js` |
+| Version, embedded changelog | `main.go`: must stay at the root |
+| Embedded files | `assets/`: must stay there, installed copies download two of them |
+| Startup, HTTP on 47810, settings, commands | `internal/app/main.go` |
+| ATC engine: phases, clearances, separation | `domain/atc`: `atc.go`, `ops.go`, `flight.go`, `sams.go`; `domain/sim` |
+| Understanding the pilot | `domain/nlu`: `nlu.go`, `side.go`, `learn.go`; `domain/french/frenchin.go` |
+| What ATC says, in French | `domain/french`, `assets/french*.txt`; spoken by `adapter/voice/frenchvoice.go` |
+| IFR, en-route, weather, ATIS | `domain/atc`: `ifr.go`, `regime.go`, `transition.go`, `weather.go`, `atis.go` |
+| Airfields, taxi routes, terrain | `domain/geo`; what ATC does with them: `domain/atc/taxi.go`, `relief.go` |
+| Military: AWACS, carrier, range, strike | `domain/atc`: `awacs.go`, `intercept.go`, `carrier.go`, `lso.go`, `score.go`, `raid.go` |
+| DCS link (UDP 47811 in, 47812 out) | `adapter/dcs`, `app/overlay.go`, `app/panel.go`, `assets/Ogma*.lua` |
+| Voice: recognition, synthesis | `adapter/voice` |
+| Windows: sound, keys, joysticks, tray | `adapter/desktop`; other systems: `sys_other.go`, `lib_unix.go` |
+| Multiplayer through SRS | `adapter/srs`, `app/shared.go`, `app/group.go`, `app/link.go` |
+| Missions and campaign | `adapter/mission`, `app/campaign.go` |
+| Review of flights, logbook | `domain/analysis`, `app/debrief.go`, `app/coach.go` |
+| Reports, recordings, crashes | `app`: `defect.go`, `report.go`, `recording.go`, `crash.go` |
+| Data folder names, old and new | `adapter/store/migrate.go` |
+| Pages | `assets/*.html`, translated by `app/i18n.go` and `assets/i18n.js` |
+
+Except the first three lines, places are under `internal/`.
 
 ## Skills
 

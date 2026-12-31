@@ -1,0 +1,74 @@
+package atc_test
+
+import (
+	"testing"
+
+	"ogma/internal/domain/atc"
+	"ogma/internal/domain/geo"
+	"ogma/internal/domain/station"
+	"ogma/internal/testkit/simkit"
+)
+
+func TestJtac(t *testing.T) {
+	r := simkit.NewRig(t, "far")
+	r.Side1(station.Jtac, "Warrior, Colt 1-1, checking in, 2 by GBU-12", "no target within 40 miles")
+	r.S.Scenario("targets")
+	r.Run(2)
+	r.Side1(station.Jtac, "Warrior, Colt 1-1, on station", "say when ready for 9 line")
+	r.Side1(station.Jtac, "Colt 1-1, ready for nine line", "2 tanks, 1 armored vehicle and 1 truck")
+	r.Want("friendlies south 2")
+	r.Side1(station.Jtac, "Colt 1-1, in hot", "cleared hot")
+	r.Run(14)
+	r.Side1(station.Jtac, "Colt 1-1, off safe", "good effect")
+	r.Side1(station.Jtac, "Colt 1-1, checking out", "good day")
+}
+
+func TestRange(t *testing.T) {
+	r := simkit.NewRig(t, "far")
+	r.Side1(station.Range, "Range Control, Colt 1-1, request range entry", "no range is open")
+	lat, lon := geo.Batumi.Geo(r.E.Tr.Own.Pos)
+	r.E.NoFly = []atc.NoFly{{Map: "Caucase", Name: "Alpha", Lat: lat, Lon: lon, Radius: 5, Range: true}}
+	r.Side1(station.Range, "Colt 1-1, in hot", "continue dry")
+	r.Side1(station.Range, "Colt 1-1, request range entry", "is yours")
+	r.Side1(station.Range, "Colt 1-1, in hot", "cleared hot")
+	o := r.E.Tr.Own
+	r.Put("x", "Su-25", "", o.Pos.Add(geo.Vec{X: 3000, Y: 0}), 3000, 250, 0)
+	r.Side1(station.Range, "Colt 1-1, rolling in hot", "abort, abort, abort")
+	r.Side1(station.Range, "Colt 1-1, range work complete", "switches safe")
+}
+
+func TestAlertAndRescue(t *testing.T) {
+	r := simkit.NewRig(t, "parking")
+	r.Side1(station.Awacs, "Magic, Colt 1-1, on alert five", "monitor this frequency")
+	r.S.Scenario("bandits")
+	r.Until(30, "décollage", r.Said("scramble, scramble, scramble"))
+	r = simkit.NewRig(t, "far")
+	r.Side1(station.Awacs, "Magic, Colt 1-1, vector to survivor", "no survivor")
+	r.Side1(station.Awacs, "Magic, Colt 1-1, pilot down, I see a good chute", "survivor position marked")
+	r.Run(60)
+	r.Side1(station.Awacs, "Magic, Colt 1-1, vector to survivor", "survivor bears")
+	r.Side1(station.Awacs, "Magic, Colt 1-1, survivor on board", "outstanding")
+	r.Side1(station.Awacs, "Magic, Colt 1-1, vector to survivor", "no survivor")
+	r.E.SetXP(4312, false)
+	r.Side1(station.Awacs, "Magic, Colt 1-1, parrot check", "parrot sweet, mode 3 4312")
+	r.Side1(station.Awacs, "Magic, Colt 1-1, returning to base", "safe corridor direct Batumi")
+}
+
+func TestHelo(t *testing.T) {
+	r := simkit.NewRig(t, "parking")
+	r.S.Own.Typ = "UH-1H"
+	r.Run(1)
+	r.Hear("Batumi Tower, Colt 1-1, ready for departure")
+	r.Want("cleared for takeoff from present position")
+	r = simkit.NewRig(t, "inbound")
+	r.S.Own.Typ = "Mi-8MT"
+	r.Run(1)
+	r.Hear("Batumi Tower, Colt 1-1, inbound for landing")
+	r.Want("proceed direct to the apron")
+	r.S.Own.Pos = geo.Batumi.Parking.Add(geo.Vec{X: 2000, Y: 0})
+	r.S.Own.Q = nil
+	r.S.Own.Spd = 0
+	r.Run(40)
+	r.Hear("Colt 1-1, short final")
+	r.Want("land on the apron at your own discretion")
+}

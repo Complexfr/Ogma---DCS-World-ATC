@@ -1,0 +1,166 @@
+package desktop
+
+import (
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"time"
+	"unsafe"
+
+	"golang.org/x/sys/windows"
+
+	"ogma/internal/adapter/store"
+)
+
+// Icon in the notification area, next to the clock.
+
+var (
+	shell32      = windows.NewLazySystemDLL("shell32.dll")
+	NotifyIcon   = shell32.NewProc("Shell_NotifyIconW")
+	RegisterCls  = user32.NewProc("RegisterClassExW")
+	CreateWin    = user32.NewProc("CreateWindowExW")
+	DefWin       = user32.NewProc("DefWindowProcW")
+	GetMsg       = user32.NewProc("GetMessageW")
+	TranslateMsg = user32.NewProc("TranslateMessage")
+	DispatchMsg  = user32.NewProc("DispatchMessageW")
+	PostMsg      = user32.NewProc("PostMessageW")
+	LoadImage    = user32.NewProc("LoadImageW")
+	RegMsg       = user32.NewProc("RegisterWindowMessageW")
+	CreateMenu   = user32.NewProc("CreatePopupMenu")
+	AppendMenu   = user32.NewProc("AppendMenuW")
+	DestroyMenu  = user32.NewProc("DestroyMenu")
+	TrackMenu    = user32.NewProc("TrackPopupMenu")
+	CursorPos    = user32.NewProc("GetCursorPos")
+	SetFore      = user32.NewProc("SetForegroundWindow")
+	ShowWin      = user32.NewProc("ShowWindow")
+	IsIconic     = user32.NewProc("IsIconic")
+	findWin      = user32.NewProc("FindWindowW")
+	SetPos       = user32.NewProc("SetWindowPos")
+	SysMetrics   = user32.NewProc("GetSystemMetrics")
+)
+
+const (
+	WmTray      = 0x8001 // WM_APP + 1
+	MOpen       = 1
+	MUpdate     = 2
+	MQuit       = 3
+	MRadios     = 4
+	NimAdd      = 0
+	NimMod      = 1
+	NimDel      = 2
+	NifMsg      = 1
+	NifIcon     = 2
+	NifTip      = 4
+	NifInfo     = 0x10
+	MfGrey      = 1
+	MfSep       = 0x800
+	WmClose     = 0x10
+	uiClass     = "Chrome_WidgetWin_1"
+	RadiosTitle = "Ogma radios"
+	newExe      = "Ogma-update.exe"
+	afterArg    = "-apres-maj"
+)
+
+type NotifyData struct {
+	Size             uint32
+	Hwnd             uintptr
+	ID, Flags, Cb    uint32
+	Icon             uintptr
+	Tip              [128]uint16
+	state, stateMask uint32
+	Info             [256]uint16
+	version          uint32
+	InfoTitle        [64]uint16
+	InfoFlags        uint32
+	guid             [16]byte
+	balloonIcon      uintptr
+}
+
+type WndClass struct {
+	Size, style           uint32
+	Proc                  uintptr
+	clsExtra, winExtra    int32
+	Inst, icon, cur, back uintptr
+	menu, Name            *uint16
+	small                 uintptr
+}
+
+type WinMsg struct {
+	hwnd   uintptr
+	msg    uint32
+	wp, lp uintptr
+	time   uint32
+	x, y   int32
+	priv   uint32
+}
+
+func W16(s string) *uint16 { p, _ := windows.UTF16PtrFromString(s); return p }
+
+// UiWindow finds the Ogma window opened by Edge or Chrome.
+func UiWindow() uintptr {
+	return WindowNamed(WinTitle())
+}
+
+func WindowNamed(title string) uintptr {
+	h, _, _ := findWin.Call(uintptr(unsafe.Pointer(W16(uiClass))), uintptr(unsafe.Pointer(W16(title))))
+	return h
+}
+
+// ---- Update: Ogma-update.exe dropped next to Ogma.exe ----------------------------
+
+func updatePath() (cur, upd string) {
+	cur, err := os.Executable()
+	if err != nil {
+		return "", ""
+	}
+	return cur, filepath.Join(filepath.Dir(cur), newExe)
+}
+
+func UpdateFile() string { _, upd := updatePath(); return upd }
+
+func UpdateReady() bool {
+	cur, upd := updatePath()
+	st, err := os.Stat(upd)
+	if err != nil || st.Size() < 1<<20 || time.Since(st.ModTime()) < 5*time.Second || strings.EqualFold(cur, upd) {
+		return false
+	}
+	f, err := os.Open(upd) // refused while the copy is in progress
+	if err != nil {
+		return false
+	}
+	defer f.Close()
+	b := make([]byte, 2)
+	_, err = io.ReadFull(f, b)
+	return err == nil && string(b) == "MZ"
+}
+
+func oldExe() string { cur, _ := updatePath(); return cur + ".old" }
+
+// ApplyUpdate swaps the files: Windows allows renaming a running program.
+func ApplyUpdate() error {
+	cur, upd := updatePath()
+	os.Remove(oldExe())
+	if err := os.Rename(cur, oldExe()); err != nil {
+		return err
+	}
+	if err := os.Rename(upd, cur); err != nil {
+		os.Rename(oldExe(), cur)
+		return err
+	}
+	return exec.Command(cur, append(os.Args[1:], afterArg)...).Start()
+}
+
+// CleanUpdate deletes the old version after an update.
+func CleanUpdate() {
+	cur, _ := updatePath()
+	for i := 0; i < 20; i++ {
+		os.Remove(cur + ".ancien") // left by versions up to 0.47.1
+		os.Remove(oldExe())
+		if !store.Exists(cur+".ancien") && !store.Exists(oldExe()) {
+			return
+		}
+		time.Sleep(500 * time.Millisecond)
+	}
+}

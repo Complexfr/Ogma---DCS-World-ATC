@@ -1,0 +1,40 @@
+package app
+
+import (
+	"testing"
+	"time"
+
+	"ogma/internal/adapter/dcs"
+	"ogma/internal/domain/atc"
+	"ogma/internal/domain/station"
+)
+
+func TestAwacsName(t *testing.T) {
+	for s, w := range map[string]string{"overlord 1-1": "Overlord", " Darkstar11": "Darkstar", "dark  STAR": "Dark Star", "123": "", "<b>": "B", "Éclair": "Eclair"} {
+		if x := atc.AwacsWord(s); x != w {
+			t.Errorf("%q : %q", s, x)
+		}
+	}
+	a := newApp(t.TempDir())
+	a.cfg.Source = "dcs"
+	a.onAwacs(dcs.ExportMsg{K: "a", Text: "Overlord"})
+	e := a.e
+	if e.SideName(station.Awacs) != "Overlord" {
+		t.Fatal(e.Awacs)
+	}
+	for _, s := range []string{"Overlord, Colt 1-1, request tasking", "Magic, Colt 1-1, picture"} {
+		if x := e.Addressed(s); x != station.Awacs {
+			t.Error(s, x)
+		}
+	}
+	a.cfg.Awacs = "Sentinel" // written by the pilot: takes precedence over the mission
+	a.setAwacs()
+	if e.SideName(station.Awacs) != "Sentinel" || e.Addressed("Sentinel, Colt 1-1, picture") != station.Awacs {
+		t.Error(e.Awacs)
+	}
+	a.cfg.Awacs = ""
+	a.staleAwacs(time.Now().Add(time.Minute))
+	if e.SideName(station.Awacs) != "Magic" {
+		t.Error("mission ended", e.Awacs)
+	}
+}

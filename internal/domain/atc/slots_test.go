@@ -1,0 +1,175 @@
+package atc
+
+import (
+	"fmt"
+	"regexp"
+	"strings"
+	"testing"
+	"time"
+
+	"ogma/internal/domain/french"
+	"ogma/internal/domain/geo"
+	"ogma/internal/domain/traffic"
+)
+
+type slotSeat struct {
+	e   *Engine
+	p   *Pilot
+	out string
+}
+
+func slotSeats(now *time.Time, names ...string) (l []*slotSeat) {
+	var all []*Engine
+	for _, n := range names {
+		x := &slotSeat{e: New(geo.Batumi)}
+		x.e.Now = func() time.Time { return *now }
+		x.e.Out = func(_ *Pilot, s string) { x.out = s }
+		x.e.TOD, x.e.TODAt, x.e.Slots = 14*3600+1800, *now, true
+		x.p = x.e.Pilot("own", n)
+		l, all = append(l, x), append(all, x.e)
+	}
+	for _, x := range l {
+		x.e.Peers = all
+	}
+	return
+}
+
+func slotPut(l []*slotSeat, i int, now time.Time, v geo.Vec, agl float64) {
+	lat, lon := geo.Batumi.Geo(v)
+	o := traffic.Obs{ID: fmt.Sprint("x", i), Pilot: l[i].p.Callsign, Type: "FA-18C_hornet", Lat: lat, Lon: lon, AltM: 10 + agl, AGLm: agl}
+	for j, x := range l {
+		if i == j {
+			x.e.Tr.SetOwn(o, now)
+		} else {
+			x.e.Tr.Put(o, now)
+		}
+	}
+}
+
+func (x *slotSeat) ask(t *testing.T, say string, want ...string) {
+	t.Helper()
+	x.out = ""
+	x.e.Hear(x.p, "Batumi Tower, "+x.p.Callsign+", "+say)
+	t.Log(say, "=>", x.out)
+	for _, w := range want {
+		if ok, _ := regexp.MatchString(w, x.out); !ok {
+			t.Errorf("%q: %q, want %q", say, x.out, w)
+		}
+	}
+	french.ToFrench(x.out, x.p.Callsign, func(s string) { t.Errorf("no French: %q", s) })
+}
+
+func TestSlots(t *testing.T) {
+	now := time.Date(2026, 1, 1, 10, 0, 0, 0, time.UTC)
+	l := slotSeats(&now, "Viper 1-1", "Colt 1-1", "Uzi 1-1")
+	a, b, c := l[0], l[1], l[2]
+	rwy := geo.Batumi.DepCalm
+	park := func() {
+		for i := range l {
+			for range 3 {
+				now = now.Add(time.Second)
+				for j := range l {
+					slotPut(l, j, now, geo.Batumi.Parking.Add(geo.Vec{X: 0, Y: 40 * float64(j)}), 1)
+				}
+			}
+			_ = i
+		}
+	}
+	park()
+	a.ask(t, "request start-up", "start-up approved")
+	if strings.Contains(a.out, "slot") {
+		t.Fatal("alone: no slot")
+	}
+	b.ask(t, "request start-up", `slot 1441, time check 1430`)
+	now = now.Add(4 * time.Second)
+	b.ask(t, "start-up approved, slot 1441, Colt 1-1")
+	if b.out != "" {
+		t.Errorf("readback: %q", b.out)
+	}
+	c.ask(t, "request start-up", `slot 1443`)
+	c.ask(t, "say my slot", `slot 1443, time check 1430`)
+	c.ask(t, "unable slot, request new slot", `revised slot 1448`)
+	c.ask(t, "what is my slot time", `slot 1448`)
+	a.ask(t, "request taxi", `slot 1436`)
+	b.ask(t, "request taxi", "taxi to")
+	if strings.Contains(b.out, "slot") {
+		t.Errorf("slot repeated: %q", b.out)
+	}
+	// Ready together, runway taken: the earliest slot goes first.
+	hold := geo.Batumi.HoldPos(rwy)
+	put := func() {
+		now = now.Add(time.Second)
+		slotPut(l, 0, now, hold, 1)
+		slotPut(l, 1, now, hold.Add(geo.Vec{X: 0, Y: 60}), 1)
+	}
+	for range 8 {
+		put()
+	}
+	a.p.Phase, a.p.Pending = PhHold, "takeoff"
+	b.ask(t, "ready for departure", "hold short runway .* departing first")
+	for range 12 {
+		put()
+		a.e.Tick()
+		b.e.Tick()
+	}
+	if a.p.Phase != PhLineup || b.p.Phase != PhHold {
+		t.Errorf("order: %s / %s", a.p.Phase, b.p.Phase)
+	}
+	// Much later: the lost slot is replaced at taxi.
+	now = now.Add(25 * time.Minute)
+	b.p.Phase = PhNew
+	a.p.Phase = PhTaxi
+	park()
+	b.ask(t, "request taxi", `slot \d{4}`)
+}
+
+func TestSlotsOff(t *testing.T) {
+	now := time.Now()
+	l := slotSeats(&now, "Viper 1-1", "Colt 1-1")
+	for i := range l {
+		l[i].e.Slots = false
+		slotPut(l, i, now, geo.Batumi.Parking, 1)
+	}
+	l[0].ask(t, "request start-up")
+	l[1].ask(t, "request start-up")
+	if strings.Contains(l[0].out+l[1].out, "slot") {
+		t.Fatal("slot despite the setting")
+	}
+	l[1].ask(t, "request slot", "no slot required")
+}
+
+func TestSlotsArrival(t *testing.T) {
+	now := time.Date(2026, 1, 1, 10, 0, 0, 0, time.UTC)
+	l := slotSeats(&now, "Viper 1-1", "Colt 1-1")
+	step := func(n int) {
+		for range n {
+			now = now.Add(time.Second)
+			for i := range l {
+				slotPut(l, i, now, geo.Batumi.Center().Add(geo.Vec{X: -38000 - 300*float64(i) + 150*now.Sub(time.Date(2026, 1, 1, 10, 0, 0, 0, time.UTC)).Seconds(), Y: 3000 * float64(i)}), 900)
+			}
+		}
+	}
+	step(5)
+	l[0].ask(t, "20 miles west, inbound for landing", "runway")
+	l[1].ask(t, "20 miles west, inbound for landing", "runway")
+	l[0].out, l[1].out = "", ""
+	var got [2]string
+	for range 20 {
+		step(1)
+		for i, x := range l {
+			x.e.Tick()
+			if strings.Contains(x.out, "expect approach at") {
+				got[i] = x.out
+				x.out = ""
+			}
+		}
+	}
+	t.Log(got)
+	re := regexp.MustCompile(`expect approach at (\d{4}), time check 1430`)
+	x, y := re.FindStringSubmatch(got[0]), re.FindStringSubmatch(got[1])
+	if x == nil || y == nil || x[1] == y[1] || !strings.Contains(got[1], "delay") {
+		t.Fatal("arrival times")
+	}
+	french.ToFrench(got[1], "Colt 1-1", func(s string) { t.Errorf("no French: %q", s) })
+	l[1].ask(t, "say expected approach time", "expect approach at")
+}
