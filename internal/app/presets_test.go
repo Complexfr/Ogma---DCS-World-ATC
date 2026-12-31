@@ -58,14 +58,21 @@ func TestPresetApp(t *testing.T) {
 	f := filepath.Join(t.TempDir(), "m.miz")
 	o, _ := os.Create(f)
 	z := zip.NewWriter(o)
-	w, _ := z.Create("DTC/A.dtc")
-	w.Write([]byte(`{"type":"FA-18C_hornet","name":"A","data":{"COMM":{"COMM1":{"Channel_1":{"frequency":262}}}}}`))
+	for n, s := range map[string]string{"DTC/1.dtc": `{"type":"FA-18C_hornet","name":"A","data":{"COMM":{"COMM1":{"Channel_1":{"frequency":262}}}}}`, "DTC/2.dtc": `{"type":"F-16C_50","name":"A","data":{"COMM":{"COMM1":{"Channel_1":{"frequency":263}}}}}`} {
+		w, _ := z.Create(n)
+		w.Write([]byte(s))
+	}
 	z.Close()
 	o.Close()
 	a.onOverlay(dcs.ExportMsg{K: "p", Type: "FA-18C_hornet", Own: &yes, Ch: [][]float64{testkit.HornetPresets}, Dtc: "A", File: f})
 	if a.presets.Src != "cartouche DTC" || len(a.presets.Own[0]) != 1 || a.presets.Own[0][0] != 262 {
 		t.Error("cartridge not read:", a.presets.Src, a.presets.Own)
 	}
+	a.onOverlay(dcs.ExportMsg{K: "p", Type: "F-16C_50", Own: &yes, Ch: [][]float64{testkit.HornetPresets}, Dtc: "A", File: f})
+	if a.presets.Own[0][0] != 263 {
+		t.Error("cartridge of the previous aircraft:", a.presets.Own)
+	}
+	a.onOverlay(dcs.ExportMsg{K: "p", Type: "FA-18C_hornet", Own: &yes, Ch: [][]float64{testkit.HornetPresets}})
 	a.cfg.Presets = false
 	a.setBook()
 	if a.e.Presets != nil {

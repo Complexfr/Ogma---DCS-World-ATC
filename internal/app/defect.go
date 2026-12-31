@@ -174,12 +174,12 @@ func (a *App) noteDefect(text string, voice bool) error {
 		lat, lon := e.F.Geo(o.Pos)
 		d.Lat, d.Lon, d.AltFt, d.GS, d.Hdg, d.Ground = round5(lat), round5(lon), int(o.AltFt), int(o.GS), int(o.Trk), o.Ground
 		v := o.Pos.Sub(e.F.Center())
-		d.Place = fmt.Sprintf("%.1f NM, %03d° de %s", v.Len()/geo.Nm, int(v.Hdg()), e.F.Name)
+		d.Place = fmt.Sprintf("%s %03d°, %.1f NM", e.F.Name, int(v.Hdg()), v.Len()/geo.Nm)
 		for _, t := range e.Tr.List() {
 			if r := t.Pos.Sub(o.Pos).Len(); r < 10*geo.Nm && len(d.Near) < 8 {
-				s := "en vol"
+				s := "airborne"
 				if t.Ground {
-					s = "au sol"
+					s = "on the ground"
 				}
 				d.Near = append(d.Near, fmt.Sprintf("%s, %.1f NM, %d ft, %s", traffic.PlaneName(t.Type), r/geo.Nm, int(t.AltFt), s))
 			}
@@ -230,14 +230,15 @@ func (a *App) modeName() string {
 	case a.cfg.Source == "sim":
 		return "Phraseology training"
 	case a.cfg.Shared && a.cfg.Group:
-		return "Entre amis"
+		return "Friends only"
 	case a.cfg.Shared:
-		return "Partagé"
+		return "Shared"
 	}
 	return "Solo"
 }
 
-func (a *App) clearDefects() {
-	os.Remove(a.defectFile())
+// clearDefects empties the list of reports (lock held).
+func (a *App) clearDefects() error {
 	a.defects = nil
+	return cleared(store.Remove(a.dir, "defects.jsonl"))
 }

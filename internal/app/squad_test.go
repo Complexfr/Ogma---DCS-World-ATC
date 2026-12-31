@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -30,7 +31,7 @@ func TestSquadCard(t *testing.T) {
 	os.MkdirAll(store.FlightDir(a.dir), 0o755)
 	for i := 0; i < 13; i++ {
 		f, _ := json.Marshal(analysis.Flight{ID: "x", Said: 5, Score: map[bool]float64{true: 6, false: 8}[i < 3], Sim: false})
-		os.WriteFile(filepath.Join(store.FlightDir(a.dir), "2026-12-"+string(rune('0'+i/10))+string(rune('0'+i%10))+".json"), f, 0o644)
+		os.WriteFile(filepath.Join(store.FlightDir(a.dir), fmt.Sprintf("2026-12-%02d 10-00-00.json", i+1)), f, 0o644)
 	}
 	code := a.myCard(now).code()
 	if len(code) > 1200 {

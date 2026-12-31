@@ -20,12 +20,12 @@ table{border-collapse:collapse;margin-bottom:10px}td,th{text-align:left;padding:
 @media(max-width:760px){body{display:block;height:auto}nav{border:0;border-bottom:1px solid var(--l);max-height:40vh}main{padding:18px 16px}.two{grid-template-columns:minmax(0,1fr)}.e{grid-template-columns:60px 34px minmax(0,1fr) 28px}}
 @media print{:root{--bg:#fff;--p:#fff;--l:#ccc;--t:#111;--m:#555;--a:#8a5a00;--s:#257de0;color-scheme:light}body{display:block;height:auto}nav,.go{display:none}main{overflow:visible;padding:0}.c,.k div{border:1px solid var(--l);break-inside:avoid}}
 </style></head><body>
-<nav><h1>Débriefing</h1><button class="v" id="car"><span>Carnet</span><small>Essais notés et qualifications</small></button><button class="v" id="tir"><span>Champ de tir</span><small>Scores et classement</small></button><div id="l"></div><button id="zero" hidden>Effacer tous les vols</button></nav><main id="m"></main><div id="tip" hidden></div>
+<nav><h1>Débriefing</h1><button class="v" id="car"><span>Carnet</span><small>Essais notés et qualifications</small></button><button class="v" id="tir"><span>Champ de tir</span><small>Scores et classement</small></button><div id="l"></div><button id="zero" hidden>Effacer tous les vols</button><p id="err" role="alert" hidden></p></nav><main id="m"></main><div id="tip" hidden></div>
 <script>
 const $=i=>document.getElementById(i),el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};let cur='',list=[];
 const day=id=>id.slice(8,10)+'/'+id.slice(5,7)+' à '+id.slice(11,13)+'h'+id.slice(14,16),nb=v=>String(v).replace('.',','),pl=(n,s)=>n+' '+s+(n>1?'s':'');
 const lev=v=>v<0?'':v<30?'faible':v<60?'moyenne':'élevée',dur=s=>s<60?s+' s':Math.round(s/60)+' min';
-async function load(){const r=await(await fetch('/api/vols')).json();list=r.flights;$('zero').hidden=!list.length;
+async function load(){const r=await(await fetch('/api/vols')).json();list=r.flights;$('zero').hidden=!list.length&&!r.any;
  $('l').replaceChildren(...list.map(f=>{const b=el('button',null,'v'+(f.id===cur?' on':''));b.append(el('span',day(f.id)),el('b',nb(f.score)+'/10'),el('small',[f.field,f.sim?'Phraseology training':f.plane,pl(f.said,'message')].filter(Boolean).join(' · ')));b.onclick=()=>show(f.id);return b}));
  const w=new URLSearchParams(location.search).get('id');
  if(list.length)show(cur||(list.some(f=>f.id===w)?w:list[0].id));else $('m').replaceChildren(el('h2','Aucun vol pour l\'instant'),el('p','Parle à l\'ATC, dans DCS ou en Phraseology training. Le vol apparaîtra ici avec son bilan.','m'))}
@@ -111,6 +111,6 @@ async function show(id){cur=id;$('tir').classList.remove('on');$('car').classLis
  const rp=el('a','Enregistrer un rapport à envoyer','go');rp.href='/api/rapport';rp.download='';
  M.push(el('h3','Transcription'));for(const x of f.lines||[]){const d=el('div',null,'e '+x.who);d.append(el('time',x.time),el('i',{moi:'Toi',atc:'ATC',vol:'Vol'}[x.who]),el('span',x.text),el('b',x.score!=null?x.score:''));const t=[...(x.tips||[]),x.react&&x.echo?'Réponse après '+nb(x.react)+' s.':'',x.over?'Dit pendant que l\'ATC parlait.':'',x.mute?'Consigne restée sans réponse.':''].filter(Boolean);if(t.length)d.append(el('em',t.join(' ')));M.push(d)}
  M.push(rp);$('m').replaceChildren(...M);$('m').scrollTop=0}
-$('zero').onclick=async()=>{if($('zero').dataset.s!=='1'){$('zero').dataset.s='1';$('zero').textContent='Confirmer : tout effacer';setTimeout(()=>{$('zero').dataset.s='';$('zero').textContent='Effacer tous les vols'},4000);return}await fetch('/api/cmd',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cmd:'vols-zero'})});cur='';load()};
+$('zero').onclick=async()=>{if($('zero').dataset.s!=='1'){$('zero').dataset.s='1';$('zero').textContent='Confirmer : tout effacer';setTimeout(()=>{$('zero').dataset.s='';$('zero').textContent='Effacer tous les vols'},4000);return}let e;try{e=(await(await fetch('/api/cmd',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cmd:'vols-zero'})})).json()).error}catch{e='Ogma ne répond plus.'}$('err').hidden=!e;$('err').textContent=e?e.charAt(0).toUpperCase()+e.slice(1).replace(/\.$/,'')+'.':'';$('zero').dataset.s='';$('zero').textContent='Effacer tous les vols';cur='';load()};
 load().then(()=>location.hash==='#carnet'&&book());
 </script></body></html>

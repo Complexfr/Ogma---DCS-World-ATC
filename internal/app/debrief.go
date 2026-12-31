@@ -27,7 +27,7 @@ func (a *App) flight() *analysis.Flight {
 	now := time.Now()
 	if a.fl == nil || now.Sub(a.fl.Last) > 40*time.Minute {
 		a.saveFlight()
-		a.fl = &analysis.Flight{ID: now.Format("2006-01-02 15-04-05"), Faults: map[string]int{}, Lands: []string{}, Sim: a.cfg.Source == "sim"}
+		a.fl = &analysis.Flight{ID: now.Format(store.FlightID), Faults: map[string]int{}, Lands: []string{}, Sim: a.cfg.Source == "sim"}
 	}
 	f := a.fl
 	f.Last = now
@@ -148,7 +148,7 @@ func (a *App) saveFlight() {
 	l := store.FlightIDs(a.dir, ".json")
 	if n := len(l) - maxFlights; n > 0 {
 		for _, id := range store.FlightIDs(a.dir, "") { // also those with only a recording
-			if id < l[n] {
+			if id < l[n] && id != f.ID {
 				store.DeleteFlight(a.dir, id)
 			}
 		}
@@ -176,19 +176,20 @@ func (a *App) flights(id string) any {
 		}
 		out = append(out, f)
 	}
-	return map[string]any{"flights": out, "faults": atc.FaultNames}
+	return map[string]any{"flights": out, "faults": atc.FaultNames, "any": store.HasFlights(a.dir)}
 }
 
 // clearFlights deletes every flight, even one with only a recording.
 func (a *App) clearFlights() error {
 	a.fl, a.wait, a.recd = nil, nil, recorder{}
-	var errs []error
-	for _, id := range store.FlightIDs(a.dir, "") {
-		errs = append(errs, store.DeleteFlight(a.dir, id))
+	return cleared(store.ClearFlights(a.dir))
+}
+
+// cleared tells the player that something could not be deleted.
+func cleared(err error) error {
+	if err == nil {
+		return nil
 	}
-	if err := errors.Join(errs...); err != nil {
-		log.Print("flights: ", err)
-		return errors.New("certains vols n'ont pas pu être effacés, réessaie plus tard")
-	}
-	return nil
+	log.Print("delete: ", err)
+	return errors.New("certains fichiers n'ont pas pu être effacés, réessaie plus tard")
 }

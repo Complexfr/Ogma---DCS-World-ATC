@@ -12,6 +12,7 @@ func TestMisplaced(t *testing.T) {
 		{domain, "os", false}, {domain, "archive/zip", false}, {domain, "net/http", false}, {domain, "github.com/x/y", false},
 		{domain, adapter, false}, {domain, "ogma/internal/app", false}, {domain, "ogma/internal/testkit", false},
 		{adapter, "os", true}, {adapter, domain, true}, {adapter, "ogma/internal/app", false},
+		{"ogma/internal/domain", "os", false}, {adapter, "ogma/internal/app/shell", false}, {"ogma/internal/adapter", "ogma/internal/app", false},
 		{"ogma/internal/app", adapter, true}, {"ogma/internal/app", "ogma/internal/testkit/simkit", false},
 		{"ogma/internal/testkit/simkit", "ogma/internal/testkit", true}, {"ogma/assets", domain, false},
 	} {

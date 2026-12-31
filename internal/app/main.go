@@ -1754,7 +1754,9 @@ func (a *App) command(body []byte) error {
 	case "appris-envoye":
 		a.lessonsSent(c.Arg == "non")
 	case "defauts-zero":
-		a.under(a.clearDefects)
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		return a.clearDefects()
 	case "controle":
 		a.mu.Lock()
 		defer a.mu.Unlock()
@@ -2053,7 +2055,7 @@ func (a *App) serve(l net.Listener) {
 		a.inUI(w, a.planPage(true), "", false)
 	}))
 	mux.HandleFunc("GET /api/plan/formulaire", guard(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Disposition", `attachment; filename="Ogma-plan-de-vol.html"`)
+		w.Header().Set("Content-Disposition", `attachment; filename="Ogma-flight-plan.html"`)
 		a.inUI(w, a.planPage(false), "", true)
 	}))
 	mux.HandleFunc("GET /api/plan", guard(func(w http.ResponseWriter, r *http.Request) { js(w, a.planView()) }))

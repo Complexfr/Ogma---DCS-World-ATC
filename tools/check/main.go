@@ -126,18 +126,19 @@ var pure = strings.Fields(`bufio bytes compress/gzip compress/zlib container/hea
 
 // misplaced tells why package p may not import i, "" if it may.
 func misplaced(p, i string) string {
-	const domain, adapter, app, kit = "ogma/internal/domain/", "ogma/internal/adapter/", "ogma/internal/app", "ogma/internal/testkit"
-	own := strings.HasPrefix(i, "ogma/")
+	const domain, adapter, app, kit = "ogma/internal/domain", "ogma/internal/adapter", "ogma/internal/app", "ogma/internal/testkit"
+	in := func(p, layer string) bool { return p == layer || strings.HasPrefix(p, layer+"/") }
+	own := in(i, "ogma")
 	switch {
-	case strings.HasPrefix(i, kit) && !strings.HasPrefix(p, kit):
+	case in(i, kit) && !in(p, kit):
 		return "is for tests"
-	case strings.HasPrefix(p, domain) && own && i != "ogma/assets" && !strings.HasPrefix(i, domain):
+	case in(p, domain) && own && i != "ogma/assets" && !in(i, domain):
 		return "is outside the domain"
-	case strings.HasPrefix(p, domain) && !own && !slices.Contains(pure, i):
+	case in(p, domain) && !own && !slices.Contains(pure, i):
 		return "does not belong in the domain: ask for it through a port"
-	case strings.HasPrefix(p, adapter) && i == app:
+	case in(p, adapter) && in(i, app):
 		return "is above the adapters"
-	case p == "ogma/assets" && own:
+	case in(p, "ogma/assets") && own:
 		return "is not needed to embed files"
 	}
 	return ""

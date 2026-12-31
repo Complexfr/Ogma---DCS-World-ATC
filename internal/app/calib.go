@@ -155,9 +155,12 @@ func (a *App) calibTalk(n int) error {
 // calibClear deletes the calibration recordings (lock held).
 func (a *App) calibClear() error {
 	a.calib = map[int]calibResult{}
-	for i := range calibPhrases {
-		os.Remove(filepath.Join(a.calibDir(), strconv.Itoa(i+1)+".wav"))
+	var errs []error
+	for _, d := range store.Folders(a.dir, "calibration") {
+		for i := range calibPhrases {
+			errs = append(errs, store.Remove(d, strconv.Itoa(i+1)+".wav"))
+		}
+		errs = append(errs, store.Remove(d, "results.json"))
 	}
-	os.Remove(store.DataPath(a.calibDir(), "results.json"))
-	return nil
+	return cleared(errors.Join(errs...))
 }

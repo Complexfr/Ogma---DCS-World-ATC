@@ -33,11 +33,11 @@ func TestMigrateOnlyOurs(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	stay := []string{filepath.Join(away, "photo.jpg"), filepath.Join(away, "pack", "ok"), filepath.Join(d, "vols", "notes.txt"), filepath.Join(d, "vols", "mine", "a.json")}
+	stay := []string{filepath.Join(away, "photo.jpg"), filepath.Join(away, "pack", "ok"), filepath.Join(d, "vols", "notes.txt"), filepath.Join(d, "vols", "mine", "a.json"), filepath.Join(d, "vols", "song.enreg")}
 	for _, f := range stay {
 		put(f)
 	}
-	put(filepath.Join(d, "vols", "1.enreg"))
+	put(filepath.Join(d, "vols", "2026-12-01 10-00-00.enreg"))
 	os.Mkdir(filepath.Join(d, "flights"), 0o755)
 	os.Mkdir(filepath.Join(d, "models"), 0o755)
 	link := filepath.Join(d, "modeles")
@@ -54,7 +54,7 @@ func TestMigrateOnlyOurs(t *testing.T) {
 			t.Error("moved:", f)
 		}
 	}
-	if !Exists(filepath.Join(d, "flights", "1.rec")) {
+	if !Exists(filepath.Join(d, "flights", "2026-12-01 10-00-00.rec")) {
 		t.Error("recording not moved")
 	}
 }

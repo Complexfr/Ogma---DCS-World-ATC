@@ -30,11 +30,13 @@ go test -run '^TestName$' ./internal/domain/atc   # one test
 - **Keep old installs working.** Do not rename or remove without a fallback:
   - `assets/phrases.json` and `assets/paquets.json`: installed copies download them from `main`.
   - the `telechargement` branch: the updater reads it.
-  - files of the data folder: read them through `store.DataPath`, rename them in `store/migrate.go`.
+  - files of the data folder: read them through `store.DataPath`, delete them with
+    `store.Remove` (an old copy would come back), rename them in `store/migrate.go`.
   - JSON keys, command-line flags, `/api/...` routes, SRS message formats.
 - **Lock**: `a.mu` (`internal/app`) protects `App` and `Engine`. Comments say "lock held" when the caller must hold
   it. Use `a.under(func() {...})` or `locked(a, func() T {...})`, never a bare `Lock` without `defer`:
-  net/http recovers panics, and a kept lock freezes the program. No network or disk wait under it.
+  net/http recovers panics, and a kept lock freezes the program. No network or disk wait under it
+  (saving a flight still does: do not add others).
 - **Privacy**: the microphone never leaves the PC. Reports go through `scrubber`. Log lines reach a
   report only if their prefix is in `logKept` (`report.go`): change both together.
 - **Safety in DCS**: scripts talk to 127.0.0.1 only and change nothing in the mission unless the

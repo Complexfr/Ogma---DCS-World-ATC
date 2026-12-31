@@ -21,7 +21,7 @@ func TestMigrateData(t *testing.T) {
 	want := map[string]string{
 		"calibrage/1.wav": "calibration/1.wav", "calibrage/resultats.json": "calibration/results.json",
 		"campagne.json": "campaign.json", "fenetre-dcs.json": "dcs-window.json", "defauts.jsonl": "defects.jsonl",
-		"vols/a.json": "flights/a.json", "vols/a.enreg": "flights/a.rec", "vols/a.rejoue": "flights/a.rerun", "vols/a.trajet": "flights/a.trail",
+		"vols/2026-12-01 10-00-00.json": "flights/2026-12-01 10-00-00.json", "vols/2026-12-01 10-00-00.enreg": "flights/2026-12-01 10-00-00.rec", "vols/2026-12-01 10-00-00.rejoue": "flights/2026-12-01 10-00-00.rerun", "vols/2026-12-01 10-00-00.trajet": "flights/2026-12-01 10-00-00.trail",
 		"apprentissage.json": "learned.json", "carnet.json": "logbook.json", "phrases-incomprises.jsonl": "not-understood.jsonl",
 		"tir.json": "range.json", "version-vue.txt": "seen-version.txt", "phrases-communes.json": "shared-phrases.json",
 		"escadrille.json": "squadron.json", "fenetre/x": "window/x",
@@ -73,18 +73,18 @@ func TestMigrateMerge(t *testing.T) {
 		os.MkdirAll(filepath.Dir(f), 0o755)
 		os.WriteFile(f, []byte(s), 0o644)
 	}
-	put("flights/b.json", "new")
-	put("flights/c.json", "kept")
-	put("vols/a.json", "old")
-	put("vols/a.enreg", "old")
-	put("vols/c.json", "conflict")
+	put("flights/2026-12-02 10-00-00.json", "new")
+	put("flights/2026-12-03 10-00-00.json", "kept")
+	put("vols/2026-12-01 10-00-00.json", "old")
+	put("vols/2026-12-01 10-00-00.enreg", "old")
+	put("vols/2026-12-03 10-00-00.json", "conflict")
 	os.MkdirAll(filepath.Join(d, "models"), 0o755)
 	put("modeles/voix-libritts/ok", "")
 	if !Packs["tts"].Ready(d) {
 		t.Error("voice hidden by an empty folder")
 	}
 	store.MigrateData(d)
-	for name, want := range map[string]string{"flights/a.json": "old", "flights/a.rec": "old", "flights/b.json": "new", "flights/c.json": "kept", "vols/c.json": "conflict"} {
+	for name, want := range map[string]string{"flights/2026-12-01 10-00-00.json": "old", "flights/2026-12-01 10-00-00.rec": "old", "flights/2026-12-02 10-00-00.json": "new", "flights/2026-12-03 10-00-00.json": "kept", "vols/2026-12-03 10-00-00.json": "conflict"} {
 		if b, err := os.ReadFile(filepath.Join(d, filepath.FromSlash(name))); err != nil || string(b) != want {
 			t.Errorf("%s: %q, %v", name, b, err)
 		}
@@ -107,6 +107,23 @@ func TestMigrateBrokenPack(t *testing.T) {
 		p := Packs["tts"]
 		if b, _ := os.ReadFile(filepath.Join(p.Path(d), "medium.onnx")); !p.Ready(d) || string(b) != "good" {
 			t.Errorf("%s: ready %v, model %q", old, p.Ready(d), b)
+		}
+	}
+}
+
+// The copy Ogma was using wins over the one of the old folder.
+func TestMigrateConflict(t *testing.T) {
+	const id = "2026-12-01 10-00-00"
+	d := t.TempDir()
+	for f, s := range map[string]string{"models/voix-libritts/ok": "new", "modeles/voix-libritts/ok": "old", "flights/" + id + ".enreg": "new", "vols/" + id + ".rec": "old", "vols/" + id + ".trajet": "alone"} {
+		f = filepath.Join(d, filepath.FromSlash(f))
+		os.MkdirAll(filepath.Dir(f), 0o755)
+		os.WriteFile(f, []byte(s), 0o644)
+	}
+	store.MigrateData(d)
+	for f, want := range map[string]string{filepath.Join(Packs["tts"].Path(d), "ok"): "new", store.FlightPath(d, id, ".rec"): "new", filepath.Join(d, "flights", id+".trail"): "alone"} {
+		if b, err := os.ReadFile(f); string(b) != want {
+			t.Errorf("%s: %q, %v", f, b, err)
 		}
 	}
 }

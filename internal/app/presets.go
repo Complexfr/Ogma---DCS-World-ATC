@@ -3,6 +3,7 @@ package app
 import (
 	"fmt"
 	"log"
+	"os"
 	"strings"
 	"time"
 
@@ -16,7 +17,13 @@ func (a *App) onPresets(m dcs.ExportMsg) {
 	if m.Type == "" || atc.NoPresets[m.Type] || !atc.GoodPresets(m.Ch) {
 		return
 	}
-	own, dtc := m.Own != nil && *m.Own, m.File+"\n"+m.Dtc
+	own := m.Own != nil && *m.Own
+	dtc := m.Type + "\n" + m.File + "\n" + m.Dtc
+	if own && m.Dtc != "" && m.File != "" {
+		if st, err := os.Stat(m.File); err == nil { // DCS reuses the same name for another mission
+			dtc += "\n" + st.ModTime().String()
+		}
+	}
 	if own && m.Dtc != "" && m.File != "" && locked(a, func() bool { return a.cfg.Source == "dcs" && a.dtcKey != dtc }) {
 		ch := atc.DtcPresets(dcs.Cartridges(m.File), m.Type, strings.Split(m.Dtc, "|"))
 		a.under(func() { a.dtcKey, a.dtcCh = dtc, ch })
