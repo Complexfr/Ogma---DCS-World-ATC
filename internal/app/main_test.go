@@ -7,7 +7,6 @@ import (
 	"ogma/internal/adapter/dcs"
 	"ogma/internal/adapter/online"
 	"ogma/internal/testkit"
-	"ogma/internal/testkit/simkit"
 )
 
 func TestMain(m *testing.M) {
@@ -17,5 +16,5 @@ func TestMain(m *testing.M) {
 		panic(err)
 	}
 	online.Version, changelog = testkit.Version(), string(b)
-	os.Exit(simkit.ReportMissing(m.Run()))
+	os.Exit(m.Run())
 }

@@ -1,6 +1,9 @@
 package app
 
 import (
+	"archive/zip"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -50,6 +53,18 @@ func TestPresetApp(t *testing.T) {
 	a.onPresets(dcs.ExportMsg{K: "p", Type: "FA-18C_hornet", Own: &yes, Ch: [][]float64{testkit.HornetPresets}})
 	if a.e.Presets == nil || len(a.e.ChannelList()) != 20 {
 		t.Fatal("channels missing")
+	}
+	// The mission file is read without keeping the lock.
+	f := filepath.Join(t.TempDir(), "m.miz")
+	o, _ := os.Create(f)
+	z := zip.NewWriter(o)
+	w, _ := z.Create("DTC/A.dtc")
+	w.Write([]byte(`{"type":"FA-18C_hornet","name":"A","data":{"COMM":{"COMM1":{"Channel_1":{"frequency":262}}}}}`))
+	z.Close()
+	o.Close()
+	a.onOverlay(dcs.ExportMsg{K: "p", Type: "FA-18C_hornet", Own: &yes, Ch: [][]float64{testkit.HornetPresets}, Dtc: "A", File: f})
+	if a.presets.Src != "cartouche DTC" || len(a.presets.Own[0]) != 1 || a.presets.Own[0][0] != 262 {
+		t.Error("cartridge not read:", a.presets.Src, a.presets.Own)
 	}
 	a.cfg.Presets = false
 	a.setBook()

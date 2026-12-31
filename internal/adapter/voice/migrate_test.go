@@ -93,3 +93,20 @@ func TestMigrateMerge(t *testing.T) {
 		t.Error("voices not merged")
 	}
 }
+
+// A complete voice pack is never mixed with an unfinished one.
+func TestMigrateBrokenPack(t *testing.T) {
+	for _, old := range []string{"modeles/voix-libritts", "models/voix-libritts"} {
+		d := t.TempDir()
+		for f, s := range map[string]string{"models/voice-libritts/medium.onnx": "broken", old + "/medium.onnx": "good", old + "/ok": ""} {
+			f = filepath.Join(d, filepath.FromSlash(f))
+			os.MkdirAll(filepath.Dir(f), 0o755)
+			os.WriteFile(f, []byte(s), 0o644)
+		}
+		store.MigrateData(d)
+		p := Packs["tts"]
+		if b, _ := os.ReadFile(filepath.Join(p.Path(d), "medium.onnx")); !p.Ready(d) || string(b) != "good" {
+			t.Errorf("%s: ready %v, model %q", old, p.Ready(d), b)
+		}
+	}
+}

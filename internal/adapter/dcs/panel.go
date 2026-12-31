@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"ogma/internal/adapter/desktop"
@@ -71,30 +72,42 @@ func oldStartFile(profile string) string {
 	return filepath.Join(profile, "Scripts", "Ogma", "demarrer.txt")
 }
 
-// startFiles gives the file read by the installed script, which may not have been
-// updated, and the one to remove.
-func startFiles(profile string) (f, other string) {
-	f, other = startFile(profile), oldStartFile(profile)
-	if b, err := os.ReadFile(hookFile(profile)); err == nil && !bytes.Contains(b, []byte(filepath.Base(f))) {
-		return other, f
+// startFiles gives the files the installed script may read, which may not have been
+// updated: both if it cannot be told.
+func startFiles(profile string) []string {
+	b, err := os.ReadFile(hookFile(profile))
+	switch {
+	case err != nil && !errors.Is(err, os.ErrNotExist):
+		return []string{startFile(profile), oldStartFile(profile)}
+	case err == nil && !bytes.Contains(b, []byte(filepath.Base(startFile(profile)))):
+		return []string{oldStartFile(profile)}
 	}
-	return f, other
+	return []string{startFile(profile)}
 }
 
 func WriteStart(profile string, on bool) error {
-	f, other := startFiles(profile)
-	os.Remove(other)
 	if !on {
-		if err := os.Remove(f); err != nil && !errors.Is(err, os.ErrNotExist) {
-			return err
-		}
-		return nil
+		return writeStart(profile, "")
 	}
 	exe, err := os.Executable()
 	if err != nil {
 		return err
 	}
-	return writeStartPath(f, desktop.PlainPath(exe))
+	return writeStart(profile, desktop.PlainPath(exe))
+}
+
+// writeStart gives the script the program to start, none if exe is empty.
+func writeStart(profile, exe string) error {
+	var errs []error
+	use := startFiles(profile)
+	for _, f := range []string{startFile(profile), oldStartFile(profile)} {
+		if exe != "" && slices.Contains(use, f) {
+			errs = append(errs, writeStartPath(f, exe))
+		} else if err := os.Remove(f); err != nil && exe == "" && !errors.Is(err, os.ErrNotExist) {
+			errs = append(errs, err)
+		}
+	}
+	return errors.Join(errs...)
 }
 
 func writeStartPath(f, exe string) error {

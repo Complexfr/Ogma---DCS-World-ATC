@@ -2373,3 +2373,4 @@ Corrigé : en siège arrière, ton propre avion pouvait être annoncé comme un 
 position inconnue
 La fenêtre reste fermée au lancement de DCS, même si tu l'avais laissée ouverte.
 Changé : la fenêtre d'Ogma en jeu reste fermée au lancement de DCS, même si elle était ouverte la dernière fois. Ton raccourci l'ouvre, Ctrl + Maj + O par défaut.
+certains vols n'ont pas pu être effacés, réessaie plus tard

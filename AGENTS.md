@@ -65,7 +65,8 @@ main.go ──> internal/app ──> internal/adapter/* ──> internal/domain/
   the voice and the microphone through the interfaces of `ports.go`.
 - **`internal/testkit`** is for tests only: `simkit` flies the simulator, `testkit` has the fake SRS
   server and `Path`, which finds a file of the repository.
-- `go run ./tools/check` refuses an import that goes the wrong way, and the compiler refuses cycles.
+- `go run ./tools/check` refuses an import that goes the wrong way, in every file whatever its build
+  tags; the domain may only import the standard packages listed there. The compiler refuses cycles.
 - Domain packages, from the lowest: `station`, `geo`, `phrase`, `traffic`, `french`, `nlu`, `atc`,
   `sim`, `analysis`. A function goes in the lowest package that has all it needs.
 - Export a name only if another package uses it. A field exported in a structure sent as JSON needs

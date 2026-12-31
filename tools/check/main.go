@@ -13,6 +13,7 @@ package main
 import (
 	"flag"
 	"fmt"
+	"go/parser"
 	"go/scanner"
 	"go/token"
 	"os"
@@ -22,6 +23,7 @@ import (
 	"regexp"
 	"runtime"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -116,44 +118,65 @@ func static() {
 	rule(".claude/skills matches .agents/skills (go run ./tools/check sync)", stale())
 }
 
-// The domain decides without touching the outside world.
-var outside = regexp.MustCompile(`^(os|net|syscall|unsafe|path/filepath|plugin|embed)(/|$)`)
+// The domain decides without touching the outside world: these are the only packages
+// of the standard library it may import.
+var pure = strings.Fields(`bufio bytes compress/gzip compress/zlib container/heap crypto/rand encoding/base64
+	encoding/json errors fmt hash/fnv io iter log math math/big math/rand math/rand/v2 path regexp slices sort
+	strconv strings sync sync/atomic time unicode unicode/utf8`)
 
-// layers lists the imports that go against the architecture. The compiler already
-// refuses cycles.
-func layers() (bad []string) {
+// misplaced tells why package p may not import i, "" if it may.
+func misplaced(p, i string) string {
 	const domain, adapter, app, kit = "ogma/internal/domain/", "ogma/internal/adapter/", "ogma/internal/app", "ogma/internal/testkit"
-	for _, goos := range []string{"windows", "linux"} {
-		out, err := output([]string{"GOOS=" + goos}, "go", "list", "-f", `{{.ImportPath}} {{join .Imports " "}}`, "./...")
-		if err != nil {
-			return []string{out}
+	own := strings.HasPrefix(i, "ogma/")
+	switch {
+	case strings.HasPrefix(i, kit) && !strings.HasPrefix(p, kit):
+		return "is for tests"
+	case strings.HasPrefix(p, domain) && own && i != "ogma/assets" && !strings.HasPrefix(i, domain):
+		return "is outside the domain"
+	case strings.HasPrefix(p, domain) && !own && !slices.Contains(pure, i):
+		return "does not belong in the domain: ask for it through a port"
+	case strings.HasPrefix(p, adapter) && i == app:
+		return "is above the adapters"
+	case p == "ogma/assets" && own:
+		return "is not needed to embed files"
+	}
+	return ""
+}
+
+// layers lists the imports that go against the architecture, in every file whatever
+// its system or build tags. The compiler already refuses cycles.
+func layers() (bad []string) {
+	for _, f := range goFiles() {
+		if strings.HasSuffix(f, "_test.go") {
+			continue
 		}
-		for _, l := range strings.Split(strings.TrimSpace(out), "\n") {
-			f := strings.Fields(l)
-			p := f[0]
-			for _, i := range f[1:] {
-				own := strings.HasPrefix(i, "ogma/")
-				why := ""
-				switch {
-				case strings.HasPrefix(i, kit) && !strings.HasPrefix(p, kit):
-					why = "is for tests"
-				case strings.HasPrefix(p, domain) && own && i != "ogma/assets" && !strings.HasPrefix(i, domain):
-					why = "is outside the domain"
-				case strings.HasPrefix(p, domain) && !own && (outside.MatchString(i) || strings.Contains(i, ".")):
-					why = "does not belong in the domain: ask for it through a port"
-				case strings.HasPrefix(p, adapter) && i == app:
-					why = "is above the adapters"
-				case p == "ogma/assets" && own:
-					why = "is not needed to embed files"
-				}
-				if why != "" {
-					bad = append(bad, p+": "+i+" "+why)
-				}
+		t, err := parser.ParseFile(token.NewFileSet(), f, nil, parser.ImportsOnly)
+		if err != nil {
+			bad = append(bad, err.Error())
+			continue
+		}
+		for _, x := range t.Imports {
+			i, _ := strconv.Unquote(x.Path.Value)
+			if why := misplaced(path.Join("ogma", path.Dir(f)), i); why != "" {
+				bad = append(bad, f+": "+i+" "+why)
 			}
 		}
 	}
-	slices.Sort(bad)
-	return slices.Compact(bad)
+	return
+}
+
+// goFiles lists the Go files of the repository.
+func goFiles() (files []string) {
+	filepath.WalkDir(".", func(f string, d os.DirEntry, err error) error {
+		if err == nil && d.IsDir() && strings.HasPrefix(d.Name(), ".") && f != "." {
+			return filepath.SkipDir
+		}
+		if filepath.Ext(f) == ".go" {
+			files = append(files, filepath.ToSlash(f))
+		}
+		return nil
+	})
+	return
 }
 
 func rule(what string, bad []string) {
@@ -177,17 +200,7 @@ func isFrench(s string) bool {
 
 // french lists the comments that look French in the Go and Lua files.
 func french() (bad []string) {
-	var files []string
-	filepath.WalkDir(".", func(f string, d os.DirEntry, err error) error {
-		if err == nil && d.IsDir() && strings.HasPrefix(d.Name(), ".") && f != "." {
-			return filepath.SkipDir
-		}
-		if filepath.Ext(f) == ".go" {
-			files = append(files, filepath.ToSlash(f))
-		}
-		return nil
-	})
-	for _, f := range files {
+	for _, f := range goFiles() {
 		b, _ := os.ReadFile(f)
 		fs := token.NewFileSet()
 		tf := fs.AddFile(f, -1, len(b))

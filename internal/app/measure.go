@@ -6,7 +6,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"sort"
 	"strings"
 	"time"
 
@@ -144,8 +143,7 @@ func (a *App) report(id string) any {
 	a.mu.Lock()
 	a.saveFlight()
 	a.mu.Unlock()
-	l, _ := filepath.Glob(filepath.Join(store.FlightDir(a.dir), "*.json"))
-	sort.Strings(l)
+	l := store.FlightFiles(a.dir, ".json")
 	i := slices.IndexFunc(l, func(p string) bool { return strings.TrimSuffix(filepath.Base(p), ".json") == id })
 	if i < 0 {
 		return map[string]string{"error": "Vol introuvable."}

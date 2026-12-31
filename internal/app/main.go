@@ -1934,7 +1934,7 @@ func (a *App) command(body []byte) error {
 	case "vols-zero":
 		a.mu.Lock()
 		defer a.mu.Unlock()
-		a.clearFlights()
+		return a.clearFlights()
 	case "carnet-zero":
 		a.mu.Lock()
 		defer a.mu.Unlock()
@@ -2267,7 +2267,7 @@ func Main(version, news string) {
 		return
 	}
 	if f, err := openLog(*dir); err == nil {
-		log.SetOutput(f)
+		log.SetOutput(lineLog{f})
 	}
 	log.Print("Ogma ", online.Version)
 	a := newApp(*dir)

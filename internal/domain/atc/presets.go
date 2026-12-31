@@ -1,10 +1,9 @@
 package atc
 
 import (
-	"archive/zip"
 	"encoding/json"
 	"fmt"
-	"io"
+	"iter"
 	"math"
 	"path"
 	"slices"
@@ -42,35 +41,21 @@ func GoodPresets(l [][]float64) bool {
 	return slices.ContainsFunc(l, func(r []float64) bool { return slices.ContainsFunc(r, func(f float64) bool { return f > 0 }) })
 }
 
-// DtcPresets reads the channels of the cartridge loaded at the start, stored in
-// the mission file. Nothing if several cartridges fit.
-func DtcPresets(file, plane string, names []string) (out [][]float64) {
-	z, err := zip.OpenReader(file)
-	if err != nil {
-		return nil
-	}
-	defer z.Close()
+// DtcPresets reads the channels of the cartridge loaded at the start, among those of
+// the mission, given by file name. Nothing if several cartridges fit.
+func DtcPresets(cartridges iter.Seq2[string, []byte], plane string, names []string) (out [][]float64) {
 	n := 0
-	for _, f := range z.File {
-		if !strings.HasPrefix(f.Name, "DTC/") || f.UncompressedSize64 > 20<<20 {
-			continue
-		}
-		r, err := f.Open()
-		if err != nil {
-			continue
-		}
-		b, err := io.ReadAll(io.LimitReader(r, 20<<20))
-		r.Close()
+	for file, b := range cartridges {
 		var d struct {
 			Type, Name string
 			Data       struct {
 				COMM map[string]map[string]struct{ Freq, Frequency float64 }
 			}
 		}
-		if err != nil || json.Unmarshal(b, &d) != nil || d.Type != plane {
+		if json.Unmarshal(b, &d) != nil || d.Type != plane {
 			continue
 		}
-		if !slices.Contains(names, d.Name) && !slices.Contains(names, strings.TrimSuffix(path.Base(f.Name), ".dtc")) {
+		if !slices.Contains(names, d.Name) && !slices.Contains(names, strings.TrimSuffix(path.Base(file), ".dtc")) {
 			continue
 		}
 		l := [][]float64{nil, nil}

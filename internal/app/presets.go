@@ -10,8 +10,20 @@ import (
 	"ogma/internal/domain/atc"
 )
 
+// onPresets receives the channels of an aircraft (takes the lock, but not while it
+// reads the mission file).
 func (a *App) onPresets(m dcs.ExportMsg) {
-	if a.cfg.Source != "dcs" || m.Type == "" || atc.NoPresets[m.Type] || !atc.GoodPresets(m.Ch) {
+	if m.Type == "" || atc.NoPresets[m.Type] || !atc.GoodPresets(m.Ch) {
+		return
+	}
+	own, dtc := m.Own != nil && *m.Own, m.File+"\n"+m.Dtc
+	if own && m.Dtc != "" && m.File != "" && locked(a, func() bool { return a.cfg.Source == "dcs" && a.dtcKey != dtc }) {
+		ch := atc.DtcPresets(dcs.Cartridges(m.File), m.Type, strings.Split(m.Dtc, "|"))
+		a.under(func() { a.dtcKey, a.dtcCh = dtc, ch })
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.cfg.Source != "dcs" {
 		return
 	}
 	b := &a.presets
@@ -19,14 +31,11 @@ func (a *App) onPresets(m dcs.ExportMsg) {
 		b.Types = map[string][][]float64{}
 	}
 	b.At, b.Busy = time.Now(), m.Av
-	if m.Own == nil || !*m.Own {
+	if !own {
 		b.Types[m.Type] = m.Ch
 	} else {
 		b.Own, b.Type, b.Src = m.Ch, m.Type, "mission"
 		if m.Dtc != "" && m.File != "" {
-			if a.dtcKey != m.File+"\n"+m.Dtc {
-				a.dtcKey, a.dtcCh = m.File+"\n"+m.Dtc, atc.DtcPresets(m.File, m.Type, strings.Split(m.Dtc, "|"))
-			}
 			if a.dtcCh != nil {
 				b.Own, b.Src = a.dtcCh, "cartouche DTC"
 			}

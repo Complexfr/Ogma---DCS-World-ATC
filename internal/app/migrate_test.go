@@ -28,3 +28,35 @@ func TestOldFlightFiles(t *testing.T) {
 		t.Error("files left after deletion:", l)
 	}
 }
+
+// Deleting the flights leaves nothing behind: neither a recording without a summary,
+// nor what could not leave the old folder.
+func TestClearEveryFlight(t *testing.T) {
+	a := newApp(t.TempDir())
+	var l []string
+	for _, f := range []string{"flights/2026-12-01.rec", "flights/2026-12-02.json", "vols/2026-12-02.enreg", "vols/2026-12-03.trajet", "vols/2026-12-04.json"} {
+		f = filepath.Join(a.dir, filepath.FromSlash(f))
+		os.MkdirAll(filepath.Dir(f), 0o755)
+		os.WriteFile(f, []byte("{}"), 0o644)
+		l = append(l, f)
+	}
+	if n := store.FlightIDs(a.dir, ".rec"); len(n) != 2 || recPath(a.dir, n[1]) != l[2] {
+		t.Error("recordings not listed:", n)
+	}
+	if n := store.FlightFiles(a.dir, ".json"); len(n) != 2 || n[1] != l[4] {
+		t.Error("flights not listed:", n)
+	}
+	if err := a.clearFlights(); err != nil {
+		t.Error(err)
+	}
+	for _, f := range l {
+		if store.Exists(f) {
+			t.Error("left after deletion:", f)
+		}
+	}
+	// A failure is reported.
+	os.MkdirAll(filepath.Join(a.dir, "flights", "2026-12-05.json", "x"), 0o755)
+	if a.clearFlights() == nil {
+		t.Error("failure not reported")
+	}
+}

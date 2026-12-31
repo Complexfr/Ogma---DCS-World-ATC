@@ -12,5 +12,6 @@ description: Change what Ogma exchanges with DCS World, in the Lua scripts or ov
   Ogma lost every aircraft and weapon. `TestPanelExportKinds` guards those two.
 - DCS runs Lua 5.1. A script error must never reach the game: keep the `pcall`.
 - An installed script can be older than the program: treat new fields as optional.
-- Test with the fake DCS: `go test -run 'Lua|Panel|Overlay|Export' ./internal/adapter/dcs ./internal/app` (needs `lua5.1` and `lua-socket`).
+- Test with the fake DCS: `go test -p 1 -run 'Lua|Panel|Overlay|Export' ./internal/adapter/dcs ./internal/app` (needs `lua5.1` and
+  `lua-socket`; `-p 1` because the two packages listen on the same UDP port).
 - Then ask a person to fly it, and say in the pull request that it has not been tried in DCS.

@@ -119,7 +119,7 @@ func TestControlFrench(t *testing.T) {
 		if strings.Contains(s, "%s") {
 			s = fmt.Sprintf(s, "13")
 		}
-		simkit.HeardMsg(r.a.own(), r.a.e.InFrench(station.Tower, "Colt 1-1, "+s+".", "Colt 1-1"))
+		simkit.HeardMsg(t, r.a.own(), r.a.e.InFrench(station.Tower, "Colt 1-1, "+s+".", "Colt 1-1"))
 		if g := r.a.e.InFrench(station.Tower, "Colt 1-1, "+s+".", "Colt 1-1"); strings.Contains(g, "runway") || strings.Contains(g, "position") && strings.Contains(g, "hold") || strings.Contains(g, "clear") {
 			t.Errorf("%s : %s", o.key, g)
 		} else {

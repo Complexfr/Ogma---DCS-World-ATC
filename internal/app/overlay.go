@@ -115,9 +115,7 @@ func (a *App) onOverlay(m dcs.ExportMsg) bool {
 		a.onAwacs(m)
 		a.mu.Unlock()
 	case "p":
-		a.mu.Lock()
 		a.onPresets(m)
-		a.mu.Unlock()
 	case "m":
 		a.mu.Lock()
 		a.onWeather(m)

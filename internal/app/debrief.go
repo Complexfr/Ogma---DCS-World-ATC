@@ -2,11 +2,13 @@ package app
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"log"
 	"math"
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strings"
 	"time"
 
@@ -138,17 +140,18 @@ func (a *App) saveFlight() {
 		return
 	}
 	f.Dirty = false
-	d := store.FlightDir(a.dir)
-	if os.MkdirAll(d, 0o755) != nil {
+	if os.MkdirAll(store.FlightDir(a.dir), 0o755) != nil {
 		return
 	}
 	b, _ := json.Marshal(f)
-	store.ReplaceFile(filepath.Join(d, f.ID+".json"), b)
-	l, _ := filepath.Glob(filepath.Join(d, "*.json"))
-	sort.Strings(l)
-	for len(l) > maxFlights {
-		removeFlight(strings.TrimSuffix(l[0], ".json"))
-		l = l[1:]
+	store.ReplaceFile(store.FlightPath(a.dir, f.ID, ".json"), b)
+	l := store.FlightIDs(a.dir, ".json")
+	if n := len(l) - maxFlights; n > 0 {
+		for _, id := range store.FlightIDs(a.dir, "") { // also those with only a recording
+			if id < l[n] {
+				store.DeleteFlight(a.dir, id)
+			}
+		}
 	}
 }
 
@@ -157,10 +160,8 @@ func (a *App) flights(id string) any {
 	a.mu.Lock()
 	a.saveFlight()
 	a.mu.Unlock()
-	l, _ := filepath.Glob(filepath.Join(store.FlightDir(a.dir), "*.json"))
-	sort.Sort(sort.Reverse(sort.StringSlice(l)))
 	out := []analysis.Flight{}
-	for _, p := range l {
+	for _, p := range slices.Backward(store.FlightFiles(a.dir, ".json")) {
 		name := strings.TrimSuffix(filepath.Base(p), ".json")
 		if id != "" && name != id {
 			continue
@@ -178,10 +179,16 @@ func (a *App) flights(id string) any {
 	return map[string]any{"flights": out, "faults": atc.FaultNames}
 }
 
-func (a *App) clearFlights() {
+// clearFlights deletes every flight, even one with only a recording.
+func (a *App) clearFlights() error {
 	a.fl, a.wait, a.recd = nil, nil, recorder{}
-	l, _ := filepath.Glob(filepath.Join(store.FlightDir(a.dir), "*.json"))
-	for _, p := range l {
-		removeFlight(strings.TrimSuffix(p, ".json"))
+	var errs []error
+	for _, id := range store.FlightIDs(a.dir, "") {
+		errs = append(errs, store.DeleteFlight(a.dir, id))
 	}
+	if err := errors.Join(errs...); err != nil {
+		log.Print("flights: ", err)
+		return errors.New("certains vols n'ont pas pu être effacés, réessaie plus tard")
+	}
+	return nil
 }

@@ -65,7 +65,7 @@ func TestClosedOther(t *testing.T) {
 	now := time.Unix(1e9, 0)
 	e.Now = func() time.Time { return now }
 	var out string
-	e.Out = func(p *atc.Pilot, s string) { simkit.HeardMsg(p, s); out = s }
+	e.Out = func(p *atc.Pilot, s string) { simkit.HeardMsg(t, p, s); out = s }
 	p := e.Pilot("own", "Colt 1-1")
 	lat, lon := f.Geo(f.Center().Add(geo.Vec{X: 0, Y: 20 * geo.Nm}))
 	for i := range 4 {
@@ -101,7 +101,7 @@ func TestSlips(t *testing.T) {
 		t.Error(s, p.Fix)
 	}
 	said := ""
-	e.Out = func(p *atc.Pilot, s string) { simkit.HeardMsg(p, s); said = s }
+	e.Out = func(p *atc.Pilot, s string) { simkit.HeardMsg(t, p, s); said = s }
 	if !e.Caught(p, "qnh 1008") || !strings.Contains(said, "my mistake, correction, QNH 998") {
 		t.Error(said)
 	}

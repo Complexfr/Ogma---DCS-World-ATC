@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"runtime/debug"
@@ -31,6 +32,18 @@ func crashOf(s string) string {
 		return ""
 	}
 	return strings.Join(l[:min(len(l), crashLines)], "\n") + "\n"
+}
+
+// lineLog writes the log. The lines after the first one of a message are indented:
+// a text said or typed by a player cannot pass for a message of Ogma.
+type lineLog struct{ io.Writer }
+
+func (l lineLog) Write(b []byte) (int, error) {
+	s := strings.ReplaceAll(strings.TrimSuffix(string(b), "\n"), "\n", "\n\t")
+	if _, err := l.Writer.Write([]byte(s + "\n")); err != nil {
+		return 0, err
+	}
+	return len(b), nil
 }
 
 // openLog opens a new log, and the file that would receive a crash trace.

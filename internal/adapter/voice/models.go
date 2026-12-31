@@ -74,8 +74,10 @@ func init() {
 // Path gives the folder of the pack, wherever an older version left it.
 func (p pack) Path(root string) string {
 	for _, d := range []string{"models", store.OldNames["models"]} {
-		if f := store.DataPath(filepath.Join(root, d), p.Dir); store.Exists(filepath.Join(f, "ok")) {
-			return f
+		for _, n := range []string{p.Dir, store.OldNames[p.Dir]} {
+			if f := filepath.Join(root, d, n); n != "" && store.Exists(filepath.Join(f, "ok")) {
+				return f
+			}
 		}
 	}
 	return filepath.Join(store.DataPath(root, "models"), p.Dir)

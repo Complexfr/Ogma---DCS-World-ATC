@@ -20,7 +20,7 @@ func TestRangeScore(t *testing.T) {
 	a.cfg.Source, a.plane = "dcs", "FA-18C_hornet"
 	a.setPlayer("Bob")
 	var out []string
-	a.e.Out = func(p *atc.Pilot, s string) { simkit.HeardMsg(p, s); out = append(out, s) }
+	a.e.Out = func(p *atc.Pilot, s string) { simkit.HeardMsg(t, p, s); out = append(out, s) }
 	f := a.e.F
 	c := geo.Vec{X: 20000, Y: 5000}
 	lat, lon := f.Geo(c)

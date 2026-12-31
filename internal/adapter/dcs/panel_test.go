@@ -27,23 +27,30 @@ func TestStartPath(t *testing.T) {
 // Ogma still starts with DCS if its script could not be updated: the file keeps the
 // name that script reads.
 func TestStartFileOldHook(t *testing.T) {
+	const exe = `C:\Ogma\Ogma.exe`
 	d := t.TempDir()
 	for _, f := range []string{hookFile(d), startFile(d)} {
 		os.MkdirAll(filepath.Dir(f), 0o755)
 	}
-	if f, _ := startFiles(d); f != startFile(d) {
-		t.Error("no script yet:", f)
+	check := func(what string, current, old bool) {
+		t.Helper()
+		if err := writeStart(d, exe); err != nil {
+			t.Error(what, err)
+		}
+		for f, want := range map[string]bool{startFile(d): current, oldStartFile(d): old} {
+			if b, _ := os.ReadFile(f); (string(b) == exe+"\r\n") != want || !want && store.Exists(f) {
+				t.Errorf("%s: %s: %q", what, filepath.Base(f), b)
+			}
+		}
 	}
+	check("no script yet", true, false)
 	os.WriteFile(hookFile(d), []byte(`io.open("demarrer.txt")`), 0o644)
-	if f, other := startFiles(d); f != oldStartFile(d) || other != startFile(d) {
-		t.Error("old script:", f, other)
-	}
+	check("old script", false, true)
 	os.WriteFile(hookFile(d), assets.HookLua, 0o644)
-	if f, other := startFiles(d); f != startFile(d) || other != oldStartFile(d) {
-		t.Error("current script:", f, other)
-	}
-	os.WriteFile(startFile(d), nil, 0o644)
-	os.WriteFile(oldStartFile(d), nil, 0o644)
+	check("current script", true, false)
+	os.Remove(hookFile(d))
+	os.Mkdir(hookFile(d), 0o755) // there, but cannot be read
+	check("unreadable script", true, true)
 	if err := WriteStart(d, false); err != nil || store.Exists(startFile(d)) || store.Exists(oldStartFile(d)) {
 		t.Error("start file left after unticking:", err)
 	}

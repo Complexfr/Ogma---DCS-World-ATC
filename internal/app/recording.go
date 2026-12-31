@@ -623,12 +623,3 @@ func (a *App) rerunView(id string) any {
 	}
 	return map[string]any{"version": r.Result.Version, "before": r.Before, "same": r.Same, "msgs": len(r.Result.Msgs), "diffs": r.Diffs}
 }
-
-func removeFlight(base string) {
-	for _, x := range []string{".json", ".trail", ".rec", ".rerun"} {
-		os.Remove(base + x)
-		if old := store.OldExts[x]; old != "" {
-			os.Remove(base + old)
-		}
-	}
-}

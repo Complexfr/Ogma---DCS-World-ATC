@@ -34,6 +34,8 @@ var (
 	reEmail = regexp.MustCompile(`[\w.+-]+@[\w-]+(?:\.[\w-]+)+`)
 	reHost  = regexp.MustCompile(`(?i)\bhttps?://\S+`)
 
+	reLogLine = regexp.MustCompile(`^\d{4}/\d\d/\d\d \d\d:\d\d:\d\d `)
+
 	// Only these log lines are included: the others may quote someone.
 	logKept = []string{"Ogma ", "data:", "UDP:", "config:", "models:", "map:", "Presets:", "Mission weather:", "Tacview:", "not received:", "version.json:", "update check:", "update:", "joystick:", "listening to joysticks", "controller:", "icon", "program icon", "notification icon", "news:", "scores:", "flight replay:"}
 )
@@ -182,8 +184,8 @@ func (a *App) makeReport() report {
 		add("faults.json", list)
 	}
 
-	l, _ := filepath.Glob(filepath.Join(store.FlightDir(a.dir), "*.json"))
-	sort.Sort(sort.Reverse(sort.StringSlice(l)))
+	l := store.FlightFiles(a.dir, ".json")
+	slices.Reverse(l)
 	for _, f := range l { // the last flight, then those of the reported defects
 		if len(want) == 0 {
 			want[strings.TrimSuffix(filepath.Base(f), ".json")] = true
@@ -238,7 +240,7 @@ func (a *App) makeReport() report {
 			x = x[len(x)-3000:]
 		}
 		for _, y := range x {
-			if len(y) > 20 && slices.ContainsFunc(logKept, func(k string) bool { return strings.HasPrefix(y[20:], k) }) {
+			if reLogLine.MatchString(y) && slices.ContainsFunc(logKept, func(k string) bool { return strings.HasPrefix(y[20:], k) }) {
 				p("  %s", y)
 			}
 		}

@@ -28,7 +28,7 @@ func NewRig(t *testing.T, place string) *Rig {
 	r.S.Place(place)
 	r.E.Now = func() time.Time { return r.Now }
 	r.E.Out = func(p *atc.Pilot, s string) {
-		HeardMsg(p, s)
+		HeardMsg(t, p, s)
 		r.Last = s
 		r.Out = append(r.Out, s)
 		o := r.E.Tr.Own

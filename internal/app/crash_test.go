@@ -65,11 +65,16 @@ func TestLogIsNotCrash(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		log.SetOutput(f)
+		log.SetOutput(lineLog{f})
+		a.logLine("moi", "hello\n"+strings.Repeat("x", 20)+"UDP: just text\n"+strings.Repeat("x", 19)+"UDP: just text\n2026/12/31 10:00:00 UDP: just text", "")
 		a.logLine("moi", "hello\npanic: just text\nfatal error: too", "")
 		a.logLine("joueur", "Secretname, request taxi", "")
+		log.Print("UDP: kept")
 		log.SetOutput(os.Stderr)
 		f.Close()
+	}
+	if !strings.Contains(a.reportText(), " UDP: kept") {
+		t.Error("messages of Ogma missing from the report")
 	}
 	if s := a.reportText(); store.Exists(crashFile(a.dir)) || strings.Contains(s, "just text") || strings.Contains(s, "Secretname") {
 		t.Errorf("the log leaked into the report:\n%s", s)

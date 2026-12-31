@@ -2373,3 +2373,4 @@ Fixed: in the back seat, your own aircraft could be reported as another one when
 position unknown
 The window stays closed when DCS starts, even if you had left it open.
 Changed: the in-game Ogma window stays closed when DCS starts, even if it was open last time. Your shortcut opens it, Ctrl + Shift + O by default.
+some flights could not be deleted, try again later

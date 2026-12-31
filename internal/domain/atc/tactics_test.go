@@ -40,7 +40,7 @@ func newTac(t *testing.T) *tac {
 	r.e.Pilot("own", "Colt 1-1")
 	r.e.Tr.SeesOthers = true
 	r.e.Out = func(p *atc.Pilot, s string) {
-		simkit.HeardMsg(p, s)
+		simkit.HeardMsg(t, p, s)
 		r.out = append(r.out, s)
 		t.Logf("%5.0fs %s", r.now.Sub(time.Unix(1e9, 0)).Seconds(), s)
 	}
@@ -190,7 +190,7 @@ func TestRaid(t *testing.T) {
 	b.Tr.SeesOthers = true
 	b.Tr.SetOwn(traffic.Obs{ID: "v", Type: "F-16C_50", Side: "blue", Lat: geo.Batumi.Lat, Lon: geo.Batumi.Lon - 1, AltM: 6000, AGLm: 5000}, r.now)
 	var said string
-	b.Out = func(p *atc.Pilot, s string) { simkit.HeardMsg(p, s); said = s }
+	b.Out = func(p *atc.Pilot, s string) { simkit.HeardMsg(t, p, s); said = s }
 	b.HearSide(station.Awacs, "Magic, Viper 2-1, join the raid as SEAD")
 	if !strings.Contains(said, "raid as suppression") || !strings.Contains(said, "2 flights in the package") || !strings.Contains(said, "block 16 to 17") {
 		t.Error(said)

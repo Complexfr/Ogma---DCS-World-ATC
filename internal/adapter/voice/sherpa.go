@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unsafe"
 
@@ -213,34 +214,41 @@ func goStr(p cstr) string {
 
 // Recognizer transcribes a whole phrase.
 type Recognizer struct {
-	h     uintptr
-	mu    sync.Mutex
+	h     uintptr    // 0 once freed
+	mu    sync.Mutex // held for a whole transcription, and to free the model
 	hot   bool
-	words string // expected words, separated by slashes
-	Tune  Tune   // tuning to the player's voice
+	words atomic.Pointer[string] // expected words, separated by slashes
+	Tune  Tune                   // tuning to the player's voice
 }
 
-// Expect gives the words to favour: callsign, airfields, points, phraseology.
+// Expect gives the words to favour: callsign, airfields, points, phraseology. It does
+// not wait for a transcription in progress.
 func (r *Recognizer) Expect(l []string) {
-	r.mu.Lock()
-	r.words = strings.Join(l, "/")
-	r.mu.Unlock()
+	s := strings.Join(l, "/")
+	r.words.Store(&s)
 }
 
-// Expected gives back the words of Expect, separated by slashes. It does not wait
-// for a transcription in progress: call it under the same lock as Expect.
-func (r *Recognizer) Expected() string { return r.words }
+// Expected gives back the words of Expect, separated by slashes.
+func (r *Recognizer) Expected() string {
+	if s := r.words.Load(); s != nil {
+		return *s
+	}
+	return ""
+}
 
-// Close frees the model, which nobody may use any more.
-func (r *Recognizer) Close() { sh.destroyRec(r.h) }
-
-// Retire waits for a transcription in progress, then frees the model a little later:
-// another one may be about to start.
-func (r *Recognizer) Retire() {
+// Close frees the model after the transcription in progress. The next ones hear
+// nothing.
+func (r *Recognizer) Close() {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	time.AfterFunc(5*time.Second, r.Close)
+	if r.h != 0 {
+		sh.destroyRec(r.h)
+		r.h = 0
+	}
 }
+
+// Retire frees the model a little later: a phrase just recorded may be about to use it.
+func (r *Recognizer) Retire() { time.AfterFunc(5*time.Second, r.Close) }
 
 // bpeVocab writes the vocabulary in the format the library expects, from
 // tokens.txt: each piece and its rank.
@@ -303,9 +311,12 @@ func (r *Recognizer) Raw(pcm []float32, rate int) string {
 	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	if r.h == 0 {
+		return ""
+	}
 	var s uintptr
-	if r.hot && r.words != "" {
-		s = sh.hotStream(r.h, cs(r.words))
+	if words := r.Expected(); r.hot && words != "" {
+		s = sh.hotStream(r.h, cs(words))
 	}
 	if s == 0 {
 		s = sh.createStream(r.h)
@@ -328,15 +339,15 @@ func (r *Recognizer) Raw(pcm []float32, rate int) string {
 // Synth is the synthetic voice.
 type Synth struct {
 	h  uintptr
-	fr *Synth // French voice, if loaded
+	fr atomic.Pointer[Synth] // French voice, if loaded
 	mu sync.Mutex
 }
 
 // HasFrench tells whether the French voice is loaded.
-func (s *Synth) HasFrench() bool { return s.fr != nil }
+func (s *Synth) HasFrench() bool { return s.fr.Load() != nil }
 
 // AddFrench gives the French voice.
-func (s *Synth) AddFrench(fr *Synth) { s.fr = fr }
+func (s *Synth) AddFrench(fr *Synth) { s.fr.Store(fr) }
 
 func NewSynth(dir string, threads int) (*Synth, error) {
 	l, _ := filepath.Glob(filepath.Join(dir, "*.onnx"))
@@ -362,8 +373,8 @@ func NewSynthFile(dir, file string, threads int) (*Synth, error) {
 
 // Speak says a displayed message; a negative voice is French.
 func (s *Synth) Speak(text string, voice int, speed float32) ([]float32, int) {
-	if voice < 0 && s.fr != nil {
-		return s.fr.sayFr(text, -voice-1, speed)
+	if fr := s.fr.Load(); voice < 0 && fr != nil {
+		return fr.sayFr(text, -voice-1, speed)
 	}
 	return s.Say(phrase.Spoken(text), max(voice, 0), speed)
 }

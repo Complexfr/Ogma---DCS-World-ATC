@@ -13,7 +13,6 @@ import (
 	"log"
 	"math"
 	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -127,8 +126,7 @@ func (a *App) myCard(now time.Time) squadCard {
 
 // radioMarks counts the flights in DCS and averages their radio score.
 func (a *App) radioMarks() (n int, now, before float64) {
-	l, _ := filepath.Glob(filepath.Join(store.FlightDir(a.dir), "*.json"))
-	slices.Sort(l)
+	l := store.FlightFiles(a.dir, ".json")
 	slices.Reverse(l)
 	key := ""
 	if len(l) > 0 {

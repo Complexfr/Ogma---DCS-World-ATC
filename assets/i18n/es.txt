@@ -2373,3 +2373,4 @@ Corregido: en el asiento trasero, tu propio avión podía anunciarse como otro c
 posición desconocida
 La ventana permanece cerrada al iniciar DCS, aunque la hubieras dejado abierta.
 Cambiado: la ventana de Ogma en el juego permanece cerrada al iniciar DCS, aunque estuviera abierta la última vez. Tu atajo la abre, por defecto Ctrl + Mayús + O.
+algunos vuelos no se han podido borrar, inténtalo más tarde
