@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/tactical"
 	"ogma/internal/domain/geo"
 	"ogma/internal/testkit"
 )
@@ -136,7 +136,7 @@ func TestCreateReadBack(t *testing.T) {
 			t.Error("missing:", w)
 		}
 	}
-	if l, top, r, ok := atc.AreaKind("No fly Alpha below 10000 ft"); !ok || r || top != 10000 || l != "Alpha" {
+	if l, top, r, ok := tactical.AreaKind("No fly Alpha below 10000 ft"); !ok || r || top != 10000 || l != "Alpha" {
 		t.Error(l, top, r, ok)
 	}
 	q := fullAsk("Irak", "Balad")

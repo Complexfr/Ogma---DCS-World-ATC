@@ -5,20 +5,20 @@ import (
 	"time"
 
 	"ogma/internal/adapter/dcs"
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/station"
 )
 
 func TestAwacsName(t *testing.T) {
 	for s, w := range map[string]string{"overlord 1-1": "Overlord", " Darkstar11": "Darkstar", "dark  STAR": "Dark Star", "123": "", "<b>": "B", "Éclair": "Eclair"} {
-		if x := atc.AwacsWord(s); x != w {
+		if x := desk.AwacsWord(s); x != w {
 			t.Errorf("%q : %q", s, x)
 		}
 	}
 	a := newApp(t.TempDir())
-	a.cfg.Source = "dcs"
-	a.onAwacs(dcs.ExportMsg{K: "a", Text: "Overlord"})
-	e := a.e
+	a.Cfg.Source = "dcs"
+	a.Boards.OnAwacs(dcs.ExportMsg{K: "a", Text: "Overlord"})
+	e := a.E
 	if e.SideName(station.Awacs) != "Overlord" {
 		t.Fatal(e.Awacs)
 	}
@@ -27,13 +27,13 @@ func TestAwacsName(t *testing.T) {
 			t.Error(s, x)
 		}
 	}
-	a.cfg.Awacs = "Sentinel" // written by the pilot: takes precedence over the mission
-	a.setAwacs()
+	a.Cfg.Awacs = "Sentinel" // written by the pilot: takes precedence over the mission
+	a.Boards.SetAwacs()
 	if e.SideName(station.Awacs) != "Sentinel" || e.Addressed("Sentinel, Colt 1-1, picture") != station.Awacs {
 		t.Error(e.Awacs)
 	}
-	a.cfg.Awacs = ""
-	a.staleAwacs(time.Now().Add(time.Minute))
+	a.Cfg.Awacs = ""
+	a.Boards.StaleAwacs(time.Now().Add(time.Minute))
 	if e.SideName(station.Awacs) != "Magic" {
 		t.Error("mission ended", e.Awacs)
 	}

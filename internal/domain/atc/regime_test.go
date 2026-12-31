@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/nlu"
 	"ogma/internal/domain/station"
@@ -29,7 +30,7 @@ func TestZones(t *testing.T) {
 			if g, s := nlu.RouteStation(strings.Fields(strings.ToLower(said+" colt")), a); s != svc || len(g) != 1 {
 				t.Errorf("%s: %q read as %q, left over %v", z.Map, said, s, g)
 			}
-			if strings.HasSuffix(FreqWords(z.Freqs(svc)[0]), ".") {
+			if strings.HasSuffix(model.FreqWords(z.Freqs(svc)[0]), ".") {
 				t.Error(z.Station(svc))
 			}
 			for _, x := range z.Freqs(svc) {

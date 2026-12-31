@@ -6,7 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/ambiance"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/french"
 	"ogma/internal/domain/geo"
 	"ogma/internal/testkit/simkit"
@@ -14,11 +15,11 @@ import (
 
 func surRig(t *testing.T, place string) *simkit.Rig {
 	r := simkit.NewRig(t, place)
-	r.E.Surprise, r.E.Often = true, atc.SurpriseEvery(20)
+	r.E.Surprises.Surprise, r.E.Surprises.Often = true, ambiance.SurpriseEvery(20)
 	return r
 }
 
-func talksText(l []*atc.Talk) (s string) {
+func talksText(l []*model.Talk) (s string) {
 	for _, k := range l {
 		for _, x := range k.Lines {
 			s += k.Svc + " | " + x.Text + "\n"
@@ -47,8 +48,8 @@ func TestSurpriseKinds(t *testing.T) {
 			r.Hear("Batumi Tower, Colt 1-1, inbound for landing")
 			r.Run(10)
 			r.E.French = fr
-			r.E.SurpriseStart(r.P, k)
-			said := talksText(r.E.Chatter(true, nil))
+			r.E.Surprises.SurpriseStart(r.P, k)
+			said := talksText(r.E.Banter.Chatter(true, nil))
 			t.Log(k, said)
 			if (k == "detresse") != strings.Contains(strings.ToLower(said), "mayday mayday mayday") {
 				t.Error(k, "distress call:", said)
@@ -90,21 +91,21 @@ func TestSurpriseYields(t *testing.T) {
 		r := surRig(t, "inbound")
 		r.Hear("Batumi Tower, Colt 1-1, inbound for landing")
 		r.Run(10)
-		r.E.SurpriseStart(r.P, "piste")
+		r.E.Surprises.SurpriseStart(r.P, "piste")
 		r.Run(10)
 		r.Hear("Batumi Tower, Colt 1-1, " + say)
 		if r.E.Shut(r.E.F) != nil || r.E.Air.Sur.Kind != "" {
 			t.Error("runway still closed after", say)
 		}
 		r.Run(5)
-		if r.E.Surprisable() != nil {
+		if r.E.Surprises.Surprisable() != nil {
 			t.Error("new surprise during an emergency")
 		}
 	}
 	r := surRig(t, "inbound")
 	r.Hear("Batumi Tower, Colt 1-1, inbound for landing")
 	r.Run(5)
-	r.E.SurpriseStart(r.P, "piste")
+	r.E.Surprises.SurpriseStart(r.P, "piste")
 	r.Run(5)
 	r.S.Npc("F-16C_50", r.S.F.From(r.S.F.ArrCalm, 2.5*geo.Nm, 0), 800, 150, r.S.NpcLand(2.5*geo.Nm)...)
 	r.Run(8)
@@ -118,13 +119,13 @@ func TestSurpriseWhen(t *testing.T) {
 	r := surRig(t, "inbound")
 	r.Hear("Batumi Tower, Colt 1-1, inbound for landing")
 	r.Run(12)
-	if r.E.Surprisable() == nil {
+	if r.E.Surprises.Surprisable() == nil {
 		t.Fatal("arrival not selected")
 	}
-	r.P.Phase = atc.PhCleared
+	r.P.Phase = model.PhCleared
 	r.S.Own.Pos, r.S.Own.Hdg = geo.Batumi.From(r.P.Rwy, 2*geo.Nm, 0), geo.Batumi.RwyHdg(r.P.Rwy)
 	r.Run(2)
-	if r.E.Surprisable() != nil {
+	if r.E.Surprises.Surprisable() != nil {
 		t.Error("on short final")
 	}
 }
@@ -135,7 +136,7 @@ func TestClosedWait(t *testing.T) {
 		r := surRig(t, "inbound")
 		r.Hear("Batumi Tower, Colt 1-1, inbound for landing")
 		r.Run(10)
-		r.E.SurpriseStart(r.P, "piste")
+		r.E.Surprises.SurpriseStart(r.P, "piste")
 		r.Run(10)
 		r.Hear("Colt 1-1, " + s)
 		r.Want("hold clear of runway")

@@ -43,7 +43,7 @@ func TestRunwayIntoWind(t *testing.T) {
 		for d := 0.0; d < 360; d += 30 {
 			e.WindOK, e.WindDir, e.WindKt = true, d, 12
 			arr, dep := e.Runways()
-			if m := f.CalmTail(6); e.tail(arr) > m || e.tail(dep) > m {
+			if m := f.CalmTail(6); e.Tail(arr) > m || e.Tail(dep) > m {
 				t.Errorf("%s: wind %v, runways %s %s", f.Name, d, arr, dep)
 			}
 		}

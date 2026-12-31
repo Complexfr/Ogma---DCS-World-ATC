@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"ogma/internal/domain/atc/desk"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/french"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/traffic"
@@ -14,19 +16,19 @@ import (
 
 type slotSeat struct {
 	e   *Engine
-	p   *Pilot
+	p   *model.Pilot
 	out string
 }
 
 func slotSeats(now *time.Time, names ...string) (l []*slotSeat) {
-	var all []*Engine
+	var all []*desk.State
 	for _, n := range names {
 		x := &slotSeat{e: New(geo.Batumi)}
 		x.e.Now = func() time.Time { return *now }
-		x.e.Out = func(_ *Pilot, s string) { x.out = s }
-		x.e.TOD, x.e.TODAt, x.e.Slots = 14*3600+1800, *now, true
+		x.e.Out = func(_ *model.Pilot, s string) { x.out = s }
+		x.e.TOD, x.e.TODAt, x.e.Slotter.Slots = 14*3600+1800, *now, true
 		x.p = x.e.Pilot("own", n)
-		l, all = append(l, x), append(all, x.e)
+		l, all = append(l, x), append(all, x.e.State)
 	}
 	for _, x := range l {
 		x.e.Peers = all
@@ -105,20 +107,20 @@ func TestSlots(t *testing.T) {
 	for range 8 {
 		put()
 	}
-	a.p.Phase, a.p.Pending = PhHold, "takeoff"
+	a.p.Phase, a.p.Pending = model.PhHold, "takeoff"
 	b.ask(t, "ready for departure", "hold short runway .* departing first")
 	for range 12 {
 		put()
 		a.e.Tick()
 		b.e.Tick()
 	}
-	if a.p.Phase != PhLineup || b.p.Phase != PhHold {
+	if a.p.Phase != model.PhLineup || b.p.Phase != model.PhHold {
 		t.Errorf("order: %s / %s", a.p.Phase, b.p.Phase)
 	}
 	// Much later: the lost slot is replaced at taxi.
 	now = now.Add(25 * time.Minute)
-	b.p.Phase = PhNew
-	a.p.Phase = PhTaxi
+	b.p.Phase = model.PhNew
+	a.p.Phase = model.PhTaxi
 	park()
 	b.ask(t, "request taxi", `slot \d{4}`)
 }
@@ -127,7 +129,7 @@ func TestSlotsOff(t *testing.T) {
 	now := time.Now()
 	l := slotSeats(&now, "Viper 1-1", "Colt 1-1")
 	for i := range l {
-		l[i].e.Slots = false
+		l[i].e.Slotter.Slots = false
 		slotPut(l, i, now, geo.Batumi.Parking, 1)
 	}
 	l[0].ask(t, "request start-up")

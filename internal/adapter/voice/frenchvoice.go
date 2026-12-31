@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
-	"unicode"
 
 	"ogma/internal/domain/phrase"
 )
@@ -152,7 +151,7 @@ const (
 
 type frRule struct {
 	in, out string
-	next    string // "": always; "C": consonant or end; "$": end; "V": vowel; "F": front vowel
+	next    string // "": always; "C": consonant or end; "$": end; "V": vowel; "F": front vowel; "A": back vowel; "P": p or b
 	prevV   bool   // only after a vowel
 }
 
@@ -180,115 +179,6 @@ var frRules = []frRule{
 }
 
 func isIn(set string, r rune) bool { return strings.ContainsRune(set, r) }
-
-// frPhones returns the phonemes of a word. name: proper noun, whose ending is pronounced.
-func frPhones(w string, name bool) string {
-	if p, ok := frWords[w]; ok {
-		return p
-	}
-	r := []rune(w)
-	if !name {
-		// Silent final letters.
-		if n := len(r); n > 3 && strings.HasSuffix(w, "ent") && !strings.HasSuffix(w, "ment") && frVerbs[w] {
-			r = r[:n-3]
-			r = append(r, 'e')
-		}
-		if n := len(r); n > 2 && r[n-1] == 's' {
-			r = r[:n-1]
-		}
-		if n := len(r); n > 2 && isIn("tdpsx", r[n-1]) && !strings.HasSuffix(string(r), "et") && !strings.HasSuffix(string(r), "ct") {
-			r = r[:n-1]
-		}
-	}
-	var b strings.Builder
-	for i := 0; i < len(r); {
-		rest := string(r[i:])
-		// silent e or schwa
-		if r[i] == 'e' && !strings.HasPrefix(rest, "eau") {
-			end := i == len(r)-1
-			switch {
-			case end && name && len(r) < 4:
-				b.WriteString("e")
-				i++
-				continue
-			case end:
-				if i > 1 && len([]rune(b.String())) > 0 && !hasVowel(r[:i]) {
-					b.WriteString("ə")
-				}
-				i++
-				continue
-			}
-		}
-		done := false
-		for _, k := range frRules {
-			if !strings.HasPrefix(rest, k.in) {
-				continue
-			}
-			n := len([]rune(k.in))
-			var x rune
-			if i+n < len(r) {
-				x = r[i+n]
-			}
-			ok := true
-			switch k.next {
-			case "$":
-				ok = x == 0
-			case "C":
-				ok = x == 0 || !isIn(frVowels, x) && x != 'h' && x != rune(k.in[len(k.in)-1])
-			case "P":
-				ok = x == 'p' || x == 'b'
-			case "V":
-				ok = x != 0 && isIn(frVowels, x)
-			case "F":
-				ok = x != 0 && isIn(frFront, x)
-			case "A":
-				ok = x != 0 && isIn("aoâôu", x)
-			}
-			if k.prevV && (i == 0 || !isIn(frVowels, r[i-1])) {
-				ok = false
-			}
-			if name && k.next == "$" && (k.in == "er" || k.in == "et" || k.in == "ez") {
-				b.WriteString("ɛ" + map[string]string{"er": "ʁ", "et": "t", "ez": "z"}[k.in])
-				i += n
-				done = true
-				break
-			}
-			if ok {
-				b.WriteString(k.out)
-				i += n
-				done = true
-				break
-			}
-		}
-		if done {
-			continue
-		}
-		if r[i] == 'e' {
-			// Before two consonants or a final consonant: open; otherwise schwa.
-			c := 0
-			for j := i + 1; j < len(r) && !isIn(frVowels, r[j]); j++ {
-				c++
-			}
-			tail := i+1+c == len(r)
-			pair := c == 2 && isIn("rl", r[min(i+2, len(r)-1)]) && r[i+1] != r[min(i+2, len(r)-1)]
-			switch {
-			case name && !tail && c == 1:
-				b.WriteString("e")
-			case tail || c >= 2 && !pair:
-				b.WriteString("ɛ")
-			default:
-				b.WriteString("ə")
-			}
-			i++
-			continue
-		}
-		if unicode.IsLetter(r[i]) {
-			b.WriteRune(r[i])
-		}
-		i++
-	}
-	return b.String()
-}
 
 func hasVowel(r []rune) bool {
 	for _, x := range r {
@@ -320,85 +210,6 @@ var frWeak = map[string]bool{"de": true, "le": true, "la": true, "les": true, "d
 
 // Liaisons and elisions useful on the radio.
 var frLiaison = map[string]string{"les": "z", "des": "z", "vous": "z", "en": "n", "deux": "z", "trois": "z", "aux": "z", "dans": "z", "un": "n", "vingt": "t"}
-
-// phonemizeFr returns one sequence of code points per sentence.
-func phonemizeFr(text string) [][]int32 {
-	var out [][]int32
-	var cur strings.Builder
-	liaison := ""
-	flush := func(end string) {
-		s := strings.Trim(cur.String(), " ,")
-		cur.Reset()
-		liaison = ""
-		if s == "" {
-			return
-		}
-		var cp []int32
-		for _, r := range s + end {
-			cp = append(cp, int32(r))
-		}
-		out = append(out, cp)
-	}
-	word := func(w string) {
-		w = strings.Trim(w, "'-’")
-		if w == "" {
-			return
-		}
-		name := unicode.IsUpper([]rune(w)[0]) && cur.Len() > 0 || strings.ContainsAny(w, "wk")
-		w = strings.ToLower(w)
-		if frPlain[w] {
-			name = false
-		}
-		parts := []string{w}
-		if _, ok := frWords[w]; !ok {
-			parts = strings.FieldsFunc(w, func(r rune) bool { return r == '-' || r == '\'' || r == '’' })
-		}
-		for i, x := range parts {
-			apos := i > 0 && len([]rune(parts[i-1])) <= 2 && strings.Contains(w, parts[i-1]+"'")
-			if cur.Len() > 0 && !apos {
-				cur.WriteByte(' ')
-			}
-			p := frPhones(x, name)
-			if len([]rune(x)) == 1 && i < len(parts)-1 && strings.Contains(w, "'") { // l', d', n'
-				p = map[string]string{"c": "s", "j": "ʒ", "r": "ʁ"}[x]
-				if p == "" {
-					p = x
-				}
-				cur.WriteString(p)
-				liaison = ""
-				continue
-			}
-			if x0 := []rune(x)[0]; liaison != "" && isIn("aeiouéèêàîïœh", x0) && x != "onze" && x != "huit" && x != "et" && x != "ouest" && !name && !apos {
-				cur.WriteString(liaison)
-			}
-			if !frWeak[x] {
-				p = stressFr(p)
-			}
-			cur.WriteString(p)
-			liaison = frLiaison[x]
-		}
-	}
-	w := ""
-	for _, r := range text + " " {
-		if unicode.IsLetter(r) || r == '\'' || r == '-' || r == '’' {
-			w += string(r)
-			continue
-		}
-		word(w)
-		w = ""
-		switch r {
-		case '.', '!', '?', ';':
-			flush(strings.ReplaceAll(string(r), ";", "."))
-		case ',', ':':
-			if cur.Len() > 0 {
-				cur.WriteString(",")
-				liaison = ""
-			}
-		}
-	}
-	flush(".")
-	return out
-}
 
 // frPlain: common words written with a capital in a station name.
 var frPlain = map[string]bool{"approche": true, "tour": true, "sol": true, "radar": true, "contrôle": true, "piste": true, "nord": true, "sud": true, "est": true, "ouest": true, "pont": true, "lac": true, "mer": true, "noire": true, "militaire": true, "centre": true, "entrée": true, "pilote": true}

@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 )
 
@@ -16,7 +17,7 @@ func TestReadbackText(t *testing.T) {
 		"squawk 4321 ident":           "squawk 4321 ident",
 		"good day, pass your message": "",
 	} {
-		if g := ReadbackText(in); g != want {
+		if g := model.ReadbackText(in); g != want {
 			t.Errorf("%q : %q", in, g)
 		}
 	}
@@ -26,8 +27,8 @@ func TestGrade(t *testing.T) {
 	e := New(geo.Batumi)
 	p := e.Pilot("own", "Colt 1-1")
 	p.Greeted = true
-	var g Grade
-	e.Grade = func(_ *Pilot, x Grade) { g = x }
+	var g model.Grade
+	e.Grade = func(_ *model.Pilot, x model.Grade) { g = x }
 	try := func(text string, score int, key string) {
 		t.Helper()
 		e.Hear(p, text)
@@ -62,7 +63,7 @@ func TestAtis(t *testing.T) {
 	}
 	p := e.Pilot("own", "Colt 1-1")
 	var out string
-	e.Out = func(_ *Pilot, s string) { out = s }
+	e.Out = func(_ *model.Pilot, s string) { out = s }
 	e.Hear(p, "Batumi Ground, Colt 1-1, request taxi, information "+l)
 	if !strings.Contains(out, "information "+x+" is now current") || !strings.Contains(out, "taxi to") {
 		t.Fatal(out)

@@ -8,7 +8,9 @@ import (
 	"testing"
 
 	"ogma/assets"
+	"ogma/internal/app/core"
 	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/nlu"
 	"ogma/internal/domain/station"
@@ -19,21 +21,25 @@ func withLessons(t *testing.T) *App {
 	old := nlu.Learned
 	nlu.Learned = &nlu.Lessons{Mine: map[string]*nlu.Lesson{}, Common: map[string]string{}, Own: true, Shared: true}
 	t.Cleanup(func() { nlu.Learned = old })
-	return &App{dir: t.TempDir(), cfg: Config{Learn: true, Common: true}, e: atc.New(geo.Batumi)}
+	a := emptyApp()
+	a.Dir = t.TempDir()
+	a.Cfg = core.Config{Learn: true, Common: true}
+	a.E = atc.New(geo.Batumi)
+	return a
 }
 
-func downwindPilot(e *atc.Engine) *atc.Pilot {
+func downwindPilot(e *atc.Engine) *model.Pilot {
 	p := e.Pilot("own", "Colt 1-1")
-	p.Phase, p.Svc, p.Contacted, p.Greeted = atc.PhPattern, station.Tower, true, true
+	p.Phase, p.Svc, p.Contacted, p.Greeted = model.PhPattern, station.Tower, true, true
 	return p
 }
 
 func TestLearnRephrase(t *testing.T) {
 	a := withLessons(t)
-	e := a.e
+	e := a.E
 	var out []string
-	e.Out = func(_ *atc.Pilot, s string) { out = append(out, s) }
-	e.Teach = a.taughtBy
+	e.Out = func(_ *model.Pilot, s string) { out = append(out, s) }
+	e.Teach = a.Lessons.TaughtBy
 	bad := "Colt 1-1, zorglub runway 13"
 	for i, want := range []string{"", "confirm downwind"} {
 		p := downwindPilot(e)
@@ -56,7 +62,7 @@ func TestLearnRephrase(t *testing.T) {
 	}
 	// File read back at the next startup.
 	nlu.Learned.Mine = map[string]*nlu.Lesson{}
-	a.startLessons()
+	a.Lessons.StartLessons()
 	if in, sure := nlu.Learned.Find("", "zorglub runway 31"); in != "downwind" || !sure {
 		t.Fatal(in, sure)
 	}
@@ -89,8 +95,8 @@ func TestLearnSafety(t *testing.T) {
 	if q := nlu.Parse("Colt 1-1, on final runway 13", "Colt 1-1", nil, geo.Batumi); q.Intent != "final" || q.Learned {
 		t.Error("a known phrase must not go through learning")
 	}
-	a.cfg.Learn = false
-	a.taughtBy(&atc.Pilot{}, "", "abcdef", "base", 2)
+	a.Cfg.Learn = false
+	a.Lessons.TaughtBy(&model.Pilot{}, "", "abcdef", "base", 2)
 	if nlu.Learned.Mine["abcdef"] != nil {
 		t.Error("learned despite the setting")
 	}
@@ -98,27 +104,27 @@ func TestLearnSafety(t *testing.T) {
 
 func TestLearnSend(t *testing.T) {
 	a := withLessons(t)
-	a.cfg.Pilot = "Gribouille"
-	nlu.Learned.Teach("", "zorglub runway 13", "downwind", atc.PhPattern, "", 2)
-	nlu.Learned.Teach("", "gribouille zorg", "base", atc.PhPattern, "", 2)
-	nlu.Learned.Teach("", "plouf", "base", atc.PhPattern, "", 1)
-	v := a.lessonsView()
+	a.Cfg.Pilot = "Gribouille"
+	nlu.Learned.Teach("", "zorglub runway 13", "downwind", model.PhPattern, "", 2)
+	nlu.Learned.Teach("", "gribouille zorg", "base", model.PhPattern, "", 2)
+	nlu.Learned.Teach("", "plouf", "base", model.PhPattern, "", 1)
+	v := a.Lessons.LessonsView()
 	if !strings.Contains(v.Body, "zorglub => downwind ; zorglub runway # ; x2 ; en") || strings.Contains(v.Body, "ribouille") || strings.Contains(v.Body, "plouf") {
 		t.Fatal(v.Body)
 	}
 	if !strings.HasPrefix(v.URL, "https://github.com/") || !strings.Contains(v.URL, "zorglub") {
 		t.Fatal(v.URL)
 	}
-	a.lessonsSent(false)
-	if a.lessonsView().Body != "" {
+	a.Lessons.LessonsSent(false)
+	if a.Lessons.LessonsView().Body != "" {
 		t.Error("offered twice")
 	}
-	a.lessonsSent(true)
-	if a.lessonsView().Body == "" {
+	a.Lessons.LessonsSent(true)
+	if a.Lessons.LessonsView().Body == "" {
 		t.Error("not put back to be sent")
 	}
-	a.forgetLesson("")
-	if b, _ := os.ReadFile(filepath.Join(a.dir, "apprentissage.json")); strings.Contains(string(b), "zorglub") {
+	a.Lessons.ForgetLesson("")
+	if b, _ := os.ReadFile(filepath.Join(a.Dir, "apprentissage.json")); strings.Contains(string(b), "zorglub") {
 		t.Error("not forgotten")
 	}
 }

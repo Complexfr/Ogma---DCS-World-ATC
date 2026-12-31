@@ -31,7 +31,7 @@ func TestCrossing(t *testing.T) {
 	if !r.wait(1200, func() bool { return strings.Contains(r.Last, "cross runway") }) {
 		t.Fatal("never cleared", r.log)
 	}
-	rw := r.E.CrossName(r.P, r.P.Cross[0])
+	rw := r.E.Ground.CrossName(r.P, r.P.Cross[0])
 	if !strings.Contains(r.Out[0], "hold short runway "+rw) || !strings.Contains(r.Last, "cross runway "+rw) {
 		t.Error("runway name changed along the way:", r.Out[0], r.Last)
 	}

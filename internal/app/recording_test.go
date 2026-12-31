@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"ogma/internal/adapter/store"
+	"ogma/internal/app/logs"
 	"ogma/internal/domain/analysis"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/sim"
@@ -27,11 +28,11 @@ type recFlight struct {
 
 func newRecFlight(t *testing.T) *recFlight {
 	r := &recFlight{a: flownApp(t), now: time.Now()}
-	r.a.e.Now = func() time.Time { return r.now }
-	r.a.e.Slips, r.a.e.Relief = false, false
-	r.a.e.WindDir, r.a.e.WindKt, r.a.e.WindOK = 290, 6, true
-	r.a.e.QNH = 1013
-	r.a.plane = "F-16C_50"
+	r.a.E.Now = func() time.Time { return r.now }
+	r.a.E.Slips, r.a.E.Relief = false, false
+	r.a.E.WindDir, r.a.E.WindKt, r.a.E.WindOK = 290, 6, true
+	r.a.E.QNH = 1013
+	r.a.Plane = "F-16C_50"
 	r.s = sim.New(geo.Batumi)
 	return r
 }
@@ -39,11 +40,11 @@ func newRecFlight(t *testing.T) *recFlight {
 func (r *recFlight) run(sec float64) {
 	for i := 0; i < int(sec*4); i++ {
 		r.now = r.now.Add(250 * time.Millisecond)
-		r.s.Step(0.25, r.a.own())
-		r.s.Feed(r.a.e, r.now)
+		r.s.Step(0.25, r.a.Own())
+		r.s.Feed(r.a.E, r.now)
 		if r.now.Sub(r.now.Truncate(time.Second)) < 250*time.Millisecond {
-			r.a.e.Tick()
-			r.a.recTick(r.now)
+			r.a.E.Tick()
+			r.a.Recorder.RecTick(r.now)
 		}
 	}
 }
@@ -62,22 +63,22 @@ func TestRerun(t *testing.T) {
 		{200, "Batumi Ground, Colt 1-1, runway vacated, request taxi to parking"},
 	} {
 		r.run(x.wait)
-		r.a.hear(x.say, "")
+		r.a.Voices.Hear(x.say, "")
 	}
 	r.run(5)
-	r.a.recSave()
-	id := r.a.recd.id
-	ev, err := readRec(recPath(r.a.dir, id))
+	r.a.Session.RecSave()
+	id := r.a.Session.Recd.Id
+	ev, err := logs.ReadRec(logs.RecPath(r.a.Dir, id))
 	if err != nil {
 		t.Fatal(err)
 	}
-	st, _ := os.Stat(recPath(r.a.dir, id))
-	old := flown(ev)
-	if len(old.Msgs) != 5 || old.Msgs[0].Kind != gotOK || old.Msgs[2].Kind != gotLost {
+	st, _ := os.Stat(logs.RecPath(r.a.Dir, id))
+	old := logs.Flown(ev)
+	if len(old.Msgs) != 5 || old.Msgs[0].Kind != logs.GotOK || old.Msgs[2].Kind != logs.GotLost {
 		t.Fatalf("%+v", old)
 	}
-	res := rerun(ev)
-	rep := res.against(old)
+	res := logs.Rerun(ev)
+	rep := res.Against(old)
 	t.Log(len(ev), "events,", st.Size(), "bytes,", rep.Same, "identical,", len(old.Auto), "unprompted messages")
 	for _, d := range rep.Diffs {
 		t.Errorf("%s | %s\n  flight %s\n  replay %s", d.Verdict, d.Said, d.Old, d.New)
@@ -85,31 +86,31 @@ func TestRerun(t *testing.T) {
 
 	// A previous version that answered worse, or better.
 	worse := res
-	worse.Version, worse.Msgs = "0.1.0", append([]recMsg{}, res.Msgs...)
-	worse.Msgs[0].Got, worse.Msgs[0].Kind = []string{"Colt 1-1, say again."}, gotLost
-	worse.Msgs[2].Got, worse.Msgs[2].Kind = []string{"Colt 1-1, roger."}, gotOK
-	b, _ := json.Marshal(recReport{Result: worse})
-	os.WriteFile(rerunPath(r.a.dir, id), b, 0o644)
-	if !rerunNeeded(r.a.dir, "") || rerunNeeded(r.a.dir, id) {
+	worse.Version, worse.Msgs = "0.1.0", append([]logs.RecMsg{}, res.Msgs...)
+	worse.Msgs[0].Got, worse.Msgs[0].Kind = []string{"Colt 1-1, say again."}, logs.GotLost
+	worse.Msgs[2].Got, worse.Msgs[2].Kind = []string{"Colt 1-1, roger."}, logs.GotOK
+	b, _ := json.Marshal(logs.RecReport{Result: worse})
+	os.WriteFile(logs.RerunPath(r.a.Dir, id), b, 0o644)
+	if !logs.RerunNeeded(r.a.Dir, "") || logs.RerunNeeded(r.a.Dir, id) {
 		t.Error("rerunNeeded")
 	}
-	rerunAll(r.a.dir, "")
-	got, ok := readRerun(rerunPath(r.a.dir, id))
+	logs.RerunAll(r.a.Dir, "")
+	got, ok := logs.ReadRerun(logs.RerunPath(r.a.Dir, id))
 	if !ok || got.Before != "0.1.0" || len(got.Diffs) != 2 || got.Diffs[0].Verdict != "mieux" || got.Diffs[1].Verdict != "moins bien" {
 		t.Errorf("%+v", got.Diffs)
 	}
-	if s := r.a.rerunSum(); !strings.Contains(s, "Mieux compris : 1. Moins bien compris : 1.") {
+	if s := r.a.Recorder.RerunSum(); !strings.Contains(s, "Mieux compris : 1. Moins bien compris : 1.") {
 		t.Error(s)
 	}
-	if rerunNeeded(r.a.dir, "") {
+	if logs.RerunNeeded(r.a.Dir, "") {
 		t.Error("still to replay")
 	}
 }
 
 // oldRec rebuilds a recording from a flight older than 0.38.0: its track and its
 // transcript. Frequencies are deduced from the answers.
-func oldRec(f *analysis.Flight, r *analysis.Trail) []recEvent {
-	first, _ := nearestOn(r.Map, r.Own[0][1], r.Own[0][2])
+func oldRec(f *analysis.Flight, r *analysis.Trail) []logs.RecEvent {
+	first, _ := logs.NearestOn(r.Map, r.Own[0][1], r.Own[0][2])
 	sec := func(s string) float64 {
 		t, _ := time.Parse("15:04:05", s)
 		z, _ := time.Parse("15:04:05", r.T0)
@@ -122,24 +123,24 @@ func oldRec(f *analysis.Flight, r *analysis.Trail) []recEvent {
 			break
 		}
 	}
-	env := &recEnv{V: "avant", T0: r.T0, Map: r.Map, Field: first.Name, Theatre: geo.Theatre{Map: r.Map, Sure: true}, Call: call, QNH: 1013, WindOK: true, Sees: true}
-	l := []recEvent{}
+	env := &logs.RecEnv{V: "avant", T0: r.T0, Map: r.Map, Field: first.Name, Theatre: geo.Theatre{Map: r.Map, Sure: true}, Call: call, QNH: 1013, WindOK: true, Sees: true}
+	l := []logs.RecEvent{}
 	at := func(t float64) *geo.Airfield {
 		b := first
 		for _, p := range r.Own {
 			if p[0] <= t {
-				b, _ = nearestOn(r.Map, p[1], p[2])
+				b, _ = logs.NearestOn(r.Map, p[1], p[2])
 			}
 		}
 		return b
 	}
-	plane := func(k, id, typ string, t, lat, lon, alt float64) recEvent {
-		b, d := nearestOn(r.Map, lat, lon)
+	plane := func(k, id, typ string, t, lat, lon, alt float64) logs.RecEvent {
+		b, d := logs.NearestOn(r.Map, lat, lon)
 		g := 0.0
 		if d < 3000 && alt-b.ElevFt < 60 { // the airfield elevation is approximate
 			g = 1
 		}
-		return recEvent{K: k, T: t, ID: id, Type: typ, P: []float64{lat, lon, alt * geo.Ft, g}}
+		return logs.RecEvent{K: k, T: t, ID: id, Type: typ, P: []float64{lat, lon, alt * geo.Ft, g}}
 	}
 	for i, p := range r.Own {
 		end := p[0] + 1
@@ -172,7 +173,7 @@ func oldRec(f *analysis.Flight, r *analysis.Trail) []recEvent {
 		t := math.Max(sec(x.Time), 1)
 		switch x.Who {
 		case "atc":
-			l = append(l, recEvent{K: "r", T: t + 0.2, Text: x.Text})
+			l = append(l, logs.RecEvent{K: "r", T: t + 0.2, Text: x.Text})
 		case "moi":
 			fd := at(t)
 			for _, y := range f.Lines[i+1 : min(i+2, len(f.Lines))] {
@@ -189,11 +190,11 @@ func oldRec(f *analysis.Flight, r *analysis.Trail) []recEvent {
 			if station.EnRoute(svc) {
 				hz = geo.ZoneOf[fd].Freqs(svc)
 			}
-			l = append(l, recEvent{K: "m", T: t + 0.1, Text: x.Text, F: hz, On: true})
+			l = append(l, logs.RecEvent{K: "m", T: t + 0.1, Text: x.Text, F: hz, On: true})
 		}
 	}
 	sort.SliceStable(l, func(i, j int) bool { return l[i].T < l[j].T })
-	return append([]recEvent{{K: "env", Env: env}}, l...)
+	return append([]logs.RecEvent{{K: "env", Env: env}}, l...)
 }
 
 // TestRecordedFlights replays the real flights kept outside the repository: OGMA_FLIGHTS=folder.
@@ -213,7 +214,7 @@ func TestRecordedFlights(t *testing.T) {
 	sort.Strings(l)
 	for _, f := range l {
 		id := strings.TrimSuffix(filepath.Base(f), ".json")
-		ev, err := readRec(name(id, ".rec"))
+		ev, err := logs.ReadRec(name(id, ".rec"))
 		if err != nil {
 			var fl analysis.Flight
 			var tr analysis.Trail
@@ -225,15 +226,15 @@ func TestRecordedFlights(t *testing.T) {
 			}
 			ev = oldRec(&fl, &tr)
 		}
-		res := rerun(ev)
-		base := flown(ev)
-		if r, ok := readRerun(name(id, ".rerun")); ok {
+		res := logs.Rerun(ev)
+		base := logs.Flown(ev)
+		if r, ok := logs.ReadRerun(name(id, ".rerun")); ok {
 			base = r.Result
 		}
-		rep := res.against(base)
+		rep := res.Against(base)
 		t.Logf("%s: %d messages, %d identical, compared with %s", id, len(res.Msgs), rep.Same, base.Version)
 		for i, x := range res.Auto {
-			t.Logf("  unprompted at %d s: %s", res.when[i], x)
+			t.Logf("  unprompted at %d s: %s", res.When[i], x)
 		}
 		for _, d := range rep.Diffs {
 			if d.Said == "" {
@@ -245,7 +246,7 @@ func TestRecordedFlights(t *testing.T) {
 			}
 		}
 		if os.Getenv("OGMA_WRITE") != "" {
-			b, _ := json.Marshal(recReport{Result: res})
+			b, _ := json.Marshal(logs.RecReport{Result: res})
 			os.WriteFile(name(id, ".rerun"), b, 0o644)
 		}
 	}

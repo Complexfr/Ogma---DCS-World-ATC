@@ -10,12 +10,13 @@ import (
 	"time"
 
 	"ogma/internal/adapter/dcs"
+	"ogma/internal/app/core"
 )
 
 // Damaged messages from DCS, SRS and the window must not break anything.
 func TestGarbageInput(t *testing.T) {
 	a := newApp(t.TempDir())
-	a.cfg.Source = "dcs"
+	a.Cfg.Source = "dcs"
 	r := rand.New(rand.NewSource(1))
 	kinds := []string{"o", "w", "s", "m", "h", "c", "", "zz"}
 	num := func() any {
@@ -45,12 +46,12 @@ func TestGarbageInput(t *testing.T) {
 			continue
 		}
 		try(string(b), func() {
-			a.onExport(m)
+			a.Link.OnExport(m)
 			if i%50 == 0 {
-				a.mu.Lock()
-				a.e.Tick()
-				a.e.CurrentAtis()
-				a.mu.Unlock()
+				a.Mu.Lock()
+				a.E.Tick()
+				a.E.CurrentAtis()
+				a.Mu.Unlock()
 				if _, err := json.Marshal(a.state(0)); err != nil {
 					t.Fatalf("state unreadable by the window after %s: %v", b, err)
 				}
@@ -63,7 +64,7 @@ func TestGarbageInput(t *testing.T) {
 		c := map[string]any{"Cmd": cmd, "Arg": args[r.Intn(len(args))]}
 		if cmd == "config" {
 			o := map[string]any{}
-			d, _ := json.Marshal(defaults())
+			d, _ := json.Marshal(core.Defaults())
 			json.Unmarshal(d, &o)
 			for k := range o {
 				if k == "Shared" || k == "shared" || strings.HasPrefix(strings.ToLower(k), "mic") {
@@ -93,7 +94,7 @@ func TestGarbageInput(t *testing.T) {
 // another goroutine changes it (run with -race).
 func TestAllAtOnce(t *testing.T) {
 	a := newApp(t.TempDir())
-	a.cfg.Source = "dcs"
+	a.Cfg.Source = "dcs"
 	stop := time.Now().Add(3 * time.Second)
 	var wg sync.WaitGroup
 	work := func(f func(i int)) {
@@ -110,14 +111,14 @@ func TestAllAtOnce(t *testing.T) {
 		b := fmt.Sprintf(`{"k":"s","id":"1","type":"FA-18C_hornet","pilot":"x","lat":%f,"lon":41.6,"alt":500,"agl":%d,"own":true,"ok":true}`, 41.6+float64(i%300)/1e4, i%900)
 		var m dcs.ExportMsg
 		if json.Unmarshal([]byte(b), &m) == nil {
-			a.onExport(m)
+			a.Link.OnExport(m)
 		}
 	})
 	work(func(i int) {
 		b := fmt.Sprintf(`{"k":"w","o":[{"id":"%d","type":"F-16C_50","pilot":"y","lat":41.6,"lon":%f,"alt":900,"agl":800}]}`, i%9, 41.5+float64(i%300)/1e4)
 		var m dcs.ExportMsg
 		if json.Unmarshal([]byte(b), &m) == nil {
-			a.onExport(m)
+			a.Link.OnExport(m)
 		}
 	})
 	said := []string{"request taxi", "ready for departure", "inbound for landing", "wind", "say again", "demande roulage"}
@@ -129,7 +130,7 @@ func TestAllAtOnce(t *testing.T) {
 		work(func(i int) { a.state(0) })
 	}
 	work(func(i int) {
-		c := defaults()
+		c := core.Defaults()
 		c.Press, c.Moods = []string{"", "inhg", "hpa"}[i%3], i%3 == 0
 		b, _ := json.Marshal(map[string]any{"Cmd": "config", "Config": c})
 		if i%20 == 0 {
@@ -137,9 +138,9 @@ func TestAllAtOnce(t *testing.T) {
 		}
 	})
 	work(func(i int) {
-		a.mu.Lock()
-		a.e.Tick()
-		a.mu.Unlock()
+		a.Mu.Lock()
+		a.E.Tick()
+		a.Mu.Unlock()
 	})
 	wg.Wait()
 }

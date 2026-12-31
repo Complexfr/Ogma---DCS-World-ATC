@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/french"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/nlu"
@@ -54,13 +55,13 @@ func TestFrenchReadback(t *testing.T) {
 	n, bad := 0, 0
 	seen := map[string]bool{}
 	for _, l := range strings.Split(string(b), "\n") {
-		en := ReadbackText(l)
+		en := model.ReadbackText(l)
 		if en == "" || seen[en] {
 			continue
 		}
 		seen[en] = true
 		fr := french.FrSay(en+", Colt 1-1", "Colt 1-1")
-		for _, ph := range []string{PhTaxi, PhInbound, PhCleared} {
+		for _, ph := range []string{model.PhTaxi, model.PhInbound, model.PhCleared} {
 			e := New(geo.Batumi)
 			p := e.Pilot("own", "Colt 1-1")
 			p.Phase = ph

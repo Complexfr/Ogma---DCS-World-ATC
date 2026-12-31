@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/nlu"
 	"ogma/internal/domain/station"
@@ -46,12 +46,12 @@ func TestPresetVoice(t *testing.T) {
 			x := strings.TrimSpace(rec.Transcribe(a, sr))
 			good := false
 			if c := strings.Contains(s, "niner"); c || strings.Contains(s, "one four") {
-				good = atc.SaidChannel(x) == map[bool]int{true: 9, false: 14}[c]
+				good = desk.SaidChannel(x) == map[bool]int{true: 9, false: 14}[c]
 			} else {
 				r := simkit.PresetRig(t)
 				p := r.E.SidePilot(station.Awacs)
 				p.Svc = station.Awacs
-				r.E.BoatOn(p, station.Marshal)
+				r.E.Carrier.BoatOn(p, station.Marshal)
 				var q nlu.Parsed
 				good = r.E.PresetTalk(p, nlu.Normalize(x, "Colt 1-1", geo.Batumi, &q), x, "")
 			}

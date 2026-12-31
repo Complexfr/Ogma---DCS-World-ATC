@@ -12,11 +12,14 @@ One command, the same as CI, on any system with Go 1.27:
 go run ./tools/check          # formatting, go.mod, vet, Windows build, layers, repository rules (under a minute)
 go run ./tools/check test     # full test suite, in parallel shards
 go run ./tools/check race     # race detector, without the long flights
+go run ./tools/check fuzz     # random data sent to what reads the network, 20 s per target
 go test -run '^TestName$' ./internal/domain/atc   # one test
 ```
 
 - Before you call a change done: `check`, then `check test`. Add `check race` if you touched a
-  goroutine, `a.mu`, SRS or HTTP.
+  goroutine, `a.Mu`, SRS or HTTP, and `check fuzz` if you touched what reads a network message.
+- `check test` gives the share of the code the tests run. CI refuses less than `minCover`
+  (`tools/check/main.go`): raise it when the tests improve, never lower it to pass.
 - The Lua tests need `lua5.1` and `lua-socket`. Without them, or without voice models or an SRS
   server, tests are skipped, not passed: say which ones.
 - Close Ogma first: the tests use its UDP ports. On Windows, a test may open a firewall prompt.
@@ -33,12 +36,27 @@ go test -run '^TestName$' ./internal/domain/atc   # one test
   - files of the data folder: read them through `store.DataPath`, delete them with
     `store.Remove` (an old copy would come back), rename them in `store/migrate.go`.
   - JSON keys, command-line flags, `/api/...` routes, SRS message formats.
-- **Lock**: `a.mu` (`internal/app`) protects `App` and `Engine`. Comments say "lock held" when the caller must hold
-  it. Use `a.under(func() {...})` or `locked(a, func() T {...})`, never a bare `Lock` without `defer`:
+- **One class per file**: a file has at most one type with methods, and the file that declares it has its
+  name in lower case (`Voices` in `voices.go`, then `_windows` or `_other` if needed). More files may hold the
+  rest of its methods, and its small data types may stay beside it. `check` refuses the others.
+- **Short functions**: 15 paths at most (each `if`, `case`, loop, `&&` and `||` adds one). Older ones
+  are listed in `tools/check/complex.txt`, with a number that may only go down: split one when you
+  change it. In a pull request, CI compares the list with the target branch and refuses a new line or a
+  bigger number; a function that moves to another package keeps its line.
+- **Lock**: `a.Mu` (`core.State`) protects `App` and `Engine`. Comments say "lock held" when the caller must hold
+  it. Use `a.Under(func() {...})` or `core.Locked(a.State, func() T {...})`, never a bare `Lock` without `defer`:
   net/http recovers panics, and a kept lock freezes the program. No network or disk wait under it
   (saving or deleting small files still does: do not add others).
+- **Background work** starts with `a.Life.Go`, waits with `a.Life.Pause` or `a.Life.Every`, never with a
+  bare `go` loop or `time.Sleep`: closing Ogma stops it and waits for it, two seconds at most (`close`, in
+  `app/running.go`). What opens a port, a file or a connection is closed there too, and must check that Ogma
+  is not already closing: `a.Life.Go` returns false then. The port of the window is freed last, because an
+  updated Ogma starts as soon as it is free. Tests never use the real microphone or keyboard: they set
+  `Voices.Open`, `Pressed` and `Scan` (only `TestWindowsAudio` does, if `OGMA_WIN` is set).
+- **Fixed ports**: a test that listens on 47811 or 47813, or starts a whole Ogma (`runApp`), goes in the
+  `ports` list of `tools/check/main.go`.
 - **Privacy**: the microphone never leaves the PC. Reports go through `scrubber`. Log lines reach a
-  report only if their prefix is in `logKept` (`report.go`): change both together.
+  report only if their prefix is in `logKept` (`app/reports`): change both together.
 - **Safety in DCS**: scripts talk to 127.0.0.1 only and change nothing in the mission unless the
   player ticked the option.
 - Do not touch `CHANGELOG.md`, `CHANGELOG.fr.md`, `release.yml` or `version` unless you are preparing
@@ -59,16 +77,26 @@ main.go ──> internal/app ──> internal/adapter/* ──> internal/domain/
 ```
 
 - **`internal/domain`** has the rules. No disk, network, window, or third-party module: it asks
-  through a port. Ports: `atc.Ports` (what the controller says and orders, and the time) and
+  through a port. Ports: `desk.Ports` (what the controller says and orders, and the time) and
   `port.Storage` (one saved document).
 - **`internal/adapter`** has one package per outside system. An adapter may use the domain and other
   adapters, never `internal/app`.
-- **`internal/app`** holds the state (`App`), the lock, the HTTP pages and the commands. It reaches
-  the voice and the microphone through the interfaces of `ports.go`.
+- **`internal/app`** assembles the program (`App`, in `app.go`), with its commands and its HTTP routes. Each
+  part is a component in a sub-package. It reaches the voice and the microphone through interfaces
+  (`core/state.go`; `ports.go` checks that the adapters fit).
 - **`internal/testkit`** is for tests only: `simkit` flies the simulator, `testkit` has the fake SRS
   server and `Path`, which finds a file of the repository.
 - `go run ./tools/check` refuses an import that goes the wrong way, in every file except tests, whatever
   its build tags; the domain may only import the standard packages listed there. The compiler refuses cycles.
+- **Components** share one way to work, in the engine (`domain/atc`) and in the application
+  (`internal/app`): the shared data is in one structure (`desk.State`, `core.State`), each component
+  embeds the base (`desk.Desk`, `core.Base`) and has a field for each component it uses, and one
+  function connects them all (`wire`). A component only uses lower ones, so the compiler refuses
+  cycles; what must go up goes through a function field, set in `emptyApp`.
+  - engine, from the lowest: `model` (data), `desk` (shared state, radio), `flightdata`, `tower`, `civil`,
+    `carrier`, `coach`, `tactical`, `ambiance`, then `atc`, which hears and answers.
+  - application, from the lowest: `core` (state, settings, lock, `Life`), `logs`, `cockpit`, `party`, `multi`, `radio`,
+    `play`, `voices`, `web`, `reports`, `update`, `link`, then `app`.
 - Domain packages, from the lowest: `station`, `geo`, `phrase`, `traffic`, `french`, `nlu`, `atc`,
   `sim`, `analysis`. A function goes in the lowest package that has all it needs.
 - Export a name only if another package uses it. A field exported in a structure sent as JSON needs
@@ -81,24 +109,29 @@ main.go ──> internal/app ──> internal/adapter/* ──> internal/domain/
 |---|---|
 | Version, embedded changelog | `main.go`: must stay at the root |
 | Embedded files | `assets/`: must stay there, installed copies download two of them |
-| Startup, HTTP on 47810, settings, commands | `internal/app/main.go` |
-| ATC engine: phases, clearances, separation | `domain/atc`: `atc.go`, `ops.go`, `flight.go`, `sams.go`; `domain/sim` |
-| Understanding the pilot | `domain/nlu`: `nlu.go`, `side.go`, `learn.go`; `domain/french/frenchin.go` |
+| Startup, closing | `app/main.go`, `app/running.go` |
+| HTTP on 47810, commands of the window | `app/routes.go`, `app/command.go`; settings: `core/state.go`, `app/play/settings.go` |
+| ATC engine | `domain/atc`: what it hears (`hear.go`, `message.go`), answers (`act*.go`) and watches (`watch.go`); `domain/sim` |
+| Phases, clearances, separation, taxi | `domain/atc/tower` |
+| Understanding the pilot | `domain/nlu`: `rules.go` (phrases), `nlu.go`, `side.go`, `lessons.go`; `domain/french/frenchin.go` |
 | What ATC says, in French | `domain/french`, `assets/french*.txt`; spoken by `adapter/voice/frenchvoice.go` |
-| IFR, en-route, weather, ATIS | `domain/atc`: `ifr.go`, `regime.go`, `transition.go`, `weather.go`, `atis.go` |
-| Airfields, taxi routes, terrain | `domain/geo`; what ATC does with them: `domain/atc/taxi.go`, `relief.go` |
-| Military: AWACS, carrier, range, strike | `domain/atc`: `awacs.go`, `intercept.go`, `carrier.go`, `lso.go`, `score.go`, `raid.go` |
-| DCS link (UDP 47811 in, 47812 out) | `adapter/dcs`, `app/overlay.go`, `app/panel.go`, `assets/Ogma*.lua` |
-| Voice: recognition, synthesis | `adapter/voice` |
-| Windows: sound, keys, joysticks, tray | `adapter/desktop`; other systems: `sys_other.go`, `lib_unix.go` |
-| Multiplayer through SRS | `adapter/srs`, `app/shared.go`, `app/group.go`, `app/link.go` |
-| Missions and campaign | `adapter/mission`, `app/campaign.go` |
-| Review of flights, logbook | `domain/analysis`, `app/debrief.go`, `app/coach.go` |
-| Reports, recordings, crashes | `app`: `defect.go`, `report.go`, `recording.go`, `crash.go` |
+| IFR, en-route, flight plans | `domain/atc/civil`, `domain/atc/flightdata` |
+| Weather, ATIS, frequencies, radio range | `domain/atc/desk` |
+| Airfields, terrain | `domain/geo` |
+| Military: AWACS, range, strike; carrier | `domain/atc/tactical`; `domain/atc/carrier` |
+| Instructor, life on the radio | `domain/atc/coach`; `domain/atc/ambiance` |
+| DCS link (UDP 47811 in, 47812 out) | `adapter/dcs`, `app/link`, `app/web/panel.go`, `core/subtitles.go`, `assets/Ogma*.lua` |
+| Voice: recognition, synthesis | `adapter/voice`; microphone and radio keys: `app/voices` |
+| Windows: sound, keys, joysticks, tray | `adapter/desktop`, `app/tray_windows.go`; other systems: `sys_other.go`, `lib_unix.go` |
+| Multiplayer through SRS | `adapter/srs`, `app/multi` |
+| Missions, campaign, exercises | `adapter/mission`, `app/play` |
+| Review of flights, logbook, recordings, defects | `domain/analysis`, `app/logs`, `app/radio/coach.go` |
+| Reports, what is learned | `app/reports` |
+| Phone page | `app/web/phone.go` |
 | Data folder names, old and new | `adapter/store/migrate.go` |
-| Pages | `assets/*.html`, translated by `app/i18n.go` and `assets/i18n.js` |
+| Pages | `assets/*.html`, translated by `core/language.go` and `assets/i18n.js` |
 
-Except the first three lines, places are under `internal/`.
+Except the first two lines, places are under `internal/`; `core` is `internal/app/core`.
 
 ## Skills
 

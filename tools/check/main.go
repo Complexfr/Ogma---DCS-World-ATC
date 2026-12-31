@@ -5,6 +5,7 @@
 //	go run ./tools/check test     the test suite, in parallel shards
 //	go run ./tools/check race     the same with the race detector, without the long flights
 //	go run ./tools/check all      the three above
+//	go run ./tools/check fuzz     sends random data to what reads the network, 20 s each
 //	go run ./tools/check sync     rewrites .claude/skills from .agents/skills
 //
 // -shards n sets the number of shards; -short leaves out the long flights.
@@ -12,6 +13,7 @@ package main
 
 import (
 	"bytes"
+	"errors"
 	"flag"
 	"fmt"
 	"go/parser"
@@ -33,11 +35,15 @@ import (
 var (
 	// Long simulated flights, with nothing running in parallel: no use to the race detector.
 	long = regexp.MustCompile(`^(TestStressEngine|TestVectorsAboveTerrain|TestMarathon|TestEveryPoint|TestRandom|TestPlaces|TestManyPilots|TestCreateEverywhere)$`)
-	// These tests listen on Ogma's fixed UDP ports: never two at a time.
-	ports = regexp.MustCompile(`^(TestPanelLua|TestOverlayLua|TestExportLua)$`)
+	// These tests listen on Ogma's fixed ports: never two at a time.
+	ports = regexp.MustCompile(`^(TestPanelLua|TestOverlayLua|TestExportLua|TestExportPort|TestStartAndClose|TestCloseHearing|TestCloseHolds|TestCloseShared|TestWindowServer|TestPhoneServer|TestPhoneClosing)$`)
 
 	failed bool
 )
+
+// minCover is the share of the code the test suite must run, in percent. Raise it when the
+// tests improve. Only CI checks it, on Linux: elsewhere, tests without Lua are skipped.
+const minCover = 84.0
 
 func main() {
 	shards := flag.Int("shards", max(2, runtime.NumCPU()/2), "test shards run at the same time")
@@ -62,6 +68,8 @@ func main() {
 		static()
 		tests(false, *short, *shards)
 		tests(true, true, *shards)
+	case "fuzz":
+		fuzz()
 	case "sync":
 		for f, s := range pointers() {
 			os.MkdirAll(filepath.Dir(f), 0o755)
@@ -122,6 +130,7 @@ func static() {
 	defer os.RemoveAll(tmp)
 	run("Ogma.exe builds", []string{"GOOS=windows", "GOARCH=amd64", "CGO_ENABLED=0"}, "build", "-trimpath", "-ldflags", "-s -w -H windowsgui", "-o", filepath.Join(tmp, "Ogma.exe"), ".")
 	rule("comments are in English", french())
+	shape()
 	rule("the layers are respected (see Architecture in AGENTS.md)", layers())
 	rule(".claude/skills matches .agents/skills (go run ./tools/check sync)", stale())
 }
@@ -285,53 +294,20 @@ func tests(race, short bool, shards int) {
 		return
 	}
 	defer os.RemoveAll(tmp)
-	args, name := []string{"test", "-c"}, "tests"
+	cover, name := filepath.Join(tmp, "cover"), "tests"
+	os.Mkdir(cover, 0o755)
 	if race {
-		args, name = append(args, "-race"), "race"
+		cover, name = "", "race"
 	}
-	out, err := output(nil, "go", "list", "-f", "{{if or .TestGoFiles .XTestGoFiles}}{{.ImportPath}} {{.Dir}}{{end}}", "./...")
+	pkgs, out, err := buildTests(tmp, race)
 	if err != nil {
-		report(name+": packages", out, err)
-		return
-	}
-	type pkg struct{ name, dir, bin string }
-	var pkgs []pkg
-	args = append(args, "-o", tmp+string(filepath.Separator))
-	for _, l := range strings.Split(strings.TrimSpace(out), "\n") {
-		p, dir, _ := strings.Cut(strings.TrimSpace(l), " ")
-		bin := path.Base(p) + ".test"
-		if runtime.GOOS == "windows" {
-			bin += ".exe"
-		}
-		pkgs = append(pkgs, pkg{path.Base(p), dir, filepath.Join(tmp, bin)})
-		args = append(args, p)
-	}
-	if out, err := output(nil, "go", args...); err != nil {
 		report(name+": build", out, err)
 		return
 	}
-	parts := make([]map[int][]string, max(1, shards)+1) // tests of each package
-	for i := range parts {
-		parts[i] = map[int][]string{}
-	}
-	n := 0
-	for i, p := range pkgs {
-		list, err := output(nil, p.bin, "-test.list", "^Test")
-		if err != nil {
-			report(name+": list of "+p.name, list, err)
-			return
-		}
-		for _, t := range strings.Fields(list) {
-			switch {
-			case short && long.MatchString(t):
-			case ports.MatchString(t):
-				parts[0][i] = append(parts[0][i], t)
-			default:
-				k := 1 + n%(len(parts)-1)
-				parts[k][i] = append(parts[k][i], t)
-				n++
-			}
-		}
+	parts, out, err := deal(pkgs, short, shards)
+	if err != nil {
+		report(name+": list of the tests", out, err)
+		return
 	}
 	var wg sync.WaitGroup
 	var mu sync.Mutex
@@ -342,14 +318,11 @@ func tests(race, short bool, shards int) {
 				if len(part[i]) == 0 {
 					continue
 				}
-				c := exec.Command(p.bin, "-test.v", "-test.timeout", "30m", "-test.run", "^("+strings.Join(part[i], "|")+")$")
-				c.Dir = p.dir
-				b, err := c.CombinedOutput()
-				out := string(b)
+				out, err := p.run(part[i], cover)
 				mu.Lock()
 				pass += strings.Count(out, "\n--- PASS: ")
 				for _, l := range strings.Split(out, "\n") {
-					if t, ok := strings.CutPrefix(l, "--- SKIP: "); ok {
+					if t, ok := strings.CutPrefix(strings.TrimSpace(l), "--- SKIP: "); ok { // also a part of a test
 						skip = append(skip, strings.Fields(t)[0])
 					}
 				}
@@ -365,6 +338,107 @@ func tests(race, short bool, shards int) {
 	fmt.Printf("%s: %d passed, %d skipped in %s\n", name, pass, len(skip), time.Since(start).Round(time.Second))
 	if len(skip) > 0 {
 		fmt.Println("skipped:", strings.Join(skip, " "))
+	}
+	if !race {
+		covered(cover, os.Getenv("CI") != "" && runtime.GOOS == "linux" && !short)
+	}
+}
+
+// buildTests compiles the tests of every package in tmp. After a failure, it returns the
+// messages of go.
+func buildTests(tmp string, race bool) (pkgs []testPkg, out string, err error) {
+	args := []string{"test", "-c", "-cover", "-coverpkg=ogma/internal/domain/...,ogma/internal/adapter/...,ogma/internal/app/..."}
+	if race {
+		// The voice codec is C code translated to Go: it computes offsets from a null pointer,
+		// which the pointer checks added by -race refuse.
+		args = []string{"test", "-c", "-race", "-gcflags=github.com/kazzmir/opus-go/...=-d=checkptr=0"}
+	}
+	if out, err = output(nil, "go", "list", "-f", "{{if or .TestGoFiles .XTestGoFiles}}{{.ImportPath}} {{.Dir}}{{end}}", "./..."); err != nil {
+		return
+	}
+	args = append(args, "-o", tmp+string(filepath.Separator))
+	for _, l := range strings.Split(strings.TrimSpace(out), "\n") {
+		p, dir, _ := strings.Cut(strings.TrimSpace(l), " ")
+		bin := path.Base(p) + ".test"
+		if runtime.GOOS == "windows" {
+			bin += ".exe"
+		}
+		pkgs = append(pkgs, testPkg{path.Base(p), dir, filepath.Join(tmp, bin)})
+		args = append(args, p)
+	}
+	out, err = output(nil, "go", args...)
+	return
+}
+
+// deal shares the tests between the shards: for each of them, the tests of each package. The
+// first one has the tests that listen on fixed ports.
+func deal(pkgs []testPkg, short bool, shards int) (parts []map[int][]string, out string, err error) {
+	parts = make([]map[int][]string, max(1, shards)+1)
+	for i := range parts {
+		parts[i] = map[int][]string{}
+	}
+	n := 0
+	for i, p := range pkgs {
+		if out, err = output(nil, p.bin, "-test.list", "^Test"); err != nil {
+			return
+		}
+		for _, t := range strings.Fields(out) {
+			switch {
+			case short && long.MatchString(t):
+			case ports.MatchString(t):
+				parts[0][i] = append(parts[0][i], t)
+			default:
+				k := 1 + n%(len(parts)-1)
+				parts[k][i] = append(parts[k][i], t)
+				n++
+			}
+		}
+	}
+	return
+}
+
+// covered tells how much of the code the tests ran, from what they wrote in dir. enforce
+// refuses less than minCover.
+func covered(dir string, enforce bool) {
+	text := filepath.Join(dir, "all.txt")
+	out, err := output(nil, "go", "tool", "covdata", "textfmt", "-i="+dir, "-o="+text)
+	if err == nil {
+		out, err = output(nil, "go", "tool", "cover", "-func="+text)
+	}
+	m := regexp.MustCompile(`total:.*?([\d.]+)%`).FindStringSubmatch(out)
+	if err != nil || m == nil {
+		report("coverage", out, errors.Join(err, errors.New("not measured")))
+		return
+	}
+	n, _ := strconv.ParseFloat(m[1], 64)
+	if n < minCover && enforce {
+		report("coverage", "test what the change adds", fmt.Errorf("%.1f %% of the code, %.1f %% at least", n, minCover))
+		return
+	}
+	fmt.Printf("coverage: %.1f %% of the code\n", n)
+}
+
+// fuzz looks for data that crashes what reads the network. Go keeps what it finds in
+// testdata/fuzz: to commit with the fix, the test suite then checks it again.
+func fuzz() {
+	list, err := output(nil, "go", "test", "-list", "^Fuzz", "./...")
+	if err != nil {
+		report("fuzz: list", list, err)
+		return
+	}
+	var found []string
+	for _, l := range strings.Split(list, "\n") {
+		f := strings.Fields(l)
+		switch {
+		case len(f) == 1 && strings.HasPrefix(l, "Fuzz"):
+			found = append(found, f[0])
+		case len(f) > 1 && f[0] == "ok":
+			for _, t := range found {
+				out, err := output(nil, "go", "test", "-run", "^$", "-fuzz", "^"+t+"$", "-fuzztime", "20s", f[1])
+				report("fuzz "+f[1]+" "+t, out, err)
+			}
+			found = nil
+		}
 	}
 }
 

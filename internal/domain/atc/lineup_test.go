@@ -41,7 +41,7 @@ func TestReadyWords(t *testing.T) {
 		if r.Last != "" {
 			t.Errorf("too early: %q", r.Last)
 		}
-		if h := r.E.Hint(r.P); !strings.Contains(h.Say, "ready for departure") {
+		if h := r.E.Coach.Hint(r.P); !strings.Contains(h.Say, "ready for departure") {
 			t.Errorf("prompted phrase: %+v", h)
 		}
 		r.Hear("Colt 1-1, ready for departure")

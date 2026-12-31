@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/sim"
 	"ogma/internal/domain/station"
@@ -93,11 +93,11 @@ func TestCodesAndGear(t *testing.T) {
 	r := simkit.NewRig(t, "inbound")
 	r.Hear("Batumi Tower, Colt 1-1, inbound for landing")
 	r.Run(8)
-	r.E.SetXP(7700, false)
+	r.E.Regimes.SetXP(7700, false)
 	r.Run(2)
 	r.Want("say nature of emergency")
 	r.Run(8)
-	r.E.SetXP(7600, false)
+	r.E.Regimes.SetXP(7600, false)
 	r.Run(2)
 	r.Want("transmitting in the blind")
 	// Gear up on final, on an aircraft whose value is known to be reliable.
@@ -128,7 +128,7 @@ func TestNoFly(t *testing.T) {
 	r := simkit.NewRig(t, "far")
 	o := r.E.Tr.Own
 	lat, lon := geo.Batumi.Geo(o.Pos.Add(geo.DirVec(90).Mul(14 * geo.Nm)))
-	r.E.NoFly = []atc.NoFly{{Map: "Caucase", Name: "Bravo", Lat: lat, Lon: lon, Radius: 5, Range: false}}
+	r.E.Zones.NoFly = []model.NoFly{{Map: "Caucase", Name: "Bravo", Lat: lat, Lon: lon, Radius: 5, Range: false}}
 	r.S.Own.Q = []sim.Wp{{P: o.Pos.Add(geo.DirVec(90).Mul(40 * geo.Nm)), Alt: 4000, Spd: 300, Tag: ""}}
 	r.Until(60, "avertissement", r.Said("restricted area Bravo ahead"))
 	r.Until(200, "entrée", r.Said("you have entered restricted area Bravo"))

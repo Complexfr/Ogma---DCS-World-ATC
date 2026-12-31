@@ -4,7 +4,6 @@ package analysis
 import (
 	"fmt"
 	"math"
-	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -99,23 +98,6 @@ type skill struct {
 	Why   string  `json:"why"`
 }
 
-type phaseLoad struct {
-	Key   string  `json:"key"`
-	Name  string  `json:"name"`
-	Sec   int     `json:"sec"`
-	Said  int     `json:"said"`
-	Miss  int     `json:"miss"`  // problem messages, including unanswered instructions
-	Mute  int     `json:"mute"`  // unanswered instructions
-	React float64 `json:"react"` // median, 0 if not measured
-	NR    int     `json:"nr"`
-	Gap   float64 `json:"gap"`  // median
-	Rate  float64 `json:"rate"` // messages per minute
-	Load  int     `json:"load"` // 0 to 100, -1 without enough messages
-
-	reacts, gaps []float64
-	all          int
-}
-
 type radioPoint struct {
 	Title string `json:"title"`
 	Text  string `json:"text"`
@@ -129,19 +111,6 @@ type reaction struct {
 	V    float64 `json:"v"`
 	Ph   string  `json:"ph"`
 	Text string  `json:"text"`
-}
-
-type Report struct {
-	React  float64      `json:"react"` // median
-	NR     int          `json:"nr"`
-	Mute   int          `json:"mute"`
-	Again  int          `json:"again"`
-	Over   int          `json:"over"`
-	Skills []skill      `json:"skills"`
-	Phases []phaseLoad  `json:"phases"`
-	Good   []radioPoint `json:"good"`
-	Bad    []radioPoint `json:"bad"`
-	Reacts []reaction   `json:"reacts"`
 }
 
 // median, rounded to the hundredth.
@@ -168,27 +137,6 @@ const (
 )
 
 func ramp(v, lo, hi float64) float64 { return math.Max(0, math.Min(1, (v-lo)/(hi-lo))) }
-
-// estimate weights the available indicators; missing ones do not count.
-func (p *phaseLoad) estimate() {
-	p.Load = -1
-	if p.Said < 2 {
-		return
-	}
-	sum, w := 0.0, 0.0
-	add := func(v, k float64) { sum, w = sum+v*k, w+k }
-	if p.NR > 0 {
-		add(ramp(p.React, reactGood, reactBad), 40)
-	}
-	add(ramp(float64(p.Miss)/float64(p.Said+p.Mute), 0, missBad), 30)
-	if len(p.gaps) > 0 {
-		add(ramp(p.Gap, gapGood, gapBad), 20)
-	}
-	if p.Sec >= 30 {
-		add(ramp(p.Rate, 0, rateBad), 10)
-	}
-	p.Load = int(math.Round(sum / w * 100))
-}
 
 func daySec(s string) int {
 	t, err := time.Parse("15:04:05", s)
@@ -231,163 +179,6 @@ var badRadio = map[string]string{
 	"fluide":          "Prépare ta phrase avant d'appuyer sur la touche.",
 }
 
-// Instructions without an "echo" measurement, in flights from before 0.27.0.
-var reHes = regexp.MustCompile(`(?i)\b(um+|uh+|euh+|er)\b`)
-
-// Analyse builds the review from a flight's messages.
-func Analyse(f *Flight) Report {
-	r := Report{Skills: []skill{}, Phases: []phaseLoad{}, Good: []radioPoint{}, Bad: []radioPoint{}, Reacts: []reaction{}}
-	by := map[string]*phaseLoad{}
-	for _, l := range Legs {
-		by[l.Key] = &phaseLoad{Key: l.Key, Name: l.name, Sec: f.Time[l.Key]}
-	}
-	said, echo, first, start := 0, 0, 0, -1
-	faults := map[string]int{}
-	worst := map[string]FlightLine{}
-	var reacts, gaps []float64
-	for _, x := range f.Lines {
-		t := daySec(x.Time)
-		if start < 0 {
-			start = t
-		}
-		if t < start {
-			t += 86400 // past midnight
-		}
-		p := by[x.Ph]
-		if x.Who == "atc" || x.Who == "moi" {
-			if p != nil {
-				p.all++
-			}
-		}
-		if x.Mute {
-			if r.Mute++; p != nil {
-				p.Mute, p.Miss = p.Mute+1, p.Miss+1
-			}
-		}
-		if x.Who != "moi" || x.Grade == nil {
-			continue
-		}
-		said++
-		if x.Echo {
-			echo++
-		}
-		if x.First {
-			first++
-		}
-		if x.Again {
-			r.Again++
-		}
-		if x.Over {
-			r.Over++
-		}
-		bad := x.Again
-		for _, k := range x.Keys {
-			faults[k]++
-			bad = bad || k == "collationnement" || k == "incompris"
-			if w, ok := worst[k]; !ok || x.Score < w.Score {
-				worst[k] = x
-			}
-		}
-		if p != nil {
-			if p.Said++; bad {
-				p.Miss++
-			}
-		}
-		if x.Echo && x.React > 0 {
-			reacts = append(reacts, x.React)
-			r.Reacts = append(r.Reacts, reaction{t - start, x.Time, x.React, x.Ph, x.Text})
-			if p != nil {
-				p.reacts = append(p.reacts, x.React)
-			}
-			if w, ok := worst["vitesse"]; !ok || x.React > w.React {
-				worst["vitesse"] = x
-			}
-		}
-		if x.Dur >= 1 {
-			g := x.Gap
-			if reHes.MatchString(x.Text) {
-				g += 0.1
-			}
-			gaps = append(gaps, g)
-			if p != nil {
-				p.gaps = append(p.gaps, g)
-			}
-			if w, ok := worst["fluide"]; !ok || x.Gap > w.Gap {
-				worst["fluide"] = x
-			}
-		}
-	}
-	r.React, r.NR = math.Round(median(reacts)*10)/10, len(reacts)
-
-	add := func(k string, v float64, n int) {
-		v = math.Round(math.Max(0, math.Min(10, v))*10) / 10
-		r.Skills = append(r.Skills, skill{k, skillNames[k][0], v, -1, n, skillNames[k][1]})
-	}
-	part := func(k string, n, extra int) {
-		add(k, 10*float64(n-faults[k])/float64(n+extra), n+extra)
-	}
-	if n := echo + r.Mute; n >= 2 {
-		part("collationnement", echo, r.Mute)
-	}
-	if said >= 3 {
-		for _, k := range []string{"indicatif", "incompris", "mots", "long"} {
-			part(k, said, 0)
-		}
-	}
-	if first >= 2 {
-		part("station", first, 0)
-	}
-	if len(reacts) >= 2 {
-		add("vitesse", 10*(1-ramp(r.React, reactGood, reactBad)), len(reacts))
-	}
-	if len(gaps) >= 3 {
-		add("fluide", 10*(1-ramp(median(gaps), gapGood, gapBad)), len(gaps))
-	}
-	sort.SliceStable(r.Skills, func(i, j int) bool { return r.Skills[i].Score > r.Skills[j].Score })
-
-	for _, l := range Legs {
-		p := by[l.Key]
-		if p.Said == 0 && p.Mute == 0 && p.Sec < 30 {
-			continue
-		}
-		p.React, p.NR, p.Gap = math.Round(median(p.reacts)*10)/10, len(p.reacts), median(p.gaps)
-		if p.Sec >= 30 {
-			p.Rate = math.Round(float64(p.all)/float64(p.Sec)*600) / 10
-		}
-		p.estimate()
-		r.Phases = append(r.Phases, *p)
-	}
-
-	for _, s := range r.Skills {
-		if s.Score >= 8.5 && len(r.Good) < 3 {
-			r.Good = append(r.Good, radioPoint{Title: s.Name, Text: goodRadio[s.Key]})
-		}
-	}
-	for i := len(r.Skills) - 1; i >= 0 && len(r.Bad) < 3; i-- {
-		if s := r.Skills[i]; s.Score < 8 {
-			b := radioPoint{Title: s.Name, Text: badRadio[s.Key]}
-			if w, ok := worst[s.Key]; ok {
-				b.Said = w.Text
-				switch s.Key {
-				case "vitesse":
-					b.Tip = "Ta réponse a commencé après " + comma(w.React) + " s."
-				case "fluide":
-					b.Tip = fmt.Sprintf("%.0f %% de silence entre les mots.", w.Gap*100)
-				default:
-					if i := slices.Index(w.Keys, s.Key); i >= 0 && i < len(w.Tips) {
-						b.Tip = w.Tips[i]
-					}
-				}
-			}
-			r.Bad = append(r.Bad, b)
-		}
-	}
-	if s := r.Slowest(); s != nil {
-		r.Bad = append(r.Bad, radioPoint{Title: "Réactions plus lentes " + legAt(s.Key), Text: fmt.Sprintf("Ta réponse y vient en %s s, contre %s s sur tout le vol. C'est souvent la phase où le pilotage prend le plus d'attention : prépare tes messages avant d'y entrer.", comma(s.React), comma(r.React))})
-	}
-	return r
-}
-
 func comma(v float64) string { return strings.ReplaceAll(fmt.Sprintf("%.1f", v), ".", ",") }
 
 func legAt(k string) string {
@@ -397,28 +188,6 @@ func legAt(k string) string {
 		}
 	}
 	return ""
-}
-
-// Slowest is the phase where replies come clearly later.
-func (r *Report) Slowest() *phaseLoad {
-	var b *phaseLoad
-	for i := range r.Phases {
-		if p := &r.Phases[i]; p.NR >= 2 && p.NR < r.NR && p.React > 1.4*r.React && p.React > reactGood+1 && (b == nil || p.React > b.React) {
-			b = p
-		}
-	}
-	return b
-}
-
-// Heaviest is the phase with the highest estimated workload.
-func (r *Report) Heaviest() *phaseLoad {
-	var b *phaseLoad
-	for i := range r.Phases {
-		if p := &r.Phases[i]; p.Load >= 0 && (b == nil || p.Load > b.Load) {
-			b = p
-		}
-	}
-	return b
 }
 
 type Trend struct {

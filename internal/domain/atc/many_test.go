@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/desk"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/sim"
 	"ogma/internal/domain/traffic"
@@ -24,7 +26,7 @@ type player struct {
 	name string
 	e    *atc.Engine
 	s    *sim.Sim
-	p    *atc.Pilot
+	p    *model.Pilot
 	said map[string]time.Time
 	land int
 	deps int
@@ -51,9 +53,9 @@ func manyPilots(t *testing.T, seed int64, f *geo.Airfield, n int, minutes float6
 		x.e.Now = func() time.Time { return now }
 		pl = append(pl, x)
 	}
-	var peers []*atc.Engine
+	var peers []*desk.State
 	for _, x := range pl {
-		peers = append(peers, x.e)
+		peers = append(peers, x.e.State)
 	}
 	on := func(x *player) *traffic.Track {
 		if o := x.e.Tr.Own; o != nil && o.OnRunway(f) {
@@ -63,7 +65,7 @@ func manyPilots(t *testing.T, seed int64, f *geo.Airfield, n int, minutes float6
 	}
 	for _, x := range pl {
 		x.e.Peers = peers
-		x.e.Out = func(p *atc.Pilot, s string) {
+		x.e.Out = func(p *model.Pilot, s string) {
 			note("ATC   " + s)
 			if m := testkit.BadText.FindString(s); m != "" {
 				fault("texte : " + m)
@@ -79,10 +81,10 @@ func manyPilots(t *testing.T, seed int64, f *geo.Airfield, n int, minutes float6
 				if d, c := f.Rel(x.p.Rwy, y.e.Tr.Own.Pos); strings.Contains(s, "takeoff") && math.Abs(d) < 5*geo.Nm {
 					note(fmt.Sprintf("      %s %s piste %s L=%.2f d=%.2f c=%.0f agl=%.0f gs=%.0f sol=%v trk=%.0f", y.name, y.p.Phase, y.p.Rwy, f.Length/geo.Nm, d/geo.Nm, c, y.e.Tr.Own.Agl(f), y.e.Tr.Own.GS, y.e.Tr.Own.Ground, y.e.Tr.Own.Trk))
 				}
-				if y.p.Phase == atc.PhTakeoff && y.e.Tr.Own.Ground && (o == nil || o.GS < 40) {
+				if y.p.Phase == model.PhTakeoff && y.e.Tr.Own.Ground && (o == nil || o.GS < 40) {
 					fault("runway given to " + x.name + " alors que " + y.name + " is cleared for takeoff")
 				}
-				if o != nil && o.GS < 40 && y.p.Phase != atc.PhNew && !strings.Contains(s, "line up") {
+				if o != nil && o.GS < 40 && y.p.Phase != model.PhNew && !strings.Contains(s, "line up") {
 					fault("runway given to " + x.name + ", occupied by " + y.name + " " + y.p.Phase)
 				}
 				if !strings.Contains(s, "cleared to land") {
@@ -131,23 +133,23 @@ func manyPilots(t *testing.T, seed int64, f *geo.Airfield, n int, minutes float6
 			o := x.e.Tr.Own
 			l, d := o.Leg(f, x.p.Rwy)
 			switch {
-			case o.Ground && x.p.Phase == atc.PhNew && len(x.s.Own.Q) == 0 && !o.OnRunway(f):
+			case o.Ground && x.p.Phase == model.PhNew && len(x.s.Own.Q) == 0 && !o.OnRunway(f):
 				if r.Intn(30) == 0 {
 					say(x, "taxi", "request taxi", 120)
 				}
-			case o.Ground && (x.p.Phase == atc.PhTaxi || x.p.Phase == atc.PhHold) && len(x.s.Own.Q) == 0:
+			case o.Ground && (x.p.Phase == model.PhTaxi || x.p.Phase == model.PhHold) && len(x.s.Own.Q) == 0:
 				say(x, "ready", "holding short, ready for departure", 90)
-			case x.p.Phase == atc.PhDep && !o.Ground && o.Pos.Sub(f.Center()).Len() > 4*geo.Nm:
+			case x.p.Phase == model.PhDep && !o.Ground && o.Pos.Sub(f.Center()).Len() > 4*geo.Nm:
 				x.deps++
-				x.p.Phase = atc.PhInbound
+				x.p.Phase = model.PhInbound
 				say(x, "inbound", "inbound for landing", 60)
 			case !o.Ground && !x.p.Contacted:
 				say(x, "inbound", "inbound for landing", 60)
-			case x.p.Phase == atc.PhInbound && l == "downwind":
+			case x.p.Phase == model.PhInbound && l == "downwind":
 				say(x, "downwind", "downwind", 150)
-			case (x.p.Phase == atc.PhInbound || x.p.Phase == atc.PhPattern) && l == "final" && d < 3.5*geo.Nm:
+			case (x.p.Phase == model.PhInbound || x.p.Phase == model.PhPattern) && l == "final" && d < 3.5*geo.Nm:
 				say(x, "final", "on final, gear down", 60)
-			case x.p.Phase == atc.PhRollout && !o.OnRunway(f):
+			case x.p.Phase == model.PhRollout && !o.OnRunway(f):
 				x.land++
 				say(x, "vacated", "runway vacated", 30)
 			}
@@ -155,7 +157,7 @@ func manyPilots(t *testing.T, seed int64, f *geo.Airfield, n int, minutes float6
 		for a, x := range pl {
 			for _, y := range pl[a+1:] {
 				p, q := on(x), on(y)
-				if p != nil && q != nil && p.Pos.Sub(q.Pos).Len() < 600 && math.Max(p.GS, q.GS) > 60 && x.p.Phase != atc.PhLineup && y.p.Phase != atc.PhLineup && x.p.Phase != atc.PhNew && y.p.Phase != atc.PhNew && !together[x.name+y.name] {
+				if p != nil && q != nil && p.Pos.Sub(q.Pos).Len() < 600 && math.Max(p.GS, q.GS) > 60 && x.p.Phase != model.PhLineup && y.p.Phase != model.PhLineup && x.p.Phase != model.PhNew && y.p.Phase != model.PhNew && !together[x.name+y.name] {
 					together[x.name+y.name] = true
 					fault(fmt.Sprintf("%s (%s) and %s (%s) on the runway together", x.name, x.p.Phase, y.name, y.p.Phase))
 				}

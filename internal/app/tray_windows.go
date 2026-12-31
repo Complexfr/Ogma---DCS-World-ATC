@@ -3,7 +3,6 @@ package app
 import (
 	"errors"
 	"log"
-	"os"
 	"runtime"
 	"strings"
 	"time"
@@ -13,13 +12,15 @@ import (
 
 	"ogma/internal/adapter/desktop"
 	"ogma/internal/adapter/online"
+	"ogma/internal/app/core"
 )
 
 type tray struct {
-	a    *App
-	hwnd uintptr
-	icon uintptr
-	ok   bool
+	a       *App
+	hwnd    uintptr
+	icon    uintptr
+	ok      bool
+	restart uintptr // message of Explorer when it starts again
 }
 
 func (t *tray) send(op uintptr, tip, title, text string) bool {
@@ -38,16 +39,16 @@ func (t *tray) send(op uintptr, tip, title, text string) bool {
 }
 
 func (t *tray) tip() string {
-	t.a.mu.Lock()
-	defer t.a.mu.Unlock()
-	_, s, _ := t.a.dcsState()
-	return "Ogma " + online.Version + "\n" + t.a.tr(s)
+	t.a.Mu.Lock()
+	defer t.a.Mu.Unlock()
+	_, s, _ := t.a.Rights.DcsState()
+	return "Ogma " + online.Version + "\n" + t.a.Tr(s)
 }
 
 func (t *tray) tr(s string) string {
-	t.a.mu.Lock()
-	defer t.a.mu.Unlock()
-	return t.a.tr(s)
+	t.a.Mu.Lock()
+	defer t.a.Mu.Unlock()
+	return t.a.Tr(s)
 }
 
 func (t *tray) notify(title, text string) {
@@ -55,15 +56,14 @@ func (t *tray) notify(title, text string) {
 	log.Printf("message: %s (shown: %v)", title, t.send(desktop.NimMod, t.tip(), title, text))
 }
 
-func (t *tray) quit() {
+// leave closes the windows and removes the icon.
+func (t *tray) leave() {
 	for _, h := range []uintptr{desktop.UiWindow(), desktop.WindowNamed(desktop.RadiosTitle)} {
 		if h != 0 {
 			desktop.PostMsg.Call(h, desktop.WmClose, 0, 0)
 		}
 	}
 	t.send(desktop.NimDel, "", "", "")
-	t.a.lastSave(3 * time.Second)
-	os.Exit(0)
 }
 
 func (t *tray) menu() {
@@ -87,25 +87,25 @@ func (t *tray) menu() {
 	desktop.DestroyMenu.Call(m)
 	switch r {
 	case desktop.MOpen:
-		go showUI(t.a.dir)
+		go showUI(t.a.Dir)
 	case desktop.MRadios:
-		go showRadios(t.a.dir)
+		go showRadios(t.a.Dir)
 	case desktop.MUpdate:
 		if err := desktop.ApplyUpdate(); err != nil {
 			log.Print("update: ", err)
 			t.notify("Mise à jour impossible", err.Error())
 			return
 		}
-		t.quit()
+		core.Exit()
 	case desktop.MQuit:
-		t.quit()
+		core.Exit()
 	}
 }
 
 // showRadios opens the radios page, kept above the other windows.
 func showRadios(dir string) {
 	if desktop.WindowNamed(desktop.RadiosTitle) == 0 {
-		desktop.OpenWindow("http://"+uiAddr+"/radios", dir, "620,360")
+		desktop.OpenWindow("http://"+core.UiAddr+"/radios", dir, "620,360")
 	}
 	for i := 0; i < 60; i++ {
 		if h := desktop.WindowNamed(desktop.RadiosTitle); h != 0 {
@@ -127,7 +127,7 @@ func showUI(dir string) {
 		desktop.SetFore.Call(h)
 		return
 	}
-	desktop.OpenWindow("http://"+uiAddr+"/", dir, "1180,820")
+	desktop.OpenWindow("http://"+core.UiAddr+"/", dir, "1180,820")
 }
 
 // runTray shows the icon and only returns on failure.
@@ -143,22 +143,8 @@ func runTray(a *App) error {
 		log.Print("program icon not found, using the Windows icon")
 		t.icon, _, _ = desktop.LoadImage.Call(0, 32512, 1, 0, 0, 0x8000) // IDI_APPLICATION, shared
 	}
-	restart, _, _ := desktop.RegMsg.Call(uintptr(unsafe.Pointer(desktop.W16("TaskbarCreated"))))
-	proc := windows.NewCallback(func(h, m, wp, lp uintptr) uintptr {
-		switch {
-		case m == desktop.WmTray && (lp&0xFFFF == 0x202 || lp&0xFFFF == 0x405): // left click, or click on the message
-			go showUI(a.dir)
-		case m == desktop.WmTray && lp&0xFFFF == 0x205: // right click
-			t.menu()
-		case m == restart && restart != 0: // Explorer has restarted
-			t.send(desktop.NimAdd, t.tip(), "", "")
-		default:
-			r, _, _ := desktop.DefWin.Call(h, m, wp, lp)
-			return r
-		}
-		return 0
-	})
-	c := desktop.WndClass{Proc: proc, Inst: uintptr(inst), Name: desktop.W16("OgmaNotification")}
+	t.restart, _, _ = desktop.RegMsg.Call(uintptr(unsafe.Pointer(desktop.W16("TaskbarCreated"))))
+	c := desktop.WndClass{Proc: windows.NewCallback(t.message), Inst: uintptr(inst), Name: desktop.W16("OgmaNotification")}
 	c.Size = uint32(unsafe.Sizeof(c))
 	desktop.RegisterCls.Call(uintptr(unsafe.Pointer(&c)))
 	t.hwnd, _, _ = desktop.CreateWin.Call(0, uintptr(unsafe.Pointer(c.Name)), uintptr(unsafe.Pointer(desktop.W16("Ogma notification"))), 0, 0, 0, 0, 0, 0, 0, uintptr(inst), 0)
@@ -174,7 +160,8 @@ func runTray(a *App) error {
 		return errors.New("icône refusée par Windows")
 	}
 	log.Print("notification icon shown")
-	exit = t.quit
+	leave := t.leave
+	a.farewell.Store(&leave)
 	go t.watch()
 	var m desktop.WinMsg
 	for {
@@ -184,6 +171,24 @@ func runTray(a *App) error {
 		desktop.TranslateMsg.Call(uintptr(unsafe.Pointer(&m)))
 		desktop.DispatchMsg.Call(uintptr(unsafe.Pointer(&m)))
 	}
+}
+
+// message handles what Windows sends to the hidden window of the icon.
+func (t *tray) message(h, m, wp, lp uintptr) uintptr {
+	switch {
+	case m == desktop.WmTray && (lp&0xFFFF == 0x202 || lp&0xFFFF == 0x405): // left click, or click on the message
+		go showUI(t.a.Dir)
+	case m == desktop.WmTray && lp&0xFFFF == 0x205: // right click
+		t.menu()
+	case m == desktop.WmEndSession && wp != 0: // Windows is closing: it kills Ogma right after
+		t.a.close()
+	case m == t.restart && t.restart != 0: // Explorer has restarted
+		t.send(desktop.NimAdd, t.tip(), "", "")
+	default:
+		r, _, _ := desktop.DefWin.Call(h, m, wp, lp)
+		return r
+	}
+	return 0
 }
 
 // watch warns when the window closes and keeps the tooltip up to date.

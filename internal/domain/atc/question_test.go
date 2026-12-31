@@ -3,15 +3,16 @@ package atc
 import (
 	"testing"
 
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/nlu"
 )
 
 func TestRepair(t *testing.T) {
 	for _, c := range []struct{ text, phase, intent string }{
-		{"Colton one, don't mean the runway one three", PhPattern, "downwind"},
-		{"Colt one one Hanway vacated", PhRollout, "vacated"},
-		{"Colt one one, are born", PhDep, "airborne"},
+		{"Colton one, don't mean the runway one three", model.PhPattern, "downwind"},
+		{"Colt one one Hanway vacated", model.PhRollout, "vacated"},
+		{"Colt one one, are born", model.PhDep, "airborne"},
 	} {
 		e := New(geo.Batumi)
 		p := e.Pilot("own", "Colt 1-1")

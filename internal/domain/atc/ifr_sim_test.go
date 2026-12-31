@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/sim"
 	"ogma/internal/domain/station"
@@ -105,7 +106,7 @@ func TestMissedAndCancel(t *testing.T) {
 func TestTalkdownReplies(t *testing.T) {
 	r := simkit.NewRig(t, "far")
 	r.Tuned("approach", "Batumi Approach, Colt 1-1, request radar approach")
-	r.Until(900, "autorisation", func() bool { return r.P.Phase == atc.PhCleared })
+	r.Until(900, "autorisation", func() bool { return r.P.Phase == model.PhCleared })
 	for _, s := range []string{"cleared to land runway 13, Colt 1-1", "roger", "banana spoon", "on final"} {
 		r.Last = ""
 		r.Tuned("approach", s)
@@ -128,7 +129,7 @@ func TestIFROtherFields(t *testing.T) {
 		s := sim.New(f)
 		s.Place("far")
 		last := ""
-		e.Out = func(_ *atc.Pilot, x string) { last = x }
+		e.Out = func(_ *model.Pilot, x string) { last = x }
 		now := time.Unix(1e9, 0)
 		e.Now = func() time.Time { return now }
 		p := e.Pilot("own", "Colt 1-1")

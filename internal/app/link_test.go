@@ -35,45 +35,45 @@ func TestLinkedOgmas(t *testing.T) {
 	var l []*App
 	for i := range 3 {
 		a := newApp(t.TempDir())
-		a.syn, a.rec = &voice.Synth{}, &voice.Recognizer{}
-		a.cfg.Shared, a.cfg.SrsAddr, a.cfg.Source = true, addr, "dcs"
-		a.player, a.ownID = fmt.Sprint("Joueur ", i+1), fmt.Sprint(100+i)
+		a.Syn, a.Rec = &voice.Synth{}, &voice.Recognizer{}
+		a.Cfg.Shared, a.Cfg.SrsAddr, a.Cfg.Source = true, addr, "dcs"
+		a.Player, a.OwnID = fmt.Sprint("Joueur ", i+1), fmt.Sprint(100+i)
 		l = append(l, a)
-		a.mu.Lock()
-		a.setShared()
-		a.mu.Unlock()
+		a.Mu.Lock()
+		a.Sharing.SetShared()
+		a.Mu.Unlock()
 		go func() {
 			for {
 				select {
 				case <-stop:
 					return
 				case now := <-time.After(200 * time.Millisecond):
-					a.mu.Lock()
+					a.Mu.Lock()
 					lat, lon := geo.Batumi.Geo(geo.Batumi.Parking.Add(geo.Vec{X: float64(i) * 3000, Y: 0}))
-					a.e.Tr.SetOwn(traffic.Obs{ID: a.ownID, Type: "F-16C_50", Pilot: a.player, Lat: lat, Lon: lon, AltM: 800, AGLm: 790}, now)
-					if a.sh != nil {
-						a.sh.tick(now)
+					a.E.Tr.SetOwn(traffic.Obs{ID: a.OwnID, Type: "F-16C_50", Pilot: a.Player, Lat: lat, Lon: lon, AltM: 800, AGLm: 790}, now)
+					if a.Sharing.Sh != nil {
+						a.Sharing.Sh.Tick(now)
 					}
-					a.mu.Unlock()
+					a.Mu.Unlock()
 				}
 			}
 		}()
 	}
 	defer func() {
 		for _, a := range l {
-			a.mu.Lock()
-			a.cfg.Shared = false
-			a.setShared()
-			a.mu.Unlock()
+			a.Mu.Lock()
+			a.Cfg.Shared = false
+			a.Sharing.SetShared()
+			a.Mu.Unlock()
 		}
 	}()
 	who := func() (n int, x *App) {
 		for _, a := range l {
-			a.mu.Lock()
-			if a.sh != nil && a.sh.active() {
+			a.Mu.Lock()
+			if a.Sharing.Sh != nil && a.Sharing.Sh.Active() {
 				n, x = n+1, a
 			}
-			a.mu.Unlock()
+			a.Mu.Unlock()
 		}
 		return
 	}
@@ -96,64 +96,64 @@ func TestLinkedOgmas(t *testing.T) {
 		return nil
 	}
 	first := settle("départ")
-	first.mu.Lock()
-	if n := len(first.e.Tr.Others); n != 2 || first.sh.shared != 2 {
-		t.Errorf("others' aircraft: %d, %d", n, first.sh.shared)
+	first.Mu.Lock()
+	if n := len(first.E.Tr.Others); n != 2 || first.Sharing.Sh.Shared != 2 {
+		t.Errorf("others' aircraft: %d, %d", n, first.Sharing.Sh.Shared)
 	}
-	if p := first.sh.net.Peers(); len(p) != 0 {
+	if p := first.Sharing.Sh.Net.Peers(); len(p) != 0 {
 		t.Errorf("the other Ogmas are taken for players: %+v", p)
 	}
-	t.Log(first.sh.linkView())
-	first.cfg.Shared = false
-	first.setShared()
-	first.mu.Unlock()
+	t.Log(first.Sharing.Sh.LinkView())
+	first.Cfg.Shared = false
+	first.Sharing.SetShared()
+	first.Mu.Unlock()
 	next := settle("relais")
 	if next == first {
 		t.Fatal("no takeover")
 	}
-	next.mu.Lock()
+	next.Mu.Lock()
 	relay := false
-	for _, x := range next.log {
+	for _, x := range next.Log {
 		relay = relay || strings.Contains(x.Text, "relais du contrôle")
 	}
 	if !relay {
-		t.Errorf("takeover not announced: %+v", next.log)
+		t.Errorf("takeover not announced: %+v", next.Log)
 	}
-	next.mu.Unlock()
+	next.Mu.Unlock()
 	// The first one comes back: it does not take control again.
-	first.mu.Lock()
-	first.cfg.Shared = true
-	first.setShared()
-	first.mu.Unlock()
+	first.Mu.Lock()
+	first.Cfg.Shared = true
+	first.Sharing.SetShared()
+	first.Mu.Unlock()
 	time.Sleep(5 * time.Second)
 	if x := settle("retour"); x != next {
 		t.Error("the first one took control again")
 	}
-	if first.mu.Lock(); !first.standby() {
+	if first.Mu.Lock(); !first.Standby() {
 		t.Error("the first one should be waiting")
 	}
-	first.mu.Unlock()
+	first.Mu.Unlock()
 	// A plan filed in one Ogma reaches the others, then disappears.
 	plan := func(a *App, arg string) {
 		t.Helper()
-		a.mu.Lock()
-		defer a.mu.Unlock()
-		if _, err := a.planCmd(arg); err != nil {
+		a.Mu.Lock()
+		defer a.Mu.Unlock()
+		if _, err := a.Plans.PlanCmd(arg); err != nil {
 			t.Error(err)
 		}
 	}
 	got := func(a *App) string {
-		a.mu.Lock()
-		defer a.mu.Unlock()
+		a.Mu.Lock()
+		defer a.Mu.Unlock()
 		var s []string
-		for _, f := range a.plans.Got {
+		for _, f := range a.Plans.Book.Got {
 			s = append(s, f.Plan.Call+" "+f.Plan.Notes+" "+f.From)
 		}
 		return strings.Join(s, ",")
 	}
 	plan(first, `{"do":"file","plan":{"call":"Viper 2-1","map":"Caucase","dep":"Batumi","dest":"Kutaisi","notes":"été | `+strings.Repeat("x", 300)+`"}}`)
 	time.Sleep(3 * time.Second)
-	if s := got(next); !strings.HasPrefix(s, "Viper 2-1 été | x") || !strings.HasSuffix(s, "Joueur "+first.player[7:]) {
+	if s := got(next); !strings.HasPrefix(s, "Viper 2-1 été | x") || !strings.HasSuffix(s, "Joueur "+first.Player[7:]) {
 		t.Errorf("plan received: %q", s)
 	}
 	plan(first, `{"do":"withdraw"}`)
@@ -162,11 +162,11 @@ func TestLinkedOgmas(t *testing.T) {
 		t.Errorf("plan withdrawn but kept: %q", s)
 	}
 	// Someone takes a position on a waiting Ogma: it is given control.
-	first.mu.Lock()
-	if err := first.controlCmd(`{"do":"hold","svc":"tower","on":true}`); err != nil {
+	first.Mu.Lock()
+	if err := first.Control.ControlCmd(`{"do":"hold","svc":"tower","on":true}`); err != nil {
 		t.Error(err)
 	}
-	first.mu.Unlock()
+	first.Mu.Unlock()
 	time.Sleep(5 * time.Second)
 	if x := settle("contrôleur"); x != first {
 		t.Error("the person controlling does not have control")

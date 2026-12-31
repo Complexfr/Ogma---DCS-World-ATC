@@ -11,7 +11,8 @@ import (
 	"time"
 
 	"ogma/internal/adapter/dcs"
-	"ogma/internal/domain/atc"
+	"ogma/internal/app/core"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/french"
 	"ogma/internal/domain/nlu"
 	"ogma/internal/domain/traffic"
@@ -24,9 +25,9 @@ func TestPanelLua(t *testing.T) {
 		t.Skip("lua5.1 or LuaSocket missing")
 	}
 	a := newApp(t.TempDir())
-	a.cfg.Source, a.cfg.RealFreq, a.cfg.UI, a.e.Slips = "dcs", false, "fr", false
+	a.Cfg.Source, a.Cfg.RealFreq, a.Cfg.UI, a.E.Slips = "dcs", false, "fr", false
 	c, err := dcs.ListenExport(func(m dcs.ExportMsg) {
-		if !a.onOverlay(m) {
+		if !a.Link.OnOverlay(m) {
 			t.Error(m.K)
 		}
 	})
@@ -45,9 +46,9 @@ func TestPanelLua(t *testing.T) {
 	for tick := time.Tick(50 * time.Millisecond); ; {
 		select {
 		case <-tick:
-			a.mu.Lock()
-			a.panelTick(time.Now())
-			a.mu.Unlock()
+			a.Mu.Lock()
+			a.Panel.PanelTick(time.Now())
+			a.Mu.Unlock()
 			continue
 		case <-stop:
 		}
@@ -64,13 +65,13 @@ func TestPanelLua(t *testing.T) {
 			t.Errorf("%q missing", w)
 		}
 	}
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	if a.panel.X != 1472 || a.panel.Y != 0 {
-		t.Errorf("%+v", a.panel)
+	a.Mu.Lock()
+	defer a.Mu.Unlock()
+	if a.Panel.Window.X != 1472 || a.Panel.Window.Y != 0 {
+		t.Errorf("%+v", a.Panel.Window)
 	}
-	if !slices.ContainsFunc(a.log, func(e entry) bool { return e.Who == "moi" && strings.Contains(e.Text, "say altimeter") }) {
-		t.Errorf("click lost: %+v", a.log)
+	if !slices.ContainsFunc(a.Log, func(e core.Entry) bool { return e.Who == "moi" && strings.Contains(e.Text, "say altimeter") }) {
+		t.Errorf("click lost: %+v", a.Log)
 	}
 }
 
@@ -84,21 +85,21 @@ func TestPanelExportKinds(t *testing.T) {
 		if err := json.Unmarshal([]byte(s), &m); err != nil {
 			t.Fatal(err)
 		}
-		a.onExport(m)
+		a.Link.OnExport(m)
 	}
 	get(`{"k":"o","id":"1","type":"FA-18C_hornet","pilot":"Bob","lat":41.61,"lon":41.6,"alt":600,"agl":500,"mmhg":760,"side":"Allies","tod":43200,"v":9}`)
 	get(`{"k":"w","ok":true,"l":[["2","F-16C_50","Uzi 1-1",41.7,41.7,1000.0,"Allies",1,90.0],["3","Stennis","CVN-74",41.8,41.4,0.0,"Allies",3,0.0]]}`)
 	get(`{"k":"b","l":[["4","Mk-82",41.61,41.61,900.0,10.0,5]]}`)
-	if !a.worldOK || len(a.e.Tr.Others) != 1 || len(a.e.Tr.Ships) != 1 || len(a.fire.Shots) != 1 {
-		t.Errorf("DCS objects lost: allowed %t, %d aircraft, %d ship, %d weapon", a.worldOK, len(a.e.Tr.Others), len(a.e.Tr.Ships), len(a.fire.Shots))
+	if !a.WorldOK || len(a.E.Tr.Others) != 1 || len(a.E.Tr.Ships) != 1 || len(a.Scores.Fire.Shots) != 1 {
+		t.Errorf("DCS objects lost: allowed %t, %d aircraft, %d ship, %d weapon", a.WorldOK, len(a.E.Tr.Others), len(a.E.Tr.Ships), len(a.Scores.Fire.Shots))
 	}
 	get(`{"k":"w","ok":true}`) // the window opens: nothing to do with the server's permissions
 	get(`{"k":"b","id":"say","text":"say altimeter"}`)
-	if !slices.ContainsFunc(a.log, func(e entry) bool { return e.Who == "moi" && strings.Contains(e.Text, "say altimeter") }) {
-		t.Errorf("click lost: %+v", a.log)
+	if !slices.ContainsFunc(a.Log, func(e core.Entry) bool { return e.Who == "moi" && strings.Contains(e.Text, "say altimeter") }) {
+		t.Errorf("click lost: %+v", a.Log)
 	}
 	get(`{"k":"w","ok":false,"l":[]}`) // the server hides the other aircraft
-	if a.worldOK {
+	if a.WorldOK {
 		t.Error("server refusal ignored")
 	}
 }
@@ -106,15 +107,15 @@ func TestPanelExportKinds(t *testing.T) {
 // Every request offered by a button must be understood, in both languages.
 func TestPanelAsks(t *testing.T) {
 	a := newApp(t.TempDir())
-	p := a.own()
+	p := a.Own()
 	seen := map[string]bool{}
 	for _, air := range []bool{false, true} {
 		o := &traffic.Track{}
 		o.Ground = !air
-		a.e.Tr.Own = o
-		for _, ph := range []string{atc.PhNew, atc.PhStart, atc.PhTaxi, atc.PhHold, atc.PhLineup, atc.PhRollout, atc.PhInbound, atc.PhPattern, atc.PhEnroute} {
+		a.E.Tr.Own = o
+		for _, ph := range []string{model.PhNew, model.PhStart, model.PhTaxi, model.PhHold, model.PhLineup, model.PhRollout, model.PhInbound, model.PhPattern, model.PhEnroute} {
 			p.Phase = ph
-			l := a.panelAsks(p)
+			l := a.Panel.PanelAsks(p)
 			if len(l) > dcs.PanelButtons-2 {
 				t.Errorf("%s: %d requests", ph, len(l))
 			}
@@ -128,8 +129,8 @@ func TestPanelAsks(t *testing.T) {
 	}
 	for s := range seen {
 		fr := p.Callsign + ", " + dcs.PanelFr[s]
-		q := nlu.Parse(p.Callsign+", "+s, p.Accepted(), nil, a.e.F)
-		f := nlu.Parse(french.FromFrench(fr), p.Accepted(), nil, a.e.F)
+		q := nlu.Parse(p.Callsign+", "+s, p.Accepted(), nil, a.E.F)
+		f := nlu.Parse(french.FromFrench(fr), p.Accepted(), nil, a.E.F)
 		t.Log(s, "|", q.Intent, q.Score, "|", fr, "|", f.Intent)
 		if q.Intent == "" || q.Score < nlu.SureScore || f.Intent != q.Intent {
 			t.Errorf("%q: %q %.2f, French %q", s, q.Intent, q.Score, f.Intent)

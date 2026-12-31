@@ -217,10 +217,10 @@ func keysDown() map[int]bool {
 	return m
 }
 
-// ScanKey waits for a new keyboard key or mouse button.
-func ScanKey(end time.Time) (PTT, bool) {
+// ScanKey waits for a new keyboard key or mouse button, while on.
+func ScanKey(on func() bool) (PTT, bool) {
 	was := keysDown()
-	for ; time.Now().Before(end); time.Sleep(15 * time.Millisecond) {
+	for ; on(); time.Sleep(15 * time.Millisecond) {
 		now := keysDown()
 		for k := range now {
 			if !was[k] {
@@ -232,15 +232,15 @@ func ScanKey(end time.Time) (PTT, bool) {
 	return PTT{}, false
 }
 
-// ScanJoy waits for a joystick button to be pressed then released.
-func ScanJoy(end time.Time) (PTT, bool) {
+// ScanJoy waits for a joystick button to be pressed then released, while on.
+func ScanJoy(on func() bool) (PTT, bool) {
 	Joys.capture(true)
 	defer Joys.capture(false)
 	var was, seen [16]uint32
 	for i := range was {
 		was[i] = joyButtons(i)
 	}
-	for ; time.Now().Before(end); time.Sleep(15 * time.Millisecond) {
+	for ; on(); time.Sleep(15 * time.Millisecond) {
 		if p, ok := Joys.picked(); ok {
 			return p, true
 		}

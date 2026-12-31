@@ -7,7 +7,7 @@ import (
 
 	"ogma/internal/adapter/dcs"
 	"ogma/internal/adapter/srs"
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/traffic"
 	"ogma/internal/testkit"
@@ -18,67 +18,67 @@ func TestTheatre(t *testing.T) {
 	sy, si := geo.FieldNamed("Syrie", "Ramat David"), geo.FieldNamed("Sinaï", "Ramat David")
 	setup := func() (*App, func(...float64) string) {
 		a := newApp(t.TempDir())
-		a.cfg.Source, a.cfg.RealFreq, a.e.Slips = "dcs", true, false
+		a.Cfg.Source, a.Cfg.RealFreq, a.E.Slips = "dcs", true, false
 		r := [][]float64{}
-		a.onExport(dcs.ExportMsg{K: "o", ID: "1", Type: "F-16C_50", Lat: sy.Lat, Lon: sy.Lon, R: &r})
-		a.radios, a.radiosAt, a.radioSrc = nil, time.Now(), "SRS"
+		a.Link.OnExport(dcs.ExportMsg{K: "o", ID: "1", Type: "F-16C_50", Lat: sy.Lat, Lon: sy.Lon, R: &r})
+		a.Sets, a.RadiosAt, a.RadioSrc = nil, time.Now(), "SRS"
 		return a, func(l ...float64) string {
-			a.radios = nil
+			a.Sets = nil
 			for _, x := range l {
-				a.radios = append(a.radios, srs.CockpitRadio{Name: "COM1", MHz: x, On: true})
+				a.Sets = append(a.Sets, srs.CockpitRadio{Name: "COM1", MHz: x, On: true})
 			}
-			a.mu.Lock()
-			defer a.mu.Unlock()
-			_, _, why := a.keyRadio(1)
+			a.Mu.Lock()
+			defer a.Mu.Unlock()
+			_, _, why := a.Voices.KeyRadio(1)
 			return why
 		}
 	}
 
 	// Nothing tells the map: the frequency called decides.
 	a, call := setup()
-	a.e.SetField(si)
+	a.E.SetField(si)
 	if why := call(118.8); why != "" || !isAt(a, sy) {
-		t.Fatal(why, a.e.F.Map)
+		t.Fatal(why, a.E.F.Map)
 	}
-	a.e.Follow()
+	a.E.Vectors.Follow()
 	if !isAt(a, sy) {
-		t.Error("went back to", a.e.F.Map)
+		t.Error("went back to", a.E.F.Map)
 	}
 	// And the other way round, after a mission change.
 	if why := call(118.2); why != "" || !isAt(a, si) {
-		t.Error(why, a.e.F.Map)
+		t.Error(why, a.E.F.Map)
 	}
 
 	// DCS names the map: it prevails, even when in contact.
 	a, call = setup()
-	a.e.SetField(si)
-	a.own().Contacted, a.own().Phase = true, atc.PhTaxi
-	a.onOverlay(dcs.ExportMsg{K: "t", Text: "Syria"})
-	if !a.e.Follow() || !isAt(a, sy) {
+	a.E.SetField(si)
+	a.Own().Contacted, a.Own().Phase = true, model.PhTaxi
+	a.Link.OnOverlay(dcs.ExportMsg{K: "t", Text: "Syria"})
+	if !a.E.Vectors.Follow() || !isAt(a, sy) {
 		t.Error("DCS map ignored")
 	}
 	if why := call(118.2); !strings.Contains(why, "carte Syrie : Sol 118.8") || !isAt(a, sy) {
 		t.Error(why)
 	}
-	a.onOverlay(dcs.ExportMsg{K: "t", Text: ""}) // unreadable mission: only a clue
-	if a.e.Theatre.Sure || a.e.Theatre.Map != "Syrie" {
-		t.Error(a.e.Theatre)
+	a.Link.OnOverlay(dcs.ExportMsg{K: "t", Text: ""}) // unreadable mission: only a clue
+	if a.E.Theatre.Sure || a.E.Theatre.Map != "Syrie" {
+		t.Error(a.E.Theatre)
 	}
-	a.onOverlay(dcs.ExportMsg{K: "t", Text: "Caucasus"}) // position still on the old map
-	a.e.Follow()
+	a.Link.OnOverlay(dcs.ExportMsg{K: "t", Text: "Caucasus"}) // position still on the old map
+	a.E.Vectors.Follow()
 	if !isAt(a, sy) {
-		t.Error("position ignored:", a.e.F.Name)
+		t.Error("position ignored:", a.E.F.Name)
 	}
 
 	// Airfield chosen by hand: the message says what to do.
 	a, call = setup()
-	a.cfg.Field = "Sinaï|Ramat David"
-	a.e.SetField(si)
+	a.Cfg.Field = "Sinaï|Ramat David"
+	a.E.SetField(si)
 	if why := call(118.8); !strings.Contains(why, "carte Sinaï") || !strings.Contains(why, "sur la carte Syrie : remets le terrain sur Automatique") {
 		t.Error(why)
 	}
-	a.onOverlay(dcs.ExportMsg{K: "t", Text: "Syria"})
-	if a.cfg.Field != "" {
+	a.Link.OnOverlay(dcs.ExportMsg{K: "t", Text: "Syria"})
+	if a.Cfg.Field != "" {
 		t.Error("airfield from another map kept")
 	}
 
@@ -114,47 +114,47 @@ func TestTheatreSeats(t *testing.T) {
 		manual bool
 	}{{"host on the right map", sy, "", false}, {"map given by DCS", si, "Syria", false}, {"host on the wrong map", si, "", false}, {"host set by hand", sy, "", true}} {
 		a := newApp(t.TempDir())
-		a.cfg.Shared, a.cfg.Group, a.cfg.SrsAddr, a.cfg.Source = true, true, testkit.NewFakeSRS(t).Addr, "dcs"
-		a.cfg.GroupCode, a.e.Slips = "ABCDE-FGHIJ", false
-		a.mu.Lock()
-		a.setShared()
-		s := a.sh
+		a.Cfg.Shared, a.Cfg.Group, a.Cfg.SrsAddr, a.Cfg.Source = true, true, testkit.NewFakeSRS(t).Addr, "dcs"
+		a.Cfg.GroupCode, a.E.Slips = "ABCDE-FGHIJ", false
+		a.Mu.Lock()
+		a.Sharing.SetShared()
+		s := a.Sharing.Sh
 		now := time.Now()
-		a.e.SetField(c.host)
+		a.E.SetField(c.host)
 		if c.manual {
-			a.cfg.Field = c.host.Map + "|" + c.host.Name
+			a.Cfg.Field = c.host.Map + "|" + c.host.Name
 		}
 		lat, lon := si.Geo(si.Center().Add(geo.Vec{X: 300, Y: 200})) // closer to the Sinai reference point
-		a.e.Tr.SetOwn(traffic.Obs{ID: "1", Type: "F-16C_50", Pilot: "Hôte", Lat: lat, Lon: lon, AltM: 10, AGLm: 1}, now)
-		a.onTheatre(c.dcs)
+		a.E.Tr.SetOwn(traffic.Obs{ID: "1", Type: "F-16C_50", Pilot: "Hôte", Lat: lat, Lon: lon, AltM: 10, AGLm: 1}, now)
+		a.Field.OnTheatre(c.dcs)
 		peer := srs.Peer{ClientGuid: "ami", Name: "HAMMER 5-2 | ami"}
-		x := s.seat(peer)
-		x.eng.Slips, x.talked = false, now
-		x.eng.SetField(si) // as before the fix
-		x.eng.Tr.SetOwn(traffic.Obs{ID: "2", Type: "Su-25", Pilot: "ami", Lat: lat, Lon: lon, AltM: 10, AGLm: 1}, now)
+		x := s.Seat(peer)
+		x.Eng.Slips, x.Talked = false, now
+		x.Eng.SetField(si) // as before the fix
+		x.Eng.Tr.SetOwn(traffic.Obs{ID: "2", Type: "Su-25", Pilot: "ami", Lat: lat, Lon: lon, AltM: 10, AGLm: 1}, now)
 		if c.name != "host on the wrong map" {
 			if !c.manual {
-				a.e.Follow()
+				a.E.Vectors.Follow()
 			}
-			s.tick(now)
-			if x.eng.F != sy {
-				t.Error(c.name, ": friend still on", x.eng.F.Map)
+			s.Tick(now)
+			if x.Eng.F != sy {
+				t.Error(c.name, ": friend still on", x.Eng.F.Map)
 			}
 		}
-		if why := s.said(peer, "Ramat David Ground, Hammer 5-2, request taxi", "groupe", []float64{118.8}, srs.Tuning{}, "", nil); why != "" {
+		if why := s.Said(peer, "Ramat David Ground, Hammer 5-2, request taxi", "groupe", []float64{118.8}, srs.Tuning{}, "", nil); why != "" {
 			t.Error(c.name, ":", why)
 		}
-		if x.eng.F != sy || !isAt(a, sy) {
-			t.Error(c.name, ": maps", x.eng.F.Map, a.e.F.Map)
+		if x.Eng.F != sy || !isAt(a, sy) {
+			t.Error(c.name, ": maps", x.Eng.F.Map, a.E.F.Map)
 		}
-		if p := x.eng.Pilots["own"]; !strings.Contains(p.Last, "taxi") {
+		if p := x.Eng.Pilots["own"]; !strings.Contains(p.Last, "taxi") {
 			t.Errorf("%s: reply %q", c.name, p.Last)
 		}
-		a.cfg.Shared = false
-		a.setShared()
-		a.mu.Unlock()
+		a.Cfg.Shared = false
+		a.Sharing.SetShared()
+		a.Mu.Unlock()
 	}
 }
 
 // isAt compares the airfield, whatever the runway in use.
-func isAt(a *App, f *geo.Airfield) bool { return a.e.F.Map == f.Map && a.e.F.Name == f.Name }
+func isAt(a *App, f *geo.Airfield) bool { return a.E.F.Map == f.Map && a.E.F.Name == f.Name }

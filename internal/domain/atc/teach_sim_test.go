@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/sim"
 )
@@ -23,13 +24,13 @@ func TestSchoolFlight(t *testing.T) {
 		p.Names = []string{"Colt 1-1"}
 		var sum, n int
 		var log []string
-		e.Out = func(_ *atc.Pilot, x string) {
+		e.Out = func(_ *model.Pilot, x string) {
 			log = append(log, "ATC "+x)
 			if strings.Contains(x, "say again") || strings.Contains(x, "did not understand") || strings.Contains(x, "negative") || strings.Contains(x, "you appear") {
 				t.Errorf("%s : %s\n%s", place, x, strings.Join(log[max(0, len(log)-4):], "\n"))
 			}
 		}
-		e.Grade = func(_ *atc.Pilot, g atc.Grade) {
+		e.Grade = func(_ *model.Pilot, g model.Grade) {
 			sum += g.Score
 			n++
 			if g.Score < 8 {
@@ -47,7 +48,7 @@ func TestSchoolFlight(t *testing.T) {
 				continue
 			}
 			e.Tick()
-			h := e.Hint(p)
+			h := e.Coach.Hint(p)
 			if o := e.Tr.Own; o != nil && !p.Due(now) { // everything in its own time
 				leg, d := o.Leg(e.F, p.Rwy)
 				ok := true

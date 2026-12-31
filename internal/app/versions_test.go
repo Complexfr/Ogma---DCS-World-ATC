@@ -9,6 +9,7 @@ import (
 
 	"ogma/internal/adapter/srs"
 	"ogma/internal/adapter/voice"
+	"ogma/internal/app/core"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/traffic"
 	"ogma/internal/testkit"
@@ -34,36 +35,36 @@ func TestOldLead(t *testing.T) {
 
 	sy := geo.FieldNamed("Syrie", "Ramat David")
 	a := newApp(t.TempDir())
-	a.syn, a.rec, a.speech = &voice.Synth{}, &voice.Recognizer{}, make(chan speech, 200)
-	a.cfg.Shared, a.cfg.Group, a.cfg.SrsAddr, a.cfg.Source, a.cfg.RealFreq = true, true, addr, "dcs", true
-	a.cfg.GroupCode, a.cfg.Callsign, a.player, a.ownID, a.e.Slips = "ABCDE-FGHIJ", "Nomad 1-1", "Moi", "501", false
-	a.e.SetField(sy)
-	a.mu.Lock()
-	a.setShared()
-	a.mu.Unlock()
+	a.Syn, a.Rec, a.Speech = &voice.Synth{}, &voice.Recognizer{}, make(chan core.Speech, 200)
+	a.Cfg.Shared, a.Cfg.Group, a.Cfg.SrsAddr, a.Cfg.Source, a.Cfg.RealFreq = true, true, addr, "dcs", true
+	a.Cfg.GroupCode, a.Cfg.Callsign, a.Player, a.OwnID, a.E.Slips = "ABCDE-FGHIJ", "Nomad 1-1", "Moi", "501", false
+	a.E.SetField(sy)
+	a.Mu.Lock()
+	a.Sharing.SetShared()
+	a.Mu.Unlock()
 	live := func(d time.Duration) {
 		for end := time.Now().Add(d); time.Now().Before(end); time.Sleep(200 * time.Millisecond) {
 			now := time.Now()
-			a.mu.Lock()
+			a.Mu.Lock()
 			lat, lon := sy.Geo(sy.Center().Add(geo.Vec{X: 300, Y: 200}))
-			a.radios, a.radiosAt = []srs.CockpitRadio{{Name: "C", MHz: 118.8, On: true}}, now
-			a.e.Tr.SetOwn(traffic.Obs{ID: "501", Type: "Su-25", Pilot: "Moi", Lat: lat, Lon: lon, AltM: 10, AGLm: 1}, now)
-			a.sh.tick(now)
-			a.mu.Unlock()
+			a.Sets, a.RadiosAt = []srs.CockpitRadio{{Name: "C", MHz: 118.8, On: true}}, now
+			a.E.Tr.SetOwn(traffic.Obs{ID: "501", Type: "Su-25", Pilot: "Moi", Lat: lat, Lon: lon, AltM: 10, AGLm: 1}, now)
+			a.Sharing.Sh.Tick(now)
+			a.Mu.Unlock()
 		}
 	}
 	live(15 * time.Second)
-	a.mu.Lock()
-	if !a.sh.active() {
-		t.Error("the old Ogma stays in control:", a.sh.linkView())
+	a.Mu.Lock()
+	if !a.Sharing.Sh.Active() {
+		t.Error("the old Ogma stays in control:", a.Sharing.Sh.LinkView())
 	}
-	a.mu.Unlock()
-	a.hear("Ramat David Ground, Nomad 1-1, radio check", "essai")
+	a.Mu.Unlock()
+	a.Voices.Hear("Ramat David Ground, Nomad 1-1, radio check", "essai")
 	live(3 * time.Second)
-	a.mu.Lock()
-	defer a.mu.Unlock()
+	a.Mu.Lock()
+	defer a.Mu.Unlock()
 	said, told := false, false
-	for _, l := range a.log {
+	for _, l := range a.Log {
 		t.Log(l.Who, l.Text, l.Lost)
 		said = said || l.Who == "atc" && strings.Contains(l.Text, "Ramat David Ground")
 		told = told || strings.Contains(l.Text, "plus ancien")
@@ -71,6 +72,6 @@ func TestOldLead(t *testing.T) {
 	if !said || !told {
 		t.Error("reply:", said, "version reported:", told)
 	}
-	a.cfg.Shared = false
-	a.setShared()
+	a.Cfg.Shared = false
+	a.Sharing.SetShared()
 }

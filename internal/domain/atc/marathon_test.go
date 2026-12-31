@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/french"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/sim"
@@ -74,7 +75,7 @@ func newFlight(f, st *geo.Airfield) *flight {
 	r := &flight{Rig: &simkit.Rig{E: atc.New(f), S: sim.New(st), Now: time.Unix(1e9, 0)}, seen: map[string]int{}, fr: map[string]bool{}}
 	r.E.Now = func() time.Time { return r.Now }
 	r.P = r.E.Pilot("own", "Colt 1-1")
-	r.E.Out = func(p *atc.Pilot, s string) {
+	r.E.Out = func(p *model.Pilot, s string) {
 		r.Last = s
 		r.Out = append(r.Out, s)
 		r.log = append(r.log, fmt.Sprintf("%4.0fs %-8s ATC %s", r.Now.Sub(time.Unix(1e9, 0)).Seconds(), p.Phase, s))
@@ -201,7 +202,7 @@ func marathon(f, st *geo.Airfield, rwy string, odd *regexp.Regexp) (why string) 
 	if !wait(900, say("cleared to land")) {
 		return fail("no landing")
 	}
-	if !wait(900, func() bool { return r.P.Phase == atc.PhNew || r.P.Phase == atc.PhRollout && r.E.Tr.Own.GS < 1 }) {
+	if !wait(900, func() bool { return r.P.Phase == model.PhNew || r.P.Phase == model.PhRollout && r.E.Tr.Own.GS < 1 }) {
 		return fail("runway never vacated")
 	}
 	hear(name + " ground, colt 1 1, runway vacated, request taxi to parking")

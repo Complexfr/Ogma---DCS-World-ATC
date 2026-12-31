@@ -1,28 +1,17 @@
 package atc
 
 import (
-	"math"
-	"slices"
 	"strings"
 	"time"
 
+	"ogma/internal/domain/atc/desk"
+	"ogma/internal/domain/atc/model"
+	"ogma/internal/domain/atc/tactical"
 	"ogma/internal/domain/french"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/nlu"
 	"ogma/internal/domain/station"
 )
-
-// SideListener finds the station without an airfield listening on one of the frequencies.
-func (e *Engine) SideListener(tuned []float64) string {
-	for _, svc := range append(slices.Clip(station.Sides), station.Guard) {
-		for _, x := range e.StationFreqs(svc) {
-			if slices.ContainsFunc(tuned, func(t float64) bool { return math.Abs(x-t) < 0.012 }) {
-				return svc
-			}
-		}
-	}
-	return ""
-}
 
 // Addressed tells which station without an airfield a message is for, when
 // frequencies do not count.
@@ -31,8 +20,8 @@ func (e *Engine) Addressed(text string) string {
 		return ""
 	}
 	t := nlu.PlainText(text)
-	if e.said != "" {
-		if x := french.FromFrenchSide(station.Awacs, e.said); x != "" {
+	if e.Said != "" {
+		if x := french.FromFrenchSide(station.Awacs, e.Said); x != "" {
 			t = x
 		}
 	}
@@ -45,9 +34,9 @@ func (e *Engine) Addressed(text string) string {
 		return station.Guard
 	case nlu.ReBoat.MatchString(head):
 		return station.Boat
-	case reJtac.MatchString(head):
+	case tactical.ReJtac.MatchString(head):
 		return station.Jtac
-	case reRange.MatchString(head):
+	case tactical.ReRange.MatchString(head):
 		return station.Range
 	case nlu.ReMarshal.MatchString(head):
 		return station.Marshal
@@ -62,8 +51,8 @@ func (e *Engine) Addressed(text string) string {
 	if in := nlu.PickOrder(nlu.AwacsOrders, t, 0); in == "dope" || in == "picture" || in == "declare" {
 		return station.Awacs
 	}
-	if e.said != "" && e.SideLast != "" {
-		if x := french.FromFrenchSide(e.SideLast, e.said); x != "" {
+	if e.Said != "" && e.SideLast != "" {
+		if x := french.FromFrenchSide(e.SideLast, e.Said); x != "" {
 			t = x
 		}
 	}
@@ -80,145 +69,192 @@ func (e *Engine) names() string {
 	return ""
 }
 
-// SidePilot returns the contact with a station without an airfield.
-func (e *Engine) SidePilot(svc string) *Pilot {
-	id := station.Boat
-	if station.OwnStation(svc) {
-		id = svc
-	}
-	p := e.Side[id]
-	if p == nil {
-		p = &Pilot{ID: id, Told: map[string]time.Time{}, visual: map[string]time.Time{}, mates: map[string]time.Time{}}
-		e.Side[id] = p
-	}
-	if own := e.Pilots["own"]; own != nil {
-		p.Names, p.Crew, p.Flight = own.Names, own.Crew, own.Flight
-		if p.Callsign == "" {
-			p.Callsign = own.Callsign
-		}
-	}
-	return p
+// sideCall is a message to a station without an airfield.
+type sideCall struct {
+	p     *model.Pilot
+	q     nlu.Parsed
+	svc   string
+	text  string // in English
+	raw   string // as the pilot said it
+	plain string // text in lower case, without punctuation
+	order string // what the pilot wants, "" if not understood
+	first bool   // first call, without naming the station
 }
 
+// HearSide handles a message to a station without an airfield: AWACS, carrier, range...
+// Returns an explanation if nobody could hear it.
 func (e *Engine) HearSide(svc, text string) string {
-	if !station.OwnStation(svc) && e.carrier() == nil {
+	if !station.OwnStation(svc) && e.Ship() == nil {
 		return "aucun porte-avions visible dans cette mission"
 	}
 	raw := text
-	if e.said != "" {
-		raw = e.said
-		if x := french.FromFrenchSide(svc, e.said); x != "" {
+	if e.Said != "" {
+		raw = e.Said
+		if x := french.FromFrenchSide(svc, e.Said); x != "" {
 			text = x
 		}
-		e.said = ""
+		e.Said = ""
 	}
-	if !e.inReach(svc) {
-		return TooFar
+	if !e.InReach(svc) {
+		return desk.TooFar
 	}
+	c := e.openSide(svc, text, raw)
+	p := c.p
+	if svc != station.Guard && e.PresetTalk(p, c.q.Norm, text, raw) {
+		return ""
+	}
+	if e.sideOrder(c) {
+		defer e.Understood(p, c.order)
+	}
+	e.WeakNote(p, svc)
+	defer func() { p.Pre = "" }()
+	if done, why := e.Codes.AuthHear(p, svc, raw, c.order, func() { e.HearSide(svc, text) }); done {
+		return why
+	}
+	if e.sideInfo(c) {
+		return ""
+	}
+	e.gradeSide(c)
+	if c.order == "" {
+		e.sideUnclear(c)
+		return ""
+	}
+	p.Misses = 0
+	e.MarkDid(c.order)
+	e.sideAnswer(c)
+	return ""
+}
+
+// openSide notes who is calling the station.
+func (e *Engine) openSide(svc, text, raw string) *sideCall {
 	p := e.SidePilot(svc)
 	if p.Svc != svc {
 		p.Svc, p.Greeted = svc, false
 	}
-	q := nlu.Parsed{}
-	q.Norm = nlu.Normalize(text, p.Accepted(), e.F, &q)
-	if q.Callsign != "" {
-		p.Callsign = q.Callsign
+	c := &sideCall{p: p, svc: svc, text: text, raw: raw, plain: nlu.PlainText(text)}
+	c.q.Norm = nlu.Normalize(text, p.Accepted(), e.F, &c.q)
+	if c.q.Callsign != "" {
+		p.Callsign = c.q.Callsign
 	}
-	e.objected(p, map[bool]string{true: "negative"}[strings.HasPrefix(q.Norm, "negative") || strings.HasPrefix(q.Norm, "disregard")])
-	first := !p.Greeted && !(svc == station.Awacs && e.Awacs != "" && strings.Contains(nlu.PlainText(text), strings.ToLower(e.Awacs)))
+	e.Objected(p, map[bool]string{true: "negative"}[strings.HasPrefix(c.q.Norm, "negative") || strings.HasPrefix(c.q.Norm, "disregard")])
+	c.first = !p.Greeted && !(svc == station.Awacs && e.Awacs != "" && strings.Contains(c.plain, strings.ToLower(e.Awacs)))
 	p.Contacted, e.SideLast, e.SideAt = true, svc, e.Now()
-	if svc != station.Guard && e.PresetTalk(p, q.Norm, text, raw) {
-		return ""
-	}
-	t := nlu.PlainText(text)
-	in := nlu.PickOrder(nlu.OrdersOf(svc), t, 0.3)
-	if in == "" {
-		if x, sure := nlu.Learned.Find(svc, q.Norm); sure {
-			in, p.taught = x, nlu.Taught{Norm: q.Norm, In: x, At: e.Now()}
+	return c
+}
+
+// sideOrder finds what the pilot wants, if need be among the phrases learned. True for
+// a request understood without them.
+func (e *Engine) sideOrder(c *sideCall) bool {
+	c.order = nlu.PickOrder(nlu.OrdersOf(c.svc), c.plain, 0.3)
+	if c.order == "" {
+		if x, sure := nlu.Learned.Find(c.svc, c.q.Norm); sure {
+			c.order, c.p.Taught = x, nlu.Taught{Norm: c.q.Norm, In: x, At: e.Now()}
 		}
-	} else if in != "ack" && in != "ball" {
-		defer e.understood(p, in)
+		return false
 	}
-	e.weakNote(p, svc)
-	defer func() { p.pre = "" }()
-	if done, why := e.authHear(p, svc, raw, in, func() { e.HearSide(svc, text) }); done {
-		return why
+	return c.order != "ack" && c.order != "ball"
+}
+
+// sideInfo gives what every station gives: QNH, wind, runway, frequency. False if the
+// pilot asks for something else.
+func (e *Engine) sideInfo(c *sideCall) bool {
+	p := c.p
+	r := nlu.Parse(c.text, p.Accepted(), nil, e.F)
+	if c.order != "" && !(station.OwnStation(c.svc) && nlu.ReInfoAsk.MatchString(r.Norm)) {
+		return false
 	}
-	if r := nlu.Parse(text, p.Accepted(), nil, e.F); (in == "" || station.OwnStation(svc) && nlu.ReInfoAsk.MatchString(r.Norm)) && svc != station.Guard && nlu.InfoAsk[r.Intent] && r.Score >= nlu.SureScore && (r.Request || len(strings.Fields(r.Norm)) < 12) && !(e.Now().Sub(p.LastAt) < 40*time.Second && reDigits.MatchString(r.Norm)) {
-		p.misses = 0
-		e.act(p, r) // QNH, wind, runway, frequency: every station gives them
-		return ""
+	if c.svc == station.Guard || !nlu.InfoAsk[r.Intent] || r.Score < nlu.SureScore || !r.Request && len(strings.Fields(r.Norm)) >= 12 {
+		return false
 	}
-	if q.Score = 1; in == "" && !(e.Now().Sub(p.LastAt) < 20*time.Second && p.Last != "") {
-		q.Score = 0
+	if e.Now().Sub(p.LastAt) < 40*time.Second && reDigits.MatchString(r.Norm) {
+		return false // readback of the numbers
 	}
-	p.TalkAt, p.Said = e.Now(), raw
-	if in != "ball" && in != "ack" {
-		e.Grade(p, p.grade(text, q, "", first))
+	p.Misses = 0
+	e.act(p, r)
+	return true
+}
+
+// gradeSide has the message graded, unless it is a mere acknowledgement.
+func (e *Engine) gradeSide(c *sideCall) {
+	p := c.p
+	if c.q.Score = 1; c.order == "" && !(e.Now().Sub(p.LastAt) < 20*time.Second && p.Last != "") {
+		c.q.Score = 0
 	}
-	if in == "" {
-		p.misses++
-		e.Miss(p, text, q.Norm)
-		e.notGot(p, q.Norm)
-		if e.Now().Sub(p.LastAt) < 20*time.Second && p.Last != "" && p.misses < 2 {
-			return "" // readback
-		}
-		if svc == station.Guard {
-			return "" // shared frequency: answer only a recognised distress call
-		}
-		switch svc {
-		case station.Jtac:
-			e.say(p, "", "", "say again, ready for 9 line, in hot or off")
-		case station.Range:
-			e.say(p, "", "", "say again, range entry, in hot, off or complete")
-		case station.Awacs:
-			e.say(p, "", "", "say again, bogey dope, picture, declare or vector")
-		default:
-			e.say(p, "", "", "say again")
-		}
-		return ""
+	p.TalkAt, p.Said = e.Now(), c.raw
+	if c.order != "ball" && c.order != "ack" {
+		e.Grade(p, p.Grade(c.text, c.q, "", c.first))
 	}
-	p.misses = 0
-	e.did(in)
-	switch in {
+}
+
+// sideUnclear asks to repeat a message that was not understood.
+func (e *Engine) sideUnclear(c *sideCall) {
+	p := c.p
+	p.Misses++
+	e.Miss(p, c.text, c.q.Norm)
+	e.NotGot(p, c.q.Norm)
+	if e.Now().Sub(p.LastAt) < 20*time.Second && p.Last != "" && p.Misses < 2 {
+		return // readback
+	}
+	switch c.svc {
+	case station.Guard: // shared frequency: answer only a recognised distress call
+	case station.Jtac:
+		e.Say(p, "", "", "say again, ready for 9 line, in hot or off")
+	case station.Range:
+		e.Say(p, "", "", "say again, range entry, in hot, off or complete")
+	case station.Awacs:
+		e.Say(p, "", "", "say again, bogey dope, picture, declare or vector")
+	default:
+		e.Say(p, "", "", "say again")
+	}
+}
+
+// sideAnswer answers an understood message.
+func (e *Engine) sideAnswer(c *sideCall) {
+	p := c.p
+	switch c.order {
 	case "sayagain":
 		if p.Last != "" {
-			e.say(p, "", "", "I say again, %s", stripAgain(p.Last))
-			return ""
+			e.Say(p, "", "", "I say again, %s", model.StripAgain(p.Last))
+			return
 		}
-		e.say(p, "", "", "pass your message")
+		e.Say(p, "", "", "pass your message")
 	case "ack":
 	case "radiocheck":
-		if svc == station.Guard {
-			e.guard(p, in)
-			return ""
+		if c.svc == station.Guard {
+			e.guard(p, c.order)
+			return
 		}
-		e.say(p, "", "", "%s", e.readability(p))
+		e.Say(p, "", "", "%s", e.Readability(p))
 	default:
-		switch svc {
-		case station.Guard:
-			if in == "mayday" && reEject.MatchString(t) && !e.lastAt.IsZero() {
-				e.markDown(e.lastPos)
-			}
-			e.guard(p, in)
-		case station.Awacs:
-			e.awacs(p, in, q.Norm)
-		case station.Jtac:
-			e.jtac(p, in)
-		case station.Range:
-			e.rangeCtl(p, in)
-		default:
-			e.boat(p, in, t)
-		}
+		e.sideHandle(c)
 	}
-	return ""
+}
+
+// sideHandle hands the request to the station called.
+func (e *Engine) sideHandle(c *sideCall) {
+	p, in := c.p, c.order
+	switch c.svc {
+	case station.Guard:
+		if in == "mayday" && tactical.ReEject.MatchString(c.plain) && !e.lastAt.IsZero() {
+			e.Ranges.MarkDown(e.LastPos)
+		}
+		e.guard(p, in)
+	case station.Awacs:
+		e.AwacsDesk.Answer(p, in, c.q.Norm)
+	case station.Jtac:
+		e.Ranges.Jtac(p, in)
+	case station.Range:
+		e.Ranges.RangeCtl(p, in)
+	default:
+		e.Carrier.Boat(p, in, c.plain)
+	}
 }
 
 func (e *Engine) sideTick() {
 	if e.Tr.Own == nil {
 		return
 	}
-	e.lastPos, e.lastAt = e.Tr.Own.Pos, e.Now()
+	e.LastPos, e.lastAt = e.Tr.Own.Pos, e.Now()
 	for _, p := range e.Side {
 		if !p.Contacted {
 			continue
@@ -226,13 +262,13 @@ func (e *Engine) sideTick() {
 		quiet := e.Now().Sub(p.LastAt) > 5*time.Second
 		switch p.ID {
 		case station.Awacs:
-			e.alertWatch(p, quiet)
-			e.MissionTick(p, quiet)
-			e.awacsWatch(p, quiet)
+			e.Ranges.AlertWatch(p, quiet)
+			e.Tasks.MissionTick(p, quiet)
+			e.AwacsDesk.AwacsWatch(p, quiet)
 		case station.Boat:
-			e.boatWatch(p, quiet)
+			e.Carrier.BoatWatch(p, quiet)
 		case station.Range:
-			e.rangeWatch(p, quiet)
+			e.Ranges.RangeWatch(p, quiet)
 		}
 	}
 }

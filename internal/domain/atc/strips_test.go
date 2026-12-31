@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/sim"
 	"ogma/internal/domain/traffic"
@@ -43,7 +44,7 @@ func TestStrips(t *testing.T) {
 	f := geo.FieldNamed("Nevada", "Nellis")
 	r := &simkit.Rig{T: t, E: atc.New(f), S: sim.New(f), Now: time.Unix(1e9, 0)}
 	r.E.Now = func() time.Time { return r.Now }
-	r.E.Out = func(p *atc.Pilot, s string) { r.Last = s; r.Out = append(r.Out, s) }
+	r.E.Out = func(p *model.Pilot, s string) { r.Last = s; r.Out = append(r.Out, s) }
 	r.P = r.E.Pilot("own", "Colt 1-1")
 	put := func(rwy string, d float64) {
 		s := f.StripOf(rwy)
@@ -61,7 +62,7 @@ func TestStrips(t *testing.T) {
 	}
 	r.Now = r.Now.Add(30 * time.Second)
 	put("21R", 2*geo.Nm)
-	r.P.Phase, r.P.Kind = atc.PhCleared, "stop"
+	r.P.Phase, r.P.Kind = model.PhCleared, "stop"
 	r.Now = r.Now.Add(7 * time.Second)
 	put("21R", 1.9*geo.Nm)
 	r.E.Tick()
@@ -93,7 +94,7 @@ func TestStrips(t *testing.T) {
 		la, lo := s.Geo(s.From(s.RwyA, -200-float64(i)*50, 0))
 		e.Tr.Put(traffic.Obs{ID: "a", Type: "A-10C", Lat: la, Lon: lo, AltM: s.ElevFt*geo.Ft + 2, AGLm: 2}, now)
 	}
-	why, _ := e.TakeoffBlock(e.Pilot("own", "Colt 1-1"), x.RwyA)
+	why, _ := e.Runway.TakeoffBlock(e.Pilot("own", "Colt 1-1"), x.RwyA)
 	t.Log(x.Name, why)
 	if !strings.Contains(why, "crossing runway") && !strings.Contains(why, "on crossing") {
 		t.Error("crossing runway ignored")
@@ -105,7 +106,7 @@ func TestNavaidPlanQueue(t *testing.T) {
 	r.Hear("Batumi Ground, Colt 1-1, request TACAN channel")
 	r.Want("TACAN channel 16 X-ray, identifier B T M")
 	r.Want("I L S runway 13 110.3")
-	r.E.Plan = atc.FlightPlan{Dest: geo.FieldNamed("Caucase", "Kutaisi"), Level: 18000}
+	r.E.Plans.Plan = model.FlightPlan{Dest: geo.FieldNamed("Caucase", "Kutaisi"), Level: 18000}
 	r.Hear("Colt 1-1, request IFR clearance")
 	r.Want("cleared to Kutaisi")
 	r.Want("flight level 180")

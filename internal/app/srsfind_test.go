@@ -17,40 +17,40 @@ func TestSRSFollow(t *testing.T) {
 	}
 	a := newApp(t.TempDir())
 	click := func() {
-		a.mu.Lock()
-		a.cfg.Shared = true
-		a.joinSRS()
-		a.mu.Unlock()
+		a.Mu.Lock()
+		a.Cfg.Shared = true
+		a.Finder.JoinSRS()
+		a.Mu.Unlock()
 	}
 	find := srs.Server
 	if runtime.GOOS == "windows" { // SrsRemotes reads the PC's real connections there
 		find = func(string) string { return os.Getenv("OGMA_SRS_AT") }
 	}
 	click()
-	if a.srsFound(find(d)); a.sh != nil || a.sharedView() == nil {
+	if a.Finder.SrsFound(find(d)); a.Sharing.Sh != nil || a.Sharing.SharedView() == nil {
 		t.Fatal("no SRS: must wait")
 	}
 	t.Setenv("OGMA_SRS_AT", "127.0.0.1:5993")
-	if a.srsFound(find(d)); a.sh == nil || a.cfg.SrsAddr != "127.0.0.1:5993" {
-		t.Fatal(a.cfg.SrsAddr)
+	if a.Finder.SrsFound(find(d)); a.Sharing.Sh == nil || a.Cfg.SrsAddr != "127.0.0.1:5993" {
+		t.Fatal(a.Cfg.SrsAddr)
 	}
-	was := a.sh
-	if a.srsFound("192.0.2.1:5002"); a.sh != was || a.cfg.SrsAddr != "127.0.0.1:5993" || a.sharedView().(map[string]any)["other"] == nil {
+	was := a.Sharing.Sh
+	if a.Finder.SrsFound("192.0.2.1:5002"); a.Sharing.Sh != was || a.Cfg.SrsAddr != "127.0.0.1:5993" || a.Sharing.SharedView().(map[string]any)["other"] == nil {
 		t.Error("followed SRS without being asked")
 	}
 	click()
-	if a.srsFound("127.0.0.1:5994"); a.cfg.SrsAddr != "127.0.0.1:5994" {
+	if a.Finder.SrsFound("127.0.0.1:5994"); a.Cfg.SrsAddr != "127.0.0.1:5994" {
 		t.Error("new click had no effect")
 	}
-	a.mu.Lock()
-	a.cfg.SrsManual, a.cfg.SrsAddr = true, "127.0.0.1:5995"
-	a.mu.Unlock()
+	a.Mu.Lock()
+	a.Cfg.SrsManual, a.Cfg.SrsAddr = true, "127.0.0.1:5995"
+	a.Mu.Unlock()
 	click()
-	if a.srsFound(""); a.sh == nil || a.cfg.SrsAddr != "127.0.0.1:5995" {
+	if a.Finder.SrsFound(""); a.Sharing.Sh == nil || a.Cfg.SrsAddr != "127.0.0.1:5995" {
 		t.Error("address typed by hand forgotten")
 	}
-	a.mu.Lock()
-	a.cfg.Shared = false
-	a.setShared()
-	a.mu.Unlock()
+	a.Mu.Lock()
+	a.Cfg.Shared = false
+	a.Sharing.SetShared()
+	a.Mu.Unlock()
 }

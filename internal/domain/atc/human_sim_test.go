@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/desk"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/traffic"
 	"ogma/internal/testkit/simkit"
@@ -65,7 +67,7 @@ func TestClosedOther(t *testing.T) {
 	now := time.Unix(1e9, 0)
 	e.Now = func() time.Time { return now }
 	var out string
-	e.Out = func(p *atc.Pilot, s string) { simkit.HeardMsg(t, p, s); out = s }
+	e.Out = func(p *model.Pilot, s string) { simkit.HeardMsg(t, p, s); out = s }
 	p := e.Pilot("own", "Colt 1-1")
 	lat, lon := f.Geo(f.Center().Add(geo.Vec{X: 0, Y: 20 * geo.Nm}))
 	for i := range 4 {
@@ -101,7 +103,7 @@ func TestSlips(t *testing.T) {
 		t.Error(s, p.Fix)
 	}
 	said := ""
-	e.Out = func(p *atc.Pilot, s string) { simkit.HeardMsg(t, p, s); said = s }
+	e.Out = func(p *model.Pilot, s string) { simkit.HeardMsg(t, p, s); said = s }
 	if !e.Caught(p, "qnh 1008") || !strings.Contains(said, "my mistake, correction, QNH 998") {
 		t.Error(said)
 	}
@@ -129,7 +131,7 @@ func TestShiftChange(t *testing.T) {
 	r.Hear("Batumi Tower, Colt 1-1, request airfield information")
 	r.Run(3)
 	v := r.E.SeatVoice(r.P)
-	r.E.Air.Shifts[atc.SeatKey(r.E, r.P.Svc)].At = r.Now
+	r.E.Air.Shifts[desk.SeatKey(r.E.State, r.P.Svc)].At = r.Now
 	r.Until(60, "shift change", r.Said("new controller on this frequency"))
 	if r.E.SeatVoice(r.P) == v {
 		t.Error("the voice did not change")

@@ -10,12 +10,6 @@ import (
 	"ogma/assets"
 )
 
-type ReliefMap struct {
-	lat, lon float64
-	w, h     int
-	cell     []byte
-}
-
 const ReliefStep, reliefUnit = 0.05, 40.0
 
 var Reliefs = func() map[string]*ReliefMap {
@@ -41,15 +35,6 @@ var Reliefs = func() map[string]*ReliefMap {
 	}
 	return m
 }()
-
-// At returns the highest point of the cell, in feet.
-func (r *ReliefMap) At(lat, lon float64) (float64, bool) {
-	i, j := int(math.Floor((lat-r.lat)/ReliefStep)), int(math.Floor((lon-r.lon)/ReliefStep))
-	if i < 0 || j < 0 || i >= r.h || j >= r.w {
-		return 0, false
-	}
-	return float64(r.cell[i*r.w+j]) * reliefUnit / Ft, true
-}
 
 // High finds the highest point in a rectangle: from a to b metres in direction hdg
 // from p, over wide metres on each side.

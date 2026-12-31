@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/carrier"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/station"
 	"ogma/internal/testkit/simkit"
@@ -107,7 +107,7 @@ func TestCaseThree(t *testing.T) {
 func TestBolter(t *testing.T) {
 	r := boatRig(t)
 	r.Side(station.Marshal, "Marshal, Colt 1-1, inbound, case three")
-	r.E.CV.Phase, r.E.CV.Said = atc.CvApproach, 99
+	r.E.CV.Phase, r.E.CV.Said = carrier.CvApproach, 99
 	r.Until(1500, "balle", r.Said("call the ball"))
 	r.Side(station.BoatApp, "Colt 1-1, bolter")
 	r.Want("bolter, climb 1200 feet")

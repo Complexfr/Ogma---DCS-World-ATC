@@ -3,7 +3,7 @@ package analysis
 import (
 	"time"
 
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 )
 
 // Debriefing: each session is kept on this PC, with the grade of each message, the
@@ -13,7 +13,7 @@ type FlightLine struct {
 	Time string `json:"time"`
 	Who  string `json:"who"` // "moi", "atc" or "vol"
 	Text string `json:"text"`
-	*atc.Grade
+	*model.Grade
 	Ph    string  `json:"ph,omitempty"`    // flight phase
 	React float64 `json:"react,omitempty"` // delay after the end of the ATC message, seconds
 	Dur   float64 `json:"dur,omitempty"`   // speech duration

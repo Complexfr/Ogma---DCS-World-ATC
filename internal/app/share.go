@@ -4,19 +4,20 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"math"
 	"net"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
 
 	"ogma/internal/adapter/online"
 	"ogma/internal/adapter/store"
-	"ogma/internal/domain/atc"
+	"ogma/internal/app/cockpit"
+	"ogma/internal/domain/atc/desk"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
-	"ogma/internal/domain/nlu"
 )
 
 // Sharing: the settings common to a squadron in a single file. Nothing personal
@@ -27,19 +28,6 @@ const (
 	shareMax  = 1 << 19
 	shareText = 1 << 17
 )
-
-type shareFile struct {
-	Ogma      string          `json:"ogma"`
-	Version   string          `json:"version"`
-	Theatre   string          `json:"theatre,omitempty"` // selected airfield, "Map|Airfield"
-	Lang      string          `json:"lang,omitempty"`
-	SrsAddr   string          `json:"srsAddr,omitempty"`
-	Real      map[string]bool `json:"realisme,omitempty"`
-	Auth      *atc.Auth       `json:"codes,omitempty"`
-	Raid      *shareRaid      `json:"raid,omitempty"`
-	Checks    string          `json:"checklists,omitempty"`
-	Procedure string          `json:"procedures,omitempty"`
-}
 
 type shareRaid struct {
 	Map  string    `json:"map"`
@@ -69,9 +57,9 @@ type sharePart struct {
 
 // shareAll gathers everything that can be shared.
 func (a *App) shareAll() shareFile {
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	c := a.cfg
+	a.Mu.Lock()
+	defer a.Mu.Unlock()
+	c := a.Cfg
 	s := shareFile{Ogma: shareTag, Version: online.Version, Theatre: c.Field, Lang: c.Lang, SrsAddr: c.SrsAddr, Real: map[string]bool{}}
 	b, _ := json.Marshal(c)
 	all := map[string]any{}
@@ -88,11 +76,11 @@ func (a *App) shareAll() shareFile {
 	if n := c.Auth; n.Table != "" || n.Ramrod != "" || n.Sign != "" {
 		s.Auth = &n
 	}
-	if r := a.e.Air.Raid; r != nil && !r.Over && r.TOT.After(a.e.Now()) {
+	if r := a.E.Air.Raid; r != nil && !r.Over && r.TOT.After(a.E.Now()) {
 		s.Raid = &shareRaid{r.Map, r.Name, r.Lat, r.Lon, r.TOT.UTC()}
 	}
 	read := func(n string) string {
-		b, err := os.ReadFile(filepath.Join(a.dir, n))
+		b, err := os.ReadFile(filepath.Join(a.Dir, n))
 		if err != nil || len(b) > shareText || !utf8.Valid(b) {
 			return ""
 		}
@@ -100,40 +88,6 @@ func (a *App) shareAll() shareFile {
 	}
 	s.Checks, s.Procedure = read("checklists.txt"), read("procedures.txt")
 	return s
-}
-
-// keep keeps only the selected parts.
-func (s shareFile) keep(parts map[string]bool) shareFile {
-	o := shareFile{Ogma: s.Ogma, Version: s.Version}
-	if parts["terrain"] {
-		o.Theatre = s.Theatre
-	}
-	if parts["langue"] {
-		o.Lang = s.Lang
-	}
-	if parts["srs"] {
-		o.SrsAddr = s.SrsAddr
-	}
-	if parts["realisme"] {
-		o.Real = s.Real
-	}
-	if parts["codes"] {
-		o.Auth = s.Auth
-	}
-	if parts["raid"] {
-		o.Raid = s.Raid
-	}
-	if parts["checklists"] {
-		o.Checks = s.Checks
-	}
-	if parts["procedures"] {
-		o.Procedure = s.Procedure
-	}
-	return o
-}
-
-func onGlobe(lat, lon float64) bool {
-	return math.Abs(lat) <= 90 && math.Abs(lon) <= 180 && lat == lat && lon == lon
 }
 
 // readShare reads a received file and drops what is not valid.
@@ -145,113 +99,33 @@ func readShare(b []byte) (s shareFile, err error) {
 	if json.Unmarshal(b, &s) != nil || s.Ogma != shareTag {
 		return shareFile{}, errors.New("ce n'est pas un fichier de réglages Ogma")
 	}
-	s.Version = atc.PlainName(s.Version, 16)
-	maps := map[string]bool{}
-	for _, f := range geo.Fields {
-		maps[f.Map] = true
-	}
-	if m, n, _ := strings.Cut(s.Theatre, "|"); s.Theatre != "" && geo.FieldNamed(m, n) == nil {
-		s.Theatre = ""
-	}
-	if s.Lang != "en" && s.Lang != "fr" {
-		s.Lang = ""
-	}
-	if s.SrsAddr != "" {
-		h, p, err := net.SplitHostPort(s.SrsAddr)
-		if n := 0; err != nil || h == "" || len(s.SrsAddr) > 120 || atc.PlainName(s.SrsAddr, 120) != s.SrsAddr || strings.ContainsAny(h, "/ @?#") {
-			s.SrsAddr = ""
-		} else if _, err := fmt.Sscan(p, &n); err != nil || n < 1 || n > 65535 {
-			s.SrsAddr = ""
-		}
-	}
-	real := map[string]bool{}
-	for _, r := range realNames {
-		if v, ok := s.Real[r.key]; ok {
-			real[r.key] = v
-		}
-	}
-	if s.Real = real; len(real) == 0 {
-		s.Real = nil
-	}
-	if s.Auth != nil {
-		n, err := s.Auth.Normal()
-		if err != nil {
-			s.Auth = nil
-		} else {
-			s.Auth = &n
-		}
-	}
-	if r := s.Raid; r != nil {
-		r.Name = atc.PlainName(r.Name, 24)
-		if d := time.Until(r.TOT); !maps[r.Map] || !onGlobe(r.Lat, r.Lon) || d < 3*time.Minute || d > 6*time.Hour {
-			s.Raid = nil
-		}
-	}
-	text := func(t string) string {
-		if len(t) > shareText || strings.ContainsRune(t, 0) {
-			return ""
-		}
-		return t
-	}
-	if s.Checks = text(s.Checks); len(parseChecks(s.Checks)) == 0 {
-		s.Checks = ""
-	}
-	if s.Procedure = text(s.Procedure); len(nlu.ParseLocal(s.Procedure)) == 0 {
-		s.Procedure = ""
-	}
+	s.clean()
 	return s, nil
 }
 
-// parts describes the contents, for the page.
-func (s shareFile) parts() []sharePart {
-	l := []sharePart{}
-	add := func(k, n string, w string, info ...string) { l = append(l, sharePart{k, n, info, w}) }
-	if s.Theatre != "" {
-		add("terrain", "Terrain", "", strings.ReplaceAll(s.Theatre, "|", ", "))
+// validAddr accepts "host:port".
+func validAddr(addr string) bool {
+	h, p, err := net.SplitHostPort(addr)
+	if err != nil || h == "" || len(addr) > 120 || model.PlainName(addr, 120) != addr || strings.ContainsAny(h, "/ @?#") {
+		return false
 	}
-	if s.Lang != "" {
-		add("langue", "Langue de l'ATC", "", map[string]string{"en": "Anglais", "fr": "Français"}[s.Lang])
-	}
-	if s.SrsAddr != "" {
-		add("srs", "Adresse du serveur SRS", "Ogma s'y connectera en mode Partagé. Accepte seulement une adresse que tu connais.", s.SrsAddr)
-	}
-	if len(s.Real) > 0 {
-		var i []string
-		for _, r := range realNames {
-			if v, ok := s.Real[r.key]; ok {
-				i = append(i, r.name+" : "+map[bool]string{true: "oui", false: "non"}[v])
-			}
-		}
-		add("realisme", "Réalisme", "", i...)
-	}
-	if s.Auth != nil {
-		add("codes", "Codes militaires", "Les codes sont lisibles dans le fichier.", "Table, mot RAMROD et mots de passe")
-	}
-	if s.Raid != nil {
-		add("raid", "Raid", "", strings.TrimPrefix(s.Raid.Name+", ", ", ")+s.Raid.Map+", heure sur objectif "+s.Raid.TOT.Local().Format("15h04"))
-	}
-	if s.Checks != "" {
-		var i []string
-		for _, p := range parseChecks(s.Checks) {
-			i = append(i, atc.PlainName(strings.Join(p.planes, ", "), 80))
-		}
-		add("checklists", "Checklists", "", i...)
-	}
-	if s.Procedure != "" {
-		var i []string
-		for _, p := range nlu.ParseLocal(s.Procedure) {
-			i = append(i, atc.PlainName(p.Field+", "+p.MapName, 80))
-		}
-		add("procedures", "Procédures locales", "", i...)
-	}
-	return l
+	n := 0
+	_, err = fmt.Sscan(p, &n)
+	return err == nil && n >= 1 && n <= 65535
+}
+
+// validRaid accepts a raid on a known map, in the next hours.
+func validRaid(r *shareRaid) bool {
+	known := slices.ContainsFunc(geo.Fields, func(f *geo.Airfield) bool { return f.Map == r.Map })
+	d := time.Until(r.TOT)
+	return known && cockpit.OnGlobe(r.Lat, r.Lon) && d >= 3*time.Minute && d <= 6*time.Hour
 }
 
 // shareApply applies the selected parts of a received file. Replaced files are
 // kept with the .bak suffix.
 func (a *App) shareApply(s shareFile) (notes []string, err error) {
 	back := func(n string) error {
-		p := filepath.Join(a.dir, n)
+		p := filepath.Join(a.Dir, n)
 		b, err := os.ReadFile(p)
 		if errors.Is(err, os.ErrNotExist) {
 			return nil
@@ -261,9 +135,9 @@ func (a *App) shareApply(s shareFile) (notes []string, err error) {
 		}
 		return store.ReplaceFile(p+".bak", b)
 	}
-	a.mu.Lock()
-	a.save()
-	a.mu.Unlock()
+	a.Mu.Lock()
+	a.Save()
+	a.Mu.Unlock()
 	if err := back("config.json"); err != nil {
 		return nil, errors.New("impossible de garder une copie de tes réglages : rien n'a changé")
 	}
@@ -274,7 +148,7 @@ func (a *App) shareApply(s shareFile) (notes []string, err error) {
 		if err := back(n); err != nil {
 			return err
 		}
-		return store.ReplaceFile(filepath.Join(a.dir, n), []byte(text))
+		return store.ReplaceFile(filepath.Join(a.Dir, n), []byte(text))
 	}
 	if err := write("checklists.txt", s.Checks); err != nil {
 		return nil, err
@@ -283,9 +157,9 @@ func (a *App) shareApply(s shareFile) (notes []string, err error) {
 		return nil, err
 	}
 	if s.Checks != "" {
-		a.mu.Lock()
-		a.crew.lists = nil
-		a.mu.Unlock()
+		a.Mu.Lock()
+		a.Crew.Duty.Lists = nil
+		a.Mu.Unlock()
 	}
 	if s.Procedure != "" {
 		notes = append(notes, "Les procédures locales seront lues au prochain lancement d'Ogma.")
@@ -309,20 +183,20 @@ func (a *App) shareApply(s shareFile) (notes []string, err error) {
 			return nil, err
 		}
 	}
-	a.mu.Lock()
-	defer a.mu.Unlock()
+	a.Mu.Lock()
+	defer a.Mu.Unlock()
 	if s.Auth != nil {
 		n := *s.Auth
-		n.On = a.cfg.Auth.On // each player chooses whether to be challenged
-		if err := a.setAuth(n); err != nil {
+		n.On = a.Cfg.Auth.On // each player chooses whether to be challenged
+		if err := a.Codes.SetAuth(n); err != nil {
 			return nil, err
 		}
 	}
 	if r := s.Raid; r != nil {
-		if r.Map != a.e.F.Map {
+		if r.Map != a.E.F.Map {
 			notes = append(notes, "Le raid est sur une autre carte ("+r.Map+") : importe-le une fois dans la mission.")
 		} else {
-			a.e.Air.Raid = &atc.Raid{Map: r.Map, Name: r.Name, Lat: r.Lat, Lon: r.Lon, TOT: a.e.Now().Add(time.Until(r.TOT))}
+			a.E.Air.Raid = &desk.Raid{Map: r.Map, Name: r.Name, Lat: r.Lat, Lon: r.Lon, TOT: a.E.Now().Add(time.Until(r.TOT))}
 		}
 	}
 	return notes, nil

@@ -155,13 +155,6 @@ func (a *Airfield) signHold(from Vec, rwy string) *TaxiRoute {
 	return &TaxiRoute{Hold: s.Name, Pos: s.Pos, Path: []Vec{from, s.Pos}, Loose: true}
 }
 
-// sameSide rules out taxiways on the other side of the runway: an aircraft beside
-// the runway does not cross it to reach a taxiway.
-func (n *taxiNet) sameSide(i, j int, p Vec) bool {
-	c, m := n.side(p), (n.side(n.pos[i])+n.side(n.pos[j]))/2
-	return math.Abs(c) < rwyBand || c*m > 0
-}
-
 // backOff moves back a holding point placed too close to the centreline.
 func (a *Airfield) backOff(r *TaxiRoute, rwy string) {
 	const gap = 45.0

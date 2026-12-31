@@ -6,6 +6,7 @@ import (
 
 	"ogma/internal/adapter/dcs"
 	"ogma/internal/adapter/online"
+	"ogma/internal/app/core"
 	"ogma/internal/testkit"
 )
 
@@ -15,6 +16,6 @@ func TestMain(m *testing.M) {
 	if err != nil {
 		panic(err)
 	}
-	online.Version, changelog = testkit.Version(), string(b)
+	online.Version, core.Changelog = testkit.Version(), string(b)
 	os.Exit(m.Run())
 }

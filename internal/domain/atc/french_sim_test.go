@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/french"
 	"ogma/internal/testkit/simkit"
 )
@@ -21,7 +21,7 @@ func TestFrenchProcedures(t *testing.T) {
 		"Colt 1-1, freinage mauvais":                                         "freinage mauvais",
 		"Colt 1-1, demande arrivée sans radio":                               "arrivée sans radio approuvée",
 	} {
-		r.P.Phase, r.P.Nordo = atc.PhPattern, false
+		r.P.Phase, r.P.Nordo = model.PhPattern, false
 		r.Run(30)
 		r.Hear(french.FromFrench(in))
 		r.Want(want)

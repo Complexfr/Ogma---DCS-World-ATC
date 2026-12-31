@@ -38,48 +38,65 @@ var soundNames = []string{"AA", "AO", "OW", "OY", "AH", "ER", "UH", "UW", "AE", 
 
 const nSounds = 40
 
+// subCost is the cost of hearing one sound for another, gapCost of missing or adding one.
 var subCost, gapCost = func() (s [nSounds][nSounds]float64, g [nSounds]float64) {
-	near := map[string]float64{"DH D": 0.2, "DH Z": 0.2, "TH S": 0.2, "TH T": 0.25, "TH F": 0.35, "DH V": 0.4, "DH T": 0.4, "R W": 0.35, "V W": 0.35, "V B": 0.5, "M N": 0.5, "M NG": 0.5, "IY Y": 0.2, "UW W": 0.4, "OW W": 0.5, "AY IY": 0.45, "AW OW": 0.35, "L R": 0.6, "CH T": 0.5, "JH D": 0.5, "S SH": 0.4, "ER R": 0.4}
-	cls := func(x string) (byte, bool) { c := soundClass[strings.TrimSuffix(x, "0")]; return c.id, c.vowel }
 	for i, a := range soundNames {
-		ca, va := cls(a)
-		switch {
-		case a == "HH":
-			g[i] = 0.15
-		case a == "AH0":
-			g[i] = 0.25
-		case va:
-			g[i] = 0.6
-		case a == "R" || a == "W" || a == "Y":
-			g[i] = 0.55
-		case a == "T" || a == "D" || a == "N":
-			g[i] = 0.7
-		default:
-			g[i] = 0.9
-		}
+		g[i] = soundWeight(a)
 		for j, b := range soundNames {
-			cb, vb := cls(b)
-			c := 1.0
-			switch {
-			case i == j:
-				c = 0
-			case ca == cb:
-				c = 0.2
-			case va && vb:
-				c = 0.45
-			case !va && !vb:
-				c = 0.9
-			}
-			if v, ok := near[a+" "+b]; ok {
-				c = v
-			} else if v, ok := near[b+" "+a]; ok {
-				c = v
-			}
-			s[i][j] = c
+			s[i][j] = soundGap(a, b)
 		}
 	}
 	return
 }()
+
+func classOf(x string) (id byte, vowel bool) {
+	c := soundClass[strings.TrimSuffix(x, "0")]
+	return c.id, c.vowel
+}
+
+// soundWeight tells how much a sound counts: a breath is easily lost.
+func soundWeight(a string) float64 {
+	if _, vowel := classOf(a); vowel && a != "AH0" {
+		return 0.6
+	}
+	switch a {
+	case "HH":
+		return 0.15
+	case "AH0":
+		return 0.25
+	case "R", "W", "Y":
+		return 0.55
+	case "T", "D", "N":
+		return 0.7
+	}
+	return 0.9
+}
+
+// nearSounds are easily taken for one another.
+var nearSounds = map[string]float64{"DH D": 0.2, "DH Z": 0.2, "TH S": 0.2, "TH T": 0.25, "TH F": 0.35, "DH V": 0.4, "DH T": 0.4, "R W": 0.35, "V W": 0.35, "V B": 0.5, "M N": 0.5, "M NG": 0.5, "IY Y": 0.2, "UW W": 0.4, "OW W": 0.5, "AY IY": 0.45, "AW OW": 0.35, "L R": 0.6, "CH T": 0.5, "JH D": 0.5, "S SH": 0.4, "ER R": 0.4}
+
+// soundGap tells how different two sounds are, from 0 to 1.
+func soundGap(a, b string) float64 {
+	if v, ok := nearSounds[a+" "+b]; ok {
+		return v
+	}
+	if v, ok := nearSounds[b+" "+a]; ok {
+		return v
+	}
+	ca, va := classOf(a)
+	cb, vb := classOf(b)
+	switch {
+	case a == b:
+		return 0
+	case ca == cb:
+		return 0.2
+	case va && vb:
+		return 0.45
+	case !va && !vb:
+		return 0.9
+	}
+	return 1
+}
 
 func SoundsOf(w string) []sound {
 	if d, ok := sayDigit[w]; ok {
@@ -201,6 +218,15 @@ var sayings = sync.OnceValue(func() []saying {
 	return l
 })
 
+// reading is the cheapest way found to read a phrase up to a word.
+type reading struct {
+	cost   float64
+	from   int // the word where its last expression starts
+	text   string
+	fix    float64 // sound gap of this expression
+	intent string
+}
+
 // repair rewrites a phrase with the closest expressions by sound. Also returns the
 // sound gap of the best expression kept.
 func repair(words []string, prior map[string]float64, extra []saying) (string, float64) {
@@ -212,47 +238,16 @@ func repair(words []string, prior map[string]float64, extra []saying) (string, f
 	for i, w := range words {
 		ws[i] = SoundsOf(w)
 	}
-	type step struct {
-		cost   float64
-		from   int
-		text   string
-		fix    float64
-		intent string
-	}
-	best := make([]step, n+1)
+	best := make([]reading, n+1)
 	for i := 1; i <= n; i++ {
-		// Keep the word: free if it belongs to the radio, otherwise costly.
-		w := words[i-1]
-		keep := 0.42 * float64(len(ws[i-1]))
-		if vocabSet[w] || w[0] >= '0' && w[0] <= '9' {
-			keep = 0.12
-		} else if len(ws[i-1]) <= 2 {
-			keep = 0.3 * float64(len(ws[i-1]))
-		}
-		best[i] = step{best[i-1].cost + keep, i - 1, w, 0, ""}
+		best[i] = reading{best[i-1].cost + keepCost(words[i-1], len(ws[i-1])), i - 1, words[i-1], 0, ""}
 		var span []sound
 		for j := i - 1; j >= 0 && j >= i-5; j-- {
 			span = append(append([]sound{}, ws[j]...), span...)
 			for k, x := range [][]saying{sayings(), extra} {
 				for _, y := range x {
-					if d := len(y.s) - len(span); d > 4+len(y.s)/3 || -d > 4+len(y.s)/3 {
-						continue
-					}
-					g := SoundGap(span, y.s)
-					limit := 0.34
-					if len(y.s) < 6 {
-						limit = 0.22
-					}
-					if len(y.s) < 3 {
-						limit = 0.12
-					}
-					if len(y.s) >= 8 {
-						limit = 0.4
-					}
-					if y.intent != "" {
-						g = g*(1-prior["~"+y.intent]) + 0.02
-					}
-					if g > limit {
+					g, ok := sayingGap(span, y, prior)
+					if !ok {
 						continue
 					}
 					c := best[j].cost + g*float64(len(y.s)) + 0.25
@@ -260,15 +255,20 @@ func repair(words []string, prior map[string]float64, extra []saying) (string, f
 						c += 0.2
 					}
 					if c < best[i].cost {
-						best[i] = step{c, j, y.text, math.Max(g, short(len(y.s), g)), y.intent}
+						best[i] = reading{c, j, y.text, math.Max(g, short(len(y.s), g)), y.intent}
 					}
 				}
 			}
 		}
 	}
+	return readBack(best)
+}
+
+// readBack joins the expressions of the cheapest reading, and returns the best sound gap.
+func readBack(best []reading) (string, float64) {
 	var out []string
 	gap := 1.0
-	for i := n; i > 0; i = best[i].from {
+	for i := len(best) - 1; i > 0; i = best[i].from {
 		out = append([]string{best[i].text}, out...)
 		if best[i].intent != "" && best[i].fix < gap {
 			gap = best[i].fix
@@ -278,6 +278,44 @@ func repair(words []string, prior map[string]float64, extra []saying) (string, f
 		gap = 0
 	}
 	return strings.Join(out, " "), gap
+}
+
+// keepCost is the cost of keeping a word of n sounds: free if it belongs to the radio,
+// otherwise costly.
+func keepCost(w string, n int) float64 {
+	if vocabSet[w] || w[0] >= '0' && w[0] <= '9' {
+		return 0.12
+	}
+	if n <= 2 {
+		return 0.3 * float64(n)
+	}
+	return 0.42 * float64(n)
+}
+
+// sayingGap compares what was heard with an expression, and tells whether it is close enough.
+func sayingGap(span []sound, y saying, prior map[string]float64) (float64, bool) {
+	n := len(y.s)
+	if d := n - len(span); d > 4+n/3 || -d > 4+n/3 {
+		return 0, false
+	}
+	g := SoundGap(span, y.s)
+	if y.intent != "" {
+		g = g*(1-prior["~"+y.intent]) + 0.02
+	}
+	return g, !(g > sayingLimit(n))
+}
+
+// sayingLimit is the largest gap accepted for an expression of n sounds.
+func sayingLimit(n int) float64 {
+	switch {
+	case n < 3:
+		return 0.12
+	case n < 6:
+		return 0.22
+	case n >= 8:
+		return 0.4
+	}
+	return 0.34
 }
 
 const SureScore = 0.72

@@ -1,0 +1,219 @@
+package core
+
+import (
+	"fmt"
+	"log"
+	"strings"
+	"time"
+
+	"ogma/internal/adapter/desktop"
+	"ogma/internal/adapter/srs"
+	"ogma/internal/domain/atc/model"
+	"ogma/internal/domain/station"
+	"ogma/internal/domain/traffic"
+)
+
+// Radios reads the radios of the aircraft.
+type Radios struct {
+	*State
+
+	Sets           []srs.CockpitRadio
+	RadiosAt       time.Time // last time the cockpit radios were read
+	radioLog       string
+	radioLogAt     time.Time
+	RadioSrc       string    // "DCS" or "SRS"
+	LuaRadios      time.Time // last radios received from the cockpit
+	Raw            [][]float64
+	LinkV, Devices int // link version, radio sets that report nothing
+	SrsPort        int
+	srs            []srs.Profile
+	SrsDir         string
+	HeardNote      string // why the last message was not received
+	HeardAt        time.Time
+}
+
+// Cockpit tells whether the aircraft's radios can be read right now.
+func (a *Radios) Cockpit() bool {
+	return a.Cfg.Source == "dcs" && len(a.Sets) > 0 && time.Since(a.RadiosAt) < 5*time.Second
+}
+
+// Tuned returns the frequencies you transmit on. on is false when frequency
+// checking is off or impossible (lock held).
+func (a *Radios) Tuned() (l []float64, on bool) {
+	if !a.Cfg.RealFreq {
+		return nil, false
+	}
+	if a.Cockpit() {
+		for _, r := range a.Sets {
+			if r.On && r.MHz > 1 {
+				l = append(l, r.MHz)
+			}
+		}
+		return l, true
+	}
+	return nil, false // radios unknown: every position hears
+}
+
+// LogRadios writes the radios to the log when they change.
+func (a *Radios) LogRadios() {
+	src, why := a.RadioState()
+	s := fmt.Sprintf("%s ; liaison %d ; %s%s", a.Plane, a.LinkV, src, why)
+	if src != "" {
+		for _, r := range a.Sets {
+			s += fmt.Sprintf(" ; %s %.3f lue %t marche %t", r.Name, r.MHz, !r.None, r.On)
+		}
+		s += fmt.Sprintf(" ; reçu %v", a.Raw)
+	}
+	if s != a.radioLog && time.Since(a.radioLogAt) > 5*time.Second {
+		a.radioLog, a.radioLogAt = s, time.Now()
+		log.Print("radios: ", s)
+	}
+}
+
+// Profile returns the SRS profile that applies to the aircraft (lock held).
+func (a *Radios) SrsProfile() *srs.Profile {
+	if !a.Cfg.SrsKeys {
+		return nil
+	}
+	plane := a.Plane
+	if a.Cfg.Source != "dcs" {
+		plane = ""
+	}
+	return srs.ProfileFor(a.srs, plane)
+}
+
+// WatchSRS reads the SRS settings again when they change.
+func (a *Radios) WatchSRS() {
+	var seen time.Time
+	was := ""
+	for ok := true; ok; ok = a.Life.Pause(3 * time.Second) {
+		for _, d := range desktop.SrsDirs() {
+			t := srs.Stamp(d)
+			if t.IsZero() {
+				continue
+			}
+			if d != was || !t.Equal(seen) {
+				if l := srs.Load(d); l != nil {
+					was, seen = d, t
+					a.Mu.Lock()
+					a.srs, a.SrsDir, a.SrsPort = l, d, srs.PortIn(d)
+					a.Mu.Unlock()
+					for _, p := range l {
+						for _, b := range p.Binds {
+							log.Printf("SRS, profile %s, radio %d: %s", p.Name, b.Radio, b.Label())
+						}
+					}
+				}
+			}
+			break
+		}
+	}
+}
+
+// Reaches tells whether a message from a position gets to your headset.
+func (a *Radios) Reaches(p *model.Pilot) bool {
+	tuned, on := a.Tuned()
+	if !on || p.Svc == "" {
+		return true
+	}
+	for _, h := range a.E.Listeners(tuned) {
+		if h.F == a.E.F && h.Svc == p.Svc && (h.Zone == nil || h.Zone == a.E.Zone(p)) {
+			return true
+		}
+	}
+	return false
+}
+
+// RadioView describes what your radio hears and transmits, for the interface.
+func (a *Radios) RadioView() map[string]any {
+	tuned, on := a.Tuned()
+	svcs := []string{}
+	if on {
+		for _, h := range a.E.Listeners(tuned) {
+			svcs = append(svcs, a.E.HeardName(h))
+		}
+	}
+	note := a.HeardNote
+	if time.Since(a.HeardAt) > 12*time.Second {
+		note = ""
+	}
+	name := ""
+	if n := a.Own().Names; len(n) > 1 {
+		name = n[1]
+	}
+	type rv struct {
+		Name  string `json:"name"`
+		Freq  string `json:"freq"`
+		Heard string `json:"heard"` // station listening
+		Key   string `json:"key"`
+		Dev   int    `json:"dev"`
+		Rx    bool   `json:"rx"`
+		State string `json:"state"`
+	}
+	list, srs := []rv{}, a.SrsProfile()
+	if a.Cockpit() {
+		for i, r := range a.Sets {
+			v := rv{Name: r.Name, Freq: fmt.Sprintf("%.3f", r.MHz), Key: srs.KeyFor(i + 1), Dev: r.Dev, State: "allumée"}
+			switch {
+			case r.None:
+				v.Freq, v.State = "hors ATC", "non lue"
+			case !r.On:
+				v.State = "éteinte"
+			default:
+				var l []string
+				for _, h := range a.E.Listeners([]float64{r.MHz}) {
+					l = append(l, a.E.HeardName(h))
+					v.Rx = v.Rx || a.RxSvc != "" && h.Svc == a.RxSvc && h.F == a.E.F
+				}
+				v.Heard = strings.Join(l, ", ")
+			}
+			list = append(list, v)
+		}
+	}
+	keys, prof := []string{}, ""
+	if srs != nil {
+		prof = srs.Name
+		for _, b := range srs.Binds {
+			if b.Radio == 0 || srs.SwitchPTT {
+				keys = append(keys, b.Label())
+			}
+		}
+	}
+	plane := ""
+	if a.Cfg.Source == "dcs" {
+		plane = a.Plane
+	}
+	src, why := a.RadioState()
+	age := -1.0
+	if !a.RadiosAt.IsZero() && a.Cfg.Source == "dcs" {
+		age = time.Since(a.RadiosAt).Seconds()
+	}
+	raw := []string{}
+	if src != "" && a.RadioSrc == "DCS" {
+		for _, r := range a.Raw {
+			if len(r) == 3 {
+				raw = append(raw, fmt.Sprintf("%.0f : %.3f%s", r[0], r[1]/1e6, map[bool]string{true: "", false: " éteint"}[r[2] > 0]))
+			}
+		}
+	}
+	return map[string]any{"tx": a.TxRadio, "planeName": traffic.PlaneName(plane), "src": src, "why": why, "age": age, "link": a.LinkV, "raw": raw, "on": on, "cockpit": a.Cockpit(), "tuned": station.Mhz(tuned), "heardBy": svcs, "note": note, "player": name, "plane": plane, "radios": list, "presets": a.E.ChannelList(), "presetSrc": a.Presets.Src, "srs": len(a.srs) > 0, "profile": prof, "keys": keys}
+}
+
+// RadioState tells where the radios come from, or why they are missing (lock held).
+func (a *Radios) RadioState() (source, why string) {
+	switch {
+	case a.Cfg.Source != "dcs":
+		return "", "Phraseology training : pas de radio à lire, toutes les positions t'entendent."
+	case a.Cockpit() && a.RadioSrc == "SRS":
+		return "SRS", ""
+	case a.Cockpit():
+		return "cockpit de DCS", ""
+	case time.Since(a.LastOwn) > 5*time.Second:
+		return "", "DCS n'envoie pas ton avion. Entre dans l'avion et enlève la pause."
+	case a.LinkV == 0:
+		return "", "La mission a été lancée avant la mise à jour d'Ogma. Relance la mission une fois pour lire tes radios."
+	case a.Devices > 0:
+		return "", "L'avion a des radios, mais aucune ne donne de fréquence. Allume le courant de bord."
+	}
+	return "", "Cet avion ne donne pas ses radios (c'est le cas des avions simplifiés). Connecte SRS à un serveur : Ogma y lira tes fréquences."
+}

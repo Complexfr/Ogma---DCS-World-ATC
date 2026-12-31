@@ -11,8 +11,6 @@ import (
 	"net"
 	"os"
 	"path/filepath"
-	"slices"
-	"strconv"
 	"strings"
 	"time"
 	"unicode/utf16"
@@ -163,46 +161,6 @@ func UninstallHook(profile string) error {
 	return nil
 }
 
-// ---- UDP reception ---------------------------------------------------------
-
-type ExportMsg struct {
-	K, ID, Type, Pilot string
-	Text               string // game chat message
-	Lat, Lon, Alt, AGL float64
-	Gear, Bank         *float64
-	MmHg               float64
-	WN, WE             *float64
-	Side               string
-	X, Y               float64 // position of the Ogma window in DCS
-	TOD                float64 // mission time, in seconds
-	Own, OK            *bool
-	Obj, MP, Host      *bool // export rights, multiplayer game, game hosted here
-	L                  [][]any
-	R                  *[][]float64 // cockpit radios: device, frequency in Hz, on or off
-	V                  int          // link version
-	RN                 int          // radio devices without a usable frequency
-
-	// Mission weather (OgmaHook.lua).
-	Dyn               bool     // dynamic weather: clouds, visibility and surface wind unknown
-	T, Dens           *float64 // temperature, cloud density from 0 to 10
-	Vis, Base         float64  // metres
-	Preset            string
-	Prec              int
-	Fog, FogTop, Dust float64
-
-	// Preset channels of an aircraft in the mission (OgmaHook.lua).
-	Ch        [][]float64
-	Av        []float64 // frequencies of the other flights and ships
-	Dtc, File string
-	Who       []string // other players in the same aircraft
-
-	// Mission zone (OgmaHook.lua): number, outline, or radius in metres.
-	N      int
-	End    bool
-	Radius float64
-	Pts    [][2]float64
-}
-
 func ListenExport(handle func(ExportMsg)) (io.Closer, error) {
 	c, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: 47811})
 	if err != nil {
@@ -226,26 +184,6 @@ func ListenExport(handle func(ExportMsg)) (io.Closer, error) {
 		}
 	}()
 	return c, nil
-}
-
-func (m ExportMsg) Objects() (l, ships []traffic.Obs) {
-	for _, r := range m.L {
-		if len(r) < 6 {
-			continue
-		}
-		s := func(i int) string { v, _ := r[i].(string); return v }
-		f := func(i int) float64 { v, _ := r[i].(float64); return v }
-		o := traffic.Obs{ID: "x" + s(0), Type: s(1), Pilot: s(2), Lat: f(3), Lon: f(4), AltM: f(5), AGLm: -1}
-		if len(r) >= 9 {
-			o.Side, o.Hdg = s(6), f(8)
-			if o.Land = f(7) == 2; o.Land || f(7) == 3 {
-				ships = append(ships, o)
-				continue
-			}
-		}
-		l = append(l, o)
-	}
-	return
 }
 
 // ---- Real-time Tacview ------------------------------------------------------
@@ -274,134 +212,6 @@ func tacviewHash(pw string) string {
 		b = append(b, byte(u), byte(u>>8))
 	}
 	return fmt.Sprintf("%x", crc64we(b))
-}
-
-type tacObj struct {
-	lon, lat, alt     float64
-	agl               float64 // -1 if unknown
-	typ, name, pilot  string
-	side              string
-	hdg               float64
-	haveLon, haveLat  bool
-	haveAlt, reported bool
-}
-
-// Acmi decodes the ACMI 2.x text stream.
-type Acmi struct {
-	refLon, refLat float64
-	Delay          float64 // broadcast delay in seconds, 10 min by default in multiplayer
-	Author         string  // player whose DCS produces the stream
-	objs           map[string]*tacObj
-}
-
-func splitProps(s string) []string {
-	var l []string
-	var b strings.Builder
-	for i := 0; i < len(s); i++ {
-		switch {
-		case s[i] == '\\' && i+1 < len(s):
-			i++
-			b.WriteByte(s[i])
-		case s[i] == ',':
-			l = append(l, b.String())
-			b.Reset()
-		default:
-			b.WriteByte(s[i])
-		}
-	}
-	return append(l, b.String())
-}
-
-func (a *Acmi) Line(s string) {
-	if a.objs == nil {
-		a.objs = map[string]*tacObj{}
-	}
-	if s == "" || s[0] == '#' || strings.HasPrefix(s, "//") {
-		return
-	}
-	if s[0] == '-' {
-		delete(a.objs, s[1:])
-		return
-	}
-	p := splitProps(s)
-	if len(p) < 2 {
-		return
-	}
-	if p[0] == "0" {
-		for _, x := range p[1:] {
-			k, v, _ := strings.Cut(x, "=")
-			f, _ := strconv.ParseFloat(v, 64)
-			switch k {
-			case "ReferenceLongitude":
-				a.refLon = f
-			case "ReferenceLatitude":
-				a.refLat = f
-			case "PlaybackDelay":
-				a.Delay = f
-			case "Author":
-				a.Author = v
-			}
-		}
-		return
-	}
-	o := a.objs[p[0]]
-	if o == nil {
-		o = &tacObj{agl: -1}
-		a.objs[p[0]] = o
-	}
-	for _, x := range p[1:] {
-		k, v, ok := strings.Cut(x, "=")
-		if !ok {
-			continue
-		}
-		switch k {
-		case "T":
-			t := strings.Split(v, "|")
-			set := func(i int, dst *float64, have *bool, off float64) {
-				if i < len(t) && t[i] != "" {
-					if f, err := strconv.ParseFloat(t[i], 64); err == nil {
-						*dst, *have = f+off, true
-					}
-				}
-			}
-			set(0, &o.lon, &o.haveLon, a.refLon)
-			set(1, &o.lat, &o.haveLat, a.refLat)
-			set(2, &o.alt, &o.haveAlt, 0)
-		case "AGL":
-			if f, err := strconv.ParseFloat(v, 64); err == nil {
-				o.agl = f
-			}
-		case "Type":
-			o.typ = v
-		case "Name":
-			o.name = v
-		case "Coalition":
-			o.side = v
-		case "Heading":
-			o.hdg, _ = strconv.ParseFloat(v, 64)
-		case "Pilot":
-			o.pilot = v
-		}
-	}
-}
-
-func (a *Acmi) Objects() (l, ships []traffic.Obs) {
-	for id, o := range a.objs {
-		if !o.haveLon || !o.haveLat || !o.haveAlt {
-			continue
-		}
-		x := traffic.Obs{ID: "t" + id, Type: o.name, Pilot: o.pilot, Lat: o.lat, Lon: o.lon, AltM: o.alt, AGLm: o.agl, Side: o.side, Hdg: o.hdg}
-		switch k := strings.Split(o.typ, "+"); {
-		case slices.Contains(k, "Air"):
-			l = append(l, x)
-		case slices.Contains(k, "Ground") && !slices.Contains(k, "Static"):
-			x.Land = true
-			ships = append(ships, x)
-		case slices.Contains(k, "Sea"):
-			ships = append(ships, x)
-		}
-	}
-	return
 }
 
 // LocalTacview: the Tacview installed in this PC's DCS, tried automatically.

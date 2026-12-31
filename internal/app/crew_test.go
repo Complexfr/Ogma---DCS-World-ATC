@@ -7,7 +7,8 @@ import (
 	"time"
 
 	"ogma/assets"
-	"ogma/internal/domain/atc"
+	"ogma/internal/app/radio"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 )
 
@@ -20,8 +21,8 @@ type crewRig struct {
 
 func newCrewRig(t *testing.T, place string) *crewRig {
 	c := &crewRig{t: t, a: newApp(t.TempDir()), now: time.Now()}
-	c.a.e.Now = func() time.Time { return c.now }
-	c.a.sim.Place(place)
+	c.a.E.Now = func() time.Time { return c.now }
+	c.a.Sim.Place(place)
 	c.run(3)
 	return c
 }
@@ -29,28 +30,28 @@ func newCrewRig(t *testing.T, place string) *crewRig {
 func (c *crewRig) run(sec int) {
 	for i := range sec * 4 {
 		c.now = c.now.Add(250 * time.Millisecond)
-		c.a.sim.Step(0.25, c.a.e.Pilots["own"])
-		c.a.sim.Feed(c.a.e, c.now)
+		c.a.Sim.Step(0.25, c.a.E.Pilots["own"])
+		c.a.Sim.Feed(c.a.E, c.now)
 		if i%4 == 0 {
-			c.a.e.Tick()
-			for len(c.a.speech) > 0 {
-				<-c.a.speech
+			c.a.E.Tick()
+			for len(c.a.Speech) > 0 {
+				<-c.a.Speech
 			}
-			c.a.copilotTick(c.now)
-			c.a.marshalTick(c.now)
+			c.a.Crew.CopilotTick(c.now)
+			c.a.Crew.MarshalTick(c.now)
 		}
 	}
 }
 
 func (c *crewRig) say(s string) string {
-	c.n = len(c.a.log)
-	c.a.hear(s, "")
+	c.n = len(c.a.Log)
+	c.a.Voices.Hear(s, "")
 	return c.heard()
 }
 
 func (c *crewRig) heard() string {
 	var l []string
-	for _, x := range c.a.log[c.n:] {
+	for _, x := range c.a.Log[c.n:] {
 		l = append(l, x.Who+": "+x.Text)
 	}
 	return strings.Join(l, "\n")
@@ -64,17 +65,17 @@ func (c *crewRig) want(got, sub string) {
 }
 
 func TestChecklists(t *testing.T) {
-	for _, p := range parseChecks(assets.Checklists) {
-		for _, l := range p.lists {
+	for _, p := range radio.ParseChecks(assets.Checklists) {
+		for _, l := range p.Lists {
 			for _, i := range l.Items {
 				if i.En == "" || i.EnOK == "" || i.Fr == "" || i.FrOK == "" || l.Fr == "" {
-					t.Errorf("%v %s : %+v", p.planes, l.ID, i)
+					t.Errorf("%v %s : %+v", p.Planes, l.ID, i)
 				}
 			}
 		}
 	}
 	c := newCrewRig(t, "parking")
-	c.a.sim.Own.Typ = "FA-18C_hornet"
+	c.a.Sim.Own.Typ = "FA-18C_hornet"
 	c.run(1)
 	c.want(c.say("before takeoff checklist"), "Canopy, closed")
 	c.want(c.say("closed"), "Ejection seat, armed")
@@ -97,11 +98,11 @@ func TestCopilotFlight(t *testing.T) {
 	c.want(c.heard(), "start-up approved")
 	c.want(c.say("Copilot request taxi"), "taxi to")
 	at := c.n
-	for i := 0; i < 1200 && c.a.own().Phase != atc.PhDep; i++ {
+	for i := 0; i < 1200 && c.a.Own().Phase != model.PhDep; i++ {
 		c.run(1)
 	}
 	c.say("copilot, request vectors for visual approach")
-	for i := 0; i < 2400 && !(c.a.own().Phase == atc.PhNew && c.a.e.Tr.Own.Ground); i++ {
+	for i := 0; i < 2400 && !(c.a.Own().Phase == model.PhNew && c.a.E.Tr.Own.Ground); i++ {
 		c.run(1)
 	}
 	c.n = at
@@ -118,14 +119,14 @@ func TestChief(t *testing.T) {
 	c.want(c.say("Crew chief, ready to start engine one"), "clear to start engine one")
 	c.want(c.say("chief, remove the chocks"), "Chocks removed")
 	c.want(c.say("ground crew, request pushback"), "No tug")
-	s := c.a.e.Tr.Own.Pos
-	c.a.own().Stand = &s
-	c.a.sim.Own.Pos = s.Add(geo.Vec{X: -300, Y: 0})
+	s := c.a.E.Tr.Own.Pos
+	c.a.Own().Stand = &s
+	c.a.Sim.Own.Pos = s.Add(geo.Vec{X: -300, Y: 0})
 	c.run(1)
 	c.want(c.say("chief, guide me to parking"), "in sight")
-	o := c.a.sim.Own
+	o := c.a.Sim.Own
 	for range 60 {
-		c.a.sim.Own.Pos = c.a.sim.Own.Pos.Add(geo.Vec{X: 6, Y: 0})
+		c.a.Sim.Own.Pos = c.a.Sim.Own.Pos.Add(geo.Vec{X: 6, Y: 0})
 		c.run(1)
 	}
 	_ = o

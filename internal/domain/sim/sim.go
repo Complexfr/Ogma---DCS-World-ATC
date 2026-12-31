@@ -8,9 +8,10 @@ import (
 	"time"
 
 	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/carrier"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/phrase"
-	"ogma/internal/domain/traffic"
 )
 
 // Simulator: an aircraft that obeys ATC and scripted traffic, to train and test
@@ -20,65 +21,6 @@ type Wp struct {
 	P        geo.Vec
 	Alt, Spd float64 // feet above the airfield, knots
 	Tag      string
-}
-
-type simAC struct {
-	ID, Typ   string
-	Pos       geo.Vec
-	Hdg       float64
-	Spd, Alt  float64
-	Q         []Wp
-	Gnd       bool
-	Wait      float64
-	Loop      bool
-	FixedHdg  float64
-	targetAlt float64
-	targetSpd float64
-	homing    bool
-	Side      string
-}
-
-func (s *simAC) step(dt float64) (reached string) {
-	if s.Wait > 0 {
-		s.Wait -= dt
-		s.Spd = 0
-		return ""
-	}
-	want, alt, spd := s.Hdg, s.Alt, 0.0
-	if s.FixedHdg >= 0 && s.targetSpd > 0 {
-		want, alt, spd = s.FixedHdg, s.targetAlt, s.targetSpd
-	} else if len(s.Q) > 0 {
-		w := s.Q[0]
-		v := w.P.Sub(s.Pos)
-		want, alt, spd = v.Hdg(), w.Alt, w.Spd
-		r := math.Max(12, s.Spd*geo.Kt*dt*1.2)
-		if !s.Gnd {
-			r = math.Max(r, s.Spd*geo.Kt*7)
-			if w.Tag == "seuil" || w.Tag == "touche" {
-				r = math.Max(60, s.Spd*geo.Kt*dt*1.2)
-			}
-		}
-		if v.Len() < r {
-			reached = w.Tag
-			s.Q = s.Q[1:]
-		}
-	}
-	rate, acc := 6.0, 6.0
-	if s.Gnd {
-		rate, acc = 60, 8
-	}
-	s.Hdg = geo.Norm360(s.Hdg + geo.Clamp(geo.AngDiff(want, s.Hdg), -rate*dt, rate*dt))
-	s.Spd += geo.Clamp(spd-s.Spd, -acc*dt, acc*dt)
-	vs := 2200.0 / 60
-	s.Alt += geo.Clamp(alt-s.Alt, -vs*dt, vs*dt)
-	s.Pos = s.Pos.Add(geo.DirVec(s.Hdg).Mul(s.Spd * geo.Kt * dt))
-	return
-}
-
-func (s *simAC) Obs(f *geo.Airfield) traffic.Obs {
-	lat, lon := f.Geo(s.Pos)
-	agl := s.Alt * geo.Ft
-	return traffic.Obs{ID: s.ID, Type: s.Typ, Lat: lat, Lon: lon, AltM: (f.ElevFt+s.Alt)*geo.Ft + 2, AGLm: agl + 2}
 }
 
 type Sim struct {
@@ -92,7 +34,7 @@ type Sim struct {
 	via   string
 	fix   bool
 	Ship  *simAC // carrier, if there is one
-	CV    *atc.Boat
+	CV    *model.Boat
 	leg   int
 	Side  string
 	Land  []*simAC // vehicles, for the forward air controller
@@ -145,7 +87,7 @@ func (s *Sim) approach(o *simAC, r string, full bool) {
 	o.Q = append(o.Q, Wp{f.From(r, 2.6*geo.Nm, side), 1300, 180, ""}, Wp{f.From(r, 2.6*geo.Nm, side/4), 900, 150, ""}, Wp{f.From(r, 1.8*geo.Nm, 0), 600, 140, ""}, Wp{f.From(r, 0.05*geo.Nm, 0), 40, 135, "seuil"})
 }
 
-func (s *Sim) taxiPath(o *simAC, rwy string, p *atc.Pilot) {
+func (s *Sim) taxiPath(o *simAC, rwy string, p *model.Pilot) {
 	f := s.F
 	if p != nil && p.Hold != nil && p.HoldRwy == rwy {
 		o.Q = nil
@@ -172,142 +114,6 @@ func (s *Sim) lineupPath(o *simAC, rwy string) {
 		start = f.From(rwy, math.Min(d, -60), 0)
 	}
 	o.Q = []Wp{{f.From(rwy, d, 0), 0, 12, ""}, {start, 0, 35, "aligne"}}
-}
-
-func (s *Sim) Step(dt float64, p *atc.Pilot) {
-	o, f := s.Own, s.F
-	if s.Ship != nil {
-		s.boat(dt)
-		s.traffic(dt)
-		return
-	}
-	prev := s.phase
-	if p != nil {
-		s.phase = p.Phase
-		s.kind = p.Kind
-	}
-	changed := s.phase != prev
-	rwy := ""
-	if p != nil {
-		rwy = p.Rwy
-	}
-	if rwy != "" {
-		s.R = rwy
-	}
-	k := float64(f.PatternSide(s.R))
-	via := ""
-	if p != nil {
-		via = p.Via
-	}
-	changed = changed || via != s.via
-	s.via = via
-	o.FixedHdg = -1
-	fixed := p != nil && p.IFR.Fix && !s.fix
-	s.fix = p != nil && p.IFR.Fix
-	switch {
-	case p == nil:
-	case fixed: // final course, then a 3 degree glide path
-		d, _ := f.Rel(rwy, o.Pos)
-		o.Q = []Wp{{f.From(rwy, geo.Clamp(d-2.5*geo.Nm, 6.5*geo.Nm, 10*geo.Nm), 0), float64(p.VecAlt) - f.ElevFt, 200, ""}}
-		for _, m := range []float64{5, 3, 1} {
-			o.Q = append(o.Q, Wp{f.From(rwy, m*geo.Nm, 0), 2000, 150, ""})
-		}
-		o.Q = append(o.Q, Wp{f.From(rwy, 0.05*geo.Nm, 0), 40, 135, "seuil"})
-		p.VecHdg = 0
-	case p.IFR.Est:
-	case changed && s.phase == atc.PhTaxi:
-		s.taxiPath(o, rwy, p)
-	case changed && s.phase == atc.PhLineup && o.Gnd:
-		if prev != atc.PhTakeoff && math.Abs(second(f.Rel(rwy, o.Pos))) > 30 {
-			s.lineupPath(o, rwy)
-		}
-	case changed && s.phase == atc.PhTakeoff && o.Gnd:
-		if len(o.Q) == 0 && math.Abs(second(f.Rel(rwy, o.Pos))) > 30 {
-			s.lineupPath(o, rwy)
-		} else if len(o.Q) == 0 {
-			s.takeoff(o, rwy, p.Circuits)
-		}
-	case changed && (s.phase == atc.PhPattern || s.phase == atc.PhCleared) && prev == atc.PhInbound && !p.Vector && p.VecStage == 0:
-		// Already following its arrival path.
-	case s.phase == atc.PhInbound && p.Vector && p.VecHdg >= 0:
-		o.FixedHdg, o.targetAlt, o.targetSpd = p.VecHdg, float64(p.VecAlt)-f.ElevFt, 250
-	case changed && prev == atc.PhInbound && p.VecHdg > 0:
-		d, _ := f.Rel(rwy, o.Pos)
-		o.Q = []Wp{{f.From(rwy, math.Max(d-3*geo.Nm, 5*geo.Nm), 0), 2000, 200, ""}, {f.From(rwy, 3*geo.Nm, 0), 1000, 160, ""}, {f.From(rwy, 0.05*geo.Nm, 0), 40, 135, "seuil"}}
-		p.VecHdg = 0
-	case changed && s.phase == atc.PhInbound && !o.Gnd:
-		d, c := f.Rel(s.R, o.Pos)
-		o.Q = nil
-		if pt := f.Point(via); pt != nil {
-			o.Q = []Wp{{pt.Pos, 1500, 250, "hold"}}
-		} else if p.Overhead {
-			o.Q = []Wp{{f.From(s.R, 5*geo.Nm, 0), 1500, 300, ""}, {f.From(s.R, -f.Length/2, 0), 1500, 300, ""}, {f.From(s.R, -f.Length, 1.6*geo.Nm*k), 1500, 220, ""}}
-			s.approach(o, s.R, true)
-		} else if d > 2*geo.Nm && math.Abs(c) < 0.6*d {
-			o.Q = []Wp{{f.From(s.R, math.Max(3.5*geo.Nm, math.Min(d*0.6, 6*geo.Nm)), 0), 1100, 180, ""}, {f.From(s.R, 0.05*geo.Nm, 0), 40, 135, "seuil"}}
-		} else if d > 1*geo.Nm {
-			o.Q = []Wp{{f.From(s.R, 3*geo.Nm, math.Copysign(1.5*geo.Nm, c)), 1300, 180, ""}, {f.From(s.R, 2.3*geo.Nm, 0), 750, 150, ""}, {f.From(s.R, 0.05*geo.Nm, 0), 40, 135, "seuil"}}
-		} else {
-			o.Q = []Wp{{f.From(s.R, -f.Length-0.5*geo.Nm, 1.6*geo.Nm*k), 1500, 220, ""}}
-			s.approach(o, s.R, true)
-		}
-	case changed && s.phase == atc.PhNew && o.Gnd && prev == atc.PhRollout:
-		to := f.Parking
-		if p.Stand != nil {
-			to = *p.Stand
-		}
-		if r := f.RouteTo(o.Pos, to); r != nil {
-			for _, v := range r.Path {
-				o.Q = append(o.Q, Wp{v, 0, 20, ""})
-			}
-		}
-		o.Q = append(o.Q, Wp{to, 0, 20, ""})
-	}
-	// Cleared for take-off before the end of taxi: line up on getting there.
-	if p != nil && s.phase == atc.PhTakeoff && o.Gnd && !changed && len(o.Q) == 0 && math.Abs(second(f.Rel(rwy, o.Pos))) > 30 {
-		s.lineupPath(o, rwy)
-	}
-	// Go-around ordered on final.
-	if s.phase == atc.PhPattern && prev == atc.PhCleared && !o.Gnd {
-		if d, c := f.Rel(s.R, o.Pos); d < 2*geo.Nm && math.Abs(c) < 0.4*geo.Nm {
-			s.climbOut(o)
-		}
-	}
-	if p != nil && p.IFR.App != "" && !p.IFR.Fix && !p.Vector && !o.Gnd && len(o.Q) > 0 { // 3 degree glide path
-		d, _ := f.Rel(s.R, o.Pos)
-		o.Q[0].Alt = math.Max(40, math.Min(o.Alt, d/geo.Nm*318+50))
-	}
-	tag := o.step(dt)
-	switch tag {
-	case "hold": // airborne holding
-		c := o.Pos
-		o.Q = []Wp{{c.Add(geo.Vec{X: -2 * geo.Nm, Y: 0}), o.Alt, 230, ""}, {c.Add(geo.Vec{X: -2 * geo.Nm, Y: 2 * geo.Nm}), o.Alt, 230, ""}, {c.Add(geo.Vec{X: 0, Y: 2 * geo.Nm}), o.Alt, 230, ""}, {c, o.Alt, 230, "hold"}}
-	case "aligne":
-		if s.phase == atc.PhTakeoff {
-			s.takeoff(o, rwy, p.Circuits)
-		}
-	case "rotation":
-		o.Gnd = false
-	case "seuil":
-		if s.phase != atc.PhCleared {
-			s.climbOut(o)
-			break
-		}
-		switch s.kind {
-		case "stop":
-			hp := f.HoldPos(f.Other(s.R))
-			al, c := f.Rel(s.R, hp)
-			o.Q = []Wp{{f.From(s.R, -math.Min(500, f.Length*0.3), 0), 0, 120, "touche"}, {f.From(s.R, -math.Min(1300, f.Length-80), 0), 0, 30, ""}, {f.From(s.R, al, 0), 0, 25, ""}, {hp, 0, 12, ""}, {f.From(s.R, al, math.Copysign(220, c)), 0, 15, "libre"}}
-		case "tg":
-			o.Q = []Wp{{f.From(s.R, -500, 0), 0, 130, "touche"}, {f.From(s.R, -1500, 0), 0, 145, "rotation"}}
-			s.pattern(o)
-		default:
-			s.climbOut(o)
-		}
-	case "touche":
-		o.Gnd, o.Alt = true, 0
-	}
-	s.traffic(dt)
 }
 
 // traffic moves the other aircraft forward.
@@ -338,8 +144,6 @@ func (s *Sim) traffic(dt float64) {
 	}
 	s.NPC = keep
 }
-
-func second(_, b float64) float64 { return b }
 
 func (s *Sim) climbOut(o *simAC) {
 	o.Gnd = false
@@ -517,24 +321,24 @@ func (s *Sim) boat(dt float64) {
 	type leg struct{ d, c, alt, spd, h float64 }
 	var legs []leg
 	switch b.Phase {
-	case atc.CvDeck, atc.CvLaunch:
+	case carrier.CvDeck, carrier.CvLaunch:
 		o.Pos, o.Hdg, o.Spd, o.Alt, o.Q = s.Ship.Pos, brc, s.Ship.Spd, alt(66), nil
 		return
-	case atc.CvHold:
+	case carrier.CvHold:
 		s.leg = 0
 		circle(s.Ship.Pos, float64(b.Angels)*1000, 280)
-	case atc.CvMarshal:
+	case carrier.CvMarshal:
 		s.leg = 0
 		circle(at(fb, float64(b.Angels+15), 0), float64(b.Angels)*1000, 250)
-	case atc.CvApproach:
+	case carrier.CvApproach:
 		legs = []leg{{12, 0, 1200, 250, fb}, {6, 0, 1200, 160, fb}, {3.1, 0, 1200, 140, fb}, {0, 0, 66, 140, fb}}
-	case atc.CvBolter:
+	case carrier.CvBolter:
 		legs = []leg{{-3, 0, 1200, 160, brc}, {-3, -3, 1200, 160, brc}, {6, -3, 1200, 160, brc}}
 	default: // visual pattern
 		legs = []leg{{4, 0.2, 800, 350, brc}, {-1, 0.2, 800, 330, brc}, {-1, -1.3, 700, 220, brc}, {0.6, -1.3, 600, 150, brc}, {1.4, -0.7, 450, 140, brc}, {0.8, 0, 330, 140, fb}, {0, 0, 66, 140, fb}}
 	}
 	if s.phase != b.Phase {
-		if b.Phase != atc.CvBall {
+		if b.Phase != carrier.CvBall {
 			s.leg = 0
 		}
 		s.phase = b.Phase
@@ -543,7 +347,7 @@ func (s *Sim) boat(dt float64) {
 		s.leg = min(s.leg, len(legs)-1)
 		l := legs[s.leg]
 		p := at(l.h, l.d, l.c)
-		if b.Phase == atc.CvBall {
+		if b.Phase == carrier.CvBall {
 			l, p = leg{0, 0, 66, 140, fb}, s.Ship.Pos
 		}
 		a := l.alt
@@ -555,7 +359,7 @@ func (s *Sim) boat(dt float64) {
 			s.leg++
 		}
 		if l.d == 0 && o.Pos.Sub(p).Len() < 90 {
-			if b.Phase == atc.CvBall { // trap
+			if b.Phase == carrier.CvBall { // trap
 				o.Pos, o.Hdg, o.Spd = s.Ship.Pos, brc, s.Ship.Spd
 				return
 			}

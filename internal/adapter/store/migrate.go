@@ -2,11 +2,9 @@ package store
 
 import (
 	"errors"
-	"log"
 	"os"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 )
@@ -53,14 +51,6 @@ func DataPath(dir, name string) string {
 	}
 	return p
 }
-
-// savedFile is one file of the data folder.
-type savedFile string
-
-func DataFile(dir, name string) savedFile { return savedFile(DataPath(dir, name)) }
-
-func (f savedFile) Load() ([]byte, error) { return os.ReadFile(string(f)) }
-func (f savedFile) Save(b []byte) error   { return ReplaceFile(string(f), b) }
 
 // Remove deletes a file of the data folder under both names, so that an old copy does
 // not come back at the next start.
@@ -264,89 +254,6 @@ func there(f string) bool { _, err := os.Lstat(f); return err == nil }
 func ownDir(f string) bool {
 	st, err := os.Lstat(f)
 	return err == nil && st.Mode().Type() == os.ModeDir
-}
-
-// MigrateData gives the files of the data folder their English names. Nothing is
-// overwritten or deleted. If both names exist, as after going back to an old
-// version, Ogma's own files join the new folder unless it already has them; the
-// rest stays where it is.
-func MigrateData(dir string) {
-	until := time.Now().Add(3 * time.Second) // the version just replaced is closing
-	rename := func(old, name string) {
-		for there(old) && !there(name) {
-			err := os.Rename(old, name)
-			if err == nil {
-				return
-			}
-			if time.Now().After(until) {
-				log.Printf("data: %s keeps its old name: %v", filepath.Base(old), err)
-				return
-			}
-			time.Sleep(200 * time.Millisecond)
-		}
-		if there(old) && there(name) {
-			log.Printf("data: %s left aside, %s is already there", filepath.Base(old), filepath.Base(name))
-		}
-	}
-	for name := range OldNames {
-		if name != "results.json" && !slices.Contains(modelNames, name) {
-			rename(filepath.Join(dir, OldNames[name]), filepath.Join(dir, name))
-		}
-	}
-	// settle gives a file of a folder its place and its name. If there are several, the
-	// one Ogma reads is chosen before anything moves, even if it is in use: names are in
-	// order of preference, and the new folder comes before the old one.
-	settle := func(folder string, names []string, ours func(f string) bool) {
-		var found []string
-		for _, d := range folders(dir, folder) {
-			for _, n := range names {
-				if f := filepath.Join(d, n); ours(f) {
-					found = append(found, f)
-				}
-			}
-		}
-		if len(found) == 0 {
-			return
-		}
-		f, to := found[0], filepath.Join(DataPath(dir, folder), names[0])
-		if f != to && (filepath.Dir(f) == filepath.Dir(to) || ownDir(filepath.Dir(f)) && ownDir(filepath.Dir(to))) {
-			rename(f, to)
-		}
-		for _, x := range found[1:] {
-			log.Printf("data: %s left aside, there is a more recent one", filepath.Base(x))
-		}
-	}
-	file := func(f string) bool {
-		st, err := os.Lstat(f)
-		return err == nil && st.Mode().IsRegular()
-	}
-	// A voice pack moves as a whole, and only if it is complete.
-	pack := func(f string) bool { return ownDir(f) && Exists(filepath.Join(f, "ok")) }
-	for _, x := range flightExts {
-		for _, id := range FlightIDs(dir, x) {
-			var l []string
-			for _, n := range extNames(x) {
-				l = append(l, id+n)
-			}
-			settle("flights", l, file)
-		}
-	}
-	settle("calibration", names("results.json"), file)
-	for i := range 99 {
-		settle("calibration", []string{strconv.Itoa(i+1) + ".wav"}, file)
-	}
-	for _, n := range modelNames {
-		settle("models", names(n), pack)
-	}
-	libs, _ := filepath.Glob(filepath.Join(dir, OldNames["models"], "lib-*"))
-	for _, f := range libs {
-		settle("models", []string{filepath.Base(f)}, pack)
-	}
-	for _, n := range []string{"flights", "calibration", "models"} {
-		if old := filepath.Join(dir, OldNames[n]); ownDir(old) {
-			os.Remove(old) // only if it is empty
-		}
-	}
 }
 
 // modelNames are the voice packs renamed in the models folder.

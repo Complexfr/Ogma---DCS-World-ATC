@@ -25,14 +25,14 @@ func TestTacviewReel(t *testing.T) {
 		t.Fatal("delay ignored")
 	}
 	p := newApp(t.TempDir())
-	if p.localTac(l, "Autre") || !p.localTac(l, a.Author) || p.cfg.Source != "dcs" || !p.tacLive {
+	if p.Link.LocalTac(l, "Autre") || !p.Link.LocalTac(l, a.Author) || p.Cfg.Source != "dcs" || !p.TacLive {
 		t.Fatal("player's aircraft wrongly recognised")
 	}
-	if c, _, _ := p.dcsState(); c != "vert" {
+	if c, _, _ := p.Rights.DcsState(); c != "vert" {
 		t.Fatal(c)
 	}
-	p.dcsLive = true
-	if p.localTac(l, a.Author) {
+	p.DcsLive = true
+	if p.Link.LocalTac(l, a.Author) {
 		t.Fatal("the Ogma link must keep priority")
 	}
 }

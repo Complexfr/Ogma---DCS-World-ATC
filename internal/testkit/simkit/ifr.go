@@ -1,7 +1,7 @@
 package simkit
 
 import (
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 )
 
 func (r *Rig) Tuned(svc, s string) {
@@ -12,4 +12,4 @@ func (r *Rig) Tuned(svc, s string) {
 	r.P = r.E.Pilot("own", "Colt 1-1")
 }
 
-func (r *Rig) Stopped2() bool { return r.E.Tr.Own.Ground && r.P.Phase == atc.PhRollout }
+func (r *Rig) Stopped2() bool { return r.E.Tr.Own.Ground && r.P.Phase == model.PhRollout }

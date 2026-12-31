@@ -41,12 +41,12 @@ func TestBranchUpdate(t *testing.T) {
 	}
 	good := hex.EncodeToString(sum[:])
 	json = line("99.0.1", commit, good)
-	a := &App{}
-	if err := a.lookOnline(); err != nil || a.online == nil || a.online.Version != "99.0.1" || a.upErr != "" {
-		t.Fatal(err, a.online, a.upErr)
+	a := emptyApp()
+	if err := a.Updates.LookOnline(); err != nil || a.Updates.Online == nil || a.Updates.Online.Version != "99.0.1" || a.Updates.UpErr != "" {
+		t.Fatal(err, a.Updates.Online, a.Updates.UpErr)
 	}
 	dst := filepath.Join(t.TempDir(), "Ogma-update.exe")
-	if err := a.online.Download(dst, func(int64) {}); err != nil {
+	if err := a.Updates.Online.Download(dst, func(int64) {}); err != nil {
 		t.Fatal(err)
 	}
 	json = line("99.0.1", commit, strings.Repeat("0", 64))
@@ -59,16 +59,16 @@ func TestBranchUpdate(t *testing.T) {
 	}
 	for _, bad := range []string{"", "{", line("99.0.1", "../autre", good), line("99.0.1", commit, "")} {
 		json = bad
-		a = &App{}
-		if a.lookOnline() == nil || !strings.Contains(a.upErr, "99.0.0 existe") {
-			t.Errorf("%q : %q", bad, a.upErr)
+		a = emptyApp()
+		if a.Updates.LookOnline() == nil || !strings.Contains(a.Updates.UpErr, "99.0.0 existe") {
+			t.Errorf("%q : %q", bad, a.Updates.UpErr)
 		}
-		if l, _ := a.onlineView()["link"].(string); !strings.HasSuffix(l, "/raw/telechargement/Ogma.exe") {
+		if l, _ := a.Updates.OnlineView()["link"].(string); !strings.HasSuffix(l, "/raw/telechargement/Ogma.exe") {
 			t.Error("direct link", l)
 		}
 	}
 	dead = true
-	if a = (&App{}); a.lookOnline() == nil || a.upErr == "" {
+	if a = emptyApp(); a.Updates.LookOnline() == nil || a.Updates.UpErr == "" {
 		t.Error("failure not reported")
 	}
 }

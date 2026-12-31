@@ -8,27 +8,10 @@ import (
 	"ogma/internal/domain/station"
 )
 
-// at gives the position of the player, or that of the airfield.
-func (e *Engine) at() (lat, lon float64) {
-	if o := e.Tr.Own; o != nil {
-		return e.F.Geo(o.Pos)
-	}
-	return e.F.Lat, e.F.Lon
-}
-
-func (e *Engine) busy() bool {
-	for _, p := range e.Pilots {
-		if p.Contacted && p.Phase != PhLeft && p.Phase != PhEnroute && !(p.Phase == PhNew && !p.Greeted) {
-			return true
-		}
-	}
-	return false
-}
-
 // Elsewhere looks, at the same spot on another map, for an airfield with a
 // position listening on one of the frequencies.
 func (e *Engine) Elsewhere(tuned []float64) *geo.Airfield {
-	lat, lon := e.at()
+	lat, lon := e.At()
 	seen := map[string]bool{e.F.Map: true}
 	for _, g := range geo.Fields {
 		if seen[g.Map] {
@@ -55,7 +38,7 @@ func (e *Engine) Elsewhere(tuned []float64) *geo.Airfield {
 // Remap changes map when nobody here is listening on the frequency called and it
 // belongs to the same spot on another map.
 func (e *Engine) Remap(tuned []float64) bool {
-	if e.Theatre.Sure || len(tuned) == 0 || e.busy() || len(e.Listeners(tuned)) > 0 {
+	if e.Theatre.Sure || len(tuned) == 0 || e.Busy() || len(e.Listeners(tuned)) > 0 {
 		return false
 	}
 	f := e.Elsewhere(tuned)

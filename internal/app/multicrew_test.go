@@ -8,6 +8,7 @@ import (
 
 	"ogma/internal/adapter/srs"
 	"ogma/internal/adapter/voice"
+	"ogma/internal/app/core"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/station"
 	"ogma/internal/domain/traffic"
@@ -25,16 +26,16 @@ func TestCrewShared(t *testing.T) {
 	al, bob, cid := peer("Viper 1-1 | Al", 50, 0, gnd), peer("Bob", 50, 1, gnd), peer("Cid", 51, 0, gnd)
 	me, dan := peer("Complex", 42, 1, gnd), peer("Dan", 42, 0, gnd)
 	a := newApp(t.TempDir())
-	a.rec = &voice.Recognizer{}
-	a.cfg.Shared, a.cfg.SrsAddr, a.cfg.Source, a.cfg.RealFreq, a.cfg.Field = true, srv.Addr, "dcs", true, "Batumi"
-	a.player, a.ownID, a.e.Slips = "Complex", "42", false
-	a.mu.Lock()
-	a.setShared()
-	s := a.sh
-	a.mu.Unlock()
-	defer func() { a.mu.Lock(); a.cfg.Shared = false; a.setShared(); a.mu.Unlock() }()
+	a.Rec = &voice.Recognizer{}
+	a.Cfg.Shared, a.Cfg.SrsAddr, a.Cfg.Source, a.Cfg.RealFreq, a.Cfg.Field = true, srv.Addr, "dcs", true, "Batumi"
+	a.Player, a.OwnID, a.E.Slips = "Complex", "42", false
+	a.Mu.Lock()
+	a.Sharing.SetShared()
+	s := a.Sharing.Sh
+	a.Mu.Unlock()
+	defer func() { a.Mu.Lock(); a.Cfg.Shared = false; a.Sharing.SetShared(); a.Mu.Unlock() }()
 	for range 50 {
-		if time.Sleep(100 * time.Millisecond); len(s.net.Peers()) == 5 {
+		if time.Sleep(100 * time.Millisecond); len(s.Net.Peers()) == 5 {
 			break
 		}
 	}
@@ -44,26 +45,26 @@ func TestCrewShared(t *testing.T) {
 			lat, lon := geo.Batumi.Geo(geo.Batumi.Parking.Add(geo.Vec{X: float64(i) * 80, Y: 0}))
 			o := traffic.Obs{ID: id, Type: "C-130J-30", Lat: lat, Lon: lon, AltM: 10, AGLm: 1, Pilot: []string{"Complex", "Viper 1-1 | Al", "Cid"}[i]}
 			if i == 0 {
-				a.e.Tr.SetOwn(o, now)
+				a.E.Tr.SetOwn(o, now)
 			} else {
-				a.e.Tr.Put(o, now)
+				a.E.Tr.Put(o, now)
 			}
 			o.ID = "x" + id
-			s.put(o, now, false)
+			s.Put(o, now, false)
 		}
-		if i := len(s.seats); i > 0 {
+		if i := len(s.Seats); i > 0 {
 			o := traffic.Obs{ID: "tac", Type: "C-130J-30", Pilot: "Dan", AltM: 10, AGLm: 1} // the same aircraft as seen by Tacview
 			o.Lat, o.Lon = geo.Batumi.Geo(geo.Batumi.Parking.Add(geo.Vec{X: 30, Y: 0}))
-			a.e.Tr.Put(o, now)
+			a.E.Tr.Put(o, now)
 		}
 	}
-	a.mu.Lock()
-	s.vote.Role = srs.RoleATC
-	s.begin(false)
+	a.Mu.Lock()
+	s.Vote.Role = srs.RoleATC
+	s.Begin(false)
 	world()
-	a.mu.Unlock()
+	a.Mu.Unlock()
 	last := func(who string) string {
-		for _, l := range slices.Backward(a.log) {
+		for _, l := range slices.Backward(a.Log) {
 			if l.Who == who {
 				return l.Text + " / " + l.Note
 			}
@@ -71,110 +72,110 @@ func TestCrewShared(t *testing.T) {
 		return ""
 	}
 	say := func(p *srs.Peer, text string) string {
-		s.message(*p, text, "essai", []float64{gnd}, srs.Tuning{Hz: gnd * 1e6}, "", nil)
-		a.mu.Lock()
-		defer a.mu.Unlock()
+		s.Message(*p, text, "essai", []float64{gnd}, srs.Tuning{Hz: gnd * 1e6}, "", nil)
+		a.Mu.Lock()
+		defer a.Mu.Unlock()
 		return last("atc")
 	}
 	// The copilot speaks first: the callsign comes from the pilot.
 	if r := say(bob, "Batumi Ground, Viper 1-1, request taxi"); !strings.Contains(strings.ToLower(r), "viper 1-1") || !strings.Contains(r, "taxi") {
 		t.Error(r)
 	}
-	a.mu.Lock()
-	x := s.seats[s.key(*al)]
-	if x == nil || len(s.seats) != 1 || x != s.seat(*al) || x.eng.Tr.Own == nil {
-		t.Fatalf("seats %d", len(s.seats))
+	a.Mu.Lock()
+	x := s.Seats[s.Key(*al)]
+	if x == nil || len(s.Seats) != 1 || x != s.Seat(*al) || x.Eng.Tr.Own == nil {
+		t.Fatalf("seats %d", len(s.Seats))
 	}
-	if x.eng.Pilots["own"].Pending == "" && x.eng.Pilots["own"].Want == nil {
+	if x.Eng.Pilots["own"].Pending == "" && x.Eng.Pilots["own"].Want == nil {
 		t.Log("nothing to read back")
 	}
-	n := len(x.eng.Tr.List())
+	n := len(x.Eng.Tr.List())
 	if n != 2 {
 		t.Error("traffic seen by the crew:", n)
 	}
-	a.mu.Unlock()
+	a.Mu.Unlock()
 	// The pilot reads back; the other aircraft keeps its own seat.
 	say(al, "Taxi to runway 13, Viper 1-1")
 	say(cid, "Batumi Ground, Cid, radio check")
-	a.mu.Lock()
-	if len(s.seats) != 2 || s.seat(*cid) == x {
-		t.Error("seats", len(s.seats))
+	a.Mu.Lock()
+	if len(s.Seats) != 2 || s.Seat(*cid) == x {
+		t.Error("seats", len(s.Seats))
 	}
-	for _, l := range a.log {
+	for _, l := range a.Log {
 		if strings.Contains(l.Text, "read back") {
 			t.Error("readback refused:", l.Text)
 		}
 	}
-	a.mu.Unlock()
+	a.Mu.Unlock()
 	// Dan is in the host's aircraft, under another name.
 	if r := say(dan, "Batumi Ground, Colt 1-1, radio check"); !strings.Contains(r, "Colt 1-1") {
 		t.Error(r)
 	}
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	h := s.hostSeat()
-	if len(s.seats) != 3 || !h.host || s.seat(*dan) != h || s.seat(*me) != h || !strings.Contains(last("joueur"), "Dan") || last("moi") != "" {
-		t.Error("host:", len(s.seats), last("joueur"), last("moi"))
+	a.Mu.Lock()
+	defer a.Mu.Unlock()
+	h := s.HostSeat()
+	if len(s.Seats) != 3 || !h.Host || s.Seat(*dan) != h || s.Seat(*me) != h || !strings.Contains(last("joueur"), "Dan") || last("moi") != "" {
+		t.Error("host:", len(s.Seats), last("joueur"), last("moi"))
 	}
 	world()
-	s.crewTick(s.peers(), time.Now())
-	if l := a.e.Tr.List(); len(l) != 2 {
+	s.CrewTick(s.Peers(), time.Now())
+	if l := a.E.Tr.List(); len(l) != 2 {
 		t.Error("the host's aircraft is seen as another one:", len(l))
 	}
-	if !strings.Contains(x.eng.Pilots["own"].Accepted(), "|bob") && !strings.Contains(strings.ToLower(x.eng.Pilots["own"].Accepted()), "bob") {
-		t.Error("accepted names:", x.eng.Pilots["own"].Accepted())
+	if !strings.Contains(x.Eng.Pilots["own"].Accepted(), "|bob") && !strings.Contains(strings.ToLower(x.Eng.Pilots["own"].Accepted()), "bob") {
+		t.Error("accepted names:", x.Eng.Pilots["own"].Accepted())
 	}
 	// The pilot changes aircraft: Bob keeps the conversation, Al opens a new one.
 	peers := []srs.Peer{*bob, *cid, *me, *dan}
 	moved := *al
 	moved.RadioInfo = &srs.Info{UnitID: 60, Radios: al.RadioInfo.Radios}
-	s.crewTick(append(peers, moved), time.Now())
-	if s.seats[s.base(*bob)] != x || s.seats[s.key(moved)] != nil || x.unit != 50 || len(x.mates) != 0 {
-		t.Errorf("handover to the copilot: %v %d %d", s.seats[s.base(*bob)] == x, x.unit, len(x.mates))
+	s.CrewTick(append(peers, moved), time.Now())
+	if s.Seats[s.Base(*bob)] != x || s.Seats[s.Key(moved)] != nil || x.Unit != 50 || len(x.Mates) != 0 {
+		t.Errorf("handover to the copilot: %v %d %d", s.Seats[s.Base(*bob)] == x, x.Unit, len(x.Mates))
 	}
 	// Al gets back on board.
-	s.crewTick(append(peers, *al), time.Now())
-	if s.seats[s.key(*al)] != x || len(x.mates) != 1 {
+	s.CrewTick(append(peers, *al), time.Now())
+	if s.Seats[s.Key(*al)] != x || len(x.Mates) != 1 {
 		t.Error("back on board")
 	}
 	// Bob leaves alone in another aircraft, then quits.
 	away := *bob
 	away.RadioInfo = &srs.Info{UnitID: 0}
-	s.crewTick([]srs.Peer{*al, *cid, away, *me, *dan}, time.Now())
-	if s.seats[s.key(*al)] != x || len(x.mates) != 0 {
+	s.CrewTick([]srs.Peer{*al, *cid, away, *me, *dan}, time.Now())
+	if s.Seats[s.Key(*al)] != x || len(x.Mates) != 0 {
 		t.Error("copilot leaving")
 	}
 }
 
 func TestCrewGroup(t *testing.T) {
 	a := newApp(t.TempDir())
-	a.syn, a.rec, a.speech = &voice.Synth{}, &voice.Recognizer{}, make(chan speech, 50)
+	a.Syn, a.Rec, a.Speech = &voice.Synth{}, &voice.Recognizer{}, make(chan core.Speech, 50)
 	srv := testkit.NewFakeSRS(t)
-	a.cfg.Shared, a.cfg.Group, a.cfg.SrsAddr, a.cfg.Source, a.cfg.RealFreq, a.cfg.Field = true, true, srv.Addr, "dcs", true, "Batumi"
-	a.cfg.GroupCode, a.player, a.ownID, a.e.Slips = "ABCDE-FGHIJ", "Moi", "42", false
-	a.mu.Lock()
-	defer a.mu.Unlock()
-	a.setShared()
-	s := a.sh
-	defer func() { a.cfg.Shared = false; a.setShared() }()
-	s.vote.Role = srs.RoleATC
+	a.Cfg.Shared, a.Cfg.Group, a.Cfg.SrsAddr, a.Cfg.Source, a.Cfg.RealFreq, a.Cfg.Field = true, true, srv.Addr, "dcs", true, "Batumi"
+	a.Cfg.GroupCode, a.Player, a.OwnID, a.E.Slips = "ABCDE-FGHIJ", "Moi", "42", false
+	a.Mu.Lock()
+	defer a.Mu.Unlock()
+	a.Sharing.SetShared()
+	s := a.Sharing.Sh
+	defer func() { a.Cfg.Shared = false; a.Sharing.SetShared() }()
+	s.Vote.Role = srs.RoleATC
 	gnd := geo.Batumi.Freqs(station.Ground)[0]
 	now := time.Now()
 	lat, lon := geo.Batumi.Geo(geo.Batumi.Parking)
-	a.radios, a.radiosAt = []srs.CockpitRadio{{Name: "C", MHz: gnd, On: true}}, now
-	a.e.Tr.SetOwn(traffic.Obs{ID: "42", Type: "C-130J-30", Pilot: "Moi", Lat: lat, Lon: lon, AltM: 10, AGLm: 1}, now)
-	s.begin(false)
-	s.groupTick(now)
+	a.Sets, a.RadiosAt = []srs.CockpitRadio{{Name: "C", MHz: gnd, On: true}}, now
+	a.E.Tr.SetOwn(traffic.Obs{ID: "42", Type: "C-130J-30", Pilot: "Moi", Lat: lat, Lon: lon, AltM: 10, AGLm: 1}, now)
+	s.Begin(false)
+	s.GroupTick(now)
 	friend := func(name, id string) *srs.GroupPeer {
 		p := &srs.GroupPeer{At: now, St: srs.GroupState{Pilot: name, ID: id, Type: "C-130J-30", F: []float64{gnd}}}
-		s.grp.Got["g-"+name] = p
+		s.Grp.Got["g-"+name] = p
 		return p
 	}
 	al, bob, dan := friend("Al", "50"), friend("Bob", "50"), friend("Dan", "42")
 	hear := func(p *srs.GroupPeer, text string) srs.GroupMsg {
-		s.grp.Out = nil
-		s.groupHear("g-"+p.Name(), p, srs.GroupMsg{T: srs.SaidPilot, To: s.net.LinkGuid(), Text: text, F: []float64{gnd}, On: true})
-		for _, m := range s.grp.Out {
+		s.Grp.Out = nil
+		s.GroupHear("g-"+p.Name(), p, srs.GroupMsg{T: srs.SaidPilot, To: s.Net.LinkGuid(), Text: text, F: []float64{gnd}, On: true})
+		for _, m := range s.Grp.Out {
 			if m.T == srs.SaidATC {
 				return m
 			}
@@ -190,8 +191,8 @@ func TestCrewGroup(t *testing.T) {
 	if m := hear(dan, "Batumi Ground, Colt 1-1, radio check"); m.To != "" || !slices.Equal(m.Crew, []string{"g-Dan"}) || !strings.Contains(m.Text, "Colt 1-1") {
 		t.Errorf("%+v", m)
 	}
-	if len(s.seats) != 2 {
-		t.Error("seats", len(s.seats))
+	if len(s.Seats) != 2 {
+		t.Error("seats", len(s.Seats))
 	}
 }
 
@@ -200,17 +201,17 @@ func TestCrewAboard(t *testing.T) {
 	now := time.Now()
 	lat, lon := geo.Batumi.Geo(geo.Batumi.Parking)
 	o := traffic.Obs{ID: "1", Type: "F-14B", Pilot: "Moi", Lat: lat, Lon: lon, AltM: 10, AGLm: 1}
-	a.e.Tr.SetOwn(o, now)
+	a.E.Tr.SetOwn(o, now)
 	o.ID, o.Pilot = "2", "Bob"
-	a.e.Tr.Put(o, now)
-	if len(a.e.Tr.List()) != 1 {
+	a.E.Tr.Put(o, now)
+	if len(a.E.Tr.List()) != 1 {
 		t.Error("two aircraft expected")
 	}
-	a.onCrew([]string{"Bob", ""})
-	if len(a.e.Tr.List()) != 0 {
+	a.Sharing.OnCrew([]string{"Bob", ""})
+	if len(a.E.Tr.List()) != 0 {
 		t.Error("my aircraft is seen as another one")
 	}
-	if a.onCrew(nil); len(a.e.Tr.List()) != 1 {
+	if a.Sharing.OnCrew(nil); len(a.E.Tr.List()) != 1 {
 		t.Error("Bob got out")
 	}
 }

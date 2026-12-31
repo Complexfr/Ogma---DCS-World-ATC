@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"ogma/internal/adapter/dcs"
-	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/testkit"
 )
 
@@ -21,8 +21,8 @@ func TestOverlayLua(t *testing.T) {
 		t.Skip("lua5.1 or LuaSocket missing")
 	}
 	a := newApp(t.TempDir())
-	a.cfg.Source = "dcs"
-	a.cfg.RealFreq, a.e.Slips = false, false
+	a.Cfg.Source = "dcs"
+	a.Cfg.RealFreq, a.E.Slips = false, false
 	port := make(chan dcs.ExportMsg, 20)
 	c, err := dcs.ListenExport(func(m dcs.ExportMsg) { port <- m })
 	if err != nil {
@@ -54,7 +54,7 @@ func TestOverlayLua(t *testing.T) {
 			} else {
 				got = append(got, m.K+":"+m.Text)
 			}
-			if !a.onOverlay(m) {
+			if !a.Link.OnOverlay(m) {
 				t.Fatal(m.K)
 			}
 			continue
@@ -76,12 +76,12 @@ func TestOverlayLua(t *testing.T) {
 	if p := areas[2].Pts; math.Abs((p[0][0]-42)*111000-8000) > 2 || math.Abs((p[0][1]-41)*83000-19000) > 2 { // rectangle rotated a quarter turn
 		t.Error(p)
 	}
-	a.mu.Lock()
-	if w := atc.Trim(a.e.WindText() + a.e.WxText()); !strings.HasPrefix(w, "wind 26") || !strings.HasSuffix(w, "8 knots, visibility 800 meters, fog, broken clouds 2500 feet, temperature 12") {
+	a.Mu.Lock()
+	if w := model.Trim(a.E.WindText() + a.E.WxText()); !strings.HasPrefix(w, "wind 26") || !strings.HasSuffix(w, "8 knots, visibility 800 meters, fog, broken clouds 2500 feet, temperature 12") {
 		t.Error(w)
 	}
-	a.subtitle("Batumi Tower", "essai", 'a', 300*time.Millisecond)
-	a.mu.Unlock()
+	a.Subtitle("Batumi Tower", "essai", 'a', 300*time.Millisecond)
+	a.Mu.Unlock()
 	if err := cmd.Wait(); err != nil {
 		t.Fatal(err, errs.String())
 	}
