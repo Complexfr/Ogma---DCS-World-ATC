@@ -1,5 +1,5 @@
-# Vérifie chaque proposition et chaque changement de main. Ne publie rien.
-name: Essais
+# Checks every pull request and every change to main. Publishes nothing.
+name: Tests
 on:
   push:
     branches: [main]
@@ -8,36 +8,27 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: essais-${{ github.ref }}
+  group: tests-${{ github.ref }}
   cancel-in-progress: true
 env:
   GO: 1.27.x
-  # Longs vols simulés, sans rien en parallèle : inutiles avec -race.
-  LONGS: ^(TestStressEngine|TestVectorsAboveTerrain|TestMarathon|TestEveryPoint|TestHasard|TestPlaces|TestManyPilots|TestCreateEverywhere)$
 jobs:
-  programme:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with: { go-version: "${{ env.GO }}", check-latest: true }
-      - name: Mise en forme et modules
-        run: |
-          test -z "$(gofmt -l . | tee /dev/stderr)"
-          go mod tidy -diff
-      - name: Analyse
-        run: |
-          go vet .
-          GOOS=windows go vet .
-      - name: Compiler Ogma.exe
+      - run: go run ./tools/check
+      - name: Build Ogma.exe
         run: |
           GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -buildvcs=false -trimpath -ldflags "-s -w -H windowsgui" -o Ogma.exe .
-          echo "Ogma.exe, $(go env GOVERSION) : \`$(sha256sum Ogma.exe | cut -d' ' -f1)\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "Ogma.exe, $(go env GOVERSION): \`$(sha256sum Ogma.exe | cut -d' ' -f1)\`" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: Ogma-essai, path: Ogma.exe, retention-days: 7 }
+        with: { name: Ogma-test-build, path: Ogma.exe, retention-days: 7 }
 
-  failles:
+  vulnerabilities:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -53,17 +44,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { nom: tous les essais, args: "" }
-          - { nom: accès simultanés, args: "-race", sauf: oui }
-    name: linux, ${{ matrix.nom }}
+        suite: [test, race]
+    name: linux, ${{ matrix.suite }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with: { go-version: "${{ env.GO }}", check-latest: true }
-      - name: Lua, pour essayer les scripts de DCS
+      - name: Lua, to test the DCS scripts
         run: sudo apt-get update -qq && sudo apt-get install -y -qq lua5.1 lua-socket
-      - run: go test -timeout 35m ${{ matrix.args }} ${{ matrix.sauf && '-skip "$LONGS"' || '' }} .
+      - run: go run ./tools/check ${{ matrix.suite }}
 
   windows:
     runs-on: windows-latest
@@ -72,5 +61,4 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with: { go-version: "${{ env.GO }}", check-latest: true }
-      - shell: bash
-        run: go test -timeout 35m -skip "$LONGS" .
+      - run: go run ./tools/check -short test
