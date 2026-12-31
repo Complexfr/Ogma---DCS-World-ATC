@@ -1,6 +1,30 @@
 package main
 
-import "testing"
+import (
+	"fmt"
+	"os"
+	"strings"
+	"testing"
+)
+
+// With an empty module cache, go prints "go: downloading..." next to its answer.
+func TestOutput(t *testing.T) {
+	switch code := os.Getenv("OGMA_CHECK_EXIT"); code {
+	case "0", "1":
+		fmt.Fprintln(os.Stderr, "go: downloading example.com/x v1.0.0")
+		fmt.Println("ogma/assets")
+		os.Exit(int(code[0] - '0'))
+	}
+	run := func(code string) (string, error) {
+		return output([]string{"OGMA_CHECK_EXIT=" + code}, os.Args[0], "-test.run=^TestOutput$")
+	}
+	if out, err := run("0"); err != nil || out != "ogma/assets\n" {
+		t.Errorf("success: %q, %v; want the answer alone", out, err)
+	}
+	if out, err := run("1"); err == nil || !strings.Contains(out, "ogma/assets") || !strings.Contains(out, "go: downloading") {
+		t.Errorf("failure: %q, %v; want everything that was printed", out, err)
+	}
+}
 
 func TestMisplaced(t *testing.T) {
 	const domain, adapter = "ogma/internal/domain/atc", "ogma/internal/adapter/dcs"
