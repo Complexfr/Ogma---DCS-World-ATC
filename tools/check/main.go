@@ -11,6 +11,7 @@
 package main
 
 import (
+	"bytes"
 	"flag"
 	"fmt"
 	"go/parser"
@@ -77,11 +78,18 @@ func main() {
 	fmt.Println("\nall good")
 }
 
+// output returns what the command answers, without its messages: go prints "go: downloading..."
+// on the error output when its cache is empty. After a failure, it returns both.
 func output(env []string, name string, args ...string) (string, error) {
 	c := exec.Command(name, args...)
 	c.Env = append(os.Environ(), env...)
-	b, err := c.CombinedOutput()
-	return string(b), err
+	var out, messages bytes.Buffer
+	c.Stdout, c.Stderr = &out, &messages
+	err := c.Run()
+	if err != nil {
+		out.Write(messages.Bytes())
+	}
+	return out.String(), err
 }
 
 func report(what, out string, err error) {
