@@ -81,51 +81,69 @@ func (e *Engine) xpWatch(p *model.Pilot, o *traffic.Track, quiet bool) {
 		return
 	}
 	if x.Wait {
-		switch {
-		case x.Next == nil && p.Phase == model.PhCleared:
-			x.Wait, x.Ided = false, true // on final: do not disturb any more
-		case !e.Transponder.XPIdent.Before(x.At) && !e.Transponder.XPIdent.IsZero():
-			if quiet || now.Sub(p.LastAt) > 3*time.Second {
-				e.identDone(p)
-			}
-		case now.Sub(x.At) < 30*time.Second || !quiet:
-		case x.Tries == 0:
-			x.Tries, x.At = 1, now
-			e.Say(p, "squawk", "", "ident not observed, squawk %s ident", p.Code)
-		default:
-			n := x.Next
-			*x = model.XPDR{Ided: true}
-			if n != nil {
-				p.Pre = "negative ident, identified by position, "
-				e.route(p, *n)
-				p.Pre = ""
-			} else {
-				e.Say(p, "", "", "identified by position")
-			}
-		}
+		e.awaitIdent(p, quiet, now)
 		return
 	}
 	if !x.Check.IsZero() && now.After(x.Check) && quiet {
 		x.Check = time.Time{}
-		if e.Regimes.XPOn() && x.Tries < 2 && p.Code != "" {
-			want, _ := strconv.Atoi(p.Code)
-			switch {
-			case e.Transponder.XPCode < 0:
-				x.Tries, x.Check = x.Tries+1, now.Add(40*time.Second)
-				e.Say(p, "squawk", "", "transponder not observed, squawk %s", p.Code)
-			case e.Transponder.XPCode == 7700 || e.Transponder.XPCode == 7600 || e.Transponder.XPCode == 7500:
-			case e.Transponder.XPCode != want:
-				x.Tries, x.Check = x.Tries+1, now.Add(40*time.Second)
-				e.Say(p, "squawk", "", "confirm squawking %s, I read %04d", p.Code, e.Transponder.XPCode)
-			default:
-				e.Transponder.CheckModes(p, o)
-			}
-		}
+		e.checkCode(p, o, now)
 		return
 	}
 	// Dense traffic and an aircraft close by: new identification, at least five minutes apart.
-	if x.Ided && quiet && (p.Svc == station.Approach || station.EnRoute(p.Svc)) && p.IFR.App == "" && !p.Vector && p.Phase != model.PhPattern && p.Phase != model.PhCleared && p.Rule != "T" && e.Density(p, o) == desk.DenHeavy && now.Sub(p.LastAt) > 40*time.Second && e.Once(p, "ident", 5*time.Minute) {
+	if x.Ided && quiet && e.needsIdent(p, o) && now.Sub(p.LastAt) > 40*time.Second && e.Once(p, "ident", 5*time.Minute) {
 		x.Ided, x.Wait, x.At, x.Tries, x.Next = false, true, now, 0, nil
 		e.Say(p, "squawk", "", "squawk ident")
 	}
+}
+
+// awaitIdent waits for the ident that was asked for, reminds once, then does without it.
+func (e *Engine) awaitIdent(p *model.Pilot, quiet bool, now time.Time) {
+	x := &p.XP
+	switch {
+	case x.Next == nil && p.Phase == model.PhCleared:
+		x.Wait, x.Ided = false, true // on final: do not disturb any more
+	case !e.Transponder.XPIdent.Before(x.At) && !e.Transponder.XPIdent.IsZero():
+		if quiet || now.Sub(p.LastAt) > 3*time.Second {
+			e.identDone(p)
+		}
+	case now.Sub(x.At) < 30*time.Second || !quiet:
+	case x.Tries == 0:
+		x.Tries, x.At = 1, now
+		e.Say(p, "squawk", "", "ident not observed, squawk %s ident", p.Code)
+	default:
+		n := x.Next
+		*x = model.XPDR{Ided: true}
+		if n != nil {
+			p.Pre = "negative ident, identified by position, "
+			e.route(p, *n)
+			p.Pre = ""
+		} else {
+			e.Say(p, "", "", "identified by position")
+		}
+	}
+}
+
+// checkCode compares the code received with the assigned one.
+func (e *Engine) checkCode(p *model.Pilot, o *traffic.Track, now time.Time) {
+	x := &p.XP
+	if !e.Regimes.XPOn() || x.Tries >= 2 || p.Code == "" {
+		return
+	}
+	want, _ := strconv.Atoi(p.Code)
+	switch code := e.Transponder.XPCode; {
+	case code < 0:
+		x.Tries, x.Check = x.Tries+1, now.Add(40*time.Second)
+		e.Say(p, "squawk", "", "transponder not observed, squawk %s", p.Code)
+	case code == 7700 || code == 7600 || code == 7500:
+	case code != want:
+		x.Tries, x.Check = x.Tries+1, now.Add(40*time.Second)
+		e.Say(p, "squawk", "", "confirm squawking %s, I read %04d", p.Code, code)
+	default:
+		e.Transponder.CheckModes(p, o)
+	}
+}
+
+// needsIdent: radar service in dense traffic, outside the approach and the circuit.
+func (e *Engine) needsIdent(p *model.Pilot, o *traffic.Track) bool {
+	return (p.Svc == station.Approach || station.EnRoute(p.Svc)) && p.IFR.App == "" && !p.Vector && p.Phase != model.PhPattern && p.Phase != model.PhCleared && p.Rule != "T" && e.Density(p, o) == desk.DenHeavy
 }

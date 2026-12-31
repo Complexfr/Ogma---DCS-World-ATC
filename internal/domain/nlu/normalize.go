@@ -183,45 +183,7 @@ func Normalize(s, callsign string, f *geo.Airfield, p *Parsed) string {
 	for _, r := range rewrites {
 		s = r.re.ReplaceAllString(s, r.to)
 	}
-	in := strings.Fields(s)
-	var t []string
-	for i, w := range in {
-		if w == "ain" && len(t) > 0 && (t[len(t)-1] == "runway" || phrase.ReNumTk.MatchString(t[len(t)-1])) {
-			w = "8"
-		} else if n, ok := NumWords[w]; ok {
-			w = n
-		} else if len(t) > 0 && t[len(t)-1] == "runway" {
-			switch w {
-			case "won", "want":
-				w = "1"
-			case "free", "thirt", "thir":
-				w = "3"
-			}
-		}
-		// "three won" -> 31, "one free" -> 13 after "runway"
-		if len(t) > 1 && t[len(t)-2] == "runway" && phrase.ReNumTk.MatchString(t[len(t)-1]) {
-			switch w {
-			case "won", "want":
-				w = "1"
-			case "free":
-				w = "3"
-			}
-		}
-		// "thirty one" -> 31
-		if len(t) > 0 && len(w) == 1 && w > "0" && w <= "9" {
-			if p := t[len(t)-1]; len(p) == 2 && p[1] == '0' && p[0] >= '2' && i > 0 && NumWords[in[i-1]] == p {
-				t[len(t)-1] = p[:1] + w
-				continue
-			}
-		}
-		t = append(t, w)
-	}
-	// After "runway", a runway has two digits: the rest is an altitude.
-	for i := 1; i < len(t); i++ {
-		if t[i-1] == "runway" && len(t[i]) >= 4 && phrase.ReNumTk.MatchString(t[i]) {
-			t = append(t[:i:i], append([]string{t[i][:2], t[i][2:]}, t[i+1:]...)...)
-		}
-	}
+	t := splitRunway(readNumbers(strings.Fields(s)))
 	if f != nil {
 		if r, svc := RouteStation(t, f); svc != "" {
 			t, p.Svc = r, svc
@@ -235,15 +197,10 @@ func Normalize(s, callsign string, f *geo.Airfield, p *Parsed) string {
 			p.Callsign = c
 		}
 	}
-	// "Colt 1-1, Batumi Tower, ...": airfield called after the callsign. Followed by a
-	// frequency, it is a readback and not a call.
-	for i := 0; f != nil && p.Callsign != "" && p.Station == nil && p.Svc == "" && i < 2 && i+1 < len(t); i++ {
-		if FieldKeys()[t[i]] != nil && stationWords[t[i+1]] && (i+2 == len(t) || t[i+2] != "on" && !phrase.ReNumTk.MatchString(t[i+2])) {
-			t, p.Station, p.Svc = station1(t[i:], f)
-			break
-		}
-	}
 	if f != nil {
+		if p.Callsign != "" && p.Station == nil && p.Svc == "" {
+			t = stationAfter(t, f, p)
+		}
 		t = places(t, f)
 	}
 	for i, w := range t {
@@ -251,19 +208,94 @@ func Normalize(s, callsign string, f *geo.Airfield, p *Parsed) string {
 			t[i] = fixWord(w)
 		}
 	}
-	// Spelled digits: "1 3" -> "13".
+	return strings.Join(joinDigits(t), " ")
+}
+
+// readNumbers writes the numbers in digits.
+func readNumbers(in []string) []string {
+	var t []string
+	for i, w := range in {
+		w = numberWord(t, w)
+		// "thirty one" -> 31
+		if len(t) > 0 && len(w) == 1 && w > "0" && w <= "9" {
+			if p := t[len(t)-1]; len(p) == 2 && p[1] == '0' && p[0] >= '2' && i > 0 && NumWords[in[i-1]] == p {
+				t[len(t)-1] = p[:1] + w
+				continue
+			}
+		}
+		t = append(t, w)
+	}
+	return t
+}
+
+// Words heard in place of a digit, just after "runway" and after its first digit.
+var (
+	runwayFirst = map[string]string{"won": "1", "want": "1", "free": "3", "thirt": "3", "thir": "3"}
+	runwayNext  = map[string]string{"won": "1", "want": "1", "free": "3"}
+)
+
+// numberWord writes a word in digits if it is a number, given the words before it.
+func numberWord(t []string, w string) string {
+	if len(t) == 0 {
+		if n, ok := NumWords[w]; ok {
+			return n
+		}
+		return w
+	}
+	last := t[len(t)-1]
+	if w == "ain" && (last == "runway" || phrase.ReNumTk.MatchString(last)) {
+		w = "8"
+	} else if n, ok := NumWords[w]; ok {
+		w = n
+	} else if n, ok := runwayFirst[w]; ok && last == "runway" {
+		w = n
+	}
+	// "three won" -> 31, "one free" -> 13 after "runway"
+	if len(t) > 1 && t[len(t)-2] == "runway" && phrase.ReNumTk.MatchString(last) {
+		if n, ok := runwayNext[w]; ok {
+			w = n
+		}
+	}
+	return w
+}
+
+// splitRunway: after "runway", a runway has two digits, the rest is an altitude.
+func splitRunway(t []string) []string {
+	for i := 1; i < len(t); i++ {
+		if t[i-1] == "runway" && len(t[i]) >= 4 && phrase.ReNumTk.MatchString(t[i]) {
+			t = append(t[:i:i], append([]string{t[i][:2], t[i][2:]}, t[i+1:]...)...)
+		}
+	}
+	return t
+}
+
+// stationAfter reads "Colt 1-1, Batumi Tower, ...": airfield called after the callsign.
+// Followed by a frequency, it is a readback and not a call.
+func stationAfter(t []string, f *geo.Airfield, p *Parsed) []string {
+	for i := 0; i < 2 && i+1 < len(t); i++ {
+		if FieldKeys()[t[i]] != nil && stationWords[t[i+1]] && (i+2 == len(t) || t[i+2] != "on" && !phrase.ReNumTk.MatchString(t[i+2])) {
+			t, p.Station, p.Svc = station1(t[i:], f)
+			break
+		}
+	}
+	return t
+}
+
+// joinDigits groups spelled digits: "1 3" -> "13".
+func joinDigits(t []string) []string {
+	digit := func(w string) bool { return len(w) == 1 && w[0] >= '0' && w[0] <= '9' }
 	var o []string
 	for i := 0; i < len(t); i++ {
 		w := t[i]
-		if len(w) == 1 && w[0] >= '0' && w[0] <= '9' {
-			for i+1 < len(t) && len(t[i+1]) == 1 && t[i+1][0] >= '0' && t[i+1][0] <= '9' {
+		if digit(w) {
+			for i+1 < len(t) && digit(t[i+1]) {
 				i++
 				w += t[i]
 			}
 		}
 		o = append(o, w)
 	}
-	return strings.Join(o, " ")
+	return o
 }
 
 // skel keeps the consonants, grouped by how alike they sound.

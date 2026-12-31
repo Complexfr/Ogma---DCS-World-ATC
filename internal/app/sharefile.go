@@ -5,6 +5,7 @@ import (
 
 	"ogma/internal/app/radio"
 	"ogma/internal/domain/atc/model"
+	"ogma/internal/domain/geo"
 	"ogma/internal/domain/nlu"
 )
 
@@ -49,6 +50,71 @@ func (s shareFile) keep(parts map[string]bool) shareFile {
 		o.Procedure = s.Procedure
 	}
 	return o
+}
+
+// clean erases what is not valid in a received file.
+func (s *shareFile) clean() {
+	s.Version = model.PlainName(s.Version, 16)
+	if m, n, _ := strings.Cut(s.Theatre, "|"); s.Theatre != "" && geo.FieldNamed(m, n) == nil {
+		s.Theatre = ""
+	}
+	if s.Lang != "en" && s.Lang != "fr" {
+		s.Lang = ""
+	}
+	if s.SrsAddr != "" && !validAddr(s.SrsAddr) {
+		s.SrsAddr = ""
+	}
+	s.dropUnknown()
+	s.dropCodes()
+	if r := s.Raid; r != nil {
+		r.Name = model.PlainName(r.Name, 24)
+		if !validRaid(r) {
+			s.Raid = nil
+		}
+	}
+	s.dropTexts()
+}
+
+// dropUnknown keeps only the known realism settings.
+func (s *shareFile) dropUnknown() {
+	real := map[string]bool{}
+	for _, r := range realNames {
+		if v, ok := s.Real[r.key]; ok {
+			real[r.key] = v
+		}
+	}
+	if s.Real = real; len(real) == 0 {
+		s.Real = nil
+	}
+}
+
+// dropCodes writes the military codes in their usual form, or erases them.
+func (s *shareFile) dropCodes() {
+	if s.Auth == nil {
+		return
+	}
+	n, err := s.Auth.Normal()
+	if err != nil {
+		s.Auth = nil
+	} else {
+		s.Auth = &n
+	}
+}
+
+// dropTexts erases the checklists and procedures that are too long or that Ogma cannot read.
+func (s *shareFile) dropTexts() {
+	text := func(t string) string {
+		if len(t) > shareText || strings.ContainsRune(t, 0) {
+			return ""
+		}
+		return t
+	}
+	if s.Checks = text(s.Checks); len(radio.ParseChecks(s.Checks)) == 0 {
+		s.Checks = ""
+	}
+	if s.Procedure = text(s.Procedure); len(nlu.ParseLocal(s.Procedure)) == 0 {
+		s.Procedure = ""
+	}
 }
 
 // parts describes the contents, for the page.

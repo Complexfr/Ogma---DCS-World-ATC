@@ -166,94 +166,113 @@ func (e *Tasks) parkedAt(f *geo.Airfield) bool {
 
 // MissionTick judges the mission and sometimes offers one.
 func (e *Tasks) MissionTick(p *model.Pilot, quiet bool) {
-	o, now := e.Tr.Own, e.Now()
 	if e.CampSay != "" && quiet {
 		e.Say(p, "", "", "%s", e.CampSay)
 		e.CampSay = ""
 		return
 	}
-	if e.Camp != nil {
+	if e.Camp != nil || !e.Missions || e.Tr.Own == nil {
 		e.Mission = nil // the campaign comes before randomly picked missions
 		return
 	}
 	m := e.Mission
-	if !e.Missions || o == nil {
-		e.Mission = nil
-		return
-	}
-	if m == nil {
-		if e.offerAt.IsZero() {
-			e.offerAt = now.Add(8 * time.Minute)
-		}
-		if quiet && !o.Ground && now.After(e.offerAt) && now.Sub(p.TalkAt) > 3*time.Minute && len(e.Foes(60*geo.Nm)) == 0 {
-			e.offerAt = now.Add(25 * time.Minute)
-			e.Mission = e.newMission("")
-			e.Say(p, "", "", "new tasking if available, %s, say if you accept", e.missionBrief(e.Mission))
-		}
-		return
-	}
-	if m.Step == 0 {
-		if now.Sub(m.since) > 3*time.Minute {
+	switch {
+	case m == nil:
+		e.offerMission(p, quiet)
+	case m.Step == 0:
+		if e.Now().Sub(m.since) > 3*time.Minute {
 			e.Mission = nil
 		}
-		return
+	case quiet:
+		e.judge(p, m)
 	}
-	if !quiet {
-		return
+}
+
+// offerMission proposes a mission from time to time, when nothing threatens the pilot.
+func (e *Tasks) offerMission(p *model.Pilot, quiet bool) {
+	now := e.Now()
+	if e.offerAt.IsZero() {
+		e.offerAt = now.Add(8 * time.Minute)
 	}
-	done := func(s string) {
-		e.Mission, e.offerAt = nil, now.Add(20*time.Minute)
-		e.Say(p, "", "", "%s, tasking complete, well done", s)
+	if quiet && !e.Tr.Own.Ground && now.After(e.offerAt) && now.Sub(p.TalkAt) > 3*time.Minute && len(e.Foes(60*geo.Nm)) == 0 {
+		e.offerAt = now.Add(25 * time.Minute)
+		e.Mission = e.newMission("")
+		e.Say(p, "", "", "new tasking if available, %s, say if you accept", e.missionBrief(e.Mission))
 	}
+}
+
+// judge follows an accepted mission until it is complete.
+func (e *Tasks) judge(p *model.Pilot, m *Mission) {
 	switch m.Kind {
-	case MisRecon, MisRescue:
-		at := m.Pos(e.State)
-		d := at.Sub(o.Pos).Len()
-		agl := o.AltFt - e.F.ElevFt
-		if m.Kind == MisRecon {
-			if d < geo.Nm && agl < 5000 {
-				done("good pictures received")
-			}
-			return
+	case MisRecon:
+		if e.toMission(m) < geo.Nm && e.Tr.Own.Agl(e.F) < 5000 {
+			e.complete(p, "good pictures received")
 		}
-		if model.Helo(o.Type) {
-			if d < 300 && o.GS < 15 && (o.Ground || o.Agl(e.F) < 400) {
-				if m.near.IsZero() {
-					m.near = now
-				}
-				if now.Sub(m.near) > 15*time.Second {
-					done("survivor on board")
-				}
-				return
-			}
-			m.near = time.Time{}
-			return
-		}
-		if d < 3*geo.Nm && agl < 6000 {
-			if m.near.IsZero() {
-				m.near = now
-				e.Say(p, "", "", "you are overhead the position, keep orbiting")
-			}
-			if now.Sub(m.near) > 2*time.Minute {
-				done("position confirmed, rescue helicopter on the way")
-			}
-		} else if d > 6*geo.Nm {
-			m.near = time.Time{}
+	case MisRescue:
+		if model.Helo(e.Tr.Own.Type) {
+			e.pickUp(p, m)
+		} else {
+			e.orbit(p, m)
 		}
 	case MisFerry:
 		if e.parkedAt(m.Dest) {
-			done("aircraft delivered")
+			e.complete(p, "aircraft delivered")
 		}
 	case MisVIP:
-		if m.Step == 1 && e.parkedAt(m.From) {
-			m.Step = 2
-			e.Say(p, "", "", "passenger on board, proceed to %s, %s", m.Dest.Name, e.Bears(e.FieldPos(m.Dest)))
-		} else if m.Step == 2 && e.parkedAt(m.Dest) {
-			if now.After(m.limit) {
-				done(fmt.Sprintf("passenger delivered %d minutes late", int(math.Ceil(now.Sub(m.limit).Minutes()))))
-			} else {
-				done("passenger delivered on time")
-			}
+		e.carryPassenger(p, m)
+	}
+}
+
+func (e *Tasks) complete(p *model.Pilot, result string) {
+	e.Mission, e.offerAt = nil, e.Now().Add(20*time.Minute)
+	e.Say(p, "", "", "%s, tasking complete, well done", result)
+}
+
+// toMission is the distance to the point of the mission.
+func (e *Tasks) toMission(m *Mission) float64 { return m.Pos(e.State).Sub(e.Tr.Own.Pos).Len() }
+
+// pickUp waits for the helicopter to land or hover next to the survivor.
+func (e *Tasks) pickUp(p *model.Pilot, m *Mission) {
+	o, now := e.Tr.Own, e.Now()
+	if e.toMission(m) >= 300 || o.GS >= 15 || !o.Ground && o.Agl(e.F) >= 400 {
+		m.near = time.Time{}
+		return
+	}
+	if m.near.IsZero() {
+		m.near = now
+	}
+	if now.Sub(m.near) > 15*time.Second {
+		e.complete(p, "survivor on board")
+	}
+}
+
+// orbit waits for the aircraft to circle long enough above the survivor.
+func (e *Tasks) orbit(p *model.Pilot, m *Mission) {
+	d, now := e.toMission(m), e.Now()
+	if d < 3*geo.Nm && e.Tr.Own.Agl(e.F) < 6000 {
+		if m.near.IsZero() {
+			m.near = now
+			e.Say(p, "", "", "you are overhead the position, keep orbiting")
+		}
+		if now.Sub(m.near) > 2*time.Minute {
+			e.complete(p, "position confirmed, rescue helicopter on the way")
+		}
+	} else if d > 6*geo.Nm {
+		m.near = time.Time{}
+	}
+}
+
+// carryPassenger follows the pick-up, then the delivery on time.
+func (e *Tasks) carryPassenger(p *model.Pilot, m *Mission) {
+	switch {
+	case m.Step == 1 && e.parkedAt(m.From):
+		m.Step = 2
+		e.Say(p, "", "", "passenger on board, proceed to %s, %s", m.Dest.Name, e.Bears(e.FieldPos(m.Dest)))
+	case m.Step == 2 && e.parkedAt(m.Dest):
+		if late := e.Now().Sub(m.limit); late > 0 {
+			e.complete(p, fmt.Sprintf("passenger delivered %d minutes late", int(math.Ceil(late.Minutes()))))
+		} else {
+			e.complete(p, "passenger delivered on time")
 		}
 	}
 }

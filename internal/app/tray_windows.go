@@ -17,10 +17,11 @@ import (
 )
 
 type tray struct {
-	a    *App
-	hwnd uintptr
-	icon uintptr
-	ok   bool
+	a       *App
+	hwnd    uintptr
+	icon    uintptr
+	ok      bool
+	restart uintptr // message of Explorer when it starts again
 }
 
 func (t *tray) send(op uintptr, tip, title, text string) bool {
@@ -144,24 +145,8 @@ func runTray(a *App) error {
 		log.Print("program icon not found, using the Windows icon")
 		t.icon, _, _ = desktop.LoadImage.Call(0, 32512, 1, 0, 0, 0x8000) // IDI_APPLICATION, shared
 	}
-	restart, _, _ := desktop.RegMsg.Call(uintptr(unsafe.Pointer(desktop.W16("TaskbarCreated"))))
-	proc := windows.NewCallback(func(h, m, wp, lp uintptr) uintptr {
-		switch {
-		case m == desktop.WmTray && (lp&0xFFFF == 0x202 || lp&0xFFFF == 0x405): // left click, or click on the message
-			go showUI(a.Dir)
-		case m == desktop.WmTray && lp&0xFFFF == 0x205: // right click
-			t.menu()
-		case m == desktop.WmEndSession && wp != 0: // Windows is closing: it kills Ogma right after
-			a.close()
-		case m == restart && restart != 0: // Explorer has restarted
-			t.send(desktop.NimAdd, t.tip(), "", "")
-		default:
-			r, _, _ := desktop.DefWin.Call(h, m, wp, lp)
-			return r
-		}
-		return 0
-	})
-	c := desktop.WndClass{Proc: proc, Inst: uintptr(inst), Name: desktop.W16("OgmaNotification")}
+	t.restart, _, _ = desktop.RegMsg.Call(uintptr(unsafe.Pointer(desktop.W16("TaskbarCreated"))))
+	c := desktop.WndClass{Proc: windows.NewCallback(t.message), Inst: uintptr(inst), Name: desktop.W16("OgmaNotification")}
 	c.Size = uint32(unsafe.Sizeof(c))
 	desktop.RegisterCls.Call(uintptr(unsafe.Pointer(&c)))
 	t.hwnd, _, _ = desktop.CreateWin.Call(0, uintptr(unsafe.Pointer(c.Name)), uintptr(unsafe.Pointer(desktop.W16("Ogma notification"))), 0, 0, 0, 0, 0, 0, 0, uintptr(inst), 0)
@@ -187,6 +172,24 @@ func runTray(a *App) error {
 		desktop.TranslateMsg.Call(uintptr(unsafe.Pointer(&m)))
 		desktop.DispatchMsg.Call(uintptr(unsafe.Pointer(&m)))
 	}
+}
+
+// message handles what Windows sends to the hidden window of the icon.
+func (t *tray) message(h, m, wp, lp uintptr) uintptr {
+	switch {
+	case m == desktop.WmTray && (lp&0xFFFF == 0x202 || lp&0xFFFF == 0x405): // left click, or click on the message
+		go showUI(t.a.Dir)
+	case m == desktop.WmTray && lp&0xFFFF == 0x205: // right click
+		t.menu()
+	case m == desktop.WmEndSession && wp != 0: // Windows is closing: it kills Ogma right after
+		t.a.close()
+	case m == t.restart && t.restart != 0: // Explorer has restarted
+		t.send(desktop.NimAdd, t.tip(), "", "")
+	default:
+		r, _, _ := desktop.DefWin.Call(h, m, wp, lp)
+		return r
+	}
+	return 0
 }
 
 // watch warns when the window closes and keeps the tooltip up to date.

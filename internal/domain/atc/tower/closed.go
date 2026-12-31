@@ -32,55 +32,63 @@ func (e *Strips) ClosedTick() {
 	}
 	c := e.Shut(e.F)
 	for _, p := range e.Pilots {
-		if !p.Contacted || p.Rwy == "" || p.Svc != "" && p.Svc != station.Tower && p.Svc != station.Approach && p.Svc != station.Ground {
-			continue
-		}
 		o := e.Track(p)
-		if o == nil || desk.HeloPad(e.F, o) {
+		if !usesRunway(p) || o == nil || desk.HeloPad(e.F, o) {
 			continue
 		}
 		if c == nil {
-			if p.Told["shut"].IsZero() {
-				continue
-			}
-			delete(p.Told, "shut")
-			switch {
-			case p.Phase == model.PhLeft || p.Phase == model.PhEnroute:
-			case o.Ground:
-				e.Say(p, "", p.Rwy, "runway %s open, %s", p.Rwy, e.ReadyCall(p))
-			default:
-				e.Say(p, "", p.Rwy, "runway %s open, resume approach, %sreport 5 mile final", p.Rwy, e.WindText())
-			}
-			continue
+			e.reopened(p, o)
+		} else if now.Sub(p.LastAt) >= 3*time.Second {
+			e.warnClosed(p, o, c)
 		}
-		if now.Sub(p.LastAt) < 3*time.Second {
-			continue
+	}
+}
+
+// usesRunway says whether a pilot talks to the airfield about a runway.
+func usesRunway(p *model.Pilot) bool {
+	return p.Contacted && p.Rwy != "" && (p.Svc == "" || p.Svc == station.Tower || p.Svc == station.Approach || p.Svc == station.Ground)
+}
+
+// reopened tells a pilot who was warned that the runway is open again.
+func (e *Strips) reopened(p *model.Pilot, o *traffic.Track) {
+	if p.Told["shut"].IsZero() {
+		return
+	}
+	delete(p.Told, "shut")
+	switch {
+	case p.Phase == model.PhLeft || p.Phase == model.PhEnroute:
+	case o.Ground:
+		e.Say(p, "", p.Rwy, "runway %s open, %s", p.Rwy, e.ReadyCall(p))
+	default:
+		e.Say(p, "", p.Rwy, "runway %s open, resume approach, %sreport 5 mile final", p.Rwy, e.WindText())
+	}
+}
+
+// warnClosed tells a pilot once that the runway is closed, and stops what they were doing.
+func (e *Strips) warnClosed(p *model.Pilot, o *traffic.Track, c *desk.Closure) {
+	now, untold := e.Now(), p.Told["shut"].IsZero()
+	switch p.Phase {
+	case model.PhPattern, model.PhCleared, model.PhInbound:
+		if o.Ground {
+			return // already landed
 		}
-		switch p.Phase {
-		case model.PhPattern, model.PhCleared, model.PhInbound:
-			if o.Ground {
-				continue // already landed
-			}
-			l, d := o.Leg(e.F, p.Rwy)
-			if l == "final" && d < 3*geo.Nm && (p.GaAt.IsZero() || now.Sub(p.GaAt) > 40*time.Second) {
-				p.Told["shut"] = now
-				p.IFR.Talk = false
-				e.Runway.GoAround(p, "runway closed, "+c.Why+" on the runway, ")
-				continue
-			}
-			if p.Told["shut"].IsZero() {
-				e.closedArr(p, o, c)
-			}
-		case model.PhTaxi, model.PhHold, model.PhLineup:
-			if p.Told["shut"].IsZero() {
-				e.closedDep(p, o, c)
-			}
-		case model.PhTakeoff:
-			if o.Ground && o.GS < 60 && p.Told["shut"].IsZero() {
-				p.Told["shut"] = now
-				p.Phase, p.Pending = model.PhHold, ""
-				e.Say(p, "hold", p.Rwy, "cancel takeoff, I say again cancel takeoff, runway %s closed, %s on the runway", p.Rwy, c.Why)
-			}
+		l, d := o.Leg(e.F, p.Rwy)
+		if l == "final" && d < 3*geo.Nm && (p.GaAt.IsZero() || now.Sub(p.GaAt) > 40*time.Second) {
+			p.Told["shut"] = now
+			p.IFR.Talk = false
+			e.Runway.GoAround(p, "runway closed, "+c.Why+" on the runway, ")
+		} else if untold {
+			e.closedArr(p, o, c)
+		}
+	case model.PhTaxi, model.PhHold, model.PhLineup:
+		if untold {
+			e.closedDep(p, o, c)
+		}
+	case model.PhTakeoff:
+		if o.Ground && o.GS < 60 && untold {
+			p.Told["shut"] = now
+			p.Phase, p.Pending = model.PhHold, ""
+			e.Say(p, "hold", p.Rwy, "cancel takeoff, I say again cancel takeoff, runway %s closed, %s on the runway", p.Rwy, c.Why)
 		}
 	}
 }
@@ -203,38 +211,52 @@ func (e *Strips) Closed(p *model.Pilot, q nlu.Parsed, o *traffic.Track) bool {
 	if c == nil || desk.HeloPad(e.F, o) || o != nil && model.Helo(o.Type) {
 		return false
 	}
-	ground := o != nil && o.Ground
+	flying := o != nil && !o.Ground
 	switch q.Intent {
-	case "startup", "taxi", "ready", "takeoff", "lineup", "circuits":
-		if o != nil && !ground && q.Intent != "circuits" {
+	case "startup", "taxi", "ready", "takeoff", "lineup":
+		if flying {
 			return false
 		}
-		if ground || o == nil {
-			if p.Rwy == "" {
-				_, p.Rwy = e.Runways()
-			}
-			if q.Intent == "ready" || q.Intent == "takeoff" || q.Intent == "lineup" {
-				p.Phase = model.PhHold
-			}
-			e.closedDep(p, o, c)
-			return true
+		e.refuseDeparture(p, q, o, c)
+	case "circuits":
+		if flying {
+			e.closedArr(p, o, c)
+		} else {
+			e.refuseDeparture(p, q, o, c)
 		}
-		e.closedArr(p, o, c)
 	case "inbound", "vectors", "ifr", "landing", "final", "base", "downwind", "overhead", "initial", "break":
-		if o == nil || ground {
+		if !flying || q.Intent == "ifr" && !arrivalPhase(p) {
 			return false
 		}
-		if q.Intent == "ifr" && p.Phase != model.PhInbound && p.Phase != model.PhPattern && p.Phase != model.PhCleared && p.Phase != model.PhNew {
-			return false
-		}
-		if l, d := o.Leg(e.F, p.Rwy); p.Rwy != "" && l == "final" && d < 3*geo.Nm {
-			p.Told["shut"] = e.Now()
-			e.Runway.GoAround(p, "runway closed, "+c.Why+" on the runway, ")
-			return true
-		}
-		e.closedArr(p, o, c)
+		e.refuseArrival(p, o, c)
 	default:
 		return false
 	}
 	return true
+}
+
+// arrivalPhase says whether a pilot comes to land, or has not said anything yet.
+func arrivalPhase(p *model.Pilot) bool {
+	return p.Phase == model.PhInbound || p.Phase == model.PhPattern || p.Phase == model.PhCleared || p.Phase == model.PhNew
+}
+
+// refuseDeparture keeps an aircraft on the ground, short of the closed runway.
+func (e *Strips) refuseDeparture(p *model.Pilot, q nlu.Parsed, o *traffic.Track, c *desk.Closure) {
+	if p.Rwy == "" {
+		_, p.Rwy = e.Runways()
+	}
+	if q.Intent == "ready" || q.Intent == "takeoff" || q.Intent == "lineup" {
+		p.Phase = model.PhHold
+	}
+	e.closedDep(p, o, c)
+}
+
+// refuseArrival sends an aircraft on short final around, and tells the others to wait.
+func (e *Strips) refuseArrival(p *model.Pilot, o *traffic.Track, c *desk.Closure) {
+	if l, d := o.Leg(e.F, p.Rwy); p.Rwy != "" && l == "final" && d < 3*geo.Nm {
+		p.Told["shut"] = e.Now()
+		e.Runway.GoAround(p, "runway closed, "+c.Why+" on the runway, ")
+		return
+	}
+	e.closedArr(p, o, c)
 }

@@ -7,80 +7,6 @@ import (
 	"ogma/internal/domain/geo"
 )
 
-// dropCallsign removes the pilot's callsign, even misheard, so that its digits and
-// words are not taken for a request.
-func dropCallsign(t []string, cs string) []string {
-	name, num := "", ""
-	for _, r := range strings.ToLower(cs) {
-		if r >= '0' && r <= '9' {
-			num += string(r)
-		} else if r >= 'a' && r <= 'z' {
-			name += string(r)
-		}
-	}
-	digit := func(i int) bool { return i < len(t) && t[i][0] >= '0' && t[i][0] <= '9' }
-	// group reads at most as many digits as the callsign has; the surplus stays.
-	group := func(i int) (got string, end int, rest string) {
-		for digit(i) && len(got) < len(num) {
-			if got != "" && strings.HasPrefix(num, got) && !strings.HasPrefix(num, got+t[i]) && !strings.HasPrefix(got+t[i], num) {
-				break // "Colt one, five miles"
-			}
-			got += t[i]
-			i++
-		}
-		if len(got) > len(num) && strings.HasPrefix(got, num) {
-			got, rest = num, got[len(num):]
-		}
-		return got, i, rest
-	}
-	var o []string
-	done := false
-	for i := 0; i < len(t); i++ {
-		if num != "" && !done && i < 4 && (t[i] == "won" || t[i] == "want" || t[i] == "wind") && (digit(i+1) || i > 0 && soundsLike(t[i-1], name)) {
-			t[i] = "1" // "Colt won one"
-		}
-		if num != "" && digit(i) && (i == 0 || t[i-1] != "runway") {
-			got, end, rest := group(i)
-			next := ""
-			if end < len(t) {
-				next = t[end]
-			}
-			unit := rest == "" && (next == "miles" || next == "feet" || next == "km")
-			sound, cut := false, len(o)
-			for k := 1; k <= 2 && k <= len(o); k++ {
-				if soundsLike(strings.Join(o[len(o)-k:], ""), name) {
-					sound, cut = true, len(o)-k
-				}
-			}
-			start := !done && len(o) <= 2 // at the start, everything before the number is the callsign
-			for _, w := range o {
-				start = start && !vocabSet[w]
-			}
-			close := got == num || got != "" && strings.HasPrefix(num, got) || len(got) == len(num) && got[len(got)-1] == num[len(num)-1]
-			if !unit && (sound && close || start && got == num) || unit && sound && got == num && end-i > 1 {
-				if !sound || start {
-					cut = 0
-				}
-				o, done = o[:cut], true
-				if rest != "" {
-					o = append(o, rest)
-				}
-				i = end - 1
-				continue
-			}
-		}
-		if n := nameAt(t[i:], name); n > 1 || n == 1 && num == "" && t[i] != name {
-			i += n - 1
-			continue
-		}
-		if t[i] == name && len(name) > 2 && (num == "" || !digit(i+1) && (i+1 >= len(t) || t[i+1] != "won" && t[i+1] != "want")) {
-			continue
-		}
-		o = append(o, t[i])
-	}
-	return o
-}
-
 // ---- Place names -------------------------------------------------------------
 
 // nameAt counts the words, at the start of t, that form a player name.
@@ -180,6 +106,5 @@ func closest(heard string, f *geo.Airfield, limit float64) *geo.Airfield {
 	return best
 }
 
-// station1 finds the airfield called at the start of the message and removes it.
 // notCall: words that open an instruction, never a call.
 var notCall = map[string]bool{"contact": true, "contacting": true, "enter": true, "join": true, "report": true, "taxi": true, "push": true, "after": true, "when": true, "expect": true, "hold": true, "holding": true, "continue": true, "climb": true, "descend": true, "maintain": true, "turn": true, "squawk": true, "will": true, "switching": true, "transition": true, "pass": true, "say": true, "you": true, "cross": true, "crossing": true, "vacate": true, "number": true, "cleared": true}

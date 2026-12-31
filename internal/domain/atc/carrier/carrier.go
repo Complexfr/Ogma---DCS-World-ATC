@@ -82,125 +82,20 @@ func (e *Carrier) BoatOn(p *model.Pilot, svc string) string {
 	return e.Contact(p, e.SideName(svc), e.StationFreqs(svc))
 }
 
+// Boat answers a call to the ship.
 func (e *Carrier) Boat(p *model.Pilot, in, text string) {
-	b, ship, o := &e.CV, e.Ship(), e.Tr.Own
+	ship, o := e.Ship(), e.Tr.Own
 	if o == nil {
 		e.Say(p, "", "", "negative radar contact, say your position")
 		return
 	}
-	brc := ShipHdg(ship)
-	fb := brc - deckAngle(ship)
-	v := o.Pos.Sub(ship.Pos)
-	dist := v.Len()
-	if m := reCase.FindStringSubmatch(text); m != nil && in != "ball" {
-		c := map[string]int{"1": 1, "one": 1, "2": 2, "two": 2, "to": 2, "too": 2, "3": 3, "three": 3, "free": 3}[m[1]]
-		if c != b.Case && b.Phase != CvBall {
-			b.Case, b.Phase, in = c, "", "inbound"
-		}
+	r := newRecovery(e, p, ship, o)
+	r.text = text
+	if in != "ball" && r.newCase() {
+		in = "inbound"
 	}
-	onDeck := dist < 300 && math.Abs(o.GS-ship.GS) < 25
-	switch in {
-	case "emergency":
-		b.Phase = CvCharlie
-		e.Say(p, "", "", "roger emergency, ready deck, mother bears %s, %s, BRC %s, Charlie on arrival, report the ball", e.Mag(ship.Pos.Sub(o.Pos).Hdg()), phrase.Miles(dist), e.Mag(brc))
-	case "cancel":
-		b.Phase = ""
-		e.Say(p, "", "", "roger, recovery cancelled, good day")
-	case "launch":
-		if !onDeck {
-			e.Say(p, "", "", "negative, you are not on deck")
-			return
-		}
-		b.Phase = CvLaunch
-		if p.Svc != station.Boat {
-			e.Say(p, "", "", "%s", e.BoatOn(p, station.Boat))
-			return
-		}
-		e.Say(p, "", "", "BRC %s, wind over deck %d knots, follow the directors to the catapult, after launch clearing turn, 500 feet until 7 miles, report airborne", e.Mag(brc), e.deckWind(ship))
-	case "airborne":
-		b.Phase = ""
-		e.Say(p, "", "", "roger, proceed on mission, %s", e.BoatOn(p, station.Awacs))
-	case "deck":
-		b.Phase = CvDeck
-		e.Say(p, "", "", "roger, follow the directors")
-	case "inbound":
-		e.recover(p, ship, dist)
-	case "established":
-		if b.Phase != CvMarshal {
-			e.recover(p, ship, dist)
-			return
-		}
-		e.Say(p, "", "", "roger, angels %d, expected approach time %02d", b.Angels, e.Clock(b.Push).Minute())
-	case "commence":
-		if b.Phase != CvMarshal {
-			if b.Phase == CvHold {
-				e.Say(p, "", "", "%s", e.BoatOn(p, station.Boat))
-				return
-			}
-			e.recover(p, ship, dist)
-			return
-		}
-		if w := b.Push.Sub(e.Now()); w > 30*time.Second && e.boatTraffic(ship, 45*geo.Nm) > 0 {
-			e.Say(p, "", "", "negative, traffic ahead, hold angels %d, expected approach time %02d", b.Angels, e.Clock(b.Push).Minute())
-			return
-		}
-		b.Phase, b.Said = CvApproach, 99
-		e.Say(p, "", "", "roger, radar contact %s, final bearing %s, %s, report platform", phrase.Miles(dist), e.Mag(fb), e.BoatOn(p, station.BoatApp))
-	case "platform":
-		if b.Case < 2 {
-			e.recover(p, ship, dist)
-			return
-		}
-		b.Phase, b.Said = CvApproach, 99
-		d, c := Astern(ship, o.Pos, fb)
-		e.Say(p, "", "", "roger platform, continue descent 1200 feet, fly heading %s", e.Mag(onCourse(fb, d, c)))
-	case "see10":
-		if b.Case == 3 && b.Phase == CvApproach {
-			e.Say(p, "", "", "roger, continue")
-			return
-		}
-		if b.Case == 2 {
-			b.Phase = CvCharlie
-		}
-		if p.Svc != station.Boat {
-			e.Say(p, "", "", "roger, %s", e.BoatOn(p, station.Boat))
-			return
-		}
-		e.Say(p, "", "", "roger, BRC %s, report overhead", e.Mag(brc))
-	case "overhead":
-		if p.Svc != station.Boat {
-			e.Say(p, "", "", "%s", e.BoatOn(p, station.Boat))
-			return
-		}
-		if t := e.boatTraffic(ship, 4*geo.Nm); t > 0 {
-			b.Phase = CvHold
-			e.Say(p, "", "", "roger, signal Delta, hold angels %d, %d in the pattern", max(b.Angels, 2), t)
-			return
-		}
-		b.Phase = CvCharlie
-		e.Say(p, "", "", "roger, BRC %s, signal Charlie, report initial", e.Mag(brc))
-	case "break":
-		b.Phase = CvCharlie
-		e.Say(p, "", "", "roger, BRC %s, cleared to break, report abeam", e.Mag(brc))
-	case "abeam":
-		b.Phase = CvCharlie
-		if b.Case == 3 {
-			b.Phase, b.Said = CvBolter, 99
-		}
-		e.Say(p, "", "", "roger, report the ball")
-	case "ball":
-		if b.Phase == CvDeck {
-			return
-		}
-		b.Phase = CvBall
-		if reClara.MatchString(text) {
-			d, c := Astern(ship, o.Pos, fb)
-			e.Say(p, "", "", "Paddles, roger Clara, %s, %s", deckGlide(o, d), lineup(d, c))
-			return
-		}
-		e.Say(p, "", "", "Paddles, roger ball, %d knots", e.deckWind(ship))
-	case "bolter":
-		e.bolter(p, fb, brc)
+	if answer := answers[in]; answer != nil {
+		answer(r)
 	}
 }
 
@@ -301,76 +196,18 @@ func (e *Carrier) BoatWatch(p *model.Pilot, quiet bool) {
 	if ship == nil || b.Phase == "" || b.Phase == CvLaunch || b.Phase == CvDeck {
 		return
 	}
-	brc := ShipHdg(ship)
-	fb := brc - deckAngle(ship)
-	d, c := Astern(ship, o.Pos, fb)
-	dist := o.Pos.Sub(ship.Pos).Len()
-	if dist < 250 && math.Abs(o.GS-ship.GS) < 12 && o.GS < 60 {
-		b.Phase = CvDeck
-		p.Svc = station.Boat
-		e.Say(p, "", "", "good trap, %sfollow the directors", b.Pass.Grade())
-		e.Traps = append(e.Traps, Trap{Ship: ship.Type, LSO: b.Pass.Mark(), Case: b.Case, Night: e.Night()})
-		b.Pass = model.Pass{}
+	r := newRecovery(e, p, ship, o)
+	if r.dist < 250 && math.Abs(o.GS-ship.GS) < 12 && o.GS < 60 {
+		r.trapped()
 		return
 	}
+	d, c := r.astern()
 	if b.Phase == CvBall && d < -350 && o.GS > 80 {
-		e.bolter(p, fb, brc)
+		e.bolter(p, r.fb, r.brc)
 		return
 	}
 	b.Pass.Sample(o, d, c, e.Now())
-	in := d > 0 && math.Abs(c) < 0.15*geo.Nm+0.1*d && math.Abs(geo.AngDiff(o.Trk, fb)) < 25
-	switch b.Phase {
-	case CvHold:
-		if quiet && p.Svc == station.Marshal && dist < 9*geo.Nm && e.Once(p, "see10", 3*time.Minute) {
-			e.Say(p, "", "", "10 miles, %s", e.BoatOn(p, station.Boat))
-		}
-	case CvCharlie:
-		if quiet && in && d < 0.9*geo.Nm && d > 0.25*geo.Nm && e.Once(p, "ball", 40*time.Second) {
-			e.Say(p, "", "", "Paddles, call the ball")
-		}
-	case CvBolter: // Case III: downwind, then a new approach
-		switch {
-		case !quiet:
-		case d < -2*geo.Nm && e.Once(p, "crosswind", 6*time.Minute):
-			e.Say(p, "", "", "turn left heading %s, 1200 feet", e.Mag(fb+180))
-		case d > 6*geo.Nm && e.Once(p, "retour", 2*time.Minute):
-			b.Phase, b.Said = CvApproach, 99
-			e.Say(p, "", "", "turn left heading %s", e.Mag(onCourse(fb, d, c)))
-		}
-	case CvApproach:
-		n := int(math.Ceil(d/geo.Nm - 0.05))
-		if b.Case == 2 {
-			if quiet && dist < 10*geo.Nm && e.Once(p, "see10", 3*time.Minute) {
-				b.Phase = CvCharlie
-				e.Say(p, "", "", "10 miles, level 800 feet, %s when you have the ship in sight", e.BoatOn(p, station.Boat))
-			}
-			return
-		}
-		if d <= 0 || d > 14*geo.Nm {
-			return
-		}
-		if d < 0.9*geo.Nm {
-			if in && b.Said > 0 {
-				b.Said = 0
-				e.Say(p, "", "", "three quarter mile, %s, call the ball", lineup(d, c))
-			}
-			return
-		}
-		if n >= b.Said || n > 10 || e.Now().Sub(p.LastAt) < 6*time.Second || n == 9 || n == 7 {
-			return
-		}
-		b.Said = n
-		s := fmt.Sprintf("%s, %s, fly heading %s", phrase.Miles(d), lineup(d, c), e.Mag(onCourse(fb, d, c)))
-		switch {
-		case n == 10:
-			s += ", level 1200 feet, dirty up"
-		case n == 3:
-			s += ", approaching glide path, begin descent"
-		case n < 3:
-			s += ", " + deckGlide(o, d)
-		}
-		e.Say(p, "", "", "%s", s)
-	}
+	r.guide(quiet)
 }
 
 // Trap is a carrier landing, left by the carrier's ATC.

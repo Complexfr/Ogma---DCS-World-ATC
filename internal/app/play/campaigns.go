@@ -32,13 +32,32 @@ func (a *Campaigns) CampTick(now time.Time) {
 	if !c.On() || !c.Next.Made || a.Cfg.Source != "dcs" {
 		return
 	}
-	w, m, tag, tr := &c.watch, &c.Next, c.Tag(), a.E.Tr
+	w, m := &c.watch, &c.Next
+	last, here := a.campUnits(w, m, c.Tag())
+	if len(w.seen) == 0 {
+		return // another mission
+	}
+	live := now.Sub(last) < 4*time.Second && (here > 0 || a.E.Tr.Own != nil)
+	was := m.Seen
+	a.campFlight(w, m, live, now)
+	if live && m.Seen.Flown {
+		m.Seen.Kills, m.Seen.Targets = w.destroyed(now)
+	}
+	if m.Seen != was {
+		c.save()
+	}
+	order := *m
+	a.E.Camp = func(e *desk.State, bears func(geo.Vec) string) string { return campOrder(e, &order, bears) }
+	a.campRadio(m, w, now)
+}
+
+// campUnits notes the mission's units, marked by tag. last is the time of the last picture of
+// the world, here the number of units in it (lock held).
+func (a *Campaigns) campUnits(w *campWatch, m *campMission, tag string) (last time.Time, here int) {
 	if w.seen == nil {
 		w.seen, w.near = map[string]time.Time{}, map[string]bool{}
 	}
-	var last time.Time // last picture of the world
-	here := 0
-	o := tr.Own
+	tr := a.E.Tr
 	for _, l := range []map[string]*traffic.Track{tr.Others, tr.Ships} {
 		for _, t := range l {
 			if t.Seen.After(last) {
@@ -48,64 +67,51 @@ func (a *Campaigns) CampTick(now time.Time) {
 				continue
 			}
 			here++
-			if old := w.seen[t.Pilot]; !old.IsZero() && t.Seen.Sub(old) > campGone {
-				// Back again: the mission was restarted.
-				*w = campWatch{seen: map[string]time.Time{}, near: map[string]bool{}}
+			if w.unit(t, tr.Own) {
 				m.Seen = CampSeen{}
 			}
-			w.seen[t.Pilot] = t.Seen
-			w.near[t.Pilot] = !t.Land || o != nil && t.Pos.Sub(o.Pos).Len() < 45*geo.Nm
 		}
 	}
-	if len(w.seen) == 0 {
-		return // another mission
-	}
-	live := now.Sub(last) < 4*time.Second && (here > 0 || o != nil)
-	was := m.Seen
-	if o != nil {
-		w.ownAt = now
-		if w.air = !o.Ground; w.air {
-			if w.upAt.IsZero() {
-				w.upAt = now
-			}
-			w.gndAt = time.Time{}
-			if now.Sub(w.upAt) > 20*time.Second {
-				m.Seen.Flown, m.Seen.Lost, m.Seen.Landed = true, false, ""
-			}
-		} else if m.Seen.Flown && o.GS < 30 {
-			if w.gndAt.IsZero() {
-				w.gndAt = now
-			}
-			if now.Sub(w.gndAt) > 5*time.Second && m.Seen.Landed == "" {
-				lat, lon := a.E.F.Geo(o.Pos)
-				if f, d := geo.NearestMap(lat, lon, a.E.Theatre.Map, a.E.F.Map); f != nil && d < 3*geo.Nm {
-					m.Seen.Landed = f.Name
-				}
-			}
-			w.upAt = time.Time{}
+	return
+}
+
+// campFlight notes the take-off, the landing or the loss of the player's aircraft; live: DCS
+// still shows the mission (lock held).
+func (a *Campaigns) campFlight(w *campWatch, m *campMission, live bool, now time.Time) {
+	o := a.E.Tr.Own
+	if o == nil {
+		if live && w.air && m.Seen.Flown && now.Sub(w.ownAt) > 12*time.Second {
+			m.Seen.Lost, w.air = true, false
 		}
-	} else if live && w.air && m.Seen.Flown && now.Sub(w.ownAt) > 12*time.Second {
-		m.Seen.Lost, w.air = true, false
+		return
 	}
-	if live && m.Seen.Flown {
-		m.Seen.Kills, m.Seen.Targets = 0, 0
-		for n, at := range w.seen {
-			if now.Sub(at) < campGone || !w.near[n] {
-				continue
-			}
-			if strings.HasPrefix(n, "Hostile ") {
-				m.Seen.Kills++
-			} else if strings.HasPrefix(n, "Target ") {
-				m.Seen.Targets++
-			}
+	w.ownAt = now
+	if w.air = !o.Ground; w.air {
+		if w.upAt.IsZero() {
+			w.upAt = now
+		}
+		w.gndAt = time.Time{}
+		if now.Sub(w.upAt) > 20*time.Second {
+			m.Seen.Flown, m.Seen.Lost, m.Seen.Landed = true, false, ""
+		}
+	} else if m.Seen.Flown && o.GS < 30 {
+		a.campLanding(w, m, now)
+		w.upAt = time.Time{}
+	}
+}
+
+// campLanding names the airfield where the player has been stopped or slow for five seconds
+// (lock held).
+func (a *Campaigns) campLanding(w *campWatch, m *campMission, now time.Time) {
+	if w.gndAt.IsZero() {
+		w.gndAt = now
+	}
+	if now.Sub(w.gndAt) > 5*time.Second && m.Seen.Landed == "" {
+		lat, lon := a.E.F.Geo(a.E.Tr.Own.Pos)
+		if f, d := geo.NearestMap(lat, lon, a.E.Theatre.Map, a.E.F.Map); f != nil && d < 3*geo.Nm {
+			m.Seen.Landed = f.Name
 		}
 	}
-	if m.Seen != was {
-		c.save()
-	}
-	order := *m
-	a.E.Camp = func(e *desk.State, bears func(geo.Vec) string) string { return campOrder(e, &order, bears) }
-	a.campRadio(m, w, now)
 }
 
 // Campaigns runs the campaign and creates its missions.

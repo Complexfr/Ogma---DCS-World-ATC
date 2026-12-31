@@ -57,84 +57,6 @@ func (e *Vectors) TaxiBack(p *model.Pilot) {
 	p.LastRwy = ""
 }
 
-func (e *Vectors) Inbound(p *model.Pilot, q nlu.Parsed) {
-	o := e.Track(p)
-	p.StopIFR(true)
-	if o != nil && o.Ground {
-		e.Say(p, "", "", "you appear to be on the ground, say your request")
-		return
-	}
-	e.SetArr(p, q)
-	if p.Pad = o != nil && model.Helo(o.Type) && q.Runway == "" && !q.Circuits && !p.Overhead; p.Pad {
-		e.padInbound(p, o)
-		return
-	}
-	if q.Circuits {
-		p.Circuits, p.Kind = true, "tg"
-	}
-	p.Phase, p.Pending, p.Vector = model.PhInbound, "", false
-	e.VfrNotice(p, true)
-	info := e.WindText() + e.QnhText()
-	if o != nil && o.AltFt > float64(e.Ta()) && e.TlText() != "" && e.Once(p, "tldown", 3*time.Minute) {
-		info += e.TlText() + ", "
-	}
-	dist := q.Dist * geo.Nm
-	if o != nil {
-		dist = o.Pos.Sub(e.F.Center()).Len()
-		was := p.Via
-		p.Via = ""
-		if pt := e.entry(p.Rwy, q.Point, o); pt != nil && !strings.Contains(q.Norm, "straightin") {
-			p.Via, p.ViaAt = pt.Key, time.Time{}
-			if was == pt.Key {
-				e.Say(p, "join", p.Rwy, "roger, proceed to %s, report point %s", e.ToPoint(o, pt), pt.Name)
-				return
-			}
-			e.Say(p, "join", p.Rwy, "runway %s, %senter the control zone via %s, %d feet or below, report point %s%s", p.Rwy, info, e.ToPoint(o, pt), e.F.MaxFt, pt.Name, e.TrafficTail(p))
-			return
-		}
-	}
-	if dist > 15*geo.Nm {
-		hdg := ""
-		if o != nil {
-			hdg = "proceed heading " + e.Mag(e.F.Center().Sub(o.Pos).Hdg()) + ", "
-		}
-		e.Say(p, "join", p.Rwy, "roger, runway %s, %s%sreport 10 miles", p.Rwy, info, hdg)
-		return
-	}
-	zone := ""
-	if dist > 4*geo.Nm {
-		zone = fmt.Sprintf("enter the control zone %d feet or below, ", e.F.MaxFt)
-	}
-	if p.Overhead {
-		e.Say(p, "join", p.Rwy, "overhead approach approved runway %s, %s%d feet, %s%s", p.Rwy, info, e.F.CircuitFt, e.Handoff(p, station.Tower, "report 5 mile initial"), e.TrafficTail(p))
-		return
-	}
-	join := fmt.Sprintf("join %s downwind", geo.SideWord(e.F.PatternSide(p.Rwy)))
-	rep := "report downwind"
-	if o != nil {
-		d, c := e.F.Rel(p.Rwy, o.Pos)
-		s := e.F.PatternSide(p.Rwy)
-		wrong := false
-		if math.Abs(c) > 0.7*geo.Nm {
-			wrong = float64(s)*c < 0 && !e.F.CircuitBoth(p.Rwy)
-			if !wrong {
-				s = int(math.Copysign(1, c))
-			}
-		}
-		switch {
-		case d > 2*geo.Nm && math.Abs(c) < 0.6*d:
-			join, rep = "straight-in approach", "report 3 mile final"
-		case wrong:
-			join = "cross overhead, join " + geo.SideWord(s) + " downwind"
-		case d > 1*geo.Nm:
-			join, rep = "join "+geo.SideWord(s)+" base", "report base"
-		default:
-			join = "join " + geo.SideWord(s) + " downwind"
-		}
-	}
-	e.Say(p, "join", p.Rwy, "%s%s runway %s, %s%s%s", zone, join, p.Rwy, info, e.Handoff(p, station.Tower, rep), e.TrafficTail(p))
-}
-
 func (e *Vectors) LegReport(p *model.Pilot, q nlu.Parsed) {
 	e.SetArr(p, q)
 	p.Vector, p.Overhead, p.Via = false, false, ""
@@ -288,27 +210,10 @@ func (e *Vectors) AutoFinal(p *model.Pilot, o *traffic.Track, quiet bool) {
 		return
 	}
 	if p.Svc == station.Approach {
-		if quiet && d < 8*geo.Nm && e.Once(p, "handoff", time.Minute) {
-			e.Wrong(p, station.Tower)
-		}
+		e.finalToTower(p, d, quiet)
 		return
 	}
-	busy := e.RunwayBusy(p)
-	if d < 0.6*geo.Nm && o.Agl(e.F) < 700 && (busy != nil || e.HeadOn(p) != nil) {
-		if p.GaAt.IsZero() || e.Now().Sub(p.GaAt) > 25*time.Second { // allow time to climb back
-			e.Runway.GoAround(p, "")
-		}
-		return
-	}
-	if e.Now().Sub(p.GaAt) < 25*time.Second {
-		return
-	}
-	if _, a, gap := e.Sequence(p, p.Rwy, d); a != nil && gap < 1.2*geo.Nm && a.GS < o.GS-15 && quiet && e.Once(p, "slow", 40*time.Second) {
-		if gap < 0.6*geo.Nm {
-			e.Runway.GoAround(p, "too close to preceding traffic, ")
-			return
-		}
-		e.Say(p, "", "", "reduce to minimum approach speed, preceding %s %d knots slower", traffic.SpokenType(a.Type), phrase.Round(o.GS-a.GS, 10))
+	if e.blockedShort(p, o, d) || e.Now().Sub(p.GaAt) < 25*time.Second || e.catchingUp(p, o, d, quiet) {
 		return
 	}
 	if p.Overhead && o.Agl(e.F) > 1100 {
@@ -317,6 +222,41 @@ func (e *Vectors) AutoFinal(p *model.Pilot, o *traffic.Track, quiet bool) {
 	if quiet && (p.Pending == "landing" || d < 2.2*geo.Nm && o.Agl(e.F) < 2000) {
 		e.Runway.Landing(p, true)
 	}
+}
+
+// finalToTower sends a pilot on final to the tower.
+func (e *Vectors) finalToTower(p *model.Pilot, d float64, quiet bool) {
+	if quiet && d < 8*geo.Nm && e.Once(p, "handoff", time.Minute) {
+		e.Wrong(p, station.Tower)
+	}
+}
+
+// blockedShort sends an aircraft around when the runway is still busy at the last moment.
+// True if it is: nothing else to do.
+func (e *Vectors) blockedShort(p *model.Pilot, o *traffic.Track, d float64) bool {
+	busy := e.RunwayBusy(p)
+	if d >= 0.6*geo.Nm || o.Agl(e.F) >= 700 || busy == nil && e.HeadOn(p) == nil {
+		return false
+	}
+	if p.GaAt.IsZero() || e.Now().Sub(p.GaAt) > 25*time.Second { // allow time to climb back
+		e.Runway.GoAround(p, "")
+	}
+	return true
+}
+
+// catchingUp slows down an aircraft faster than the one it follows, or sends it around if
+// it is too close. True if a message has been said.
+func (e *Vectors) catchingUp(p *model.Pilot, o *traffic.Track, d float64, quiet bool) bool {
+	_, a, gap := e.Sequence(p, p.Rwy, d)
+	if a == nil || gap >= 1.2*geo.Nm || a.GS >= o.GS-15 || !quiet || !e.Once(p, "slow", 40*time.Second) {
+		return false
+	}
+	if gap < 0.6*geo.Nm {
+		e.Runway.GoAround(p, "too close to preceding traffic, ")
+		return true
+	}
+	e.Say(p, "", "", "reduce to minimum approach speed, preceding %s %d knots slower", traffic.SpokenType(a.Type), phrase.Round(o.GS-a.GS, 10))
+	return true
 }
 
 // Follow picks the nearest airfield as long as no contact is in progress.

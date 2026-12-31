@@ -25,7 +25,6 @@ type Runway struct {
 // TakeoffBlock says why a takeoff is impossible, and whether lining up is still
 // allowed meanwhile.
 func (e *Runway) TakeoffBlock(p *model.Pilot, rwy string) (why string, lineup bool) {
-	opp := e.F.Other(rwy)
 	lineup = true
 	if t := e.Holder(); t != nil {
 		return traffic.SpokenType(t.Type) + " departing", false
@@ -38,42 +37,63 @@ func (e *Runway) TakeoffBlock(p *model.Pilot, rwy string) (why string, lineup bo
 	}
 	for _, t := range e.Others(p) {
 		if t.OnRunway(e.F) {
-			if e.Beside(p, t, rwy) {
-				continue
+			switch s, rolling := e.occupies(p, t, rwy); {
+			case s != "" && !rolling:
+				return s, false
+			case why == "":
+				why = s
 			}
-			if t.GS > 40 && math.Abs(geo.AngDiff(t.Trk, e.F.RwyHdg(rwy))) < 30 {
-				if why == "" {
-					why = t.Moving()
-				}
-				continue
-			}
-			why = traffic.SpokenType(t.Type) + " on the runway"
-			if o := e.Track(p); t.GS < 3 && o != nil && o.Ground && !desk.HeloPad(e.F, o) {
-				why += ", report runway clear" // stopped: the pilot sees it better than we do
-			}
-			return why, false
+			continue
 		}
-		if t.Touching(e.F, rwy) || t.Touching(e.F, opp) {
-			return traffic.SpokenType(t.Type) + " landing", false
+		if s := e.landsFirst(t, rwy); s != "" {
+			return s, false
 		}
-		if l, d := t.Leg(e.F, rwy); l == "final" || l == "base" {
-			if s := t.Eta(d); s < 90 {
-				return model.FinalText(t, d), false
-			} else if s < 180 {
-				lineup = false
-			}
+		if l, d := t.Leg(e.F, rwy); (l == "final" || l == "base") && t.Eta(d) < 180 {
+			lineup = false
 		}
-		if l, d := t.Leg(e.F, opp); l == "final" {
-			if s := t.Eta(d); s < 180 {
-				return model.FinalText(t, d) + " runway " + opp, false
-			}
-		}
-		if d, c := e.F.Rel(rwy, t.Pos); !t.Ground && -d > e.F.Length/2 && -d < e.F.Length+2*geo.Nm && math.Abs(c) < geo.Nm && t.Agl(e.F) < 3000 &&
-			math.Abs(geo.AngDiff(t.Trk, e.F.RwyHdg(rwy))) < 45 && why == "" {
+		if why == "" && e.justDeparted(t, rwy) {
 			why = traffic.SpokenType(t.Type) + " departing"
 		}
 	}
 	return why, lineup
+}
+
+// occupies says how an aircraft on the runway bothers a takeoff, "" if it does not.
+// rolling: it is taking off or landing the same way and will soon be gone.
+func (e *Runway) occupies(p *model.Pilot, t *traffic.Track, rwy string) (why string, rolling bool) {
+	if e.Beside(p, t, rwy) {
+		return "", false
+	}
+	if t.GS > 40 && math.Abs(geo.AngDiff(t.Trk, e.F.RwyHdg(rwy))) < 30 {
+		return t.Moving(), true
+	}
+	why = traffic.SpokenType(t.Type) + " on the runway"
+	if o := e.Track(p); t.GS < 3 && o != nil && o.Ground && !desk.HeloPad(e.F, o) {
+		why += ", report runway clear" // stopped: the pilot sees it better than we do
+	}
+	return why, false
+}
+
+// landsFirst names an aircraft too close to landing, from either side, for a takeoff.
+func (e *Runway) landsFirst(t *traffic.Track, rwy string) string {
+	opp := e.F.Other(rwy)
+	if t.Touching(e.F, rwy) || t.Touching(e.F, opp) {
+		return traffic.SpokenType(t.Type) + " landing"
+	}
+	if l, d := t.Leg(e.F, rwy); (l == "final" || l == "base") && t.Eta(d) < 90 {
+		return model.FinalText(t, d)
+	}
+	if l, d := t.Leg(e.F, opp); l == "final" && t.Eta(d) < 180 {
+		return model.FinalText(t, d) + " runway " + opp
+	}
+	return ""
+}
+
+// justDeparted says whether an aircraft is still climbing just after the runway.
+func (e *Runway) justDeparted(t *traffic.Track, rwy string) bool {
+	d, c := e.F.Rel(rwy, t.Pos)
+	return !t.Ground && -d > e.F.Length/2 && -d < e.F.Length+2*geo.Nm && math.Abs(c) < geo.Nm && t.Agl(e.F) < 3000 &&
+		math.Abs(geo.AngDiff(t.Trk, e.F.RwyHdg(rwy))) < 45
 }
 
 // LineWait gives the lined-up pilot time to say "ready for departure".

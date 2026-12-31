@@ -51,21 +51,7 @@ func (a *Link) OnExport(m dcs.ExportMsg) {
 	defer a.Mu.Unlock()
 	now := time.Now()
 	a.LastDCS = now
-	if !a.DcsLive {
-		// First data since startup or a dropout: DCS takes over from the simulator. Going
-		// back to the simulator by hand remains possible afterwards.
-		a.DcsLive = true
-		if a.Paused {
-			a.Paused = false // just resuming: the session continues
-		} else {
-			if a.Cfg.Source != "dcs" {
-				a.Cfg.Source = "dcs"
-				a.Settings.Reset()
-				a.Save()
-			}
-			a.Add("info", "DCS connecté.", "")
-		}
-	}
+	a.takeOver()
 	if a.Cfg.Source != "dcs" {
 		return
 	}
@@ -73,47 +59,7 @@ func (a *Link) OnExport(m dcs.ExportMsg) {
 	case "s":
 		a.OwnDenied = true
 	case "o":
-		a.OwnDenied, a.LastOwn = false, now
-		if a.Cfg.Pilot == "" && m.Pilot != "" {
-			a.E.Tr.OwnPilot = m.Pilot
-		}
-		a.Settings.SetPlayer(m.Pilot)
-		if m.Type != a.Plane {
-			a.Sets = nil
-		}
-		a.Plane, a.LinkV, a.Devices, a.Raw = m.Type, m.V, m.RN, nil
-		if m.R != nil && len(*m.R) > 0 {
-			a.Raw = *m.R
-			a.Sets, a.RadiosAt, a.LuaRadios, a.RadioSrc = srs.CockpitRadios(m.Type, a.Raw), now, now, "DCS"
-		}
-		a.LogRadios()
-		me := traffic.Obs{ID: m.ID, Side: m.Side, Type: m.Type, Pilot: m.Pilot, Lat: m.Lat, Lon: m.Lon, AltM: m.Alt, AGLm: max(m.AGL, 0)}
-		a.E.Tr.SetOwn(me, now)
-		a.OwnID = m.ID
-		if a.Sharing.Sh != nil {
-			me.ID = "x" + m.ID
-			a.Sharing.Sh.Put(me, now, false)
-		}
-		// The exported wind is the one at the aircraft: it is only used at low altitude.
-		a.Sky.StaleWeather(now)
-		a.Channels.StalePresets(now)
-		a.Boards.StaleAwacs(now)
-		a.Areas.StaleAreas(now)
-		if m.WN != nil && m.WE != nil && !a.GroundWind && (m.AGL < 150 || !a.E.WindOK) {
-			a.Sky.SetWind(*m.WN, *m.WE)
-		}
-		if q := m.MmHg * 1.33322; q > 900 && q < 1085 {
-			a.E.QNH = q
-		}
-		if m.Bank != nil {
-			a.E.SetBank(*m.Bank)
-		}
-		if m.Gear != nil {
-			a.E.SetGear(*m.Gear)
-		}
-		if m.TOD > 0 {
-			a.E.TOD, a.E.TODAt = m.TOD, now
-		}
+		a.ownAircraft(m, now)
 	case "b":
 		a.Scores.Shots(m, now)
 		a.Wingmates.Missiles(m, now)
@@ -121,17 +67,91 @@ func (a *Link) OnExport(m dcs.ExportMsg) {
 		l, _ := m.Objects()
 		a.Scores.Fire.Targets = l
 	case "w":
-		a.LastWorld, a.WorldOK = now, m.OK != nil && *m.OK
-		l, ships := m.Objects()
-		for _, o := range ships {
-			a.Sharing.Put(o, now, true)
-		}
-		if now.Sub(a.LastTac) < 5*time.Second {
-			return // Tacview takes priority: avoids duplicates
-		}
-		for _, o := range l {
-			a.Sharing.Put(o, now, false)
-		}
+		a.world(m, now)
+	}
+}
+
+// takeOver handles the first data since startup or a dropout: DCS takes over from the
+// simulator. Going back to the simulator by hand remains possible afterwards (lock held).
+func (a *Link) takeOver() {
+	if a.DcsLive {
+		return
+	}
+	a.DcsLive = true
+	if a.Paused {
+		a.Paused = false // just resuming: the session continues
+		return
+	}
+	if a.Cfg.Source != "dcs" {
+		a.Cfg.Source = "dcs"
+		a.Settings.Reset()
+		a.Save()
+	}
+	a.Add("info", "DCS connecté.", "")
+}
+
+// ownAircraft receives the state of the player's aircraft (lock held).
+func (a *Link) ownAircraft(m dcs.ExportMsg, now time.Time) {
+	a.OwnDenied, a.LastOwn = false, now
+	if a.Cfg.Pilot == "" && m.Pilot != "" {
+		a.E.Tr.OwnPilot = m.Pilot
+	}
+	a.Settings.SetPlayer(m.Pilot)
+	if m.Type != a.Plane {
+		a.Sets = nil
+	}
+	a.Plane, a.LinkV, a.Devices, a.Raw = m.Type, m.V, m.RN, nil
+	if m.R != nil && len(*m.R) > 0 {
+		a.Raw = *m.R
+		a.Sets, a.RadiosAt, a.LuaRadios, a.RadioSrc = srs.CockpitRadios(m.Type, a.Raw), now, now, "DCS"
+	}
+	a.LogRadios()
+	me := traffic.Obs{ID: m.ID, Side: m.Side, Type: m.Type, Pilot: m.Pilot, Lat: m.Lat, Lon: m.Lon, AltM: m.Alt, AGLm: max(m.AGL, 0)}
+	a.E.Tr.SetOwn(me, now)
+	a.OwnID = m.ID
+	if a.Sharing.Sh != nil {
+		me.ID = "x" + m.ID
+		a.Sharing.Sh.Put(me, now, false)
+	}
+	a.instruments(m, now)
+}
+
+// instruments reads the weather around the player's aircraft, its bank and its gear (lock held).
+func (a *Link) instruments(m dcs.ExportMsg, now time.Time) {
+	// The exported wind is the one at the aircraft: it is only used at low altitude.
+	a.Sky.StaleWeather(now)
+	a.Channels.StalePresets(now)
+	a.Boards.StaleAwacs(now)
+	a.Areas.StaleAreas(now)
+	if m.WN != nil && m.WE != nil && !a.GroundWind && (m.AGL < 150 || !a.E.WindOK) {
+		a.Sky.SetWind(*m.WN, *m.WE)
+	}
+	if q := m.MmHg * 1.33322; q > 900 && q < 1085 {
+		a.E.QNH = q
+	}
+	if m.Bank != nil {
+		a.E.SetBank(*m.Bank)
+	}
+	if m.Gear != nil {
+		a.E.SetGear(*m.Gear)
+	}
+	if m.TOD > 0 {
+		a.E.TOD, a.E.TODAt = m.TOD, now
+	}
+}
+
+// world receives the other aircraft and the ships (lock held).
+func (a *Link) world(m dcs.ExportMsg, now time.Time) {
+	a.LastWorld, a.WorldOK = now, m.OK != nil && *m.OK
+	l, ships := m.Objects()
+	for _, o := range ships {
+		a.Sharing.Put(o, now, true)
+	}
+	if now.Sub(a.LastTac) < 5*time.Second {
+		return // Tacview takes priority: avoids duplicates
+	}
+	for _, o := range l {
+		a.Sharing.Put(o, now, false)
 	}
 }
 

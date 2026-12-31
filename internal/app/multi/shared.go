@@ -100,45 +100,14 @@ func (s *Shared) Tick(now time.Time) {
 		peers = nil // another one is controlling: no radio listened to
 	}
 	s.CrewTick(peers, now)
-	want := map[int][]srs.Tuning{}
-	atis := map[srs.Tuning]int{}
-	for _, p := range peers {
-		for _, t := range s.tuned(p) {
-			if !slices.Contains(want[p.Coalition], t) {
-				want[p.Coalition] = append(want[p.Coalition], t)
-			}
-			if atisField(a.E.F.Map, t.MHz(), nil) != nil {
-				atis[t] = p.Coalition
-			}
-		}
-	}
-	for _, l := range want {
-		sort.Slice(l, func(i, j int) bool { return l[i].Hz < l[j].Hz || l[i].Hz == l[j].Hz && l[i].Mod < l[j].Mod })
-	}
+	want, atis := s.listened(peers)
 	if s.Grp == nil {
 		s.Net.Listen(want)
 	} else {
 		clear(atis) // everyone hears it from their own Ogma
 	}
-	for id, w := range s.world {
-		if now.Sub(w.at) > 15*time.Second {
-			delete(s.world, id)
-		}
-	}
-	for id, w := range s.ships {
-		if now.Sub(w.at) > 30*time.Second {
-			delete(s.ships, id)
-		}
-	}
-	// Ogma on a server without a pilot: the theatre comes from the first player seen.
-	if a.E.Tr.Own == nil && a.Cfg.Source == "dcs" && a.Cfg.Field == "" {
-		for _, w := range s.world {
-			if f, d := geo.NearestMap(w.o.Lat, w.o.Lon, a.E.Theatre.Map, a.E.F.Map); f.Map != a.E.F.Map && d < 200*geo.Nm {
-				a.E.SetField(f)
-			}
-			break
-		}
-	}
+	s.forget(now)
+	s.followPlayers()
 	var all []*desk.State
 	for k, x := range s.Seats {
 		if now.Sub(x.Talked) > 20*time.Minute {
@@ -149,36 +118,90 @@ func (s *Shared) Tick(now time.Time) {
 	}
 	a.E.Peers = nil
 	for _, x := range s.Seats {
-		e := s.engine(x)
-		e.Peers, e.Slotter.Slots = all, s.A.Cfg.Slots
-		s.IaSeat(x, e)
-		if i := x.iff(); i != nil && e.Regimes.WantXP() {
-			code := i.Mode3
-			if i.Status == 0 {
-				code = -1
-			}
-			e.Regimes.SetXP(code, i.Status == 2)
-		}
-		if x.Host {
-			continue
-		}
-		s.weather(e)
-		e.Plans.Plan = model.FlightPlan{}
-		if f := a.Plans.Book.PlanOf(e.F.Map, x.named(e.Pilots["own"])); f != nil {
-			e.Plans.Plan = a.Plans.EnginePlan(f)
-		}
-		e.Tick()
-		if a.E.Theatre.Sure { // everyone flies on the same map
-			e.Theatre = a.E.Theatre
-		} else if a.E.Tr.Own != nil {
-			e.Theatre = geo.Theatre{Map: a.E.F.Map}
-		}
-		e.Vectors.Follow()
+		s.seatTick(x, all)
 	}
 	s.AirTalk(now)
 	for t, side := range atis {
 		s.atisOn(t, side, now)
 	}
+}
+
+// listened lists the ATC frequencies the players listen to, by coalition, and those of an
+// ATIS (lock held).
+func (s *Shared) listened(peers []srs.Peer) (want map[int][]srs.Tuning, atis map[srs.Tuning]int) {
+	want, atis = map[int][]srs.Tuning{}, map[srs.Tuning]int{}
+	for _, p := range peers {
+		for _, t := range s.tuned(p) {
+			if !slices.Contains(want[p.Coalition], t) {
+				want[p.Coalition] = append(want[p.Coalition], t)
+			}
+			if atisField(s.A.E.F.Map, t.MHz(), nil) != nil {
+				atis[t] = p.Coalition
+			}
+		}
+	}
+	for _, l := range want {
+		sort.Slice(l, func(i, j int) bool { return l[i].Hz < l[j].Hz || l[i].Hz == l[j].Hz && l[i].Mod < l[j].Mod })
+	}
+	return
+}
+
+// forget drops the aircraft and ships DCS no longer shows (lock held).
+func (s *Shared) forget(now time.Time) {
+	for id, w := range s.world {
+		if now.Sub(w.at) > 15*time.Second {
+			delete(s.world, id)
+		}
+	}
+	for id, w := range s.ships {
+		if now.Sub(w.at) > 30*time.Second {
+			delete(s.ships, id)
+		}
+	}
+}
+
+// followPlayers is for an Ogma on a server without a pilot: the theatre comes from the first
+// player seen (lock held).
+func (s *Shared) followPlayers() {
+	a := s.A
+	if a.E.Tr.Own != nil || a.Cfg.Source != "dcs" || a.Cfg.Field != "" {
+		return
+	}
+	for _, w := range s.world {
+		if f, d := geo.NearestMap(w.o.Lat, w.o.Lon, a.E.Theatre.Map, a.E.F.Map); f.Map != a.E.F.Map && d < 200*geo.Nm {
+			a.E.SetField(f)
+		}
+		break
+	}
+}
+
+// seatTick keeps a player's engine running; all are the engines of the players (lock held).
+func (s *Shared) seatTick(x *Seat, all []*desk.State) {
+	a, e := s.A, s.engine(x)
+	e.Peers, e.Slotter.Slots = all, s.A.Cfg.Slots
+	s.IaSeat(x, e)
+	if i := x.iff(); i != nil && e.Regimes.WantXP() {
+		code := i.Mode3
+		if i.Status == 0 {
+			code = -1
+		}
+		e.Regimes.SetXP(code, i.Status == 2)
+	}
+	if x.Host {
+		return
+	}
+	s.weather(e)
+	e.Plans.Plan = model.FlightPlan{}
+	if f := a.Plans.Book.PlanOf(e.F.Map, x.named(e.Pilots["own"])); f != nil {
+		e.Plans.Plan = a.Plans.EnginePlan(f)
+	}
+	e.Tick()
+	if a.E.Theatre.Sure { // everyone flies on the same map
+		e.Theatre = a.E.Theatre
+	} else if a.E.Tr.Own != nil {
+		e.Theatre = geo.Theatre{Map: a.E.F.Map}
+	}
+	e.Vectors.Follow()
 }
 
 // IaSeat lets a player's ATC command the game's AI aircraft, when the game runs on

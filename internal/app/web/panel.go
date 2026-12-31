@@ -53,96 +53,27 @@ func (a *Panel) PanelTick(now time.Time) {
 
 // PanelBody writes the window's lines: a colour letter, then the text; or B,
 // width, order, phrase and label of a button (lock held).
-func (a *Panel) PanelBody(now time.Time) (l []string) {
-	clean := strings.NewReplacer("\t", " ", "\n", " ", "\r", " ")
-	line := func(c, s string, most int) {
-		w := dcs.Wrap(clean.Replace(s), dcs.PanelCols)
-		for i, x := range w[:min(len(w), most)] {
-			if i == most-1 && len(w) > most {
-				x += " …"
-			}
-			l = append(l, c+x)
-		}
-	}
-	p := a.Own()
-	tuned, on := a.Tuned()
-	if on {
-		var st []string
-		for _, f := range tuned {
-			for _, h := range a.E.Listeners([]float64{f}) {
-				if s := fmt.Sprintf("%s  %.3f", a.E.HeardName(h), f); !slices.Contains(st, s) {
-					st = append(st, s)
-				}
-			}
-		}
-		if len(st) == 0 {
-			line("r", a.SubTr("Aucune station sur ta fréquence"), 1)
-		}
-		for _, s := range st[:min(len(st), 2)] {
-			line("a", s, 1)
-		}
-	} else {
-		svc := p.Svc
-		if svc == "" {
-			svc = station.Tower
-		}
-		line("a", a.E.Shown(p, svc), 1)
-	}
-	var them, me string
-	for i := len(a.Log) - 1; i >= 0 && i > len(a.Log)-40 && them == ""; i-- {
-		switch x := a.Log[i]; {
-		case x.Who == "atc":
-			them = x.Text
-		case x.Who == "moi" && me == "":
-			me = x.Text
-		}
-	}
-	if me != "" {
-		line("d", "« "+me+" »", 2)
-	}
-	if them != "" {
-		line("w", them, 6)
-	}
+func (a *Panel) PanelBody(now time.Time) []string {
+	g, p := &panelPage{}, a.Own()
+	a.listening(g, p)
+	a.lastSaid(g)
 	h := model.Hint{}
 	if !a.Follower() { // otherwise a friend's Ogma holds the situation
 		h = a.E.Coach.Hint(p)
 	}
 	if h.Why != "" {
-		line("g", a.SubTr(h.Why), 2)
+		g.line("g", a.SubTr(h.Why), 2)
 	}
 	if a.E.Slotted(p) {
-		line("d", a.SubTr("Créneau")+" "+a.E.Clock(p.Slot.At).Format("15:04"), 1)
+		g.line("d", a.SubTr("Créneau")+" "+a.E.Clock(p.Slot.At).Format("15:04"), 1)
 	}
-	f := a.Field.LookF()
-	line("a", a.Field.LookName(), 1)
-	var fr []string
-	for _, x := range []struct {
-		n string
-		l []float64
-	}{{"Sol", f.Freqs(station.Ground)}, {"Tour", f.Freqs(station.Tower)}, {"Approche", f.Freqs(station.Approach)}, {"ATIS", f.AtisFreqs()}} {
-		if len(x.l) > 0 {
-			fr = append(fr, fmt.Sprintf("%s %.3f", a.SubTr(x.n), x.l[0]))
-		}
-	}
-	for i := 0; i < len(fr); i += 2 {
-		line("d", strings.Join(fr[i:min(i+2, len(fr))], " · "), 1)
-	}
+	a.lookedUp(g)
 	if now.Sub(a.Window.Noted) < 6*time.Second {
-		line("g", a.SubTr("Défaut noté."), 1)
+		g.line("g", a.SubTr("Défaut noté."), 1)
 	}
 
-	n := 0
-	button := func(wide int, id, say, label string) {
-		if r := []rune(clean.Replace(label)); n < dcs.PanelButtons {
-			if most := dcs.PanelCols / (2 - wide); len(r) > most {
-				r = append(r[:most-1], '…')
-			}
-			l = append(l, fmt.Sprintf("B%d\t%s\t%s\t%s", wide, id, clean.Replace(say), string(r)))
-			n++
-		}
-	}
 	if h.Say != "" {
-		button(1, "say", h.Say, h.Say)
+		g.button(1, "say", h.Say, h.Say)
 	}
 	for _, s := range a.PanelAsks(p) {
 		x := p.Callsign + ", " + s
@@ -153,10 +84,74 @@ func (a *Panel) PanelBody(now time.Time) (l []string) {
 		if r := []rune(label); len(r) > 0 {
 			label = strings.ToUpper(string(r[:1])) + string(r[1:])
 		}
-		button(0, "say", x, label)
+		g.button(0, "say", x, label)
 	}
-	button(1, "defaut", "", a.SubTr("Signaler un défaut"))
-	return
+	g.button(1, "defaut", "", a.SubTr("Signaler un défaut"))
+	return g.lines
+}
+
+// listening names the stations that hear the pilot (lock held).
+func (a *Panel) listening(g *panelPage, p *model.Pilot) {
+	tuned, on := a.Tuned()
+	if !on {
+		svc := p.Svc
+		if svc == "" {
+			svc = station.Tower
+		}
+		g.line("a", a.E.Shown(p, svc), 1)
+		return
+	}
+	var st []string
+	for _, f := range tuned {
+		for _, h := range a.E.Listeners([]float64{f}) {
+			if s := fmt.Sprintf("%s  %.3f", a.E.HeardName(h), f); !slices.Contains(st, s) {
+				st = append(st, s)
+			}
+		}
+	}
+	if len(st) == 0 {
+		g.line("r", a.SubTr("Aucune station sur ta fréquence"), 1)
+	}
+	for _, s := range st[:min(len(st), 2)] {
+		g.line("a", s, 1)
+	}
+}
+
+// lastSaid shows the last message of ATC, and what the pilot said after it (lock held).
+func (a *Panel) lastSaid(g *panelPage) {
+	var them, me string
+	for i := len(a.Log) - 1; i >= 0 && i > len(a.Log)-40 && them == ""; i-- {
+		switch x := a.Log[i]; {
+		case x.Who == "atc":
+			them = x.Text
+		case x.Who == "moi" && me == "":
+			me = x.Text
+		}
+	}
+	if me != "" {
+		g.line("d", "« "+me+" »", 2)
+	}
+	if them != "" {
+		g.line("w", them, 6)
+	}
+}
+
+// lookedUp gives the frequencies of the airfield looked up (lock held).
+func (a *Panel) lookedUp(g *panelPage) {
+	f := a.Field.LookF()
+	g.line("a", a.Field.LookName(), 1)
+	var fr []string
+	for _, x := range []struct {
+		n string
+		l []float64
+	}{{"Sol", f.Freqs(station.Ground)}, {"Tour", f.Freqs(station.Tower)}, {"Approche", f.Freqs(station.Approach)}, {"ATIS", f.AtisFreqs()}} {
+		if len(x.l) > 0 {
+			fr = append(fr, fmt.Sprintf("%s %.3f", a.SubTr(x.n), x.l[0]))
+		}
+	}
+	for i := 0; i < len(fr); i += 2 {
+		g.line("d", strings.Join(fr[i:min(i+2, len(fr))], " · "), 1)
+	}
 }
 
 // PanelAsks are the common requests, depending on the situation.

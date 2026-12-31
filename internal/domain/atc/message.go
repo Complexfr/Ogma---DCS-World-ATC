@@ -1,0 +1,263 @@
+package atc
+
+import (
+	"fmt"
+	"strings"
+	"time"
+
+	"ogma/internal/domain/atc/desk"
+	"ogma/internal/domain/atc/model"
+	"ogma/internal/domain/nlu"
+	"ogma/internal/domain/phrase"
+	"ogma/internal/domain/station"
+)
+
+var reYes = phrase.RegexpMust(`\b(?:affirm\w*|confirm\w*|agreed?|yes|yeah|yep|correct|that is right|roger)\b`)
+
+// message is a transmission being understood: the steps of hear complete it.
+type message struct {
+	p    *model.Pilot
+	text string
+	q    nlu.Parsed
+}
+
+// hear understands a transmission and answers it.
+func (e *Engine) hear(p *model.Pilot, text string) nlu.Parsed {
+	m := &message{p: p, text: text}
+	if s := e.InfoCheck(text); s != "" {
+		p.Pre = s
+		m.text = desk.ReWithInfo.ReplaceAllString(text, "")
+		defer func() { m.p.Pre = "" }()
+	}
+	m.q = nlu.Parse(m.text, p.Accepted(), e.Prior(p), e.F)
+	if e.Ground.RunwayClear(p, m.q) {
+		return m.q
+	}
+	e.settle(m)
+	if e.heardAside(m) {
+		return m.q
+	}
+	e.Objected(m.p, m.q.Intent)
+	first := m.p.New
+	m.p.New = false
+	if first {
+		m.q = e.checkin(m.p, m.q)
+	}
+	if m.p.Confirm != nil && e.confirmed(m) {
+		return m.q
+	}
+	if e.readBackOnly(m) || e.staysSilent(m) || e.asksAgain(m) {
+		return m.q
+	}
+	e.carryOut(m)
+	return m.q
+}
+
+// settle finds the airfield, the callsign and the runway the message is about.
+func (e *Engine) settle(m *message) {
+	if s := m.q.Station; s != nil && s != e.F.Main() && e.Called(s) {
+		// The pilot calls another airfield: its runways and points change.
+		e.SetField(s)
+		m.p = e.Pilot(m.p.ID, m.p.Callsign)
+		m.q = nlu.Parse(m.text, m.p.Accepted(), e.Prior(m.p), e.F)
+	}
+	p, q := m.p, &m.q
+	if q.Callsign != "" {
+		p.Callsign = q.Callsign // ATC answers with the callsign used
+	}
+	if s := e.F.StripOf(q.Runway); s != nil && e.F.Runway(q.Runway) == "" && (q.Request || p.Phase == model.PhNew || p.Phase == model.PhStart || p.Phase == model.PhInbound || p.Phase == model.PhLeft) {
+		e.Strips.SetStrip(s)
+	}
+	if r := e.F.Runway(q.Runway); r != "" {
+		q.Runway = r
+	}
+}
+
+// heardAside handles what is not a request to this position: channel change,
+// authentication, transmission already answered.
+func (e *Engine) heardAside(m *message) bool {
+	p := m.p
+	if e.PresetTalk(p, m.q.Norm, m.text, e.Said) {
+		p.Contacted = true
+		return true
+	}
+	if p.Svc == station.Military {
+		raw := m.text
+		if e.Said != "" {
+			raw = e.Said
+		}
+		if done, _ := e.Codes.AuthHear(p, station.Military, raw, m.q.Intent, func() { e.hear(p, m.text) }); done {
+			p.Contacted = true
+			return true
+		}
+	}
+	return e.Caught(p, m.q.Norm)
+}
+
+// confirmed handles the answer to "confirm ...?". False if there is still a request to
+// handle: the one just confirmed, or a new one.
+func (e *Engine) confirmed(m *message) bool {
+	p, q := m.p, &m.q
+	c := *p.Confirm
+	p.Confirm = nil
+	yes := q.Intent == "affirm" || q.Intent == "ack" || q.Intent == c.Intent || len(strings.Fields(q.Norm)) < 5 && reYes.MatchString(q.Norm)
+	if q.Intent == "sayagain" || !yes && q.Score < 0.55 && !q.Request && p.Misses < 2 && phrase.RequestText[c.Intent] != "" {
+		p.Misses++
+		p.Confirm = &c // question still pending
+		e.Say(p, "", "", "confirm %s", phrase.RequestText[c.Intent])
+		return true
+	}
+	if yes {
+		m.q = e.agreed(p, c, q.Intent)
+		return false
+	}
+	if q.Intent == "negative" {
+		if !c.Guess {
+			e.Learn(p, c.Norm, c.Intent, -nlu.LessonSure)
+		}
+		e.Say(p, "", "", "roger, say your request")
+		return true
+	}
+	return false
+}
+
+// agreed learns from a yes, and returns the request it confirms.
+func (e *Engine) agreed(p *model.Pilot, c nlu.Parsed, answer string) nlu.Parsed {
+	w := nlu.LessonSure
+	if answer == "ack" || c.Guess {
+		w = 1 // vague answer, or question asked based on the phase
+	}
+	e.Learn(p, c.Norm, c.Intent, w)
+	p.Unclear = nil
+	if c.Guess {
+		c.Norm = "" // the misheard words say nothing about the request
+	}
+	c.Score = 1
+	return c
+}
+
+// readBackOnly recognises a readback of the last instruction: nothing to answer, or
+// just a correction.
+func (e *Engine) readBackOnly(m *message) bool {
+	p := m.p
+	if p.LastKind == "clearance" && e.Now().Sub(p.LastAt) < time.Minute && e.Instruments.ClearanceReadback(p, &m.q) {
+		return true
+	}
+	if e.Strips.Waits(p, m.q) {
+		return true
+	}
+	if e.repeated(p, &m.q) {
+		p.Misses, p.Contacted = 0, true
+		return true // readback: nothing to answer
+	}
+	return false
+}
+
+// staysSilent notes the size of the flight, then recognises the garbled messages that
+// need no answer.
+func (e *Engine) staysSilent(m *message) bool {
+	p, q := m.p, &m.q
+	if m := reFlight.FindStringSubmatch(q.Norm); m != nil {
+		fmt.Sscan(m[1]+m[2], &p.Flight)
+		p.Split = false
+	}
+	if q.Score < 0.55 && reOnlyRwy.MatchString(q.Norm) && p.LastRwy != "" && e.Now().Sub(p.LastAt) < 40*time.Second {
+		q.Intent, q.Score = "ack", 1
+	}
+	if p.LastKind == "contact" && e.Now().Sub(p.LastAt) < 25*time.Second && !q.Request && (q.Score < 0.55 || oneOf(q.Intent, "leave", "ack", "position")) {
+		return true // readback of the frequency change
+	}
+	if q.Score >= 0.55 {
+		return false
+	}
+	if !q.Request && e.Now().Sub(p.LastAt) < 30*time.Second && echoes(q.Norm, p.Last) {
+		return true // readback reduced to the numbers: heading, altitude, runway
+	}
+	return p.IFR.Talk // vectoring in progress: do not cut it off
+}
+
+// asksAgain questions the pilot when the request is not clear enough to be carried out.
+func (e *Engine) asksAgain(m *message) bool {
+	p, q := m.p, m.q
+	if q.Score < 0.55 {
+		e.unclear(m)
+		return true
+	}
+	if q.Score < nlu.SureScore && phrase.RequestText[q.Intent] != "" {
+		e.Miss(p, m.text, q.Norm)
+		p.Confirm = &q
+		e.Say(p, "", "", "confirm %s", phrase.RequestText[q.Intent])
+		return true
+	}
+	return false
+}
+
+// unclear asks for a message that was not understood, with the most useful question.
+func (e *Engine) unclear(m *message) {
+	p, q := m.p, &m.q
+	p.Misses++
+	e.Miss(p, m.text, q.Norm)
+	e.NotGot(p, q.Norm)
+	ask, guess := e.question(p, *q)
+	switch {
+	case p.XP.Wait && e.Now().Sub(p.LastAt) < 30*time.Second:
+		e.Say(p, "squawk", "", "say again, squawk %s ident", p.Code)
+	case p.LastKind != "" && e.Now().Sub(p.LastAt) < 20*time.Second && q.Norm == "":
+		// callsign alone after a clearance: acknowledgement
+	case ask != "" && p.Misses < 3:
+		if guess != "" {
+			p.Confirm = &nlu.Parsed{Intent: guess, Score: 1, Callsign: q.Callsign, Runway: q.Runway, Kind: q.Kind, Norm: q.Norm, Guess: true}
+		}
+		e.Say(p, "", "", "%s", ask)
+	case p.Misses > 1:
+		e.Say(p, "", "", "I did not understand your request, use short phrases and say again")
+	default:
+		e.Say(p, "", "", "say again")
+	}
+}
+
+// carryOut answers an understood message.
+func (e *Engine) carryOut(m *message) {
+	p, q := m.p, &m.q
+	p.Misses = 0
+	p.Contacted = true
+	if q.Learned {
+		p.Taught = nlu.Taught{Norm: q.Norm, In: q.Intent, At: e.Now()}
+	} else if q.Intent != "hello" && q.Intent != "ack" {
+		e.Understood(p, q.Intent)
+	}
+	if e.readback(p, q) {
+		return
+	}
+	if p.Svc == station.Tower && p.From == station.Approach && arriving(p, q.Intent) {
+		e.Vectors.Arrival(p, *q) // tower takes over, without sending back to approach
+		return
+	}
+	switch q.Intent {
+	case "noxp":
+		e.Transponder.ModeOut(p, *q)
+		return
+	case "squawking":
+		e.squawking(p, *q)
+		return
+	}
+	if station.EnRoute(p.Svc) && announcesRules(q) {
+		q.Intent, q.Score = "regime", 1 // "Rostov Control, Colt 1-1, VFR"
+	}
+	if e.Regimes.Identify(p, *q) {
+		return
+	}
+	e.route(p, *q)
+	p.Pre = ""
+}
+
+// arriving: first message to the tower of an aircraft sent by approach.
+func arriving(p *model.Pilot, intent string) bool {
+	return oneOf(intent, "vectors", "ifr", "hello") || p.Phase == model.PhPattern && oneOf(intent, "inbound", "landing")
+}
+
+// announcesRules: the message only gives the flight rules, civil or military, VFR or IFR.
+func announcesRules(q *nlu.Parsed) bool {
+	_, rule := model.RegimeOf(q.Norm)
+	return rule != "" && (q.Intent == "hello" || q.Intent == "ifr" && rule == "V" || q.Intent == "")
+}

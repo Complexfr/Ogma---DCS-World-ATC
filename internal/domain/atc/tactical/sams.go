@@ -1,7 +1,6 @@
 package tactical
 
 import (
-	"container/heap"
 	"math"
 	"sort"
 	"strings"
@@ -115,88 +114,19 @@ func (e *Raids) crosses(a, b, c geo.Vec, r float64) bool {
 	return a.Add(d.Mul(k)).Sub(c).Len() < r
 }
 
-type gridNode struct {
-	i    int
-	cost float64
-}
-
 // Saferoute finds a route that avoids the firing zones. ok is false if the
 // destination or every route is inside one of them: the least exposed is then
 // returned.
 func (e *Raids) Saferoute(from, to geo.Vec, l []Sam) (route []geo.Vec, ok bool) {
-	free := func(a, b geo.Vec) bool {
-		for _, s := range l {
-			if e.crosses(a, b, s.Pos, s.Reach*1.08) {
-				return false
-			}
-		}
-		return true
-	}
-	if free(from, to) {
+	if e.outOfReach(from, to, l) {
 		return []geo.Vec{from, to}, true
 	}
-	pad := 40 * geo.Nm
-	for _, s := range l {
-		pad = math.Max(pad, math.Min(s.Reach*1.3, 160*geo.Nm))
-	}
-	lo := geo.Vec{X: math.Min(from.X, to.X) - pad, Y: math.Min(from.Y, to.Y) - pad}
-	hi := geo.Vec{X: math.Max(from.X, to.X) + pad, Y: math.Max(from.Y, to.Y) + pad}
-	step := math.Max(2*geo.Nm, math.Max(hi.X-lo.X, hi.Y-lo.Y)/110)
-	w, h := int((hi.X-lo.X)/step)+1, int((hi.Y-lo.Y)/step)+1
-	at := func(i int) geo.Vec { return geo.Vec{X: lo.X + float64(i%w)*step, Y: lo.Y + float64(i/w)*step} }
-	idx := func(v geo.Vec) int { return int((v.Y-lo.Y)/step+0.5)*w + int((v.X-lo.X)/step+0.5) }
-	price := make([]float64, w*h)
-	for i := range price {
-		price[i] = 1
-		for _, s := range l {
-			if x := at(i).Sub(s.Pos).Len() / s.Reach; x < 1.12 {
-				price[i] += 25 * (1.4 - x)
-			}
-		}
-	}
-	dist, prev := make([]float64, w*h), make([]int, w*h)
-	for i := range dist {
-		dist[i], prev[i] = math.Inf(1), -1
-	}
-	a, b := idx(from), min(idx(to), w*h-1)
-	dist[a] = 0
-	q := &gridHeap{{a, 0}}
-	for q.Len() > 0 {
-		n := heap.Pop(q).(gridNode)
-		if n.i == b {
-			break
-		}
-		if n.cost > dist[n.i] {
-			continue
-		}
-		x, y := n.i%w, n.i/w
-		for dy := -1; dy <= 1; dy++ {
-			for dx := -1; dx <= 1; dx++ {
-				u, v := x+dx, y+dy
-				if u < 0 || v < 0 || u >= w || v >= h || dx == 0 && dy == 0 {
-					continue
-				}
-				j := v*w + u
-				if c := n.cost + math.Hypot(float64(dx), float64(dy))*(price[n.i]+price[j])/2; c < dist[j] {
-					dist[j], prev[j] = c, n.i
-					heap.Push(q, gridNode{j, c})
-				}
-			}
-		}
-	}
-	var cells []geo.Vec
-	for i := b; i >= 0; i = prev[i] {
-		cells = append(cells, at(i))
-	}
-	for i, j := 0, len(cells)-1; i < j; i, j = i+1, j-1 {
-		cells[i], cells[j] = cells[j], cells[i]
-	}
-	cells[0], cells[len(cells)-1] = from, to
+	cells := newRouteGrid(from, to, l).cheapest(from, to)
 	// Keep as few turns as possible.
 	route = []geo.Vec{from}
 	for i := 0; i < len(cells)-1; {
 		j := len(cells) - 1
-		for j > i+1 && !free(cells[i], cells[j]) {
+		for j > i+1 && !e.outOfReach(cells[i], cells[j], l) {
 			j--
 		}
 		route = append(route, cells[j])
@@ -207,9 +137,19 @@ func (e *Raids) Saferoute(from, to geo.Vec, l []Sam) (route []geo.Vec, ok bool) 
 	}
 	ok = true
 	for i := 1; i < len(route); i++ {
-		ok = ok && free(route[i-1], route[i])
+		ok = ok && e.outOfReach(route[i-1], route[i], l)
 	}
 	return route, ok
+}
+
+// outOfReach says whether segment a-b avoids all the sites, with a margin.
+func (e *Raids) outOfReach(a, b geo.Vec, l []Sam) bool {
+	for _, s := range l {
+		if e.crosses(a, b, s.Pos, s.Reach*1.08) {
+			return false
+		}
+	}
+	return true
 }
 
 // samAsk handles "any threats" and "safe route to…".

@@ -195,22 +195,14 @@ func (e *Raids) RaidStop() {
 // raidWatch orders the push, then corrects the speed.
 func (e *Raids) raidWatch(p *model.Pilot, quiet bool) bool {
 	r, s, o, now := e.Air.Raid, e.Slot(), e.Tr.Own, e.Now()
-	if r == nil || r.Over || s == nil || s.Done || r.Map != e.F.Map || o == nil || !quiet {
+	if !e.raidOn(r, s) || o == nil || !quiet {
 		return false
 	}
 	d, kts, left := e.RaidSpeed(r, s)
 	switch {
 	case d < 3*geo.Nm && !o.Ground && left < 240:
 		s.Done = true
-		late := int(math.Round(-left/5)) * 5
-		switch {
-		case late > 20:
-			e.Say(p, "", "", "on target %d seconds late", late)
-		case late < -20:
-			e.Say(p, "", "", "on target %d seconds early", -late)
-		default:
-			e.Say(p, "", "", "on target on time")
-		}
+		e.overTarget(p, left)
 		return true
 	case left < -600:
 		s.Done = true
@@ -223,22 +215,45 @@ func (e *Raids) raidWatch(p *model.Pilot, quiet bool) bool {
 		e.Say(p, "", "", "push, push, push, target heading %s, %s, %d knots over the ground", e.Mag(v.Hdg()), phrase.Miles(v.Len()), phrase.Round(kts, 10))
 		return true
 	case s.Pushed && now.Sub(s.At) > 75*time.Second && d > 8*geo.Nm:
-		eta := d / (math.Max(o.GS, 200) * geo.Kt)
-		off := eta - left
-		if math.Abs(off) < 20 {
-			return false
-		}
-		s.At = now
-		if off > 0 && kts > 620 {
-			e.Say(p, "", "", "you are %d seconds late, unable to recover, continue at best speed", phrase.Round(off, 10))
-		} else if off > 0 {
-			e.Say(p, "", "", "you are %d seconds late, increase speed %d knots over the ground", phrase.Round(off, 10), phrase.Round(kts, 10))
-		} else if kts < 260 {
-			e.Say(p, "", "", "you are %d seconds early, make a turn to lose time", phrase.Round(-off, 10))
-		} else {
-			e.Say(p, "", "", "you are %d seconds early, reduce speed %d knots over the ground", phrase.Round(-off, 10), phrase.Round(kts, 10))
-		}
-		return true
+		return e.correctSpeed(p, s, d/(math.Max(o.GS, 200)*geo.Kt)-left, kts)
 	}
 	return false
+}
+
+// raidOn says whether the player still has a target to reach, on this map.
+func (e *Raids) raidOn(r *desk.Raid, s *desk.RaidSlot) bool {
+	return r != nil && !r.Over && s != nil && !s.Done && r.Map == e.F.Map
+}
+
+// overTarget says how punctual the arrival is. left: seconds before the time on target.
+func (e *Raids) overTarget(p *model.Pilot, left float64) {
+	late := int(math.Round(-left/5)) * 5
+	switch {
+	case late > 20:
+		e.Say(p, "", "", "on target %d seconds late", late)
+	case late < -20:
+		e.Say(p, "", "", "on target %d seconds early", -late)
+	default:
+		e.Say(p, "", "", "on target on time")
+	}
+}
+
+// correctSpeed gives the speed that brings the aircraft on time. off: seconds of delay,
+// negative if early; kts: speed needed. False if there is nothing to correct.
+func (e *Raids) correctSpeed(p *model.Pilot, s *desk.RaidSlot, off, kts float64) bool {
+	if math.Abs(off) < 20 {
+		return false
+	}
+	s.At = e.Now()
+	switch {
+	case off > 0 && kts > 620:
+		e.Say(p, "", "", "you are %d seconds late, unable to recover, continue at best speed", phrase.Round(off, 10))
+	case off > 0:
+		e.Say(p, "", "", "you are %d seconds late, increase speed %d knots over the ground", phrase.Round(off, 10), phrase.Round(kts, 10))
+	case kts < 260:
+		e.Say(p, "", "", "you are %d seconds early, make a turn to lose time", phrase.Round(-off, 10))
+	default:
+		e.Say(p, "", "", "you are %d seconds early, reduce speed %d knots over the ground", phrase.Round(-off, 10), phrase.Round(kts, 10))
+	}
+	return true
 }

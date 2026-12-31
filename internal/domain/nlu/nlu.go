@@ -76,24 +76,29 @@ func ParseText(text, callsign string, prior map[string]float64, f *geo.Airfield)
 	p := Parsed{}
 	n := Normalize(text, callsign, f, &p)
 	p.Norm = n
-	// A correction cancels what comes before it for the values, not for the intent.
-	vals := n
-	for _, k := range []string{" correction ", " i mean ", " sorry "} {
-		if i := strings.LastIndex(vals, k); i >= 0 {
-			vals = "correction " + vals[i+len(k):]
+	readValues(&p, n, f)
+	n = reFuture.ReplaceAllString(n, "will report")
+	rank(&p, intentScores(&p, n), prior)
+	if name, rec, ok := LocalAsk(f, n); ok {
+		p.Local, p.LocalRec = name, rec
+		if name != "" {
+			p.Point = "" // the name of the procedure, not a position
+		}
+		switch p.Intent {
+		case "ready", "takeoff", "airborne", "startup", "goaround", "mayday", "pan":
+		default:
+			p.Intent, p.Score = "local", 2
 		}
 	}
-	runway := func(s string) string {
-		if m := reRunway.FindAllStringSubmatch(s, -1); m != nil {
-			return m[len(m)-1][1]
-		}
-		if m := reBare.FindAllStringSubmatch(s, -1); m != nil && m[len(m)-1][2] == "" {
-			return m[len(m)-1][1]
-		}
-		return ""
-	}
-	if p.Runway = runway(vals); p.Runway == "" {
-		p.Runway = runway(n)
+	return p
+}
+
+// readValues reads the runway, the kind of landing, the distance, the direction and the
+// point in the normalised phrase.
+func readValues(p *Parsed, n string, f *geo.Airfield) {
+	vals := corrected(n)
+	if p.Runway = runwayIn(vals); p.Runway == "" {
+		p.Runway = runwayIn(n)
 	}
 	// "runway 21 left": only where there are parallel runways.
 	if p.Runway != "" && f != nil && len(f.Strips) > 1 {
@@ -103,26 +108,52 @@ func ParseText(text, callsign string, prior map[string]float64, f *geo.Airfield)
 			}
 		}
 	}
-	switch {
-	case strings.Contains(n, "touchandgo"), strings.Contains(n, "the option"):
-		p.Kind = "tg"
-	case strings.Contains(n, "lowpass"):
-		p.Kind = "low"
-	case strings.Contains(n, "full stop"):
-		p.Kind = "stop"
-	}
+	p.Kind = landingKind(n)
 	p.Request = reReq.MatchString(n)
 	if m := reDist.FindStringSubmatch(vals); m != nil {
 		p.Dist, _ = strconv.ParseFloat(m[1], 64)
 	}
-	if m := reDir.FindString(vals); m != "" {
-		p.Dir = m
-	}
+	p.Dir = reDir.FindString(vals)
 	for _, m := range rePoint.FindAllStringSubmatch(vals, -1) {
 		p.Point = strings.ReplaceAll(m[1], "_", " ")
 	}
-	n = reFuture.ReplaceAllString(n, "will report")
+}
 
+// corrected: a correction cancels what comes before it for the values, not for the intent.
+func corrected(n string) string {
+	for _, k := range []string{" correction ", " i mean ", " sorry "} {
+		if i := strings.LastIndex(n, k); i >= 0 {
+			n = "correction " + n[i+len(k):]
+		}
+	}
+	return n
+}
+
+// runwayIn returns the last runway mentioned.
+func runwayIn(s string) string {
+	if m := reRunway.FindAllStringSubmatch(s, -1); m != nil {
+		return m[len(m)-1][1]
+	}
+	if m := reBare.FindAllStringSubmatch(s, -1); m != nil && m[len(m)-1][2] == "" {
+		return m[len(m)-1][1]
+	}
+	return ""
+}
+
+func landingKind(n string) string {
+	switch {
+	case strings.Contains(n, "touchandgo"), strings.Contains(n, "the option"):
+		return "tg"
+	case strings.Contains(n, "lowpass"):
+		return "low"
+	case strings.Contains(n, "full stop"):
+		return "stop"
+	}
+	return ""
+}
+
+// intentScores scores each intent, by the rules and by likeness to the typical phrases.
+func intentScores(p *Parsed, n string) map[string]float64 {
 	score := map[string]float64{}
 	for _, r := range rules {
 		if r.re.MatchString(n) {
@@ -147,6 +178,11 @@ func ParseText(text, callsign string, prior map[string]float64, f *geo.Airfield)
 			}
 		}
 	}
+	return score
+}
+
+// rank keeps the two most likely intents, given what the flight phase makes likely.
+func rank(p *Parsed, score, prior map[string]float64) {
 	for in, s := range score {
 		s *= 1 + prior[in]
 		if s > p.Score || s == p.Score && in < p.Intent {
@@ -156,16 +192,4 @@ func ParseText(text, callsign string, prior map[string]float64, f *geo.Airfield)
 			p.Alt, p.AltScore = in, s
 		}
 	}
-	if name, rec, ok := LocalAsk(f, n); ok {
-		p.Local, p.LocalRec = name, rec
-		if name != "" {
-			p.Point = "" // the name of the procedure, not a position
-		}
-		switch p.Intent {
-		case "ready", "takeoff", "airborne", "startup", "goaround", "mayday", "pan":
-		default:
-			p.Intent, p.Score = "local", 2
-		}
-	}
-	return p
 }

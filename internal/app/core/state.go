@@ -97,6 +97,11 @@ func (a *State) Grouped() bool { _, _, group := a.Mode(); return group }
 // Standby tells whether another Ogma controls in our place (lock held).
 func (a *State) Standby() bool { shared, active, _ := a.Mode(); return shared && !active }
 
+// AirBusy tells whether something is heard or said on the radio, or Ogma is closing (lock held).
+func (a *State) AirBusy() bool {
+	return a.Life.Over() || a.RxSvc != "" || len(a.Speech) > 0 || a.Talking || a.CalibRec > 0
+}
+
 const UiAddr = "127.0.0.1:47810"
 
 // Config is saved in Ogma's data folder.

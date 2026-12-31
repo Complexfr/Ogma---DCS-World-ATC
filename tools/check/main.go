@@ -5,6 +5,7 @@
 //	go run ./tools/check test     the test suite, in parallel shards
 //	go run ./tools/check race     the same with the race detector, without the long flights
 //	go run ./tools/check all      the three above
+//	go run ./tools/check fuzz     sends random data to what reads the network, 20 s each
 //	go run ./tools/check sync     rewrites .claude/skills from .agents/skills
 //
 // -shards n sets the number of shards; -short leaves out the long flights.
@@ -62,6 +63,8 @@ func main() {
 		static()
 		tests(false, *short, *shards)
 		tests(true, true, *shards)
+	case "fuzz":
+		fuzz()
 	case "sync":
 		for f, s := range pointers() {
 			os.MkdirAll(filepath.Dir(f), 0o755)
@@ -366,6 +369,30 @@ func tests(race, short bool, shards int) {
 	fmt.Printf("%s: %d passed, %d skipped in %s\n", name, pass, len(skip), time.Since(start).Round(time.Second))
 	if len(skip) > 0 {
 		fmt.Println("skipped:", strings.Join(skip, " "))
+	}
+}
+
+// fuzz looks for data that crashes what reads the network. Go keeps what it finds in
+// testdata/fuzz: to commit with the fix, the test suite then checks it again.
+func fuzz() {
+	list, err := output(nil, "go", "test", "-list", "^Fuzz", "./...")
+	if err != nil {
+		report("fuzz: list", list, err)
+		return
+	}
+	var found []string
+	for _, l := range strings.Split(list, "\n") {
+		f := strings.Fields(l)
+		switch {
+		case len(f) == 1 && strings.HasPrefix(l, "Fuzz"):
+			found = append(found, f[0])
+		case len(f) > 1 && f[0] == "ok":
+			for _, t := range found {
+				out, err := output(nil, "go", "test", "-run", "^$", "-fuzz", "^"+t+"$", "-fuzztime", "20s", f[1])
+				report("fuzz "+f[1]+" "+t, out, err)
+			}
+			found = nil
+		}
 	}
 }
 

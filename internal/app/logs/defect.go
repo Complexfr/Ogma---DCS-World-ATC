@@ -73,40 +73,41 @@ func ogmaName(s string) bool {
 	return reOgma.MatchString(strings.ReplaceAll(s, " ", ""))
 }
 
-// DefectHear recognises a report; rest is what the pilot adds.
-func DefectHear(text string) (rest string, ok bool) {
-	w := strings.Fields(text)
-	n := make([]string, 0, len(w))
-	at := []int{} // index of the original word
+// plainWords gives the words of a text without accents or punctuation, and for each one the
+// index of the original word.
+func plainWords(w []string) (n []string, at []int) {
+	n, at = make([]string, 0, len(w)), []int{}
 	for i, x := range w {
-		for _, y := range strings.Fields(strings.Map(func(r rune) rune {
-			if r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == ' ' {
-				return r
-			}
-			if r == '\'' || r == '-' {
-				return ' '
-			}
-			return -1
-		}, french.FrPlainText.Replace(strings.ToLower(x)))) {
+		for _, y := range strings.Fields(strings.Map(plainLetter, french.FrPlainText.Replace(strings.ToLower(x)))) {
 			n, at = append(n, y), append(at, i)
 		}
 	}
+	return
+}
+
+// plainLetter keeps letters, digits and spaces, and splits "l'heure" and "co-pilot".
+func plainLetter(r rune) rune {
+	if r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == ' ' {
+		return r
+	}
+	if r == '\'' || r == '-' {
+		return ' '
+	}
+	return -1
+}
+
+// DefectHear recognises a report; rest is what the pilot adds.
+func DefectHear(text string) (rest string, ok bool) {
+	w := strings.Fields(text)
+	n, at := plainWords(w)
 	t := strings.Join(n, " ")
-	for i, re := range []*regexp.Regexp{reNoteThat, reFlaw, reNoteOnly} {
+	for _, re := range []*regexp.Regexp{reNoteThat, reFlaw, reNoteOnly} {
 		m := re.FindStringSubmatch(t)
 		if m == nil {
 			continue
 		}
-		pre := strings.TrimSpace(m[1])
 		done := len(strings.Fields(m[0]))
-		good := ogmaName(pre)
-		if !good && pre == "" && i < 2 { // without "Ogma": the phrase alone
-			good = i == 1 || done == len(n) && !strings.HasPrefix(t, "no ") && !strings.HasPrefix(t, "know ") && !strings.HasPrefix(t, "not ")
-		}
-		if !good && i < 2 && (pre == "copilot" || pre == "copilote" || pre == "co pilot") {
-			good = true
-		}
-		if !good || i == 2 && done < len(n) && !strings.Contains(m[0], "note") && !strings.Contains(m[0], "not s") {
+		if !isReport(re, m, t, done == len(n)) {
 			continue
 		}
 		if done < len(at) {
@@ -115,6 +116,23 @@ func DefectHear(text string) (rest string, ok bool) {
 		return rest, true
 	}
 	return "", false
+}
+
+// isReport tells whether what re found in t is a report, and not a message to ATC; all: the
+// pilot said nothing more.
+func isReport(re *regexp.Regexp, m []string, t string, all bool) bool {
+	pre := strings.TrimSpace(m[1])
+	if re == reNoteOnly {
+		return ogmaName(pre) && (all || strings.Contains(m[0], "note") || strings.Contains(m[0], "not s"))
+	}
+	switch {
+	case ogmaName(pre), pre == "copilot", pre == "copilote", pre == "co pilot":
+		return true
+	case pre != "":
+		return false
+	}
+	// Without "Ogma": the phrase alone.
+	return re == reFlaw || all && !strings.HasPrefix(t, "no ") && !strings.HasPrefix(t, "know ") && !strings.HasPrefix(t, "not ")
 }
 
 // defects reads the reports back, oldest first.

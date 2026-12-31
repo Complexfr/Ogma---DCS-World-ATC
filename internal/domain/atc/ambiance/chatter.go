@@ -95,150 +95,25 @@ func (e *Banter) Chatter(idle bool, skip func(*traffic.Track) bool) (out []*mode
 }
 
 // chatOf returns the exchanges called for by what an aircraft has just done.
-func (e *Banter) chatOf(p *model.Pilot, t *traffic.Track, c *model.ChatState) (out []*model.Talk) {
+func (e *Banter) chatOf(p *model.Pilot, t *traffic.Track, c *model.ChatState) []*model.Talk {
 	now := e.Now()
 	first := !c.Seen
 	c.Seen = true
 	stage := e.chatStage(t, c)
 	if stage == "" || stage == c.Stage && stage != "wait" && stage != "hold" {
-		return
+		return nil
 	}
 	was := c.Stage
 	c.Stage, c.At = stage, now
 	if first && stage != "final" && stage != "inbound" {
-		return // already in this state when we arrived
+		return nil // already in this state when we arrived
 	}
 	arr, dep := e.Runways()
-	var k *model.Talk
-	on := func(svc string, after time.Duration) {
-		k = &model.Talk{F: e.F, Svc: svc, At: now.Add(after)}
-		out = append(out, k)
+	x := &exchange{Banter: e, p: p, t: t, c: c, was: was, arr: arr, dep: dep}
+	if talk := exchanges[stage]; talk != nil {
+		talk(x)
 	}
-	add := func(who, text string, pilot bool, voice int) {
-		k.Lines = append(k.Lines, e.LineOf(k.Svc, who, c.Call, text, pilot, voice))
-	}
-	name := func() string { return e.F.Name + " " + station.Names[k.Svc] }
-	say := func(text string) {
-		q := *p
-		q.Svc = k.Svc
-		add(name(), c.Call+", "+text, false, e.SeatVoice(&q))
-	}
-	pilot := func(text string) {
-		add(c.Call, text, true, model.ClearVoices[phrase.Hash(c.Call)%len(model.ClearVoices)])
-	}
-	hello := func(text string) { pilot(name() + ", " + c.Call + ", " + text) }
-	freq := func(svc string) string { return station.Mhz(e.F.Freqs(svc)[:1]) }
-
-	switch stage {
-	case "taxi":
-		on(station.Ground, 0)
-		hold := e.F.HoldText(dep)
-		if r := e.F.Route(t.Pos, dep); r != nil {
-			if hold = r.HoldText(dep); len(r.Via) > 0 {
-				hold += ", via " + geo.List(r.Via)
-			}
-		}
-		hello("request taxi")
-		say("taxi to " + hold + ", " + model.Trim(e.QnhText()))
-		pilot(hold + ", " + c.Call)
-	case "ready", "hold":
-		on(station.Tower, 0)
-		why := e.runwayBlocked(p, t, dep)
-		if stage == "ready" {
-			hello("holding point runway " + dep + ", ready for departure")
-			if why != "" {
-				say("hold short runway " + dep + ", " + why)
-				pilot("holding short runway " + dep + ", " + c.Call)
-				c.Stage = "hold"
-				return
-			}
-		} else if why != "" {
-			return nil
-		}
-		say("runway " + dep + ", " + e.WindText() + "cleared for takeoff")
-		pilot("cleared for takeoff runway " + dep + ", " + c.Call)
-		c.Stage, c.Rwy = "go", dep
-	case "roll":
-		rwy := dep
-		if math.Abs(geo.AngDiff(t.Trk, e.F.RwyHdg(rwy))) > 90 {
-			rwy = e.F.Other(rwy)
-		}
-		if c.Rwy == rwy {
-			return
-		}
-		on(station.Tower, 0)
-		say("runway " + rwy + ", " + e.WindText() + "cleared for takeoff")
-		pilot("cleared for takeoff runway " + rwy + ", " + c.Call)
-	case "away":
-		c.Rwy = ""
-		if was != "roll" && was != "go" {
-			return
-		}
-		on(station.Tower, 0)
-		say("contact " + e.F.Name + " Approach, " + freq(station.Approach) + ", good day")
-		pilot(freq(station.Approach) + ", " + c.Call)
-		on(station.Approach, 12*time.Second)
-		hello("airborne")
-		say("identified, report leaving the zone")
-		pilot("wilco, " + c.Call)
-	case "out":
-		on(station.Approach, 0)
-		hello("leaving the zone")
-		say("frequency change approved, good day")
-		pilot("good day, " + c.Call)
-	case "inbound":
-		on(station.Approach, 0)
-		at := t.Pos.Sub(e.F.Center())
-		hello(phrase.Miles(at.Len()) + " " + phrase.Cardinal(at.Hdg()) + ", inbound for landing")
-		say("identified, runway " + arr + " in use, " + model.Trim(e.QnhText()))
-		pilot("runway " + arr + ", " + c.Call)
-	case "tower":
-		on(station.Approach, 0)
-		say("contact " + e.F.Name + " Tower, " + freq(station.Tower) + ", good day")
-		pilot(freq(station.Tower) + ", " + c.Call)
-	case "pattern":
-		on(station.Tower, 0)
-		rwy := e.legRwy(t, "downwind")
-		hello("downwind runway " + rwy)
-		say("report final runway " + rwy)
-		pilot("wilco, " + c.Call)
-	case "final", "wait":
-		on(station.Tower, 0)
-		rwy := e.legRwy(t, "final")
-		why := e.runwayBlocked(p, t, "")
-		if stage == "wait" && (why != "" || rwy == "") {
-			return nil
-		}
-		if stage == "final" {
-			_, d := t.Leg(e.F, rwy)
-			hello(strings.Replace(phrase.Miles(d), "miles", "mile", 1) + " final runway " + rwy)
-			if why != "" {
-				say("continue approach runway " + rwy + ", " + why)
-				pilot("continue approach, " + c.Call)
-				c.Stage = "wait"
-				return
-			}
-		}
-		say("runway " + rwy + ", " + e.WindText() + "cleared to land")
-		pilot("cleared to land runway " + rwy + ", " + c.Call)
-		c.Stage = "final"
-	case "around":
-		on(station.Tower, 0)
-		pilot(c.Call + ", going around")
-		say("report downwind")
-		pilot("wilco, " + c.Call)
-	case "clear":
-		on(station.Ground, 0)
-		via := ""
-		if r := e.F.RouteTo(t.Pos, e.F.Parking); r != nil && len(r.Via) > 0 {
-			via = " via " + geo.List(r.Via)
-		}
-		hello("runway vacated")
-		say("taxi to parking" + via)
-		pilot("taxi to parking" + via + ", " + c.Call)
-		c.Still = time.Time{}
-	}
-	return
+	return x.out
 }
 
 // LineOf puts a phrase in the position's language.
@@ -301,68 +176,113 @@ func (e *Banter) runwayTaken(p *model.Pilot, t *traffic.Track) bool {
 
 // chatStage sums up what an aircraft is doing; "": nothing to say.
 func (e *Banter) chatStage(t *traffic.Track, c *model.ChatState) string {
-	onRwy, center := t.OnRunway(e.F), e.F.Center()
-	dist := t.Pos.Sub(center).Len()
-	in := func(l ...string) bool { return slices.Contains(l, c.Stage) }
 	if t.Ground {
-		if t.GS > 1 {
-			c.Still = time.Time{}
-		} else if c.Still.IsZero() {
-			c.Still = e.Now()
-		}
-		if in("clear", "out") && !c.Still.IsZero() && e.Now().Sub(c.Still) > 3*time.Minute {
-			c.Stage, c.Parked, c.Rwy = "", t.Pos, "" // parked: another flight can follow
-		}
-		off := math.Abs(geo.AngDiff(t.Trk, e.F.Course))
-		_, dep := e.Runways()
-		d, a := e.F.Rel(dep, t.Pos)
-		moved := t.Pos.Sub(c.Parked).Len()
-		switch {
-		case onRwy && in("final", "wait", "landed", "around", "tower", "inbound", "pattern"):
-			return "landed"
-		case onRwy && t.GS > 15 && min(off, 180-off) < 30 && !in("clear"):
-			return "roll"
-		case onRwy:
-			return ""
-		case in("landed"):
-			return "clear"
-		case in("hold"):
-			return "hold"
-		case in("taxi") && math.Abs(a) < 260 && math.Abs(d) < 300 && moved > 60:
-			return "ready"
-		case in("") && t.GS > 6 && moved > 30 && math.Abs(a) >= 150:
-			return "taxi"
-		}
-		return ""
+		e.parked(t, c)
+		return e.groundStage(t, c)
 	}
-	agl, land := t.Agl(e.F), t.VS < 300 && t.GS < 260
-	switch {
-	case in("roll", "go", "landed") && agl > 500:
-		return "away"
-	case in("final", "wait") && t.VS > 700 && agl > 150 && t.GS > 90:
-		return "around"
-	case in("wait"):
-		return "wait"
-	case in("roll", "go", "landed", "final"):
-		return ""
+	agl := t.Agl(e.F)
+	if stage, known := climbStage(t, c, agl); known {
+		return stage
 	}
-	if r := e.legRwy(t, "final"); r != "" && land {
+	if r := e.legRwy(t, "final"); r != "" && t.VS < 300 && t.GS < 260 {
 		if _, d := t.Leg(e.F, r); d < 5*geo.Nm && d > 0.7*geo.Nm {
 			return "final"
 		}
 	}
-	home := math.Abs(geo.AngDiff(t.Trk, center.Sub(t.Pos).Hdg()))
+	return e.cruiseStage(t, c, agl)
+}
+
+// stageIn says whether the last known stage of an aircraft is one of these.
+func stageIn(c *model.ChatState, l ...string) bool { return slices.Contains(l, c.Stage) }
+
+// parked times how long an aircraft has been still, and forgets the flight of one that
+// has stayed parked: another flight can follow.
+func (e *Banter) parked(t *traffic.Track, c *model.ChatState) {
+	if t.GS > 1 {
+		c.Still = time.Time{}
+	} else if c.Still.IsZero() {
+		c.Still = e.Now()
+	}
+	if stageIn(c, "clear", "out") && !c.Still.IsZero() && e.Now().Sub(c.Still) > 3*time.Minute {
+		c.Stage, c.Parked, c.Rwy = "", t.Pos, ""
+	}
+}
+
+// groundStage is chatStage for an aircraft on the ground.
+func (e *Banter) groundStage(t *traffic.Track, c *model.ChatState) string {
+	onRwy := t.OnRunway(e.F)
+	_, dep := e.Runways()
+	if onRwy {
+		return e.runwayStage(t, c)
+	}
+	d, a := e.F.Rel(dep, t.Pos)
+	moved := t.Pos.Sub(c.Parked).Len()
 	switch {
-	case in("inbound") && dist < 10*geo.Nm && home < 60:
+	case stageIn(c, "landed"):
+		return "clear"
+	case stageIn(c, "hold"):
+		return "hold"
+	case stageIn(c, "taxi") && math.Abs(a) < 260 && math.Abs(d) < 300 && moved > 60:
+		return "ready"
+	case stageIn(c, "") && t.GS > 6 && moved > 30 && math.Abs(a) >= 150:
+		return "taxi"
+	}
+	return ""
+}
+
+// runwayStage is chatStage for an aircraft on the runway.
+func (e *Banter) runwayStage(t *traffic.Track, c *model.ChatState) string {
+	off := math.Abs(geo.AngDiff(t.Trk, e.F.Course))
+	switch {
+	case stageIn(c, "final", "wait", "landed", "around", "tower", "inbound", "pattern"):
+		return "landed"
+	case t.GS > 15 && min(off, 180-off) < 30 && !stageIn(c, "clear"):
+		return "roll"
+	}
+	return ""
+}
+
+// climbStage is chatStage just after a takeoff, or during a landing and its go-around;
+// false if the aircraft is doing neither.
+func climbStage(t *traffic.Track, c *model.ChatState, agl float64) (string, bool) {
+	switch {
+	case stageIn(c, "roll", "go", "landed") && agl > 500:
+		return "away", true
+	case stageIn(c, "final", "wait") && t.VS > 700 && agl > 150 && t.GS > 90:
+		return "around", true
+	case stageIn(c, "wait"):
+		return "wait", true
+	}
+	return "", stageIn(c, "roll", "go", "landed", "final")
+}
+
+// cruiseStage is chatStage for an aircraft in flight around the airfield.
+func (e *Banter) cruiseStage(t *traffic.Track, c *model.ChatState, agl float64) string {
+	in := e.F.Center().Sub(t.Pos)
+	dist, home := in.Len(), math.Abs(geo.AngDiff(t.Trk, in.Hdg()))
+	switch {
+	case stageIn(c, "inbound") && dist < 10*geo.Nm && home < 60:
 		return "tower"
-	case in("away", "around") && agl < 3000 && t.GS < 300 && dist < 7*geo.Nm && math.Abs(t.VS) < 500 && e.legRwy(t, "downwind") != "":
+	case stageIn(c, "away", "around") && dist < 7*geo.Nm && slowAndLow(t, agl) && e.legRwy(t, "downwind") != "":
 		return "pattern"
-	case in("away") && dist > 18*geo.Nm && home > 90:
+	case stageIn(c, "away") && dist > 18*geo.Nm && home > 90:
 		return "out"
-	case (in("", "out") || in("away") && t.VS < -300) && dist > 10*geo.Nm && dist < 28*geo.Nm && home < 30 && t.GS < 420 && (t.VS < -300 || agl < 6000) && t.VS < 300:
+	case dist > 10*geo.Nm && dist < 28*geo.Nm && home < 30 && comingDown(t, c, agl):
 		return "inbound"
 	}
 	return ""
+}
+
+// slowAndLow says whether an aircraft flies as in a traffic pattern.
+func slowAndLow(t *traffic.Track, agl float64) bool {
+	return agl < 3000 && t.GS < 300 && math.Abs(t.VS) < 500
+}
+
+// comingDown says whether an aircraft can be on its way to land here: a new one, or one
+// that left and descends again.
+func comingDown(t *traffic.Track, c *model.ChatState, agl float64) bool {
+	back := stageIn(c, "", "out") || stageIn(c, "away") && t.VS < -300
+	return back && t.GS < 420 && (t.VS < -300 || agl < 6000) && t.VS < 300
 }
 
 // ---- Application side ----------------------------------------------------

@@ -90,7 +90,7 @@ func (e *Intercept) commit(p *model.Pilot, skip string) {
 		return
 	}
 	h := e.pointAt(best)
-	i := &icpt{id: best.Lead.ID, bogey: best.Side == "bogey", Hdg: h, asp: strings.Fields(desk.Aspect(best.Lead, o.Pos))[0], last: best.Lead.Pos, alt: best.Lead.AltFt, at: e.Now()}
+	i := &icpt{id: best.Lead.ID, bogey: best.Side == "bogey", Hdg: h, asp: aspectWord(best.Lead, o.Pos), last: best.Lead.Pos, alt: best.Lead.AltFt, at: e.Now()}
 	e.Icpt = i
 	p.Told["group"+i.id] = e.Now()
 	what := "commit, target group " + e.Braa(*best)
@@ -161,40 +161,21 @@ func (e *Intercept) icptWatch(p *model.Pilot, quiet bool) bool {
 	}
 	g := e.groupOf(i.id)
 	if g == nil {
-		if i.lost.IsZero() {
-			i.lost = now
-		}
-		if !quiet || now.Sub(i.lost) < 14*time.Second {
-			return false
-		}
-		e.Icpt = nil
-		d := i.last.Sub(o.Pos)
-		if d.Len() < 40*geo.Nm {
-			for _, x := range e.Foes(icptMax) {
-				e.Say(p, "", "", "target group vanished, next group %s, say commit or skip it", e.Braa(x))
-				p.Told["group"+x.Lead.ID] = now
-				return true
-			}
-			e.Say(p, "", "", "target group vanished, picture clean, resume")
-			return true
-		}
-		e.Say(p, "", "", "target group faded, last position %s, %s, %s, resume", e.Mag(d.Hdg()), phrase.Miles(d.Len()), model.Thousands(i.alt))
-		return true
+		return e.targetLost(p, quiet)
 	}
 	i.lost, i.last, i.alt = time.Time{}, g.Lead.Pos, g.Lead.AltFt
 	p.Told["group"+i.id] = now // no duplicate alert
-	since := now.Sub(i.at)
-	asp := strings.Fields(desk.Aspect(g.Lead, o.Pos))[0]
+	asp := aspectWord(g.Lead, o.Pos)
 	switch {
 	case g.Dist < 3*geo.Nm:
-		if i.merged.IsZero() {
-			i.merged, i.at = now, now
-			e.Say(p, "", "", "merged")
-			return true
+		if !i.merged.IsZero() {
+			return false
 		}
-		return false
+		i.merged, i.at = now, now
+		e.Say(p, "", "", "merged")
+		return true
 	case !i.merged.IsZero():
-		if quiet && g.Dist > 5*geo.Nm && since > 15*time.Second {
+		if quiet && g.Dist > 5*geo.Nm && now.Sub(i.at) > 15*time.Second {
 			i.merged, i.at, i.own, i.asp = time.Time{}, now, false, asp
 			e.Say(p, "", "", "target group %s", e.Braa(*g))
 			return true
@@ -202,19 +183,59 @@ func (e *Intercept) icptWatch(p *model.Pilot, quiet bool) bool {
 		return false
 	case !quiet:
 		return false
-	case asp != i.asp && since > 6*time.Second:
-		i.asp, i.at = asp, now
-		h := e.pointAt(g)
-		s := ""
-		if !i.own && math.Abs(geo.AngDiff(h, i.Hdg)) > 8 {
-			i.Hdg = h
-			s = ", " + e.vectorTo(o, h)
-		}
-		e.Say(p, "", "", "target group maneuver, %s, %s%s", desk.Aspect(g.Lead, o.Pos), phrase.Miles(g.Dist), s)
-		return true
-	case i.own:
+	}
+	return e.targetTurned(p, g, asp) || !i.own && e.steer(p, g)
+}
+
+// aspectWord is the aspect of an aircraft, without the direction.
+func aspectWord(t *traffic.Track, own geo.Vec) string {
+	return strings.Fields(desk.Aspect(t, own))[0]
+}
+
+// targetLost ends the intercept when the radar has not seen the target for a while.
+func (e *Intercept) targetLost(p *model.Pilot, quiet bool) bool {
+	i, now := e.Icpt, e.Now()
+	if i.lost.IsZero() {
+		i.lost = now
+	}
+	if !quiet || now.Sub(i.lost) < 14*time.Second {
 		return false
 	}
+	e.Icpt = nil
+	d := i.last.Sub(e.Tr.Own.Pos)
+	if d.Len() >= 40*geo.Nm {
+		e.Say(p, "", "", "target group faded, last position %s, %s, %s, resume", e.Mag(d.Hdg()), phrase.Miles(d.Len()), model.Thousands(i.alt))
+		return true
+	}
+	if l := e.Foes(icptMax); len(l) > 0 {
+		e.Say(p, "", "", "target group vanished, next group %s, say commit or skip it", e.Braa(l[0]))
+		p.Told["group"+l[0].Lead.ID] = now
+		return true
+	}
+	e.Say(p, "", "", "target group vanished, picture clean, resume")
+	return true
+}
+
+// targetTurned reports a target that now flies another way, with a new heading if needed.
+func (e *Intercept) targetTurned(p *model.Pilot, g *model.Group, asp string) bool {
+	i, o, now := e.Icpt, e.Tr.Own, e.Now()
+	if asp == i.asp || now.Sub(i.at) <= 6*time.Second {
+		return false
+	}
+	i.asp, i.at = asp, now
+	h := e.pointAt(g)
+	s := ""
+	if !i.own && math.Abs(geo.AngDiff(h, i.Hdg)) > 8 {
+		i.Hdg = h
+		s = ", " + e.vectorTo(o, h)
+	}
+	e.Say(p, "", "", "target group maneuver, %s, %s%s", desk.Aspect(g.Lead, o.Pos), phrase.Miles(g.Dist), s)
+	return true
+}
+
+// steer gives the heading or the position of the target, more often as it gets closer.
+func (e *Intercept) steer(p *model.Pilot, g *model.Group) bool {
+	i, o, now := e.Icpt, e.Tr.Own, e.Now()
 	every := 45 * time.Second
 	if g.Dist < 40*geo.Nm {
 		every = 25 * time.Second
@@ -222,6 +243,7 @@ func (e *Intercept) icptWatch(p *model.Pilot, quiet bool) bool {
 	if g.Dist < 15*geo.Nm {
 		every = 14 * time.Second
 	}
+	since := now.Sub(i.at)
 	h := e.pointAt(g)
 	switch {
 	case math.Abs(geo.AngDiff(h, o.Trk)) > 12 && since > every/2:

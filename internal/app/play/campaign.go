@@ -341,21 +341,6 @@ func (c *Campaign) Settle(result string) error {
 
 // ---- Flight in progress ------------------------------------------------------------------
 
-// campWatch tracks the mission's units. A unit that disappears while DCS still
-// shows the others is destroyed.
-type campWatch struct {
-	seen  map[string]time.Time // last time each unit was seen
-	near  map[string]bool      // close enough to the player to still be exported
-	ownAt time.Time
-	air   bool // airborne at the last measurement
-	upAt  time.Time
-	gndAt time.Time
-	told  string
-	brief bool
-}
-
-const campGone = 20 * time.Second
-
 // campOrder is the mission told by the AWACS, seen from the aircraft asking for it.
 func campOrder(e *desk.State, m *campMission, bears func(geo.Vec) string) string {
 	if e.Tr.Own == nil {

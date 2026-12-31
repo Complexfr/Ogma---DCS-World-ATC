@@ -23,57 +23,70 @@ type Chat struct {
 func (a *Chat) Ambiance() {
 	var wait []*model.Talk
 	for range a.Life.Every(time.Second) {
+		var l []model.Line
+		var busy func() bool
+		a.Under(func() { wait, l, busy = a.nextTalk(wait) })
+		if len(l) > 0 {
+			a.playTalk(l, busy)
+		}
+	}
+}
+
+// nextTalk adds the new conversations to those waiting, and takes one to play if the
+// frequency is quiet. busy tells, under the lock, that it must be cut (lock held).
+func (a *Chat) nextTalk(wait []*model.Talk) (left []*model.Talk, l []model.Line, busy func() bool) {
+	if a.Sharing.Sh != nil || a.Paused || a.E.Tr.Own == nil {
+		return nil, nil, nil
+	}
+	epoch, e, now := a.Epoch, a.E, a.E.Now()
+	wait = ambiance.Talks(wait, e.Banter.Chatter(!a.Cfg.Chatter, nil), now)
+	busy = func() bool {
+		return a.AirBusy() || a.Epoch != epoch || a.E != e
+	}
+	quiet := time.Since(a.Own().LastAt) > 6*time.Second && time.Since(a.Own().TalkAt) > 6*time.Second
+	if a.Syn == nil || busy() || !quiet {
+		return wait, nil, nil
+	}
+	i := slices.IndexFunc(wait, func(k *model.Talk) bool {
+		p := *a.Own()
+		p.Svc = k.Svc
+		return k.F == e.F && !now.Before(k.At) && a.Reaches(&p)
+	})
+	if i < 0 {
+		return wait, nil, nil
+	}
+	l = wait[i].Lines
+	return slices.Delete(wait, i, i+1), l, busy
+}
+
+// playTalk plays a conversation, and stops as soon as the frequency is busy.
+func (a *Chat) playTalk(l []model.Line, busy func() bool) {
+	a.Mu.Lock()
+	syn, c := a.Syn, a.Cfg
+	a.Mu.Unlock()
+	if syn == nil {
+		return
+	}
+	for _, x := range l {
+		pcm, rate := syn.Speak(x.Text, x.Voice, float32(c.Speed)*1.05)
 		a.Mu.Lock()
-		if a.Sharing.Sh != nil || a.Paused || a.E.Tr.Own == nil {
-			wait = nil
-			a.Mu.Unlock()
-			continue
+		stop := busy()
+		if !stop {
+			a.LogLine("autre", x.Text, x.Who)
 		}
-		epoch, e, now := a.Epoch, a.E, a.E.Now()
-		wait = ambiance.Talks(wait, e.Banter.Chatter(!a.Cfg.Chatter, nil), now)
-		busy := func() bool {
-			return a.Life.Over() || a.RxSvc != "" || len(a.Speech) > 0 || a.Talking || a.CalibRec > 0 || a.Epoch != epoch || a.E != e
-		}
-		quiet := time.Since(a.Own().LastAt) > 6*time.Second && time.Since(a.Own().TalkAt) > 6*time.Second
-		if a.Syn == nil || busy() || !quiet {
-			a.Mu.Unlock()
-			continue
-		}
-		i := slices.IndexFunc(wait, func(k *model.Talk) bool {
-			p := *a.Own()
-			p.Svc = k.Svc
-			return k.F == e.F && !now.Before(k.At) && a.Reaches(&p)
-		})
-		if i < 0 {
-			a.Mu.Unlock()
-			continue
-		}
-		l := wait[i].Lines
-		wait = slices.Delete(wait, i, i+1)
-		syn, c := a.Syn, a.Cfg
 		a.Mu.Unlock()
-		for _, x := range l {
-			pcm, rate := syn.Speak(x.Text, x.Voice, float32(c.Speed)*1.05)
+		if stop {
+			return
+		}
+		cut := false
+		desktop.PlayPCM(c.Out, desktop.Radio(pcm, max(rate, 1), c.Volume*0.75, c.Radio), rate, func() bool {
 			a.Mu.Lock()
-			stop := busy()
-			if !stop {
-				a.LogLine("autre", x.Text, x.Who)
-			}
-			a.Mu.Unlock()
-			if stop {
-				break
-			}
-			cut := false
-			desktop.PlayPCM(c.Out, desktop.Radio(pcm, max(rate, 1), c.Volume*0.75, c.Radio), rate, func() bool {
-				a.Mu.Lock()
-				defer a.Mu.Unlock()
-				cut = busy()
-				return cut
-			})
-			if cut {
-				break
-			}
-			time.Sleep(500 * time.Millisecond)
+			defer a.Mu.Unlock()
+			cut = busy()
+			return cut
+		})
+		if cut || !a.Life.Pause(500*time.Millisecond) {
+			return
 		}
 	}
 }

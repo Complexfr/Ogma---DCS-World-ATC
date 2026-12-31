@@ -86,7 +86,7 @@ func (a *Phone) phoneHandler(key string) http.Handler {
 		host, _, _ := net.SplitHostPort(r.RemoteAddr)
 		ip := net.ParseIP(host)
 		k, path, _ := strings.Cut(strings.TrimPrefix(r.URL.Path, "/"), "/")
-		if ip == nil || !ip.IsPrivate() && !ip.IsLoopback() && !ip.IsLinkLocalUnicast() || subtle.ConstantTimeCompare([]byte(k), []byte(key)) != 1 {
+		if !homeNetwork(ip) || subtle.ConstantTimeCompare([]byte(k), []byte(key)) != 1 {
 			http.NotFound(w, r)
 			return
 		}
@@ -102,38 +102,59 @@ func (a *Phone) phoneHandler(key string) http.Handler {
 				return
 			}
 			a.InUI(w, assets.Phone, "", false)
-		case r.Method == "GET" && path == "i18n.js":
-			a.ServeI18n(w, r)
-		case r.Method == "GET" && path == "controle":
-			a.InUI(w, assets.Control, "", false)
-		case r.Method == "GET" && path == "api/controle":
-			h.Set("Content-Type", "application/json")
-			json.NewEncoder(w).Encode(a.Control.ControlView(core.Locked(a.State, a.PhoneURL)))
-		case r.Method == "GET" && path == "logo.svg":
-			h.Set("Content-Type", "image/svg+xml")
-			w.Write(assets.Logo)
-		case r.Method == "GET" && path == "state":
-			n := 0
-			fmt.Sscan(r.URL.Query().Get("since"), &n)
-			h.Set("Content-Type", "application/json")
-			json.NewEncoder(w).Encode(a.phoneState(n))
+		case r.Method == "GET":
+			a.phoneGet(w, r, path)
 		case r.Method == "POST" && (path == "cmd" || path == "api/cmd") && r.Header.Get("Content-Type") == "application/json":
-			var c struct{ Cmd, Arg string }
-			b, _ := io.ReadAll(io.LimitReader(r.Body, 4096))
-			if json.Unmarshal(b, &c) != nil || c.Cmd != "say" && c.Cmd != "check" && c.Cmd != "defaut" && c.Cmd != "controle" || len(c.Arg) > 300 && c.Cmd != "controle" {
-				http.Error(w, "refusé", 400)
-				return
-			}
-			b, _ = json.Marshal(map[string]string{"cmd": c.Cmd, "arg": c.Arg})
-			if err := a.Obey(b); err != nil {
-				http.Error(w, err.Error(), 400)
-				return
-			}
-			w.WriteHeader(204)
+			a.phoneCmd(w, r)
 		default:
 			http.NotFound(w, r)
 		}
 	})
+}
+
+// homeNetwork refuses the addresses of the internet.
+func homeNetwork(ip net.IP) bool {
+	return ip != nil && (ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast())
+}
+
+// phoneGet serves what the page reads.
+func (a *Phone) phoneGet(w http.ResponseWriter, r *http.Request, path string) {
+	h := w.Header()
+	switch path {
+	case "i18n.js":
+		a.ServeI18n(w, r)
+	case "controle":
+		a.InUI(w, assets.Control, "", false)
+	case "api/controle":
+		h.Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(a.Control.ControlView(core.Locked(a.State, a.PhoneURL)))
+	case "logo.svg":
+		h.Set("Content-Type", "image/svg+xml")
+		w.Write(assets.Logo)
+	case "state":
+		n := 0
+		fmt.Sscan(r.URL.Query().Get("since"), &n)
+		h.Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(a.phoneState(n))
+	default:
+		http.NotFound(w, r)
+	}
+}
+
+// phoneCmd runs one of the few commands allowed from the phone.
+func (a *Phone) phoneCmd(w http.ResponseWriter, r *http.Request) {
+	var c struct{ Cmd, Arg string }
+	b, _ := io.ReadAll(io.LimitReader(r.Body, 4096))
+	if json.Unmarshal(b, &c) != nil || c.Cmd != "say" && c.Cmd != "check" && c.Cmd != "defaut" && c.Cmd != "controle" || len(c.Arg) > 300 && c.Cmd != "controle" {
+		http.Error(w, "refusé", 400)
+		return
+	}
+	b, _ = json.Marshal(map[string]string{"cmd": c.Cmd, "arg": c.Arg})
+	if err := a.Obey(b); err != nil {
+		http.Error(w, err.Error(), 400)
+		return
+	}
+	w.WriteHeader(204)
 }
 
 // phoneState keeps only the part of the state the page shows.

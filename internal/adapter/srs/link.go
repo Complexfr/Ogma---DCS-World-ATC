@@ -103,13 +103,45 @@ func (v *Election) Step(me string, on, ready bool, l []Mate, old bool, now time.
 	if v.since.IsZero() {
 		v.since = now
 	}
-	// An older Ogma may have defects fixed since: the most recent one asks for
-	// control, as a person would, which the older one knows how to yield to. An Ogma
-	// where a person or the game host controls keeps it.
+	mine := v.waiting(ready, v.outdated(me, l))
+	asked := slices.ContainsFunc(l, func(m Mate) bool { return v.asks(me, m) })
+	var lead *Mate // who controls, other than us
+	if i := slices.IndexFunc(l, func(m Mate) bool { return m.Role == RoleATC }); i >= 0 {
+		lead = &l[i]
+	}
+	if v.Role == RoleATC {
+		// Two at once: the first in identifier order keeps control. A person who wants to
+		// control comes before an Ogma on its own.
+		first := lead == nil || me < lead.Guid
+		if !ready || !first || !v.Want && asked {
+			v.release(mine, lead, now)
+		}
+		return
+	}
+	v.Role, v.Old = mine, false
+	switch {
+	case lead != nil:
+		v.Lead, v.since = lead.Name(), now
+	case old:
+		v.Old, v.Lead, v.since = true, "", now
+	case asked:
+		v.since = now
+	case v.ourTurn(me, ready, l, now):
+		took, relay = true, v.Lead != ""
+		v.Role, v.Lead = RoleATC, ""
+	}
+	return
+}
+
+// outdated tells whether an older Ogma should give us control. An older Ogma may have
+// defects fixed since: the most recent one asks for control, as a person would, which the
+// older one knows how to yield to. An Ogma where a person or the game host controls keeps
+// it.
+func (v *Election) outdated(me string, l []Mate) bool {
 	stale, led := false, false
 	for _, m := range l {
 		if !m.Before(v.Ver) {
-			led = led || m.Role == RoleATC || m.Role == roleHost || m.Role == roleWant && (!m.Claim || m.Guid < me || online.Newer(m.Ver, v.Ver))
+			led = led || v.leads(me, m)
 			continue
 		}
 		switch m.Role {
@@ -126,59 +158,57 @@ func (v *Election) Step(me string, on, ready bool, l []Mate, old bool, now time.
 		stale = stale || m.Role == RoleATC || m.Role == RoleReady
 		led = led || v.firm[m.Guid]
 	}
-	v.Claim = ready && stale && !led && v.Role != RoleATC && !v.Want && !v.Host
-	want := v.Want || v.Claim
-	mine := RoleBusy
-	if ready {
-		mine = RoleReady
-		if v.Host {
-			mine = roleHost
-		}
-		if want {
-			mine = roleWant
-		}
-	}
-	// A person who controls comes before the game host, and the host before the others.
-	asked := slices.ContainsFunc(l, func(m Mate) bool {
-		if m.Claim && (v.Want || v.Host || v.Role == RoleATC && !online.Newer(m.Ver, v.Ver)) {
-			return false // a version request does not override a person, the host, or an equal that is controlling
-		}
-		return m.Role == roleWant && (!want || m.Guid < me) || m.Role == roleHost && !want && (!v.Host || m.Guid < me)
-	})
-	i := slices.IndexFunc(l, func(m Mate) bool { return m.Role == RoleATC })
-	if v.Role == RoleATC {
-		// Two at once: the first in identifier order keeps control. A person who wants to
-		// control comes before an Ogma on its own.
-		if ready && (i < 0 || me < l[i].Guid) && (v.Want || !asked) {
-			return
-		}
-		if !v.Want && !v.Host && i >= 0 && l[i].Before(v.Ver) && !v.firm[l[i].Guid] {
-			mine, v.Claim = roleWant, true
-		}
-		v.Role, v.since = mine, now
-		return
-	}
-	v.Role, v.Old = mine, false
+	return stale && !led
+}
+
+// leads tells whether an Ogma at least as recent as ours controls, or will before us.
+func (v *Election) leads(me string, m Mate) bool {
+	return m.Role == RoleATC || m.Role == roleHost || m.Role == roleWant && (!m.Claim || m.Guid < me || online.Newer(m.Ver, v.Ver))
+}
+
+// waiting gives our role as long as we do not control, and claims control from an
+// outdated Ogma.
+func (v *Election) waiting(ready, outdated bool) string {
+	v.Claim = ready && outdated && v.Role != RoleATC && !v.Want && !v.Host
 	switch {
-	case i >= 0:
-		v.Lead, v.since = l[i].Name(), now
-	case old:
-		v.Old, v.Lead, v.since = true, "", now
-	case asked:
-		v.since = now
-	case want || v.Host:
-		took = now.Sub(v.since) >= linkWait
-	case !ready || slices.ContainsFunc(l, func(m Mate) bool { return m.Role == RoleReady && m.Guid < me }):
-		// Another one comes before us. It has time to declare itself, no more.
-		if ready && now.Sub(v.since) > 3*linkWait {
-			took = true
-		}
-	case now.Sub(v.since) >= linkWait:
-		took = true
+	case !ready:
+		return RoleBusy
+	case v.Want || v.Claim:
+		return roleWant
+	case v.Host:
+		return roleHost
 	}
-	if took {
-		relay = v.Lead != ""
-		v.Role, v.Lead = RoleATC, ""
+	return RoleReady
+}
+
+// asks tells whether another Ogma asks for control and comes before us. A person who
+// controls comes before the game host, and the host before the others.
+func (v *Election) asks(me string, m Mate) bool {
+	if m.Claim && (v.Want || v.Host || v.Role == RoleATC && !online.Newer(m.Ver, v.Ver)) {
+		return false // a version request does not override a person, the host, or an equal that is controlling
 	}
-	return
+	want := v.Want || v.Claim
+	return m.Role == roleWant && (!want || m.Guid < me) || m.Role == roleHost && !want && (!v.Host || m.Guid < me)
+}
+
+// release gives up control. mine is our new role, unless an older Ogma took over.
+func (v *Election) release(mine string, lead *Mate, now time.Time) {
+	if !v.Want && !v.Host && lead != nil && lead.Before(v.Ver) && !v.firm[lead.Guid] {
+		mine, v.Claim = roleWant, true
+	}
+	v.Role, v.since = mine, now
+}
+
+// ourTurn tells whether to take control, when nobody has it or asks for it.
+func (v *Election) ourTurn(me string, ready bool, l []Mate, now time.Time) bool {
+	wait := now.Sub(v.since)
+	switch {
+	case v.Want || v.Claim || v.Host:
+		return wait >= linkWait
+	case !ready:
+		return false
+	case slices.ContainsFunc(l, func(m Mate) bool { return m.Role == RoleReady && m.Guid < me }):
+		return wait > 3*linkWait // Another one comes before us. It has time to declare itself, no more.
+	}
+	return wait >= linkWait
 }

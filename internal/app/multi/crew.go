@@ -68,17 +68,34 @@ func (s *Shared) crewOf(p srs.Peer) (l []srs.Peer) {
 // whoever gets out leaves it to those who stay (lock held).
 func (s *Shared) CrewTick(peers []srs.Peer, now time.Time) {
 	s.A.E.Tr.Crew = s.A.Aboard
-	if x := s.Seats[srs.HostKey]; x != nil && s.Grp == nil { // the host has just arrived on SRS
-		for _, p := range peers {
-			if s.A.isHost(p) {
-				delete(s.Seats, srs.HostKey)
-				if s.Seats[s.Base(p)] == nil {
-					s.Seats[s.Base(p)] = x
-				}
-				break
+	s.findHost(peers)
+	s.leaveSeats(peers)
+	s.joinSeats(peers, now)
+	for _, x := range s.Seats {
+		s.nameCrew(x)
+	}
+}
+
+// findHost gives the host's seat their name when they have just arrived on SRS (lock held).
+func (s *Shared) findHost(peers []srs.Peer) {
+	x := s.Seats[srs.HostKey]
+	if x == nil || s.Grp != nil {
+		return
+	}
+	for _, p := range peers {
+		if s.A.isHost(p) {
+			delete(s.Seats, srs.HostKey)
+			if s.Seats[s.Base(p)] == nil {
+				s.Seats[s.Base(p)] = x
 			}
+			break
 		}
 	}
+}
+
+// leaveSeats empties the crews, and passes the seat of a player who got out to another one
+// in the same aircraft (lock held).
+func (s *Shared) leaveSeats(peers []srs.Peer) {
 	by := map[string]srs.Peer{}
 	for _, p := range peers {
 		by[s.Base(p)] = p
@@ -89,12 +106,7 @@ func (s *Shared) CrewTick(peers []srs.Peer, now time.Time) {
 		if x.Host || x.Unit == 0 || here && planeOf(p) == x.Unit {
 			continue
 		}
-		var next *srs.Peer
-		for _, q := range peers {
-			if planeOf(q) == x.Unit && !s.withHost(q) && (next == nil || q.Seat < next.Seat) {
-				next = &q
-			}
-		}
+		next := s.nextInCrew(x, peers)
 		if next == nil {
 			x.Unit = 0
 			continue
@@ -106,6 +118,20 @@ func (s *Shared) CrewTick(peers []srs.Peer, now time.Time) {
 		delete(s.Seats, k)
 		s.Seats[s.Base(*next)], x.Peer = x, *next
 	}
+}
+
+// nextInCrew finds who sits in the front-most place of the seat's aircraft (lock held).
+func (s *Shared) nextInCrew(x *Seat, peers []srs.Peer) (next *srs.Peer) {
+	for _, q := range peers {
+		if planeOf(q) == x.Unit && !s.withHost(q) && (next == nil || q.Seat < next.Seat) {
+			next = &q
+		}
+	}
+	return
+}
+
+// joinSeats puts each player in the seat of their aircraft (lock held).
+func (s *Shared) joinSeats(peers []srs.Peer, now time.Time) {
 	for _, p := range peers {
 		k, b := s.Key(p), s.Base(p)
 		x := s.Seats[k]
@@ -122,27 +148,29 @@ func (s *Shared) CrewTick(peers []srs.Peer, now time.Time) {
 			delete(s.Seats, b)
 		}
 	}
-	for _, x := range s.Seats {
-		if me := s.pilot(x); me != nil {
-			me.Crew = nil
-			for _, p := range x.Mates {
-				for _, n := range seatNames(p.Name) {
-					if n != "station" && !slices.Contains(me.Crew, n) {
-						me.Crew = append(me.Crew, n)
-					}
+}
+
+// nameCrew gives the names of the crew to the seat's ATC (lock held).
+func (s *Shared) nameCrew(x *Seat) {
+	if me := s.pilot(x); me != nil {
+		me.Crew = nil
+		for _, p := range x.Mates {
+			for _, n := range seatNames(p.Name) {
+				if n != "station" && !slices.Contains(me.Crew, n) {
+					me.Crew = append(me.Crew, n)
 				}
 			}
 		}
-		if e := s.engine(x); e != nil {
-			var l []string
-			for _, p := range x.Mates {
-				l = append(l, p.Name)
-			}
-			if x.Host {
-				l = append(l, s.A.Aboard...)
-			}
-			e.Tr.Crew = l
+	}
+	if e := s.engine(x); e != nil {
+		var l []string
+		for _, p := range x.Mates {
+			l = append(l, p.Name)
 		}
+		if x.Host {
+			l = append(l, s.A.Aboard...)
+		}
+		e.Tr.Crew = l
 	}
 }
 

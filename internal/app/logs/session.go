@@ -104,34 +104,49 @@ func (a *Session) LegNow() string {
 		p = &model.Pilot{}
 	}
 	if o.Ground {
-		switch {
-		case o.OnRunway(e.F) && (p.Phase == model.PhLineup || p.Phase == model.PhTakeoff):
-			return "depart"
-		case o.OnRunway(e.F) && o.GS > 40 && (p.Phase == model.PhCleared || p.Phase == model.PhRollout || p.Phase == model.PhPattern):
+		return groundLeg(e.F, o, p.Phase)
+	}
+	if leg := a.sideLeg(); leg != "" {
+		return leg
+	}
+	return airLeg(e.F, o, p)
+}
+
+// groundLeg returns the phase of an aircraft on the ground.
+func groundLeg(f *geo.Airfield, o *traffic.Track, phase string) string {
+	switch {
+	case o.OnRunway(f) && (phase == model.PhLineup || phase == model.PhTakeoff):
+		return "depart"
+	case o.OnRunway(f) && o.GS > 40 && (phase == model.PhCleared || phase == model.PhRollout || phase == model.PhPattern):
+		return "finale"
+	}
+	return "sol"
+}
+
+// sideLeg returns the phase with the carrier or a military station heard recently, empty
+// otherwise (lock held).
+func (a *Session) sideLeg() string {
+	e := a.E
+	if e.SideLast == "" || e.Now().Sub(e.SideAt) >= 90*time.Second {
+		return ""
+	}
+	switch e.SideLast {
+	case station.Marshal, station.BoatApp:
+		return "approche"
+	case station.Boat:
+		if e.CV.Phase == carrier.CvBall {
 			return "finale"
 		}
-		return "sol"
+		return "tour"
+	case station.Awacs, station.Jtac, station.Range:
+		return "mission"
 	}
-	leg, best := "", math.Inf(1)
-	for _, r := range []string{e.F.RwyA, e.F.RwyB} {
-		if l, d := o.Leg(e.F, r); l != "" && d < best && (l != "final" || d < 5*geo.Nm) {
-			leg, best = l, d
-		}
-	}
-	far := o.Pos.Sub(e.F.Center()).Len()
-	if e.SideLast != "" && e.Now().Sub(e.SideAt) < 90*time.Second {
-		switch e.SideLast {
-		case station.Marshal, station.BoatApp:
-			return "approche"
-		case station.Boat:
-			if e.CV.Phase == carrier.CvBall {
-				return "finale"
-			}
-			return "tour"
-		case station.Awacs, station.Jtac, station.Range:
-			return "mission"
-		}
-	}
+	return ""
+}
+
+// airLeg returns the phase of an aircraft in the air, around the airfield.
+func airLeg(f *geo.Airfield, o *traffic.Track, p *model.Pilot) string {
+	leg, far := nearLeg(f, o), o.Pos.Sub(f.Center()).Len()
 	out := p.Phase == model.PhTakeoff || p.Phase == model.PhDep
 	switch {
 	case out && leg != "downwind" && leg != "base" && far < 10*geo.Nm:
@@ -144,6 +159,17 @@ func (a *Session) LegNow() string {
 		return "approche"
 	}
 	return "route"
+}
+
+// nearLeg returns the leg of the nearest runway end, empty outside the pattern.
+func nearLeg(f *geo.Airfield, o *traffic.Track) string {
+	leg, best := "", math.Inf(1)
+	for _, r := range []string{f.RwyA, f.RwyB} {
+		if l, d := o.Leg(f, r); l != "" && d < best && (l != "final" || d < 5*geo.Nm) {
+			leg, best = l, d
+		}
+	}
+	return leg
 }
 
 const (

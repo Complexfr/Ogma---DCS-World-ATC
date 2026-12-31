@@ -382,7 +382,7 @@ func (e *Instruments) IfrWatch(p *model.Pilot, o *traffic.Track, quiet bool) boo
 		return false
 	}
 	if i.Talk {
-		e.talkdown(p, o)
+		newTalkdown(e, p, o).guide()
 		return true
 	}
 	if i.Fix {
@@ -406,134 +406,6 @@ func (e *Instruments) IfrWatch(p *model.Pilot, o *traffic.Track, quiet bool) boo
 		return true
 	}
 	return false
-}
-
-const glide = 3.0
-
-// talkdown gives the heading, the position on the glidepath and the distance,
-// without waiting for a reply.
-func (e *Instruments) talkdown(p *model.Pilot, o *traffic.Track) {
-	i, now := &p.IFR, e.Now()
-	d, c := e.F.Rel(p.Rwy, o.Pos)
-	mi := d / geo.Nm
-	h := o.AltFt - e.F.ElevFt
-	path := d/geo.Ft*math.Tan(glide*geo.Rad) + 50
-	off := math.Atan2(c, d+0.15*geo.Nm) / geo.Rad // angular deviation, positive to the right
-	dev := math.Atan2((h-path)*geo.Ft, d) / geo.Rad
-	if mi < 0.35 {
-		i.Talk = false
-		e.Say(p, "", "", "approaching threshold, continue visually")
-		return
-	}
-	if mi < 3.5 && math.Abs(off) > 6 || mi < 2 && dev < -1 || mi < 3.5 && dev > 2.5 {
-		why := "too far off course"
-		if math.Abs(off) <= 6 {
-			why = "too low"
-			if dev > 0 {
-				why = "too high"
-			}
-		}
-		e.Missed(p, why+", ")
-		return
-	}
-	if p.Phase != model.PhCleared && mi < 4 {
-		// The approach has the tower's agreement, or the aircraft goes around.
-		_, a, gap := e.Sequence(p, p.Rwy, d)
-		if busy := e.RunwayBusy(p); busy == nil && e.HeadOn(p) == nil && (a == nil || gap > 2.5*geo.Nm) {
-			p.Phase, p.Pending, p.Touched = model.PhCleared, "", false
-			e.Say(p, "", "", "runway %s, %s%s", p.Rwy, e.WindText(), e.ClearText(p))
-			i.TalkAt = now.Add(5 * time.Second)
-			return
-		} else if mi < 1.5 {
-			e.Missed(p, "traffic on the runway, ")
-			return
-		}
-	} else if p.Phase == model.PhCleared && mi < 1.2 && e.RunwayBusy(p) != nil {
-		e.Missed(p, "traffic on the runway, ")
-		return
-	}
-	if now.Before(i.TalkAt) {
-		return
-	}
-	var l []string
-	if n := int(math.Ceil(mi)); n < i.TalkMi && math.Abs(mi-math.Round(mi)) < 0.3 && math.Round(mi) >= 1 {
-		i.TalkMi = int(math.Round(mi))
-		l = append(l, phrase.Miles(d)+" from touchdown")
-	}
-	// Heading: bring back to the final course and correct for wind.
-	crs := e.F.RwyHdg(p.Rwy)
-	wca := 0.0
-	if e.WindOK && o.GS > 80 {
-		wca = math.Asin(geo.Clamp(e.WindKt*math.Sin((e.WindDir+e.F.MagVar-crs)*geo.Rad)/o.GS, -0.4, 0.4)) / geo.Rad
-	}
-	cut := geo.Clamp(-off*5, -30, 30)
-	n := phrase.Round(geo.Norm360(crs+cut+wca-e.F.MagVar), 1) % 360
-	if n == 0 {
-		n = 360
-	}
-	hd := fmt.Sprintf("%03d", n)
-	old, _ := strconv.Atoi(i.TurnHdg)
-	switch {
-	case i.TurnHdg == "" || math.Abs(geo.AngDiff(float64(n), float64(old))) >= 3:
-		dir := "turn right"
-		if i.TurnHdg != "" && geo.AngDiff(float64(n), float64(old)) < 0 || i.TurnHdg == "" && geo.AngDiff(crs+cut, o.Trk) < 0 {
-			dir = "turn left"
-		}
-		i.TurnHdg = hd
-		l = append(l, dir+" heading "+hd)
-	}
-	switch a := math.Abs(off); {
-	case a < 0.7:
-		l = append(l, "on course")
-	default:
-		w := "slightly "
-		if a > 2.5 {
-			w = "well "
-		}
-		if off > 0 {
-			l = append(l, w+"right of course")
-		} else {
-			l = append(l, w+"left of course")
-		}
-	}
-	// Glidepath.
-	below := (path - h) * geo.Ft // still to fly at this level before the glidepath
-	toGo := below / math.Tan(-glide*geo.Rad) * -1
-	switch {
-	case i.Descent < 2 && toGo > 0 && (mi < 4 || o.VS < -350 && toGo < 3*geo.Nm):
-		i.Descent = 2 // already descending below the glidepath
-	case i.Descent == 0 && toGo > 1*geo.Nm+o.GS*geo.Kt*6:
-	case i.Descent == 0 && toGo > o.GS*geo.Kt*6:
-		i.Descent = 1
-		l = append(l, "approaching glide path")
-	case i.Descent < 2 && toGo > o.GS*geo.Kt*2 && i.Descent == 1:
-	case i.Descent < 2:
-		i.Descent = 2
-		l = append(l, "begin descent now")
-	case !i.Dh && h < 260:
-		i.Dh = true
-		l = append(l, "at decision height")
-	default:
-		switch {
-		case dev > 0.7:
-			l = append(l, "well above glide path, increase rate of descent")
-		case dev > 0.25:
-			l = append(l, "slightly above glide path")
-		case dev < -0.6:
-			l = append(l, "well below glide path, reduce rate of descent")
-		case dev < -0.2:
-			l = append(l, "slightly below glide path")
-		default:
-			l = append(l, "on glide path")
-		}
-	}
-	t := strings.Join(l, ", ")
-	if i.Descent == 0 && len(l) == 1 && l[0] == "on course" && now.Sub(p.LastAt) < 14*time.Second {
-		return // level and on course: a call now and then is enough
-	}
-	i.TalkAt = now.Add(2500*time.Millisecond + time.Duration(len(phrase.Spoken(t))*62)*time.Millisecond)
-	p.Greeted = true
-	e.Say(p, "", "", "%s", t)
 }
 
 // Missed: missed approach, on the side where the terrain is safe.

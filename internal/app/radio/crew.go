@@ -179,23 +179,24 @@ func (a *Crew) copilotSay(text string) {
 // The copilot leaves these requests to the pilot.
 var rePilotOnly = regexp.MustCompile(`(?i)request start-up|request taxi|inbound for landing|leaving your|demande mise en route|demande la mise en route|demande (le )?roulage|quitte votre|quittons|pour atterrissage`)
 
+// CopilotTick has the copilot say the expected phrase, once per second (lock held).
 func (a *Crew) CopilotTick(now time.Time) {
 	c := &a.Duty
 	if c.said == nil {
 		c.said = map[string]time.Time{}
 	}
-	if a.Cfg.Copilot == "" || a.Talking || a.RxSvc != "" || len(a.Speech) > 0 || a.Standby() || a.CalibRec > 0 {
+	if a.copilotSilent() {
 		c.phrase = ""
 		return
 	}
 	p := a.Own()
 	h := a.E.Coach.Hint(p)
 	due := p.Due(now) || p.Confirm != nil
-	if h.Say == "" || a.Cfg.Copilot == CopRead && !due || !due && (rePilotOnly.MatchString(h.Say) || !p.Contacted) {
+	if h.Say == "" || a.leftToPilot(p, h.Say, due) {
 		c.phrase = ""
 		return
 	}
-	if o := a.E.Tr.Own; !due && o != nil && o.Ground && o.GS > 3 && strings.Contains(h.Say, "ready") {
+	if !due && a.stillRolling(h.Say) {
 		return
 	}
 	if !due && !a.E.Reached(p, h.Say) {
@@ -206,36 +207,66 @@ func (a *Crew) CopilotTick(now time.Time) {
 		c.phrase, c.since = h.Say, now
 		return
 	}
-	wait := 3 * time.Second
-	if due {
-		wait = time.Second
-	}
-	if now.Sub(c.since) < wait || now.Sub(c.said[h.Say]) < 90*time.Second && !(due && c.said[h.Say].Before(p.LastAt)) {
+	if a.tooSoon(p, h.Say, due, now) {
 		return
 	}
-	// Another frequency: it is up to the pilot to tune it.
-	if l, on := a.Tuned(); on && p.Sent != "" && p.Sent != p.Svc && !due {
-		if !slices.ContainsFunc(a.E.Listeners(l), func(x phrase.Heard) bool { return x.Svc == p.Sent }) {
-			if a.E.Once(p, "copfreq", time.Minute) {
-				f := a.E.F.FreqText(p.Sent)
-				if station.EnRoute(p.Sent) {
-					f = station.Mhz(a.E.Zone(p).Freqs(p.Sent)[:1])
-				}
-				st := a.E.Station(p, p.Sent)
-				en, fr := "Dial "+f, "Affiche "+f
-				if c := &a.E.Push; c.Ch > 0 && c.Name == st {
-					en, fr = "Select "+c.Channel(), fmt.Sprintf("Mets le canal %d", c.Ch)
-					if c.Radio > 1 {
-						fr += fmt.Sprintf(" sur la radio %d", c.Radio)
-					}
-				}
-				a.Bord(ByCopilot, en+" for "+st+".", fr+" pour "+french.FrWordsOf(st)+".")
-			}
-			return
-		}
+	if !due && a.elsewhere(p) {
+		a.askTune(p)
+		return
 	}
 	c.said[h.Say] = now
 	a.copilotSay(h.Say)
+}
+
+// copilotSilent tells whether the copilot is off, or someone is already speaking.
+func (a *Crew) copilotSilent() bool {
+	return a.Cfg.Copilot == "" || a.Talking || a.RxSvc != "" || len(a.Speech) > 0 || a.Standby() || a.CalibRec > 0
+}
+
+// leftToPilot tells whether the pilot makes this call; due: ATC waits for an answer.
+func (a *Crew) leftToPilot(p *model.Pilot, say string, due bool) bool {
+	return a.Cfg.Copilot == CopRead && !due || !due && (rePilotOnly.MatchString(say) || !p.Contacted)
+}
+
+// stillRolling tells whether it is too early to say "ready": the aircraft has not stopped.
+func (a *Crew) stillRolling(say string) bool {
+	o := a.E.Tr.Own
+	return o != nil && o.Ground && o.GS > 3 && strings.Contains(say, "ready")
+}
+
+// tooSoon leaves the pilot a moment to speak, and does not repeat the same phrase.
+func (a *Crew) tooSoon(p *model.Pilot, say string, due bool, now time.Time) bool {
+	c, wait := &a.Duty, 3*time.Second
+	if due {
+		wait = time.Second
+	}
+	return now.Sub(c.since) < wait || now.Sub(c.said[say]) < 90*time.Second && !(due && c.said[say].Before(p.LastAt))
+}
+
+// elsewhere tells whether ATC sent the pilot to a frequency the radios are not on.
+func (a *Crew) elsewhere(p *model.Pilot) bool {
+	l, on := a.Tuned()
+	return on && p.Sent != "" && p.Sent != p.Svc && !slices.ContainsFunc(a.E.Listeners(l), func(x phrase.Heard) bool { return x.Svc == p.Sent })
+}
+
+// askTune reminds the pilot of the next frequency: it is up to them to tune it.
+func (a *Crew) askTune(p *model.Pilot) {
+	if !a.E.Once(p, "copfreq", time.Minute) {
+		return
+	}
+	f := a.E.F.FreqText(p.Sent)
+	if station.EnRoute(p.Sent) {
+		f = station.Mhz(a.E.Zone(p).Freqs(p.Sent)[:1])
+	}
+	st := a.E.Station(p, p.Sent)
+	en, fr := "Dial "+f, "Affiche "+f
+	if c := &a.E.Push; c.Ch > 0 && c.Name == st {
+		en, fr = "Select "+c.Channel(), fmt.Sprintf("Mets le canal %d", c.Ch)
+		if c.Radio > 1 {
+			fr += fmt.Sprintf(" sur la radio %d", c.Radio)
+		}
+	}
+	a.Bord(ByCopilot, en+" for "+st+".", fr+" pour "+french.FrWordsOf(st)+".")
 }
 
 // ---- Crew chief -------------------------------------------------------------------

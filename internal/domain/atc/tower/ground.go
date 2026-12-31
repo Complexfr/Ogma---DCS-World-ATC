@@ -10,6 +10,7 @@ import (
 	"ogma/internal/domain/nlu"
 	"ogma/internal/domain/phrase"
 	"ogma/internal/domain/station"
+	"ogma/internal/domain/traffic"
 )
 
 // Ground gives the taxi routes and the runway crossings.
@@ -46,35 +47,49 @@ func (e *Ground) WantTakeoff(p *model.Pilot, q nlu.Parsed) {
 		e.Say(p, "", "", "you appear to be airborne, say your intentions")
 		return
 	}
-	if p.Phase == model.PhTakeoff && q.Request {
-		e.Runway.ClearTakeoff(p)
-		return
-	}
 	if p.Phase == model.PhTakeoff {
+		if q.Request {
+			e.Runway.ClearTakeoff(p)
+		}
 		return
 	}
 	if p.Rwy == "" || q.Request && q.Runway != "" || q.Circuits {
 		e.PickDep(p, q)
 	}
-	// Still at parking: taxi first.
-	if o != nil && !desk.HeloPad(e.F, o) && !o.OnRunway(e.F) && (p.Phase == model.PhNew || p.Phase == model.PhStart) && o.Pos.Sub(e.HoldPos(p, p.Rwy)).Len() > 150 {
+	if o != nil && e.atParking(p, o) {
 		e.Taxi(p, q)
 		return
 	}
 	why, lineup := e.Runway.TakeoffBlock(p, p.Rwy)
 	p.Rush = reRush.MatchString(q.Norm)
 	if why == "" {
-		switch on := o != nil && o.OnRunway(e.F); {
-		case p.Rush, on && !e.Turning(p, o), desk.HeloPad(e.F, o), !lineup: // an arrival is approaching: do not occupy the runway
-			e.Runway.ClearTakeoff(p)
-		case on:
-			p.Phase, p.Pending, p.ClearAt = model.PhLineup, "takeoff", time.Time{} // cleared once lined up
-			e.Say(p, "lineup", p.Rwy, "runway %s, line up and wait", p.Rwy)
-		default:
-			e.Runway.LineUp(p)
-		}
-		return
+		e.runwayFree(p, o, lineup)
+	} else {
+		e.runwayTaken(p, o, why, lineup)
 	}
+}
+
+// atParking says whether an aircraft that asks to take off must taxi first.
+func (e *Ground) atParking(p *model.Pilot, o *traffic.Track) bool {
+	return !desk.HeloPad(e.F, o) && !o.OnRunway(e.F) && (p.Phase == model.PhNew || p.Phase == model.PhStart) && o.Pos.Sub(e.HoldPos(p, p.Rwy)).Len() > 150
+}
+
+// runwayFree clears a takeoff, or lines the aircraft up when that is enough for now.
+// lineup: nobody is approaching.
+func (e *Ground) runwayFree(p *model.Pilot, o *traffic.Track, lineup bool) {
+	switch on := o != nil && o.OnRunway(e.F); {
+	case p.Rush, on && !e.Turning(p, o), desk.HeloPad(e.F, o), !lineup: // an arrival is approaching: do not occupy the runway
+		e.Runway.ClearTakeoff(p)
+	case on:
+		p.Phase, p.Pending, p.ClearAt = model.PhLineup, "takeoff", time.Time{} // cleared once lined up
+		e.Say(p, "lineup", p.Rwy, "runway %s, line up and wait", p.Rwy)
+	default:
+		e.Runway.LineUp(p)
+	}
+}
+
+// runwayTaken makes a takeoff wait, on the runway if lineup allows it.
+func (e *Ground) runwayTaken(p *model.Pilot, o *traffic.Track, why string, lineup bool) {
 	p.Pending, p.ClearAt = "takeoff", time.Time{}
 	switch {
 	case o != nil && o.OnRunway(e.F):

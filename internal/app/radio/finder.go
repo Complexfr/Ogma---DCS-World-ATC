@@ -22,10 +22,9 @@ type Finder struct {
 // WatchSRSState listens to SRS only when DCS does not give the radios, to leave
 // the port to other programs the rest of the time.
 func (a *Finder) WatchSRSState() {
-	b := make([]byte, 65536)
 	for ok := true; ok; ok = a.Life.Pause(time.Second) {
 		a.Mu.Lock()
-		need, port := a.NeedSRS() || a.needXP(), a.SrsPort
+		need, port := a.wantsState(), a.SrsPort
 		a.Mu.Unlock()
 		if !need {
 			continue
@@ -35,40 +34,46 @@ func (a *Finder) WatchSRSState() {
 			a.Life.Pause(10 * time.Second)
 			continue
 		}
-		for {
-			a.Mu.Lock()
-			need = (a.NeedSRS() || a.needXP()) && port == a.SrsPort && !a.Life.Over()
-			a.Mu.Unlock()
-			if !need {
-				break
-			}
-			c.SetReadDeadline(time.Now().Add(time.Second))
-			n, _, err := c.ReadFromUDP(b)
-			var s srs.State
-			if err != nil || json.Unmarshal(b[:n], &s) != nil {
-				continue
-			}
-			if x := s.RadioInfo.IFF; x != nil && x.Control != 2 {
-				a.Mu.Lock()
-				if a.Cfg.Source == "dcs" {
-					code := x.Mode3
-					if x.Status == 0 {
-						code = -1
-					}
-					a.E.Regimes.SetXP(code, x.Status == 2)
-					a.E.Transponder.SetModes(x.Mode1, x.Mode4)
-				}
-				a.Mu.Unlock()
-			}
-			if l := s.CockpitRadios(); len(l) > 0 {
-				a.Mu.Lock()
-				if a.NeedSRS() {
-					a.Sets, a.RadiosAt, a.RadioSrc = l, time.Now(), "SRS"
-				}
-				a.Mu.Unlock()
-			}
-		}
+		a.readStates(c, port)
 		c.Close()
+	}
+}
+
+// wantsState tells whether what SRS sends about the cockpit is useful (lock held).
+func (a *Finder) wantsState() bool { return a.NeedSRS() || a.needXP() }
+
+// readStates reads what SRS sends on this port, for as long as it is useful.
+func (a *Finder) readStates(c *net.UDPConn, port int) {
+	b := make([]byte, 65536)
+	for {
+		a.Mu.Lock()
+		need := a.wantsState() && port == a.SrsPort && !a.Life.Over()
+		a.Mu.Unlock()
+		if !need {
+			return
+		}
+		c.SetReadDeadline(time.Now().Add(time.Second))
+		n, _, err := c.ReadFromUDP(b)
+		var s srs.State
+		if err != nil || json.Unmarshal(b[:n], &s) != nil {
+			continue
+		}
+		a.Under(func() { a.cockpit(s) })
+	}
+}
+
+// cockpit takes the transponder and the radios of the cockpit from SRS (lock held).
+func (a *Finder) cockpit(s srs.State) {
+	if x := s.RadioInfo.IFF; x != nil && x.Control != 2 && a.Cfg.Source == "dcs" {
+		code := x.Mode3
+		if x.Status == 0 {
+			code = -1
+		}
+		a.E.Regimes.SetXP(code, x.Status == 2)
+		a.E.Transponder.SetModes(x.Mode1, x.Mode4)
+	}
+	if l := s.CockpitRadios(); len(l) > 0 && a.NeedSRS() {
+		a.Sets, a.RadiosAt, a.RadioSrc = l, time.Now(), "SRS"
 	}
 }
 

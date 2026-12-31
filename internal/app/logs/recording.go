@@ -20,9 +20,6 @@ import (
 	"ogma/internal/adapter/store"
 	"ogma/internal/app/core"
 	"ogma/internal/domain/analysis"
-	"ogma/internal/domain/atc"
-	"ogma/internal/domain/atc/desk"
-	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/traffic"
 )
@@ -305,115 +302,6 @@ func kindOf(got []string) string {
 		return GotLost
 	}
 	return GotOK
-}
-
-// Rerun replays a flight: same positions, same weather, same phrases.
-func Rerun(l []RecEvent) recResult {
-	res := recResult{Version: online.Version, Msgs: []RecMsg{}, Auto: []string{}}
-	var e *atc.Engine
-	t0 := time.Date(2001, 1, 1, 12, 0, 0, 0, time.UTC)
-	now := t0
-	var lock, sees bool
-	call := ""
-	own := func() *model.Pilot {
-		if p := e.Pilots["own"]; p != nil {
-			return p
-		}
-		return e.Pilot("own", call)
-	}
-	last := math.Inf(-1) // last message from the pilot
-	env := func(v *RecEnv) {
-		f := geo.FieldNamed(v.Map, v.Field)
-		if f == nil {
-			return
-		}
-		if e == nil {
-			e = atc.New(f)
-			e.Now = func() time.Time { return now }
-			e.Out = func(p *model.Pilot, s string) {
-				if n := len(res.Msgs); n > 0 && now.Sub(t0).Seconds()-last < 1.5 {
-					res.Msgs[n-1].Got = append(res.Msgs[n-1].Got, s)
-				} else {
-					res.Auto, res.When = append(res.Auto, s), append(res.When, int(now.Sub(t0).Seconds()))
-				}
-			}
-		} else if v.Lock && f != e.F.Main() {
-			e.SetField(f)
-		}
-		lock, sees = v.Lock, v.Sees
-		e.Theatre, e.Force, e.Awacs = v.Theatre, v.Force, v.Awacs
-		e.WindDir, e.WindKt, e.WindOK, e.QNH, e.InHg, e.HPa = v.WindDir, v.WindKt, v.WindOK, v.QNH, v.InHg, v.HPa
-		if e.Wx = v.Wx; !e.Wx.At.IsZero() {
-			e.Wx.At = now
-		}
-		e.French, e.Range, e.Moods = v.French, v.Range, v.Moods
-		if v.Own != nil && e.Presets == nil {
-			e.Presets = &desk.PresetBook{Own: v.Own, Type: v.OwnType, Busy: v.Busy}
-		}
-		if e.Presets != nil {
-			e.Presets.At = now
-		}
-		call = v.Call
-		own().Names = append([]string{v.Call}, v.Names...)
-	}
-	sec := 0
-	for _, x := range l {
-		if x.K == "env" && x.Env != nil {
-			now = t0.Add(time.Duration(x.T * float64(time.Second)))
-			env(x.Env)
-			continue
-		}
-		if e == nil {
-			continue
-		}
-		for ; float64(sec+1) <= x.T; sec++ {
-			now = t0.Add(time.Duration(sec+1) * time.Second)
-			e.Tr.SeesOthers = sees
-			e.Tick()
-			if !lock {
-				e.Vectors.Follow()
-			}
-		}
-		now = t0.Add(time.Duration(x.T * float64(time.Second)))
-		switch x.K {
-		case "o", "a":
-			if len(x.P) < 4 {
-				continue
-			}
-			o := traffic.Obs{ID: x.ID, Type: x.Type, Side: x.Side, Lat: x.P[0], Lon: x.P[1], AltM: x.P[2], AGLm: 1000 * (1 - x.P[3])}
-			if x.K == "a" {
-				e.Tr.Put(o, now)
-				continue
-			}
-			e.Tr.SetOwn(o, now)
-			if len(x.P) > 4 {
-				e.SetGear(x.P[4])
-			}
-		case "m":
-			last = x.T
-			res.Msgs = append(res.Msgs, RecMsg{T: x.T, Said: x.Text})
-			p, text := own(), e.English(x.Text)
-			switch {
-			case !x.On:
-				e.OnAir = false
-				if svc := e.Addressed(text); svc != "" {
-					e.HearSide(svc, text)
-				} else {
-					p.Svc = ""
-					e.Hear(p, text)
-				}
-			case len(x.F) > 0:
-				if !lock {
-					e.Remap(x.F)
-				}
-				e.Receive(own(), text, x.F)
-			}
-		}
-	}
-	for i := range res.Msgs {
-		res.Msgs[i].Kind = kindOf(res.Msgs[i].Got)
-	}
-	return res
 }
 
 // Flown returns the answers received in flight, in the same form.

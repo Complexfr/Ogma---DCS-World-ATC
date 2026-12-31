@@ -129,72 +129,86 @@ func (a *Voices) KeyRadio(radio int) (l []float64, on bool, why string) {
 
 func (a *Voices) SpeakLoop() {
 	for {
-		var s core.Speech
 		select {
 		case <-a.Life.Done():
 			return
-		case s = <-a.Speech:
+		case s := <-a.Speech:
+			a.speak(s)
 		}
+	}
+}
+
+// speak says a message, and shows it in the game for as long as it lasts.
+func (a *Voices) speak(s core.Speech) {
+	a.Mu.Lock()
+	syn, c, ok := a.Syn, a.Cfg, s.Epoch == a.Epoch
+	voice, mood := a.E.Banter.VoiceOf(s.P), a.E.Persona(s.P).Speed
+	a.Mu.Unlock()
+	if syn == nil || !ok {
+		return
+	}
+	if m := s.From; m != nil {
+		voice, mood = m.Voice, m.Mood
+	}
+	if s.P == nil && s.From == nil && french.IsFrench(s.Text) { // guide phrase
+		voice = -2
+	}
+	if s.By != "" {
+		voice, mood = radio.CrewVoice(s.By, french.IsFrench(s.Text) && syn.HasFrench()), 1.05
+		c.Radio = c.Radio && s.Radio
+	}
+	pcm, rate := syn.Speak(s.Text, voice, float32(c.Speed)*mood)
+	a.Mu.Lock()
+	a.speaking(s, time.Duration(float64(len(pcm))/float64(max(rate, 1))*1e9))
+	q := 1.0
+	if s.P != nil && c.Radio && a.E.Range && a.E.OnAir {
+		q = a.E.Signal(s.P.Svc)
+	}
+	a.Mu.Unlock()
+	err := desktop.PlayPCM(c.Out, desk.Weaken(desktop.Radio(pcm, max(rate, 1), c.Volume, c.Radio), rate, q, c.Volume), rate, func() bool {
 		a.Mu.Lock()
-		syn, c, ok := a.Syn, a.Cfg, s.Epoch == a.Epoch
-		voice, mood := a.E.Banter.VoiceOf(s.P), a.E.Persona(s.P).Speed
-		a.Mu.Unlock()
-		if syn == nil || !ok {
-			continue
+		defer a.Mu.Unlock()
+		return s.Epoch != a.Epoch || a.Life.Over()
+	})
+	a.Under(func() { a.spoken(s, err) })
+}
+
+// speaking tells who is on the air, and writes the subtitle; lasts is the length of the
+// message (lock held).
+func (a *Voices) speaking(s core.Speech, lasts time.Duration) {
+	if s.By != "" {
+		a.RxSvc = "bord"
+		if !s.Radio {
+			a.Subtitle(s.Who, s.Text, 'g', lasts+2*time.Second)
 		}
-		if m := s.From; m != nil {
-			voice, mood = m.Voice, m.Mood
+	}
+	if s.P != nil {
+		a.RxSvc = s.P.Svc
+		a.Subtitle(s.Who, s.Text, 'a', lasts+3*time.Second)
+	}
+	if s.From != nil {
+		a.RxSvc = s.From.Svc
+		a.Subtitle(s.Who, s.Text, 'a', lasts+3*time.Second)
+	}
+}
+
+// spoken frees the frequency at the end of the message; err comes from the sound output
+// (lock held).
+func (a *Voices) spoken(s core.Speech, err error) {
+	a.SoundErr = ""
+	if err != nil {
+		a.SoundErr = err.Error()
+		a.Add("info", "Son : "+err.Error(), "")
+	}
+	a.RxSvc = ""
+	// The readback delay starts at the end of the message.
+	if s.P != nil {
+		s.P.LastAt = time.Now()
+		if s.Epoch == a.Epoch {
+			a.Reviews.Spoke(s.P)
 		}
-		if s.P == nil && s.From == nil && french.IsFrench(s.Text) { // guide phrase
-			voice = -2
-		}
-		if s.By != "" {
-			voice, mood = radio.CrewVoice(s.By, french.IsFrench(s.Text) && syn.HasFrench()), 1.05
-			c.Radio = c.Radio && s.Radio
-		}
-		pcm, rate := syn.Speak(s.Text, voice, float32(c.Speed)*mood)
-		a.Mu.Lock()
-		if s.By != "" {
-			a.RxSvc = "bord"
-			if !s.Radio {
-				a.Subtitle(s.Who, s.Text, 'g', time.Duration(float64(len(pcm))/float64(max(rate, 1))*1e9)+2*time.Second)
-			}
-		}
-		if s.P != nil {
-			a.RxSvc = s.P.Svc
-			a.Subtitle(s.Who, s.Text, 'a', time.Duration(float64(len(pcm))/float64(max(rate, 1))*1e9)+3*time.Second)
-		}
-		if s.From != nil {
-			a.RxSvc = s.From.Svc
-			a.Subtitle(s.Who, s.Text, 'a', time.Duration(float64(len(pcm))/float64(max(rate, 1))*1e9)+3*time.Second)
-		}
-		q := 1.0
-		if s.P != nil && c.Radio && a.E.Range && a.E.OnAir {
-			q = a.E.Signal(s.P.Svc)
-		}
-		a.Mu.Unlock()
-		err := desktop.PlayPCM(c.Out, desk.Weaken(desktop.Radio(pcm, max(rate, 1), c.Volume, c.Radio), rate, q, c.Volume), rate, func() bool {
-			a.Mu.Lock()
-			defer a.Mu.Unlock()
-			return s.Epoch != a.Epoch || a.Life.Over()
-		})
-		a.Mu.Lock()
-		a.SoundErr = ""
-		if err != nil {
-			a.SoundErr = err.Error()
-			a.Add("info", "Son : "+err.Error(), "")
-		}
-		a.RxSvc = ""
-		// The readback delay starts at the end of the message.
-		if s.P != nil {
-			s.P.LastAt = time.Now()
-			if s.Epoch == a.Epoch {
-				a.Reviews.Spoke(s.P)
-			}
-		} else if s.Mine && s.Epoch == a.Epoch {
-			a.Reviews.Spoke(a.Own())
-		}
-		a.Mu.Unlock()
+	} else if s.Mine && s.Epoch == a.Epoch {
+		a.Reviews.Spoke(a.Own())
 	}
 }
 

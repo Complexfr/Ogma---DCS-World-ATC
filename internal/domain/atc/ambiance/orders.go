@@ -27,28 +27,44 @@ func (e *Orders) IaTraffic() {
 	if e.Order == nil || p == nil {
 		return
 	}
-	o, now := e.Track(p), e.Now()
+	o := e.Track(p)
 	if o == nil {
 		return
 	}
-	urgent := p.Phase == model.PhInbound || p.Phase == model.PhPattern || p.Phase == model.PhCleared || p.IFR.App != ""
-	near := o.Pos.Sub(e.F.Center()).Len() < 12*geo.Nm
-	wait := o.Ground && (p.Phase == model.PhHold || p.Phase == model.PhLineup || p.Phase == model.PhTakeoff)
 	if e.IaHolds == nil {
 		e.IaHolds = map[string]desk.IaHold{}
 	}
-	if !wait && !(urgent && near && !o.Ground) {
-		for id, h := range e.IaHolds {
-			if p.Phase == model.PhRollout && o.OnRunway(e.F) {
-				return
-			}
-			delete(e.IaHolds, id)
-			e.Order("go", h.Name)
-			e.iaSay(h.Call, "resume approach", "resuming approach")
-			return // one at a time
-		}
+	wait := o.Ground && (p.Phase == model.PhHold || p.Phase == model.PhLineup || p.Phase == model.PhTakeoff)
+	if !wait && !e.arriving(p, o) {
+		e.releaseOne(p, o)
 		return
 	}
+	e.holdOne(p, o, wait)
+}
+
+// arriving says whether the player comes to land and is close.
+func (e *Orders) arriving(p *model.Pilot, o *traffic.Track) bool {
+	urgent := p.Phase == model.PhInbound || p.Phase == model.PhPattern || p.Phase == model.PhCleared || p.IFR.App != ""
+	return urgent && !o.Ground && o.Pos.Sub(e.F.Center()).Len() < 12*geo.Nm
+}
+
+// releaseOne lets one aircraft on hold resume its approach, once the player has left the runway.
+func (e *Orders) releaseOne(p *model.Pilot, o *traffic.Track) {
+	for id, h := range e.IaHolds {
+		if p.Phase == model.PhRollout && o.OnRunway(e.F) {
+			return
+		}
+		delete(e.IaHolds, id)
+		e.Order("go", h.Name)
+		e.iaSay(h.Call, "resume approach", "resuming approach")
+		return // one at a time
+	}
+}
+
+// holdOne puts one AI aircraft that bothers the player on hold. wait: the player is on
+// the ground, ready to take off; otherwise they come to land.
+func (e *Orders) holdOne(p *model.Pilot, o *traffic.Track, wait bool) {
+	now := e.Now()
 	for id, h := range e.IaHolds {
 		if now.Sub(h.At) > 5*time.Minute { // the mission already released it
 			delete(e.IaHolds, id)
@@ -58,24 +74,8 @@ func (e *Orders) IaTraffic() {
 		return
 	}
 	for _, t := range e.Others(p) {
-		if _, ok := e.IaHolds[t.ID]; ok || t.Ground || t.Pilot == "" || model.Helo(t.Type) || t.GS < 80 || t.Agl(e.F) < 700 || e.SideOf(t) == "hostile" || e.heldBy(t) || e.Human != nil && e.Human(t) {
+		if !e.canHold(t) || !e.inTheWay(p, o, t, wait) {
 			continue
-		}
-		leg, d := t.Leg(e.F, p.Rwy)
-		if leg == "" || d < 3*geo.Nm {
-			continue
-		}
-		if wait && t.Eta(d) > 240 {
-			continue
-		}
-		if !wait {
-			mine := o.Pos.Sub(e.F.Center()).Len()
-			if _, x := o.Leg(e.F, p.Rwy); x > 0 {
-				mine = x
-			}
-			if s := t.Eta(d) - o.Eta(mine); math.Abs(s) > 90 {
-				continue
-			}
 		}
 		c := e.Banter.chatCall(t)
 		e.IaHolds[t.ID], e.iaAt = desk.IaHold{Name: t.Pilot, Call: c, At: now}, now
@@ -83,6 +83,31 @@ func (e *Orders) IaTraffic() {
 		e.iaSay(c, "orbit present position, priority traffic", "orbiting present position")
 		return
 	}
+}
+
+// canHold says whether an aircraft takes orders and can orbit where it is.
+func (e *Orders) canHold(t *traffic.Track) bool {
+	if _, ok := e.IaHolds[t.ID]; ok || t.Ground || t.Pilot == "" || model.Helo(t.Type) || t.GS < 80 || t.Agl(e.F) < 700 {
+		return false
+	}
+	return e.SideOf(t) != "hostile" && !e.heldBy(t) && (e.Human == nil || !e.Human(t))
+}
+
+// inTheWay says whether an aircraft in the pattern would use the runway at the same time
+// as the player.
+func (e *Orders) inTheWay(p *model.Pilot, o, t *traffic.Track, wait bool) bool {
+	leg, d := t.Leg(e.F, p.Rwy)
+	if leg == "" || d < 3*geo.Nm {
+		return false
+	}
+	if wait {
+		return t.Eta(d) <= 240
+	}
+	mine := o.Pos.Sub(e.F.Center()).Len()
+	if _, x := o.Leg(e.F, p.Rwy); x > 0 {
+		mine = x
+	}
+	return math.Abs(t.Eta(d)-o.Eta(mine)) <= 90
 }
 
 // heldBy: another player is already holding this aircraft.

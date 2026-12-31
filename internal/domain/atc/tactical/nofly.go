@@ -129,31 +129,14 @@ func (e *Zones) ZoneWatch(o *traffic.Track, quiet bool) {
 	if o == nil {
 		return
 	}
-	if o.Ground { // the zone we take off from is not forbidden to us
-		e.zoneHome = map[string]bool{}
-		for _, z := range e.NoFly {
-			if e.InZone(z, o.Pos, o.AltFt) {
-				e.zoneHome[z.Name] = true
-			}
-		}
+	if o.Ground {
+		e.noteHome(o)
 		return
 	}
 	if o.GS < 60 {
 		return
 	}
-	g := e.SidePilot(station.Guard)
-	g.Svc, g.Greeted = station.Guard, true
-	p := e.Pilots["own"]
-	// In contact with a controller: they handle it. Otherwise, the guard frequency.
-	by := g
-	if p != nil && p.Contacted && p.Phase != model.PhLeft && p.Svc != station.Ground {
-		by = p
-	}
-	who := g.Callsign
-	if p != nil {
-		who = p.Callsign
-	}
-	g.Callsign = who
+	g, by := e.voices()
 	if !quiet || e.Now().Sub(g.LastAt) < 5*time.Second {
 		return
 	}
@@ -162,50 +145,12 @@ func (e *Zones) ZoneWatch(o *traffic.Track, quiet bool) {
 		if z.Map != e.F.Map || z.Range || e.zoneHome[z.Name] {
 			continue
 		}
-		key := "zone" + z.Name
 		if e.InZone(z, o.Pos, o.AltFt) {
 			inside = true
-			out := e.ZoneOut(z, o)
-			switch {
-			case e.zoneIn.IsZero():
-				e.zoneIn = e.Now()
-				g.Told[key] = e.Now()
-				e.Say(by, "", "", "you have entered restricted area %s, leave immediately heading %s", z.Name, e.Mag(out))
-			case e.Now().Sub(e.zoneIn) > 45*time.Second && e.Once(g, key+"2", 5*time.Minute):
-				e.Say(g, "", "", "this is guard, you are inside restricted area %s, turn immediately heading %s or you will be intercepted", z.Name, e.Mag(out))
-			case e.Now().Sub(e.zoneIn) > 45*time.Second:
-				if t := e.interceptor(o); t != nil && e.Once(g, "intercept", 3*time.Minute) {
-					e.Say(g, "", "", "you have been intercepted by %s, rock your wings to acknowledge and follow, heading %s", traffic.SpokenType(t.Type), e.Mag(out))
-				}
-			}
-			continue
+			e.orderOut(g, by, z, o)
+		} else {
+			e.warnAhead(g, by, z, o)
 		}
-		if z.Top != 0 && o.AltFt+o.VS*2 > float64(z.Top) {
-			continue
-		}
-		// Entry expected within two minutes.
-		far := 120 * o.GS * geo.Kt
-		if o.Pos.Sub(e.F.Local(z.Lat, z.Lon)).Len() > far+z.Radius*geo.Nm {
-			continue
-		}
-		low := math.Min(o.AltFt, o.AltFt+o.VS*2)
-		d := e.zoneAhead(z, o.Pos, o.Trk, low, far)
-		if d < 0 || !e.Once(g, key, 3*time.Minute) {
-			continue
-		}
-		turn := geo.Norm360(o.Trk + 180)
-		for x := 10.0; x < 180; x += 5 {
-			free := func(h float64) bool { return e.zoneAhead(z, o.Pos, h, low, d+2*z.Radius*geo.Nm) < 0 }
-			if free(o.Trk+x) && free(o.Trk+x+10) {
-				turn = geo.Norm360(o.Trk + x + 10)
-				break
-			}
-			if free(o.Trk-x) && free(o.Trk-x-10) {
-				turn = geo.Norm360(o.Trk - x - 10)
-				break
-			}
-		}
-		e.Say(by, "", "", "restricted area %s ahead, %s, %s", z.Name, phrase.Miles(d), e.Turn(o, turn))
 	}
 	if !inside {
 		if !e.zoneIn.IsZero() && e.Now().Sub(e.zoneIn) > 45*time.Second {
@@ -213,6 +158,85 @@ func (e *Zones) ZoneWatch(o *traffic.Track, quiet bool) {
 		}
 		e.zoneIn = time.Time{}
 	}
+}
+
+// noteHome remembers the zones we take off from: they are not forbidden to us.
+func (e *Zones) noteHome(o *traffic.Track) {
+	e.zoneHome = map[string]bool{}
+	for _, z := range e.NoFly {
+		if e.InZone(z, o.Pos, o.AltFt) {
+			e.zoneHome[z.Name] = true
+		}
+	}
+}
+
+// voices returns the contact on the guard frequency, and the one that gives the
+// warnings: the controller in contact, otherwise the guard frequency.
+func (e *Zones) voices() (guard, by *model.Pilot) {
+	g := e.SidePilot(station.Guard)
+	g.Svc, g.Greeted = station.Guard, true
+	p := e.Pilots["own"]
+	if p == nil {
+		return g, g
+	}
+	g.Callsign = p.Callsign
+	if p.Contacted && p.Phase != model.PhLeft && p.Svc != station.Ground {
+		return g, p
+	}
+	return g, g
+}
+
+// orderOut speaks to an aircraft inside a zone, more and more firmly.
+func (e *Zones) orderOut(g, by *model.Pilot, z model.NoFly, o *traffic.Track) {
+	key := "zone" + z.Name
+	out := e.ZoneOut(z, o)
+	switch {
+	case e.zoneIn.IsZero():
+		e.zoneIn = e.Now()
+		g.Told[key] = e.Now()
+		e.Say(by, "", "", "you have entered restricted area %s, leave immediately heading %s", z.Name, e.Mag(out))
+	case e.Now().Sub(e.zoneIn) <= 45*time.Second:
+	case e.Once(g, key+"2", 5*time.Minute):
+		e.Say(g, "", "", "this is guard, you are inside restricted area %s, turn immediately heading %s or you will be intercepted", z.Name, e.Mag(out))
+	default:
+		if t := e.interceptor(o); t != nil && e.Once(g, "intercept", 3*time.Minute) {
+			e.Say(g, "", "", "you have been intercepted by %s, rock your wings to acknowledge and follow, heading %s", traffic.SpokenType(t.Type), e.Mag(out))
+		}
+	}
+}
+
+// warnAhead warns of a zone that the aircraft will enter within two minutes, and gives a
+// heading that avoids it.
+func (e *Zones) warnAhead(g, by *model.Pilot, z model.NoFly, o *traffic.Track) {
+	if z.Top != 0 && o.AltFt+o.VS*2 > float64(z.Top) {
+		return
+	}
+	far := 120 * o.GS * geo.Kt
+	if o.Pos.Sub(e.F.Local(z.Lat, z.Lon)).Len() > far+z.Radius*geo.Nm {
+		return
+	}
+	low := math.Min(o.AltFt, o.AltFt+o.VS*2)
+	d := e.zoneAhead(z, o.Pos, o.Trk, low, far)
+	if d < 0 || !e.Once(g, "zone"+z.Name, 3*time.Minute) {
+		return
+	}
+	turn := e.wayAround(z, o, low, d+2*z.Radius*geo.Nm)
+	e.Say(by, "", "", "restricted area %s ahead, %s, %s", z.Name, phrase.Miles(d), e.Turn(o, turn))
+}
+
+// wayAround finds the smallest turn that avoids a zone over this distance; a half turn if
+// there is none.
+func (e *Zones) wayAround(z model.NoFly, o *traffic.Track, alt, far float64) float64 {
+	free := func(h float64) bool { return e.zoneAhead(z, o.Pos, h, alt, far) < 0 }
+	for x := 10.0; x < 180; x += 5 {
+		if free(o.Trk+x) && free(o.Trk+x+10) {
+			return geo.Norm360(o.Trk + x + 10)
+		}
+		if free(o.Trk-x) && free(o.Trk-x-10) {
+			return geo.Norm360(o.Trk - x - 10)
+		}
+	}
+	return geo.Norm360(o.Trk + 180)
 }
 
 // interceptor: an aircraft that came to fly next to you.

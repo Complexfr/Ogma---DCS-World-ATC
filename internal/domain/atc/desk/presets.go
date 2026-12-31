@@ -127,48 +127,7 @@ func (e *Freqs) DealChannels() {
 	if pre == nil || geo.SideFreqs[e.F.Map] == nil {
 		return
 	}
-	type free struct{ f, d float64 }
-	var l []free
-	for _, r := range pre {
-	next:
-		for _, x := range r {
-			// AM, aviation VHF or UHF; never guard
-			if x < 118 || x > 156 && x < 225 || x > 400 || math.Abs(x-121.5) < 0.1 || math.Abs(x-243) < 0.1 {
-				continue
-			}
-			for _, v := range b.Busy {
-				if math.Abs(v-x) < 0.05 {
-					continue next
-				}
-			}
-			if slices.ContainsFunc(l, func(v free) bool { return sameFreq(v.f, x) }) {
-				continue
-			}
-			d := math.Inf(1)
-			for _, f := range geo.Fields {
-				if f.Map != e.F.Map {
-					continue
-				}
-				for _, svc := range []string{station.Tower, station.Ground, station.Approach} {
-					if slices.ContainsFunc(f.Freqs(svc), func(v float64) bool { return math.Abs(v-x) < 0.05 }) {
-						d = min(d, f.Local(e.F.Geo(e.Tr.Own.Pos)).Len())
-					}
-				}
-			}
-			if d > 60*geo.Nm {
-				l = append(l, free{x, d})
-			}
-		}
-	}
-	slices.SortStableFunc(l, func(a, b free) int {
-		switch {
-		case a.d > b.d:
-			return -1
-		case a.d < b.d:
-			return 1
-		}
-		return 0
-	})
+	l := e.freeChannels(pre)
 	take := func() float64 {
 		f := l[0].f
 		l = l[1:]
@@ -189,6 +148,62 @@ func (e *Freqs) DealChannels() {
 			b.Mil[z] = take()
 		}
 	}
+}
+
+// freeChannel is a preset frequency, and the distance to the nearest airfield that uses it.
+type freeChannel struct{ f, d float64 }
+
+// freeChannels lists the frequencies of the presets that nobody uses around here, those of
+// the farthest airfields first.
+func (e *Freqs) freeChannels(pre [][]float64) []freeChannel {
+	var l []freeChannel
+	for _, r := range pre {
+		for _, x := range r {
+			if !stationFreq(x) || nearFreq(e.Presets.Busy, x) || slices.ContainsFunc(l, func(v freeChannel) bool { return sameFreq(v.f, x) }) {
+				continue
+			}
+			if d := e.towerUsing(x); d > 60*geo.Nm {
+				l = append(l, freeChannel{x, d})
+			}
+		}
+	}
+	slices.SortStableFunc(l, func(a, b freeChannel) int {
+		switch {
+		case a.d > b.d:
+			return -1
+		case a.d < b.d:
+			return 1
+		}
+		return 0
+	})
+	return l
+}
+
+// stationFreq says whether a frequency can be given to a station: AM, aviation VHF or UHF;
+// never guard.
+func stationFreq(x float64) bool {
+	return !(x < 118 || x > 156 && x < 225 || x > 400 || math.Abs(x-121.5) < 0.1 || math.Abs(x-243) < 0.1)
+}
+
+func nearFreq(l []float64, x float64) bool {
+	return slices.ContainsFunc(l, func(v float64) bool { return math.Abs(v-x) < 0.05 })
+}
+
+// towerUsing returns the distance to the nearest airfield that uses a frequency, infinite
+// if there is none.
+func (e *Freqs) towerUsing(x float64) float64 {
+	d := math.Inf(1)
+	for _, f := range geo.Fields {
+		if f.Map != e.F.Map {
+			continue
+		}
+		for _, svc := range []string{station.Tower, station.Ground, station.Approach} {
+			if nearFreq(f.Freqs(svc), x) {
+				d = min(d, f.Local(e.F.Geo(e.Tr.Own.Pos)).Len())
+			}
+		}
+	}
+	return d
 }
 
 // ZoneFreqs and StationFreqs: frequencies listened to, including the aircraft's channel.

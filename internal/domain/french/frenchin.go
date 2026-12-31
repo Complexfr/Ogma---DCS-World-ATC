@@ -2,7 +2,6 @@ package french
 
 import (
 	"regexp"
-	"strconv"
 	"strings"
 
 	"ogma/internal/domain/phrase"
@@ -23,100 +22,6 @@ func looksFrench(t string) bool {
 
 var frNumWords = map[string]int{"zero": 0, "un": 1, "une": 1, "unite": 1, "deux": 2, "trois": 3, "quatre": 4, "cinq": 5, "six": 6, "sept": 7, "huit": 8, "neuf": 9, "dix": 10, "onze": 11, "douze": 12, "treize": 13,
 	"quatorze": 14, "quinze": 15, "seize": 16, "vingt": 20, "vingts": 20, "trente": 30, "quarante": 40, "cinquante": 50, "soixante": 60, "septante": 70, "octante": 80, "huitante": 80, "nonante": 90}
-
-// frNumbers writes numbers spoken in French as digits.
-func frNumbers(t []string) []string {
-	var out []string
-	num := func(i int) (int, bool) {
-		if i < 0 || i >= len(t) {
-			return 0, false
-		}
-		n, ok := frNumWords[t[i]]
-		return n, ok
-	}
-	// under100 reads a number from 0 to 99 starting at i.
-	under100 := func(i int) (n, next int, ok bool) {
-		n, ok = num(i)
-		if !ok {
-			return 0, i, false
-		}
-		i++
-		if x, y := num(i); n == 4 && y && x == 20 {
-			n, i = 80, i+1
-		}
-		if n < 20 || n%10 != 0 {
-			if x, y := num(i); n == 10 && y && x >= 7 && x <= 9 {
-				return 10 + x, i + 1, true
-			}
-			return n, i, true
-		}
-		j := i
-		if j < len(t) && t[j] == "et" {
-			j++
-		}
-		if x, y := num(j); y && x > 0 && (j == i || x == 1 || x == 11) {
-			if x < 10 {
-				return n + x, j + 1, true
-			}
-			if x < 17 && (n == 60 || n == 80) {
-				if z, w := num(j + 1); x == 10 && w && z >= 7 && z <= 9 {
-					return n + 10 + z, j + 2, true
-				}
-				return n + x, j + 1, true
-			}
-		}
-		return n, i, true
-	}
-	hundred := func(i int) (n, next int, ok bool) {
-		n, next, ok = under100(i)
-		if ok && next < len(t) && strings.TrimSuffix(t[next], "s") == "cent" && n > 0 && n < 10 {
-			n, next = n*100, next+1
-		} else if !ok && i < len(t) && strings.TrimSuffix(t[i], "s") == "cent" {
-			n, next, ok = 100, i+1, true
-		} else {
-			return
-		}
-		if x, y, z := under100(next); z {
-			n, next = n+x, y
-		}
-		return
-	}
-	isNum := func(i int) bool {
-		if i < 0 || i >= len(t) {
-			return false
-		}
-		_, ok := frNumWords[t[i]]
-		return ok || phrase.ReNumTk.MatchString(t[i]) || t[i] == "cent" || t[i] == "mille" || t[i] == "decimale" || t[i] == "virgule"
-	}
-	for i := 0; i < len(t); {
-		if (t[i] == "un" || t[i] == "une") && !isNum(i+1) && !isNum(i-1) && (i == 0 || !phrase.RegexpMust(`^(piste|numero|base|unite|niveau|cap|indicatif|\w*lt|leader|equipier)$`).MatchString(t[i-1])) {
-			i++ // article
-			continue
-		}
-		if t[i] == "mille" && (i == 0 || !phrase.ReNumTk.MatchString(t[i-1])) || t[i] == "milles" && false {
-			n, j := 1000, i+1
-			if x, y, ok := hundred(j); ok {
-				n, j = n+x, y
-			}
-			out, i = append(out, strconv.Itoa(n)), j
-			continue
-		}
-		n, j, ok := hundred(i)
-		if !ok {
-			out, i = append(out, t[i]), i+1
-			continue
-		}
-		// « cinq mille pieds » is an altitude; « cinq milles nord », a distance.
-		if j < len(t) && t[j] == "mille" && n > 0 && n < 100 && !(j+1 < len(t) && phrase.RegexpMust(`^(nord|sud|est|ouest|en|de|du|dans|nautiques?|a|finale)$`).MatchString(t[j+1])) && j+1 < len(t) {
-			n, j = n*1000, j+1
-			if x, y, ok := hundred(j); ok {
-				n, j = n+x, y
-			}
-		}
-		out, i = append(out, strconv.Itoa(n)), j
-	}
-	return out
-}
 
 type frRewrite struct {
 	re *regexp.Regexp

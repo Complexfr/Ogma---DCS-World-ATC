@@ -5,7 +5,6 @@ import (
 	"bytes"
 	"compress/gzip"
 	"encoding/json"
-	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -18,9 +17,7 @@ import (
 	"ogma/internal/adapter/store"
 	"ogma/internal/adapter/voice"
 	"ogma/internal/app/logs"
-	"ogma/internal/domain/analysis"
 	"ogma/internal/domain/phrase"
-	"ogma/internal/domain/station"
 	"ogma/internal/domain/traffic"
 )
 
@@ -97,7 +94,34 @@ func (a *Reports) makeReport() report {
 	a.Session.SaveFlight()
 	a.Session.RecSave()
 	a.Mu.Unlock()
-	recs, known := map[string][]logs.RecEvent{}, []string{} // nicknames read from recorded flights
+	recs, known := a.recordings()
+	a.Mu.Lock()
+	r := &draft{dir: a.Dir, s: a.newScrubber(known), files: map[string][]byte{}, recs: recs, want: map[string]bool{}}
+	list := slices.Clone(a.Defects.List)
+	set := a.reportSettings()
+	plane, link := traffic.PlaneName(a.Plane), a.LinkV
+	_, dcs, _ := a.Rights.DcsState()
+	field, m := a.E.F.Name, a.E.F.Map
+	a.Mu.Unlock()
+
+	r.p("Ogma %s report, %s", online.Version, time.Now().Format("02/01/2006 15:04"))
+	r.p("Contents: reported faults, latest flights, phrases not understood, last crash, useful settings.")
+	r.p("Removed: names, nicknames, addresses, codes, folders. No voice recording.")
+	r.p("What you said on the radio is included, as text.")
+	r.p("")
+	r.p("DCS: %s. Aircraft: %s. Link: %d. Airfield: %s (%s).", logs.StatusEnglish(dcs), phrase.Or(plane, "unknown"), link, field, m)
+	r.settings(set)
+	r.faults(list)
+	r.flights()
+	r.missed()
+	r.crash()
+	r.log()
+	return report{r.s.clean(r.t.String()), r.files}
+}
+
+// recordings reads the recorded flights, and the nicknames they contain.
+func (a *Reports) recordings() (recs map[string][]logs.RecEvent, known []string) {
+	recs, known = map[string][]logs.RecEvent{}, []string{}
 	for _, id := range store.FlightIDs(a.Dir, ".rec") {
 		ev, _ := logs.ReadRec(logs.RecPath(a.Dir, id))
 		recs[id] = ev
@@ -107,139 +131,7 @@ func (a *Reports) makeReport() report {
 			}
 		}
 	}
-	a.Mu.Lock()
-	s := a.newScrubber(known)
-	list := slices.Clone(a.Defects.List)
-	set := a.reportSettings()
-	plane, link := traffic.PlaneName(a.Plane), a.LinkV
-	_, dcs, _ := a.Rights.DcsState()
-	field, m := a.E.F.Name, a.E.F.Map
-	a.Mu.Unlock()
-
-	files := map[string][]byte{}
-	add := func(name string, v any) {
-		b, _ := json.MarshalIndent(v, "", " ")
-		files[name] = []byte(s.clean(string(b)))
-	}
-	var t strings.Builder
-	p := func(f string, x ...any) { fmt.Fprintf(&t, f+"\n", x...) }
-	p("Ogma %s report, %s", online.Version, time.Now().Format("02/01/2006 15:04"))
-	p("Contents: reported faults, latest flights, phrases not understood, last crash, useful settings.")
-	p("Removed: names, nicknames, addresses, codes, folders. No voice recording.")
-	p("What you said on the radio is included, as text.")
-	p("")
-	p("DCS: %s. Aircraft: %s. Link: %d. Airfield: %s (%s).", logs.StatusEnglish(dcs), phrase.Or(plane, "unknown"), link, field, m)
-	p("")
-	p("SETTINGS")
-	keys := []string{}
-	for k := range set {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-	for _, k := range keys {
-		p("  %s: %v", k, set[k])
-	}
-	for i := range list {
-		list[i] = list[i].InEnglish()
-	}
-	since := time.Now().AddDate(0, 0, -30).Format("2006-01-02 15:04:05")
-	list = slices.DeleteFunc(list, func(d logs.Defect) bool { return d.At < since })
-	p("")
-	p("REPORTED FAULTS: %d", len(list))
-	want := map[string]bool{}
-	for i := len(list) - 1; i >= 0; i-- {
-		d := list[i]
-		if d.Flight != "" && len(want) < reportFlights {
-			want[d.Flight] = true
-		}
-		p("")
-		p("  %s, version %s, %s", d.At, d.Version, d.Mode)
-		if d.Text != "" {
-			p("  Remark: %s", d.Text)
-		}
-		p("  %s, %s, phase %s, station %s, frequencies %s", phrase.Or(d.Plane, "unknown aircraft"), phrase.Or(d.Place, d.Field), phrase.Or(d.Phase, "unknown"), phrase.Or(d.Station, "none"), phrase.Or(station.Mhz(d.Tuned), "unknown"))
-		p("  %d ft, %d kt, track %03d, runway %s, wind %s, QNH %d", d.AltFt, d.GS, d.Hdg, phrase.Or(d.Runway, "?"), phrase.Or(d.Wind, "unknown"), d.QNH)
-		for _, x := range d.Near {
-			p("  Nearby: %s", x)
-		}
-		for _, x := range d.Lines {
-			lost := ""
-			if x.Lost != "" {
-				lost = " [not received: " + x.Lost + "]"
-			}
-			p("    %s %-6s %s%s", x.Time, whoEnglish(x.Who), x.Text, lost)
-		}
-	}
-	if len(list) > 0 {
-		add("faults.json", list)
-	}
-
-	l := store.FlightFiles(a.Dir, ".json")
-	slices.Reverse(l)
-	for _, f := range l { // the last flight, then those of the reported defects
-		if len(want) == 0 {
-			want[strings.TrimSuffix(filepath.Base(f), ".json")] = true
-		}
-	}
-	for _, f := range l {
-		id := strings.TrimSuffix(filepath.Base(f), ".json")
-		var fl analysis.Flight
-		b, err := os.ReadFile(f)
-		if !want[id] || err != nil || json.Unmarshal(b, &fl) != nil {
-			continue
-		}
-		p("")
-		p("FLIGHT %s, %s, %s, score %.1f", id, phrase.Or(fl.Plane, "Phraseology training"), fl.Field, fl.Score)
-		for _, x := range fl.Lines {
-			p("  %s %-6s %s", x.Time, whoEnglish(x.Who), logs.LogEnglish(x.Who, x.Text))
-		}
-		if r, ok := logs.ReadRerun(logs.RerunPath(a.Dir, id)); ok && r.Before != "" {
-			p("  Replayed with %s, compared with %s: %d identical answers, %d different.", r.Result.Version, r.Before, r.Same, len(r.Diffs))
-		}
-		if ev := recs[id]; len(ev) > 0 {
-			files["flights/"+id+".rec"] = scrubRec(ev, s)
-		}
-	}
-
-	if b, err := os.ReadFile(store.DataPath(a.Dir, "not-understood.jsonl")); err == nil {
-		x := strings.Split(strings.TrimSpace(string(b)), "\n")
-		if len(x) > 60 {
-			x = x[len(x)-60:]
-		}
-		p("")
-		p("PHRASES NOT UNDERSTOOD, MOST RECENT")
-		for _, y := range x {
-			var v map[string]string
-			if json.Unmarshal([]byte(y), &v) == nil {
-				p("  %s, %s: %s", phrase.Clip(strings.Replace(v["date"], "T", " ", 1), 16), v["phase"], v["entendu"])
-			}
-		}
-	}
-	if b, err := os.ReadFile(logs.CrashFile(a.Dir)); err == nil {
-		p("")
-		p("LAST CRASH")
-		for _, y := range strings.Split(strings.TrimSpace(string(b)), "\n") {
-			p("  %s", y)
-		}
-	}
-	if b, err := os.ReadFile(filepath.Join(a.Dir, "ogma.log")); err == nil {
-		p("")
-		p("LOG")
-		x := strings.Split(string(b), "\n")
-		if len(x) > 3000 {
-			x = x[len(x)-3000:]
-		}
-		done := map[string]string{} // the same lines often come back
-		for _, y := range x {
-			if reLogLine.MatchString(y) && slices.ContainsFunc(logKept, func(k string) bool { return strings.HasPrefix(y[20:], k) }) {
-				if done[y[20:]] == "" {
-					done[y[20:]] = TechEnglish(y[20:])
-				}
-				p("  %s", y[:20]+done[y[20:]])
-			}
-		}
-	}
-	return report{s.clean(t.String()), files}
+	return
 }
 
 // scrubRec rewrites a recording without the names.

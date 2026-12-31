@@ -55,6 +55,35 @@ func (a *Settings) Load() {
 
 // Apply passes the settings to the engine (lock held).
 func (a *Settings) Apply() {
+	a.checkRadio()
+	a.setField()
+	a.Areas.SetAreas()
+	a.E.Moods, a.E.Tasks.Missions = a.Cfg.Moods, a.Cfg.Missions
+	a.E.Slips, a.E.Relief = a.Cfg.Slips, a.Cfg.Relief
+	a.E.Surprises.Surprise, a.E.Surprises.Often = a.Cfg.Surprise, ambiance.SurpriseEvery(a.Cfg.Often)
+	a.Cfg.Awacs = desk.AwacsWord(a.Cfg.Awacs)
+	a.Boards.SetAwacs()
+	a.Channels.SetBook()
+	a.E.Range = a.Cfg.Range && (!a.Cfg.Shared || a.Cfg.Group) // in "Shared" mode, SRS handles the range
+	a.setCodes()
+	a.checkWindow()
+	a.E.French = a.FrenchOn()
+	phrase.UsPoint.Store(a.E.Us())
+	a.setPlan()
+	if a.Cfg.InHg {
+		a.Cfg.Press, a.Cfg.InHg = "inhg", false
+	}
+	a.E.InHg, a.E.HPa = a.Cfg.Press == "inhg", a.Cfg.Press == "hpa"
+	a.E.Force, a.E.Tr.OwnPilot = a.Cfg.Runway, a.Cfg.Pilot
+	a.setPilot()
+	if a.Cfg.PTT.Joy > 0 { // setting from previous versions
+		a.Cfg.JoyPTT, a.Cfg.PTT = a.Cfg.PTT, desktop.PTT{}
+	}
+	a.PttName, a.JoyName = desktop.KeyName(a.Cfg.PTT), desktop.KeyName(a.Cfg.JoyPTT)
+}
+
+// checkRadio corrects the callsign, the voices, the subtitles and the addresses (lock held).
+func (a *Settings) checkRadio() {
 	a.Cfg.Callsign = strings.Join(strings.Fields(strings.ReplaceAll(a.Cfg.Callsign, "|", " ")), " ")
 	if a.Cfg.Callsign == "" {
 		a.Cfg.Callsign = "Colt 1-1"
@@ -80,6 +109,10 @@ func (a *Settings) Apply() {
 	a.Cfg.GroupCode, a.Cfg.GroupAddr = srs.GroupCode(a.Cfg.GroupCode), strings.TrimSpace(a.Cfg.GroupAddr)
 	a.Cfg.Volume, a.Cfg.Speed = geo.Clamp(a.Cfg.Volume, 0, 1.5), geo.Clamp(a.Cfg.Speed, 0.7, 1.6)
 	a.Cfg.Threads = int(geo.Clamp(float64(a.Cfg.Threads), 1, 16))
+}
+
+// setField applies the airfield and the runway, or forgets them if they do not exist (lock held).
+func (a *Settings) setField() {
 	if m, n, ok := strings.Cut(a.Cfg.Field, "|"); ok && geo.FieldNamed(m, n) != nil {
 		if f := geo.FieldNamed(m, n); f != a.E.F.Main() && !a.Field.Called {
 			a.E.SetField(f)
@@ -92,14 +125,10 @@ func (a *Settings) Apply() {
 	} else if s != a.E.F {
 		a.E.Strips.SetStrip(s)
 	}
-	a.Areas.SetAreas()
-	a.E.Moods, a.E.Tasks.Missions = a.Cfg.Moods, a.Cfg.Missions
-	a.E.Slips, a.E.Relief = a.Cfg.Slips, a.Cfg.Relief
-	a.E.Surprises.Surprise, a.E.Surprises.Often = a.Cfg.Surprise, ambiance.SurpriseEvery(a.Cfg.Often)
-	a.Cfg.Awacs = desk.AwacsWord(a.Cfg.Awacs)
-	a.Boards.SetAwacs()
-	a.Channels.SetBook()
-	a.E.Range = a.Cfg.Range && (!a.Cfg.Shared || a.Cfg.Group) // in "Shared" mode, SRS handles the range
+}
+
+// setCodes gives the engine the military codes, off if they are not valid (lock held).
+func (a *Settings) setCodes() {
 	if a.E.Codes.Auth = a.Cfg.Auth; a.E.Codes.Auth.On {
 		if n, err := a.E.Codes.Auth.Normal(); err == nil {
 			a.E.Codes.Auth = n
@@ -107,6 +136,11 @@ func (a *Settings) Apply() {
 			a.E.Codes.Auth.On = false
 		}
 	}
+}
+
+// checkWindow corrects the airfield looked up, the key of the window in DCS and the copilot
+// (lock held).
+func (a *Settings) checkWindow() {
 	if m, n, ok := strings.Cut(a.Cfg.Look, "|"); a.Cfg.Look != cockpit.LookDep && a.Cfg.Look != cockpit.LookNear && (!ok || geo.FieldNamed(m, n) == nil) {
 		a.Cfg.Look = ""
 	}
@@ -116,8 +150,10 @@ func (a *Settings) Apply() {
 	if a.Cfg.Copilot != radio.CopRead && a.Cfg.Copilot != radio.CopAll {
 		a.Cfg.Copilot = ""
 	}
-	a.E.French = a.FrenchOn()
-	phrase.UsPoint.Store(a.E.Us())
+}
+
+// setPlan applies the requested level and destination, or the filed flight plan (lock held).
+func (a *Settings) setPlan() {
 	a.Cfg.PlanLevel = int(geo.Clamp(float64(a.Cfg.PlanLevel), 0, 60000))
 	a.E.Plans.Plan = model.FlightPlan{Level: a.Cfg.PlanLevel}
 	if m, n, ok := strings.Cut(a.Cfg.PlanDest, "|"); ok {
@@ -126,11 +162,10 @@ func (a *Settings) Apply() {
 	if f := a.Plans.Book.Mine; f != nil {
 		a.E.Plans.Plan = a.Plans.EnginePlan(f)
 	}
-	if a.Cfg.InHg {
-		a.Cfg.Press, a.Cfg.InHg = "inhg", false
-	}
-	a.E.InHg, a.E.HPa = a.Cfg.Press == "inhg", a.Cfg.Press == "hpa"
-	a.E.Force, a.E.Tr.OwnPilot = a.Cfg.Runway, a.Cfg.Pilot
+}
+
+// setPilot gives the engine the names the pilot may use (lock held).
+func (a *Settings) setPilot() {
 	p := a.E.Pilot("own", a.Cfg.Callsign)
 	p.Names = []string{a.Cfg.Callsign}
 	name := a.Cfg.Pilot
@@ -140,10 +175,6 @@ func (a *Settings) Apply() {
 	if n := phrase.RadioName(name); len(n) > 2 {
 		p.Names = append(p.Names, n)
 	}
-	if a.Cfg.PTT.Joy > 0 { // setting from previous versions
-		a.Cfg.JoyPTT, a.Cfg.PTT = a.Cfg.PTT, desktop.PTT{}
-	}
-	a.PttName, a.JoyName = desktop.KeyName(a.Cfg.PTT), desktop.KeyName(a.Cfg.JoyPTT)
 }
 
 // Reset starts a new session (source change or button).

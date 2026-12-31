@@ -197,63 +197,76 @@ func (a *Wingmates) Missiles(m dcs.ExportMsg, now time.Time) {
 			continue
 		}
 		id, _ := r[0].(string)
-		lat, _ := r[2].(float64)
-		lon, _ := r[3].(float64)
-		alt, _ := r[4].(float64)
 		here[id] = true
-		pos := a.E.F.Local(lat, lon)
-		d := math.Hypot(pos.Sub(me).Len(), alt-o.AltFt*geo.Ft)
-		t := a.threats[id]
-		if t == nil {
-			t = &threat{pos: pos, last: pos, alt: alt, at: now, min: d, dist: d, mine: d < 150}
-			a.threats[id] = t
-			continue
-		}
-		dt := now.Sub(t.at).Seconds()
-		if dt < 0.02 {
-			continue
-		}
-		t.closing = 0.5*t.closing + 0.5*(t.dist-d)/dt
-		v := pos.Sub(t.pos)
-		t.seen++
-		t.pos, t.alt, t.at, t.dist, t.min = pos, alt, now, d, math.Min(t.min, d)
-		if t.mine || t.closing < 100 || t.seen < 4 || v.Len() < 1 {
-			continue
-		}
-		to := me.Sub(pos)
-		aim := to.Len() < 500 || math.Abs(geo.AngDiff(v.Hdg(), to.Hdg())) < 25 // pointing at you, lead included
-		if !t.said && aim && d < 25*geo.Nm && d > 800 {
-			t.said, t.clock = true, phrase.Clock(pos.Sub(me).Hdg(), o.Trk)
-			hour, _, _ := strings.Cut(t.clock, " ")
-			a.Bord(byTrainer, fmt.Sprintf("Missile, %s, %s.", t.clock, phrase.Miles(d)), fmt.Sprintf("Missile, %s heures, %s.", hour, strings.Replace(phrase.Miles(d), "mile", "mille", 1)))
-		} else if t.said && !t.near && aim && d < 2.5*geo.Nm {
-			t.near = true
-			a.Bord(byTrainer, "Break now.", "Break maintenant.")
-		}
+		a.followMissile(id, r, me, now)
 	}
 	for id, t := range a.threats {
-		gone := !here[id]
-		past := t.said && t.closing < -50 && t.dist > t.min+500
-		if !gone && !past {
-			continue
-		}
-		if gone && now.Sub(t.at) < 300*time.Millisecond {
-			continue // one-frame gap
-		}
-		delete(a.threats, id)
-		if past && !gone {
-			a.threats[id] = &threat{pos: t.pos, at: now, mine: true, dist: t.dist, min: t.min} // already judged, no longer tracked
-		}
-		if !t.said {
-			continue
-		}
-		// Gone while still closing, less than half a second away: hit.
-		if gone && t.closing > 100 && t.dist < math.Max(250, t.closing*0.6) || t.min < 20 {
-			a.Bord(byTrainer, "You would have been hit.", "Tu aurais été touché.")
-			a.Session.Note("vol", "Missile : touché, venu de "+strings.Replace(t.clock, " o'clock", " h", 1)+".", nil)
-			continue
-		}
-		a.Bord(byTrainer, fmt.Sprintf("Missile defeated, closest %d meters.", phrase.Round(t.min, 10)), fmt.Sprintf("Missile évité, passé à %d mètres.", phrase.Round(t.min, 10)))
-		a.Session.Note("vol", fmt.Sprintf("Missile évité, passé à %d m.", phrase.Round(t.min, 10)), nil)
+		a.judgeMissile(id, t, !here[id], now)
 	}
+}
+
+// followMissile updates a missile from its line in the export; me is your position.
+func (a *Wingmates) followMissile(id string, r []any, me geo.Vec, now time.Time) {
+	lat, _ := r[2].(float64)
+	lon, _ := r[3].(float64)
+	alt, _ := r[4].(float64)
+	pos := a.E.F.Local(lat, lon)
+	d := math.Hypot(pos.Sub(me).Len(), alt-a.E.Tr.Own.AltFt*geo.Ft)
+	t := a.threats[id]
+	if t == nil {
+		a.threats[id] = &threat{pos: pos, last: pos, alt: alt, at: now, min: d, dist: d, mine: d < 150}
+		return
+	}
+	dt := now.Sub(t.at).Seconds()
+	if dt < 0.02 {
+		return
+	}
+	t.closing = 0.5*t.closing + 0.5*(t.dist-d)/dt
+	v := pos.Sub(t.pos)
+	t.seen++
+	t.pos, t.alt, t.at, t.dist, t.min = pos, alt, now, d, math.Min(t.min, d)
+	if t.mine || t.closing < 100 || t.seen < 4 || v.Len() < 1 {
+		return
+	}
+	a.warnMissile(t, v, me)
+}
+
+// warnMissile announces a missile coming at you, then the moment to turn; v is its last move.
+func (a *Wingmates) warnMissile(t *threat, v, me geo.Vec) {
+	to, d := me.Sub(t.pos), t.dist
+	aim := to.Len() < 500 || math.Abs(geo.AngDiff(v.Hdg(), to.Hdg())) < 25 // pointing at you, lead included
+	if !t.said && aim && d < 25*geo.Nm && d > 800 {
+		t.said, t.clock = true, phrase.Clock(t.pos.Sub(me).Hdg(), a.E.Tr.Own.Trk)
+		hour, _, _ := strings.Cut(t.clock, " ")
+		a.Bord(byTrainer, fmt.Sprintf("Missile, %s, %s.", t.clock, phrase.Miles(d)), fmt.Sprintf("Missile, %s heures, %s.", hour, strings.Replace(phrase.Miles(d), "mile", "mille", 1)))
+	} else if t.said && !t.near && aim && d < 2.5*geo.Nm {
+		t.near = true
+		a.Bord(byTrainer, "Break now.", "Break maintenant.")
+	}
+}
+
+// judgeMissile says whether a missile hit, once it is gone or past you.
+func (a *Wingmates) judgeMissile(id string, t *threat, gone bool, now time.Time) {
+	past := t.said && t.closing < -50 && t.dist > t.min+500
+	if !gone && !past {
+		return
+	}
+	if gone && now.Sub(t.at) < 300*time.Millisecond {
+		return // one-frame gap
+	}
+	delete(a.threats, id)
+	if past && !gone {
+		a.threats[id] = &threat{pos: t.pos, at: now, mine: true, dist: t.dist, min: t.min} // already judged, no longer tracked
+	}
+	if !t.said {
+		return
+	}
+	// Gone while still closing, less than half a second away: hit.
+	if gone && t.closing > 100 && t.dist < math.Max(250, t.closing*0.6) || t.min < 20 {
+		a.Bord(byTrainer, "You would have been hit.", "Tu aurais été touché.")
+		a.Session.Note("vol", "Missile : touché, venu de "+strings.Replace(t.clock, " o'clock", " h", 1)+".", nil)
+		return
+	}
+	a.Bord(byTrainer, fmt.Sprintf("Missile defeated, closest %d meters.", phrase.Round(t.min, 10)), fmt.Sprintf("Missile évité, passé à %d mètres.", phrase.Round(t.min, 10)))
+	a.Session.Note("vol", fmt.Sprintf("Missile évité, passé à %d m.", phrase.Round(t.min, 10)), nil)
 }

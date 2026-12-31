@@ -252,11 +252,11 @@ func splitProps(s string) []string {
 	return append(l, b.String())
 }
 
-// number reads a number of the stream. Go also accepts "NaN" and "Inf": the state sent to
-// the window could not be written with them.
+// number reads a number of the stream. Go also accepts "NaN", "Inf" and huge numbers: the
+// state sent to the window could not be written with them.
 func number(s string) (float64, bool) {
 	f, err := strconv.ParseFloat(s, 64)
-	if err != nil || math.IsNaN(f) || math.IsInf(f, 0) {
+	if err != nil || !(math.Abs(f) < 1e12) {
 		return 0, false
 	}
 	return f, true
@@ -278,20 +278,7 @@ func (a *Acmi) Line(s string) {
 		return
 	}
 	if p[0] == "0" {
-		for _, x := range p[1:] {
-			k, v, _ := strings.Cut(x, "=")
-			f, _ := number(v)
-			switch k {
-			case "ReferenceLongitude":
-				a.refLon = f
-			case "ReferenceLatitude":
-				a.refLat = f
-			case "PlaybackDelay":
-				a.Delay = f
-			case "Author":
-				a.Author = v
-			}
-		}
+		a.global(p[1:])
 		return
 	}
 	o := a.objs[p[0]]
@@ -300,39 +287,64 @@ func (a *Acmi) Line(s string) {
 		a.objs[p[0]] = o
 	}
 	for _, x := range p[1:] {
-		k, v, ok := strings.Cut(x, "=")
-		if !ok {
-			continue
-		}
-		switch k {
-		case "T":
-			t := strings.Split(v, "|")
-			set := func(i int, dst *float64, have *bool, off float64) {
-				if i < len(t) && t[i] != "" {
-					if f, ok := number(t[i]); ok {
-						*dst, *have = f+off, true
-					}
-				}
-			}
-			set(0, &o.lon, &o.haveLon, a.refLon)
-			set(1, &o.lat, &o.haveLat, a.refLat)
-			set(2, &o.alt, &o.haveAlt, 0)
-		case "AGL":
-			if f, ok := number(v); ok {
-				o.agl = f
-			}
-		case "Type":
-			o.typ = v
-		case "Name":
-			o.name = v
-		case "Coalition":
-			o.side = v
-		case "Heading":
-			o.hdg, _ = number(v)
-		case "Pilot":
-			o.pilot = v
+		if k, v, ok := strings.Cut(x, "="); ok {
+			a.update(o, k, v)
 		}
 	}
+}
+
+// global reads the properties of the whole stream.
+func (a *Acmi) global(p []string) {
+	for _, x := range p {
+		k, v, _ := strings.Cut(x, "=")
+		f, _ := number(v)
+		switch k {
+		case "ReferenceLongitude":
+			a.refLon = f
+		case "ReferenceLatitude":
+			a.refLat = f
+		case "PlaybackDelay":
+			a.Delay = f
+		case "Author":
+			a.Author = v
+		}
+	}
+}
+
+// update changes one property of an object.
+func (a *Acmi) update(o *tacObj, k, v string) {
+	switch k {
+	case "T":
+		a.move(o, strings.Split(v, "|"))
+	case "AGL":
+		if f, ok := number(v); ok {
+			o.agl = f
+		}
+	case "Type":
+		o.typ = v
+	case "Name":
+		o.name = v
+	case "Coalition":
+		o.side = v
+	case "Heading":
+		o.hdg, _ = number(v)
+	case "Pilot":
+		o.pilot = v
+	}
+}
+
+// move reads a position: longitude, latitude and altitude. An empty value has not changed.
+func (a *Acmi) move(o *tacObj, t []string) {
+	set := func(i int, dst *float64, have *bool, off float64) {
+		if i < len(t) && t[i] != "" {
+			if f, ok := number(t[i]); ok {
+				*dst, *have = f+off, true
+			}
+		}
+	}
+	set(0, &o.lon, &o.haveLon, a.refLon)
+	set(1, &o.lat, &o.haveLat, a.refLat)
+	set(2, &o.alt, &o.haveAlt, 0)
 }
 
 func (a *Acmi) Objects() (l, ships []traffic.Obs) {

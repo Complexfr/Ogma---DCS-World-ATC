@@ -291,43 +291,51 @@ func (e *Engine) nordoTick(p *model.Pilot, o *traffic.Track) bool {
 	if !p.Nordo {
 		return false
 	}
-	away := o.Pos.Sub(e.F.Center()).Len()
 	if p.Rwy == "" {
 		p.Rwy, _ = e.Runways()
 	}
-	if o.Ground {
-		switch on := o.OnRunway(e.F); {
-		case p.NordoAir: // back
-			if on {
-				if o.GS < 25 {
-					e.light(p, "ground", "off")
-				}
-				return true
+	switch {
+	case o.Ground:
+		e.nordoGround(p, o)
+	case p.NordoAir:
+		e.nordoFlight(p, o)
+	case o.Agl(e.F) > 300:
+		p.NordoAir, p.Signal, p.Phase = true, "", model.PhDep
+		p.NordoOut = false
+	}
+	return true
+}
+
+// nordoGround gives the light signals on the ground.
+func (e *Engine) nordoGround(p *model.Pilot, o *traffic.Track) {
+	switch on := o.OnRunway(e.F); {
+	case p.NordoAir: // back
+		if on {
+			if o.GS < 25 {
+				e.light(p, "ground", "off")
 			}
-			e.light(p, "ground", "back")
-			p.Nordo, p.NordoAir, p.Phase = false, false, model.PhNew
-		case on && o.GS > 40:
+			return
+		}
+		e.light(p, "ground", "back")
+		p.Nordo, p.NordoAir, p.Phase = false, false, model.PhNew
+	case on && o.GS > 40:
+		p.Phase = model.PhTakeoff
+	case on || o.Pos.Sub(e.HoldPos(p, p.Rwy)).Len() < 150:
+		if why, _ := e.Runway.TakeoffBlock(p, p.Rwy); why != "" {
+			e.light(p, "ground", "stop")
+		} else {
 			p.Phase = model.PhTakeoff
-		case on || o.Pos.Sub(e.HoldPos(p, p.Rwy)).Len() < 150:
-			if why, _ := e.Runway.TakeoffBlock(p, p.Rwy); why != "" {
-				e.light(p, "ground", "stop")
-			} else {
-				p.Phase = model.PhTakeoff
-				e.light(p, "ground", "go")
-			}
-		default:
-			p.Phase = model.PhTaxi
-			e.light(p, "ground", "taxi")
+			e.light(p, "ground", "go")
 		}
-		return true
+	default:
+		p.Phase = model.PhTaxi
+		e.light(p, "ground", "taxi")
 	}
-	if !p.NordoAir {
-		if o.Agl(e.F) > 300 {
-			p.NordoAir, p.Signal, p.Phase = true, "", model.PhDep
-			p.NordoOut = false
-		}
-		return true
-	}
+}
+
+// nordoFlight gives the light signals to an aircraft that comes back to land.
+func (e *Engine) nordoFlight(p *model.Pilot, o *traffic.Track) {
+	away := o.Pos.Sub(e.F.Center()).Len()
 	if away > 8*geo.Nm {
 		p.NordoOut = true
 	}
@@ -338,7 +346,7 @@ func (e *Engine) nordoTick(p *model.Pilot, o *traffic.Track) bool {
 		if e.RunwayBusy(p) != nil || e.HeadOn(p) != nil {
 			p.Phase = model.PhPattern
 			e.light(p, "air", "wait")
-			return true
+			return
 		}
 		p.Phase = model.PhCleared
 		e.light(p, "air", "land")
@@ -346,7 +354,6 @@ func (e *Engine) nordoTick(p *model.Pilot, o *traffic.Track) bool {
 		p.Phase = model.PhPattern
 		e.light(p, "air", "return")
 	}
-	return true
 }
 
 // rocked detects wing rocking: three clear reversals in six seconds.

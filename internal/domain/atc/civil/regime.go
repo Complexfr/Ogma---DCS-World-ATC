@@ -34,15 +34,43 @@ func (e *Regimes) Regime(p *model.Pilot, q nlu.Parsed) {
 		e.Say(p, "", "", "unable, no civil or military radar control in this area")
 		return
 	}
-	reg, rule := model.RegimeOf(q.Norm)
+	reg, rule := wantedRegime(p, q)
+	air := o != nil && !o.Ground
+	if d := model.AnyDest(q.Norm, e.F); d != nil && (d != e.F.Main() || air) {
+		p.IFR.Dest = d
+	}
+	if o != nil && o.Ground || o == nil && p.Phase == model.PhNew {
+		e.departRegime(p, q, reg, rule)
+		return
+	}
+	if o != nil && rule == "V" && o.AltFt > float64(z.VFRMax)+300 {
+		e.Say(p, "", "", "unable V F R above %s, descend or request I F R", e.Lvl(z.VFRMax))
+		return
+	}
+	if p.Svc != "" && p.Svc != station.OfRegime(reg) {
+		e.passRegime(p, q, reg, rule)
+		return
+	}
+	e.startRegime(p, q, reg, rule)
+}
+
+// usualRegime is the regime of the position in contact.
+func usualRegime(p *model.Pilot) string {
+	if p.Svc == station.Military {
+		return station.CAM
+	}
+	return station.CAG
+}
+
+// wantedRegime reads the regime and the flight rules requested; what is not said does
+// not change.
+func wantedRegime(p *model.Pilot, q nlu.Parsed) (reg, rule string) {
+	reg, rule = model.RegimeOf(q.Norm)
 	if reg == "" {
 		reg = p.Reg
 	}
 	if reg == "" {
-		reg = station.CAG
-		if p.Svc == station.Military {
-			reg = station.CAM
-		}
+		reg = usualRegime(p)
 	}
 	if rule == "" {
 		if rule = p.Rule; rule == "" || rule == "T" && reg == station.CAG {
@@ -52,54 +80,53 @@ func (e *Regimes) Regime(p *model.Pilot, q nlu.Parsed) {
 			}
 		}
 	}
-	air := o != nil && !o.Ground
-	if d := model.AnyDest(q.Norm, e.F); d != nil && (d != e.F.Main() || air) {
-		p.IFR.Dest = d
-	}
-	if o != nil && o.Ground || o == nil && p.Phase == model.PhNew {
-		// On the ground, the regime goes with the departure clearance.
-		p.Reg, p.Rule = reg, rule
-		if rule == "I" {
-			e.Instruments.clearance(p, q)
-			return
-		}
-		p.IFR.On = false
-		e.Transponder.CodeFor(p)
-		sq := ""
-		if p.Code != "" {
-			sq = ", squawk " + p.Code
-			if reg == station.CAM {
-				sq += e.Transponder.MilModes(p, true)
-			}
-		}
-		e.Say(p, "clearance", "", "%s approved%s, when airborne and clear of the zone %s", z.RegimeText(reg, rule), sq, e.Contact(p, z.Station(station.OfRegime(reg)), e.ZoneFreqs(z, station.OfRegime(reg))))
+	return
+}
+
+// departRegime gives the regime on the ground: it goes with the departure clearance.
+func (e *Regimes) departRegime(p *model.Pilot, q nlu.Parsed, reg, rule string) {
+	p.Reg, p.Rule = reg, rule
+	if rule == "I" {
+		e.Instruments.clearance(p, q)
 		return
 	}
-	if o != nil && rule == "V" && o.AltFt > float64(z.VFRMax)+300 {
-		e.Say(p, "", "", "unable V F R above %s, descend or request I F R", e.Lvl(z.VFRMax))
-		return
+	p.IFR.On = false
+	e.Transponder.CodeFor(p)
+	sq := ""
+	if p.Code != "" {
+		sq = ", squawk " + p.Code
+		if reg == station.CAM {
+			sq += e.Transponder.MilModes(p, true)
+		}
 	}
-	if svc := station.OfRegime(reg); p.Svc != "" && p.Svc != svc {
-		w := q
-		w.Station, w.Svc, w.Norm = nil, "", strings.ToLower(reg)+" "+map[string]string{"V": "vfr", "I": "ifr", "T": "tactical"}[rule]
-		if p.IFR.Dest != nil {
-			w.Norm += " to " + nlu.Joined(p.IFR.Dest.Name)
-		}
-		if v := LevelOf(q.Norm); v > 0 {
-			p.IFR.Level = v
-		}
-		w.Intent, w.Score, w.Request = "regime", 1, true
-		p.Want = &w
-		end := ""
-		if p.Reg != "" && p.Reg != reg {
-			end = z.RegimeText(p.Reg, p.Rule) + " terminated, "
-		}
-		p.Zone = geo.ZoneOf[e.F]
-		e.Transfer(p, svc)
-		e.Say(p, "contact", "", "roger, %s%s", end, e.Contact(p, p.Zone.Station(svc), e.ZoneFreqs(p.Zone, svc)))
-		return
+	z := e.Zone(p)
+	e.Say(p, "clearance", "", "%s approved%s, when airborne and clear of the zone %s", z.RegimeText(reg, rule), sq, e.Contact(p, z.Station(station.OfRegime(reg)), e.ZoneFreqs(z, station.OfRegime(reg))))
+}
+
+// passRegime hands the request off to the position in charge of the regime.
+func (e *Regimes) passRegime(p *model.Pilot, q nlu.Parsed, reg, rule string) {
+	z, svc, w := e.Zone(p), station.OfRegime(reg), q
+	w.Station, w.Svc, w.Norm = nil, "", strings.ToLower(reg)+" "+map[string]string{"V": "vfr", "I": "ifr", "T": "tactical"}[rule]
+	if p.IFR.Dest != nil {
+		w.Norm += " to " + nlu.Joined(p.IFR.Dest.Name)
 	}
-	old := p.Rule
+	if v := LevelOf(q.Norm); v > 0 {
+		p.IFR.Level = v
+	}
+	w.Intent, w.Score, w.Request = "regime", 1, true
+	p.Want = &w
+	end := ""
+	if p.Reg != "" && p.Reg != reg {
+		end = z.RegimeText(p.Reg, p.Rule) + " terminated, "
+	}
+	p.Zone = geo.ZoneOf[e.F]
+	e.Transfer(p, svc)
+	e.Say(p, "contact", "", "roger, %s%s", end, e.Contact(p, p.Zone.Station(svc), e.ZoneFreqs(p.Zone, svc)))
+}
+
+// startRegime applies the regime to a flight in contact with the right position.
+func (e *Regimes) startRegime(p *model.Pilot, q nlu.Parsed, reg, rule string) {
+	o, z, old := e.Track(p), e.Zone(p), p.Rule
 	p.StopIFR(true)
 	p.Reg, p.Rule, p.IFR.On = reg, rule, rule == "I"
 	p.Phase, p.Pending, p.Vector, p.Via = model.PhEnroute, "", false, ""
@@ -155,73 +182,25 @@ func (e *Regimes) ToField(f *geo.Airfield) geo.Vec { return e.F.Local(f.Geo(f.Ce
 func (e *Regimes) Enroute(p *model.Pilot, q nlu.Parsed) bool {
 	o := e.Track(p)
 	if o != nil && o.Ground {
-		switch q.Intent {
-		case "radiocheck", "sayagain", "wind", "altimeter", "info", "mayday", "ack", "affirm", "negative":
-			return false
-		}
-		e.Transfer(p, station.Ground)
-		e.Say(p, "contact", "", "you are on the ground, %s", e.On(p, station.Ground))
-		return true
+		return e.notAirborne(p, q)
 	}
-	reg := station.CAG
-	if p.Svc == station.Military {
-		reg = station.CAM
-	}
+	reg := usualRegime(p)
 	dest := model.AnyDest(q.Norm, e.F)
 	switch q.Intent {
 	case "hello", "airborne", "inbound", "position":
-		if q.Intent == "inbound" && (dest != nil || p.Phase == model.PhEnroute) {
-			break
-		}
-		if p.Phase == model.PhEnroute && p.Reg == reg {
-			if q.Intent != "airborne" {
-				e.Say(p, "", "", "roger")
-				return true
-			}
-		}
-		if p.Reg == reg && p.Rule != "" || p.IFR.On {
-			q.Norm = strings.ToLower(reg)
-			e.Regime(p, q)
+		if q.Intent != "inbound" || dest == nil && p.Phase != model.PhEnroute {
+			e.enrouteHello(p, q, reg)
 			return true
 		}
-		seen := "identified, "
-		if strings.Contains(p.Pre, "ident") {
-			seen = "" // already said
-		}
-		if reg == station.CAM {
-			e.Say(p, "", "", "%ssay V F R, I F R or tactical", seen)
-		} else {
-			e.Say(p, "", "", "%ssay V F R or I F R and destination", seen)
-		}
-		return true
 	case "ifr":
 		n := " " + q.Norm + " "
 		app := strings.Contains(n, "approach") || strings.Contains(n, " ils ") || strings.Contains(n, "talkdown")
 		if !app {
-			q.Norm += " " + strings.ToLower(reg) + " ifr"
-			e.Regime(p, q)
+			e.regimeAs(p, q, q.Norm+" "+strings.ToLower(reg)+" ifr")
 			return true
 		}
-	case "opsdone":
-		if dest == nil && p.Rule == "T" {
-			e.Say(p, "", "", "roger, operations complete, say destination and V F R or I F R")
-			return true
-		}
-		q.Norm += " ifr"
-		e.Regime(p, q)
-		return true
-	case "leave":
-		p.Reg, p.Rule = "", ""
-		p.Phase = model.PhLeft
-		p.StopIFR(false)
-		e.Say(p, "", "", "radar service terminated, %sfrequency change approved, good day", e.SquawkVFR(p))
-		return true
-	case "cancelifr":
-		q.Norm = strings.ToLower(reg) + " vfr"
-		e.Regime(p, q)
-		return true
-	case "follow":
-		e.Say(p, "", "", "traffic service, %sreport leaving the frequency%s", e.QnhText(), e.TrafficTail(p))
+	case "opsdone", "leave", "cancelifr", "follow":
+		e.enrouteChange(p, q, reg, dest)
 		return true
 	case "holding":
 		if o != nil {
@@ -232,7 +211,72 @@ func (e *Regimes) Enroute(p *model.Pilot, q nlu.Parsed) bool {
 	default:
 		return false
 	}
-	// Return to an airfield: approach takes over.
+	e.backToField(p, q, dest)
+	return true
+}
+
+// notAirborne sends an aircraft still on the ground to the ground controller. False: the
+// reply common to all stations will do.
+func (e *Regimes) notAirborne(p *model.Pilot, q nlu.Parsed) bool {
+	switch q.Intent {
+	case "radiocheck", "sayagain", "wind", "altimeter", "info", "mayday", "ack", "affirm", "negative":
+		return false
+	}
+	e.Transfer(p, station.Ground)
+	e.Say(p, "contact", "", "you are on the ground, %s", e.On(p, station.Ground))
+	return true
+}
+
+// regimeAs answers as if the pilot had requested a regime with these words.
+func (e *Regimes) regimeAs(p *model.Pilot, q nlu.Parsed, norm string) {
+	q.Norm = norm
+	e.Regime(p, q)
+}
+
+// enrouteHello answers the first call, or asks for the flight rules.
+func (e *Regimes) enrouteHello(p *model.Pilot, q nlu.Parsed, reg string) {
+	if p.Phase == model.PhEnroute && p.Reg == reg && q.Intent != "airborne" {
+		e.Say(p, "", "", "roger")
+		return
+	}
+	if p.Reg == reg && p.Rule != "" || p.IFR.On {
+		e.regimeAs(p, q, strings.ToLower(reg))
+		return
+	}
+	seen := "identified, "
+	if strings.Contains(p.Pre, "ident") {
+		seen = "" // already said
+	}
+	if reg == station.CAM {
+		e.Say(p, "", "", "%ssay V F R, I F R or tactical", seen)
+	} else {
+		e.Say(p, "", "", "%ssay V F R or I F R and destination", seen)
+	}
+}
+
+// enrouteChange ends or changes the service given to the flight.
+func (e *Regimes) enrouteChange(p *model.Pilot, q nlu.Parsed, reg string, dest *geo.Airfield) {
+	switch q.Intent {
+	case "opsdone":
+		if dest == nil && p.Rule == "T" {
+			e.Say(p, "", "", "roger, operations complete, say destination and V F R or I F R")
+			return
+		}
+		e.regimeAs(p, q, q.Norm+" ifr")
+	case "leave":
+		p.Reg, p.Rule = "", ""
+		p.Phase = model.PhLeft
+		p.StopIFR(false)
+		e.Say(p, "", "", "radar service terminated, %sfrequency change approved, good day", e.SquawkVFR(p))
+	case "cancelifr":
+		e.regimeAs(p, q, strings.ToLower(reg)+" vfr")
+	case "follow":
+		e.Say(p, "", "", "traffic service, %sreport leaving the frequency%s", e.QnhText(), e.TrafficTail(p))
+	}
+}
+
+// backToField hands off to the approach of the airfield where the flight returns.
+func (e *Regimes) backToField(p *model.Pilot, q nlu.Parsed, dest *geo.Airfield) {
 	f := dest
 	if f == nil {
 		f = p.IFR.Dest
@@ -245,7 +289,6 @@ func (e *Regimes) Enroute(p *model.Pilot, q nlu.Parsed) bool {
 	w.Norm = strings.TrimSpace(strings.ReplaceAll(" "+w.Norm+" ", " "+nlu.Joined(f.Name)+" ", " "))
 	p.Want = &w
 	e.toApproach(p, f, "")
-	return true
 }
 
 // toApproach hands an en-route flight over to an airfield's approach.

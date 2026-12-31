@@ -73,38 +73,47 @@ func (e *Surprises) Surprisable() *model.Pilot {
 		if x.F.Main() != e.F.Main() {
 			continue
 		}
-		// Nobody may be on short final, under guidance or in an emergency.
 		for _, p := range x.Pilots {
-			o := x.Track(p)
-			if o == nil {
-				continue
-			}
-			if p.IFR.Talk || p.Phase == model.PhTakeoff || p.Phase == model.PhLineup || o.OnRunway(x.F) || !p.UrgentAt.IsZero() && e.Now().Sub(p.UrgentAt) < time.Hour {
-				return nil
-			}
-			if leg, d := o.Leg(x.F, p.Rwy); leg == "final" && d < 4*geo.Nm {
+			if e.delicate(x, p) {
 				return nil
 			}
 		}
 	}
 	for _, p := range e.Pilots {
-		o := e.Track(p)
-		if o == nil || model.Helo(o.Type) || !p.Contacted || p.Svc != "" && p.Svc != station.Tower && p.Svc != station.Approach && p.Svc != station.Ground || e.Now().Sub(p.LastAt) < 8*time.Second {
-			continue
-		}
-		d := o.Pos.Sub(e.F.Center()).Len()
-		switch p.Phase {
-		case model.PhInbound, model.PhPattern, model.PhCleared:
-			if !o.Ground && d < 30*geo.Nm {
-				return p
-			}
-		case model.PhTaxi, model.PhHold:
-			if o.Ground {
-				return p
-			}
+		if e.available(p) {
+			return p
 		}
 	}
 	return nil
+}
+
+// delicate says whether a pilot of x is on short final, on the runway, under guidance or
+// in an emergency: nobody may be when a surprise starts.
+func (e *Surprises) delicate(x *desk.State, p *model.Pilot) bool {
+	o := x.Track(p)
+	if o == nil {
+		return false
+	}
+	if p.IFR.Talk || p.Phase == model.PhTakeoff || p.Phase == model.PhLineup || o.OnRunway(x.F) || !p.UrgentAt.IsZero() && e.Now().Sub(p.UrgentAt) < time.Hour {
+		return true
+	}
+	leg, d := o.Leg(x.F, p.Rwy)
+	return leg == "final" && d < 4*geo.Nm
+}
+
+// available says whether a pilot, in contact with the airfield, is taxiing or arriving.
+func (e *Surprises) available(p *model.Pilot) bool {
+	o := e.Track(p)
+	if o == nil || model.Helo(o.Type) || !p.Contacted || p.Svc != "" && p.Svc != station.Tower && p.Svc != station.Approach && p.Svc != station.Ground || e.Now().Sub(p.LastAt) < 8*time.Second {
+		return false
+	}
+	switch p.Phase {
+	case model.PhInbound, model.PhPattern, model.PhCleared:
+		return !o.Ground && o.Pos.Sub(e.F.Center()).Len() < 30*geo.Nm
+	case model.PhTaxi, model.PhHold:
+		return o.Ground
+	}
+	return false
 }
 
 // realTraffic: a very real aircraft is landing or taking off, the fiction steps aside.
