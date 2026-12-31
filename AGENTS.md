@@ -36,7 +36,7 @@ go test -run '^TestName$' ./internal/domain/atc   # one test
 - **Lock**: `a.mu` (`internal/app`) protects `App` and `Engine`. Comments say "lock held" when the caller must hold
   it. Use `a.under(func() {...})` or `locked(a, func() T {...})`, never a bare `Lock` without `defer`:
   net/http recovers panics, and a kept lock freezes the program. No network or disk wait under it
-  (saving a flight still does: do not add others).
+  (saving or deleting small files still does: do not add others).
 - **Privacy**: the microphone never leaves the PC. Reports go through `scrubber`. Log lines reach a
   report only if their prefix is in `logKept` (`report.go`): change both together.
 - **Safety in DCS**: scripts talk to 127.0.0.1 only and change nothing in the mission unless the
@@ -67,8 +67,8 @@ main.go ──> internal/app ──> internal/adapter/* ──> internal/domain/
   the voice and the microphone through the interfaces of `ports.go`.
 - **`internal/testkit`** is for tests only: `simkit` flies the simulator, `testkit` has the fake SRS
   server and `Path`, which finds a file of the repository.
-- `go run ./tools/check` refuses an import that goes the wrong way, in every file whatever its build
-  tags; the domain may only import the standard packages listed there. The compiler refuses cycles.
+- `go run ./tools/check` refuses an import that goes the wrong way, in every file except tests, whatever
+  its build tags; the domain may only import the standard packages listed there. The compiler refuses cycles.
 - Domain packages, from the lowest: `station`, `geo`, `phrase`, `traffic`, `french`, `nlu`, `atc`,
   `sim`, `analysis`. A function goes in the lowest package that has all it needs.
 - Export a name only if another package uses it. A field exported in a structure sent as JSON needs

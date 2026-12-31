@@ -96,33 +96,7 @@ func (s scrubber) clean(t string) string {
 // reportSettings keeps only the settings that change how the ATC works.
 func (a *App) reportSettings() map[string]any {
 	c := a.cfg
-	return map[string]any{"mode": a.modeName(), "source": c.Source, "recognition": c.Model, "voices ready": inEnglish(a.voiceOK), "ATC language": c.Lang, "window language": a.uiLang(), "copilot": c.Copilot, "frequencies enforced": c.RealFreq, "SRS keys": c.SrsKeys, "range": c.Range, "chosen airfield": c.Field, "chosen runway": c.Runway, "presets": c.Presets, "controller slips": c.Slips, "shift change": c.Relief, "missions": c.Missions, "zones": c.Areas, "AI aircraft": c.AIOrders, "military codes": c.Auth.On, "pressure": c.Press, "tuned to the voice": c.Tune != (voice.Tune{}), "subtitles": !c.SubsOff}
-}
-
-// inEnglish translates a text of the window, as far as its translations go.
-func inEnglish(s string) string {
-	if e, ok := strings.CutPrefix(s, "erreur : "); ok {
-		return "error: " + trText("en", e)
-	}
-	if s == "chargement" {
-		return "loading"
-	}
-	if t := trText("en", s); t != s {
-		return t
-	}
-	return strings.TrimSuffix(trText("en", s+"."), ".")
-}
-
-// reportLine gives in English who speaks, and what Ogma itself wrote. What was said on
-// the radio stays as it was.
-func reportLine(who, text string) (string, string) {
-	if who == "vol" || who == "info" {
-		text = inEnglish(text)
-	}
-	if w := map[string]string{"moi": "pilot", "vol": "flight", "bord": "crew"}[who]; w != "" {
-		who = w
-	}
-	return who, text
+	return map[string]any{"mode": a.modeName(), "source": c.Source, "recognition": c.Model, "voices ready": statusEnglish(a.voiceOK), "ATC language": c.Lang, "window language": a.uiLang(), "copilot": c.Copilot, "frequencies enforced": c.RealFreq, "SRS keys": c.SrsKeys, "range": c.Range, "chosen airfield": c.Field, "chosen runway": c.Runway, "presets": c.Presets, "controller slips": c.Slips, "shift change": c.Relief, "missions": c.Missions, "zones": c.Areas, "AI aircraft": c.AIOrders, "military codes": c.Auth.On, "pressure": c.Press, "tuned to the voice": c.Tune != (voice.Tune{}), "subtitles": !c.SubsOff}
 }
 
 type report struct {
@@ -167,7 +141,7 @@ func (a *App) makeReport() report {
 	p("Removed: names, nicknames, addresses, codes, folders. No voice recording.")
 	p("What you said on the radio is included, as text.")
 	p("")
-	p("DCS: %s. Aircraft: %s. Link: %d. Airfield: %s (%s).", inEnglish(dcs), phrase.Or(plane, "unknown"), link, field, m)
+	p("DCS: %s. Aircraft: %s. Link: %d. Airfield: %s (%s).", statusEnglish(dcs), phrase.Or(plane, "unknown"), link, field, m)
 	p("")
 	p("SETTINGS")
 	keys := []string{}
@@ -177,6 +151,9 @@ func (a *App) makeReport() report {
 	sort.Strings(keys)
 	for _, k := range keys {
 		p("  %s: %v", k, set[k])
+	}
+	for i := range list {
+		list[i] = list[i].inEnglish()
 	}
 	since := time.Now().AddDate(0, 0, -30).Format("2006-01-02 15:04:05")
 	list = slices.DeleteFunc(list, func(d defect) bool { return d.At < since })
@@ -203,8 +180,7 @@ func (a *App) makeReport() report {
 			if x.Lost != "" {
 				lost = " [not received: " + x.Lost + "]"
 			}
-			who, text := reportLine(x.Who, x.Text)
-			p("    %s %-6s %s%s", x.Time, who, text, lost)
+			p("    %s %-6s %s%s", x.Time, whoEnglish(x.Who), x.Text, lost)
 		}
 	}
 	if len(list) > 0 {
@@ -228,8 +204,7 @@ func (a *App) makeReport() report {
 		p("")
 		p("FLIGHT %s, %s, %s, score %.1f", id, phrase.Or(fl.Plane, "Phraseology training"), fl.Field, fl.Score)
 		for _, x := range fl.Lines {
-			who, text := reportLine(x.Who, x.Text)
-			p("  %s %-6s %s", x.Time, who, text)
+			p("  %s %-6s %s", x.Time, whoEnglish(x.Who), logEnglish(x.Who, x.Text))
 		}
 		if r, ok := readRerun(rerunPath(a.dir, id)); ok && r.Before != "" {
 			p("  Replayed with %s, compared with %s: %d identical answers, %d different.", r.Result.Version, r.Before, r.Same, len(r.Diffs))

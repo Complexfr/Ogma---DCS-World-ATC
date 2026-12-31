@@ -538,9 +538,21 @@ func rerunAll(dir, skip string) {
 		} else if fl := flown(ev); fl.Version != online.Version {
 			rep = res.against(fl)
 		}
-		if b, err := json.Marshal(rep); err == nil {
-			store.ReplaceFile(rerunPath(dir, id), b)
-		}
+		saveRerun(dir, id, rep)
+	}
+}
+
+// saveRerun keeps a comparison, unless the flight was deleted meanwhile: the window runs
+// in another program.
+func saveRerun(dir, id string, rep recReport) {
+	b, err := json.Marshal(rep)
+	if err != nil || !store.Exists(recPath(dir, id)) {
+		return
+	}
+	f := rerunPath(dir, id)
+	store.ReplaceFile(f, b)
+	if !store.Exists(recPath(dir, id)) {
+		os.Remove(f)
 	}
 }
 

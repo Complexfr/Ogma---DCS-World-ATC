@@ -165,6 +165,7 @@ type App struct {
 	syn              speaker
 	recName          string
 	recTune          voice.Tune
+	calibClears      int                   // times the voice test was deleted
 	tuning, tuneText string                // tuning to the voice: progress, result
 	online           *online.Release       // newer version published
 	upErr            string                // why the update failed

@@ -5,8 +5,8 @@ import (
 	"log"
 	"os"
 	"path/filepath"
-	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -67,11 +67,59 @@ func (f savedFile) Save(b []byte) error   { return ReplaceFile(string(f), b) }
 func Remove(dir, name string) error {
 	var errs []error
 	for _, n := range names(name) {
-		if err := os.Remove(filepath.Join(dir, n)); err != nil && !errors.Is(err, os.ErrNotExist) {
+		errs = append(errs, remove(filepath.Join(dir, n)))
+	}
+	return errors.Join(errs...)
+}
+
+// remove deletes a file, with what an interrupted save may have left. A missing file is
+// not an error.
+func remove(f string) error {
+	var errs []error
+	for _, x := range []string{f, f + tmpExt} {
+		if err := os.Remove(x); err != nil && !errors.Is(err, os.ErrNotExist) {
 			errs = append(errs, err)
 		}
 	}
 	return errors.Join(errs...)
+}
+
+// RemoveIn deletes files of a folder of the data folder, wherever they are.
+func RemoveIn(dir, folder string, files ...string) error {
+	var errs []error
+	for _, d := range folders(dir, folder) {
+		if _, err := readDir(d); err != nil {
+			errs = append(errs, err)
+			continue
+		}
+		for _, f := range files {
+			errs = append(errs, Remove(d, f))
+		}
+	}
+	return errors.Join(errs...)
+}
+
+// PathIn gives the path of a file of a folder of the data folder, wherever and under
+// whatever name an older version left it.
+func PathIn(dir, folder, name string) string {
+	for _, d := range folders(dir, folder) {
+		for _, n := range names(name) {
+			if f := filepath.Join(d, n); Exists(f) {
+				return f
+			}
+		}
+	}
+	return filepath.Join(DataPath(dir, folder), name)
+}
+
+// readDir lists a folder that may not exist. A link whose destination is missing, such
+// as an unplugged disk, is an error: its files are only out of reach.
+func readDir(d string) ([]os.DirEntry, error) {
+	l, err := os.ReadDir(d)
+	if errors.Is(err, os.ErrNotExist) && !there(d) {
+		err = nil
+	}
+	return l, err
 }
 
 // names gives the current name of a file or folder, then the former one if there is
@@ -83,16 +131,16 @@ func names(name string) []string {
 	return []string{name}
 }
 
-// Folders gives the places where the files of a folder may be: the old one stays while
+// folders gives the places where the files of a folder may be: the old one stays while
 // some of its files could not be moved.
-func Folders(dir, name string) (l []string) {
+func folders(dir, name string) (l []string) {
 	for _, n := range names(name) {
 		l = append(l, filepath.Join(dir, n))
 	}
 	return
 }
 
-func flightDirs(dir string) []string { return Folders(dir, "flights") }
+func flightDirs(dir string) []string { return folders(dir, "flights") }
 
 // FlightID is the format of the name of a flight, its start time. Nothing else in the
 // folder belongs to Ogma.
@@ -102,7 +150,7 @@ const FlightID = "2006-01-02 15-04-05"
 func flightFile(name string) (id, ext string) {
 	x := filepath.Ext(name)
 	id = strings.TrimSuffix(name, x)
-	if _, err := time.Parse(FlightID, id); err != nil {
+	if t, err := time.Parse(FlightID, id); err != nil || t.Format(FlightID) != id { // Parse alone is lenient
 		return "", ""
 	}
 	for _, e := range flightExts {
@@ -166,9 +214,7 @@ func DeleteFlight(dir, id string) error {
 	for _, d := range flightDirs(dir) {
 		for _, e := range flightExts {
 			for _, x := range extNames(e) {
-				if err := os.Remove(filepath.Join(d, id+x)); err != nil && !errors.Is(err, os.ErrNotExist) {
-					errs = append(errs, err)
-				}
+				errs = append(errs, remove(filepath.Join(d, id+x)))
 			}
 		}
 	}
@@ -179,12 +225,10 @@ func DeleteFlight(dir, id string) error {
 // missing.
 func ownFlightFiles(dir string) (l []string, err error) {
 	for _, d := range flightDirs(dir) {
-		files, e := os.ReadDir(d)
-		if e != nil && !errors.Is(e, os.ErrNotExist) {
-			err = errors.Join(err, e)
-		}
+		files, e := readDir(d)
+		err = errors.Join(err, e)
 		for _, f := range files {
-			if _, x := flightFile(f.Name()); x != "" {
+			if _, x := flightFile(strings.TrimSuffix(f.Name(), tmpExt)); x != "" {
 				l = append(l, filepath.Join(d, f.Name()))
 			}
 		}
@@ -198,15 +242,18 @@ func HasFlights(dir string) bool {
 	return len(l) > 0 || err != nil
 }
 
-// ClearFlights deletes every flight, even one with only a recording.
+// ClearFlights deletes every flight, even one with only a recording. It looks again
+// until nothing is left: the replay runs in another program and may just have written.
 func ClearFlights(dir string) error {
-	l, err := ownFlightFiles(dir)
-	for _, f := range l {
-		if e := os.Remove(f); !errors.Is(e, os.ErrNotExist) {
-			err = errors.Join(err, e)
+	for {
+		l, err := ownFlightFiles(dir)
+		for _, f := range l {
+			err = errors.Join(err, remove(f))
+		}
+		if len(l) == 0 || err != nil {
+			return err
 		}
 	}
-	return err
 }
 
 // there tells whether the name is taken, even by a broken link.
@@ -241,79 +288,66 @@ func MigrateData(dir string) {
 			log.Printf("data: %s left aside, %s is already there", filepath.Base(old), filepath.Base(name))
 		}
 	}
-	// ours gives the new name of a file or folder of Ogma, "" for the rest.
-	merge := func(folder string, ours func(f string, e os.DirEntry) string) {
-		old, name := filepath.Join(dir, OldNames[folder]), filepath.Join(dir, folder)
-		if !ownDir(old) || !ownDir(name) {
-			return
-		}
-		l, _ := os.ReadDir(old)
-		for _, e := range l {
-			f := filepath.Join(old, e.Name())
-			if n := ours(f, e); n != "" {
-				rename(f, filepath.Join(name, n))
-			}
-		}
-		os.Remove(old) // only if it is now empty
-	}
-	inside := func(dir string, names ...string) {
-		for _, n := range names {
-			rename(filepath.Join(dir, OldNames[n]), filepath.Join(dir, n))
-		}
-	}
-	// What is already in the new folder first: it wins over the old folder.
-	for _, d := range flightDirs(dir) {
-		l, _ := os.ReadDir(d)
-		for _, e := range l {
-			if id, x := flightFile(e.Name()); x != "" && filepath.Ext(e.Name()) != x {
-				rename(filepath.Join(d, e.Name()), filepath.Join(d, id+x))
-			}
-		}
-	}
-	for _, d := range Folders(dir, "models") {
-		inside(d, modelNames...)
-	}
-	for _, d := range Folders(dir, "calibration") {
-		inside(d, "results.json")
-	}
-	merge("flights", func(_ string, e os.DirEntry) string {
-		if id, x := flightFile(e.Name()); x != "" && e.Type().IsRegular() {
-			return id + x
-		}
-		return ""
-	})
-	merge("calibration", func(_ string, e os.DirEntry) string {
-		if n := newName(e.Name()); e.Type().IsRegular() && (n == "results.json" || reTake.MatchString(n)) {
-			return n
-		}
-		return ""
-	})
-	// A voice pack moves as a whole, and only if it is complete.
-	merge("models", func(f string, e os.DirEntry) string {
-		if ownDir(f) && Exists(filepath.Join(f, "ok")) {
-			return newName(e.Name())
-		}
-		return ""
-	})
 	for name := range OldNames {
 		if name != "results.json" && !slices.Contains(modelNames, name) {
-			inside(dir, name)
+			rename(filepath.Join(dir, OldNames[name]), filepath.Join(dir, name))
+		}
+	}
+	// settle gives a file of a folder its place and its name. If there are several, the
+	// one Ogma reads is chosen before anything moves, even if it is in use: names are in
+	// order of preference, and the new folder comes before the old one.
+	settle := func(folder string, names []string, ours func(f string) bool) {
+		var found []string
+		for _, d := range folders(dir, folder) {
+			for _, n := range names {
+				if f := filepath.Join(d, n); ours(f) {
+					found = append(found, f)
+				}
+			}
+		}
+		if len(found) == 0 {
+			return
+		}
+		f, to := found[0], filepath.Join(DataPath(dir, folder), names[0])
+		if f != to && (filepath.Dir(f) == filepath.Dir(to) || ownDir(filepath.Dir(f)) && ownDir(filepath.Dir(to))) {
+			rename(f, to)
+		}
+		for _, x := range found[1:] {
+			log.Printf("data: %s left aside, there is a more recent one", filepath.Base(x))
+		}
+	}
+	file := func(f string) bool {
+		st, err := os.Lstat(f)
+		return err == nil && st.Mode().IsRegular()
+	}
+	// A voice pack moves as a whole, and only if it is complete.
+	pack := func(f string) bool { return ownDir(f) && Exists(filepath.Join(f, "ok")) }
+	for _, x := range flightExts {
+		for _, id := range FlightIDs(dir, x) {
+			var l []string
+			for _, n := range extNames(x) {
+				l = append(l, id+n)
+			}
+			settle("flights", l, file)
+		}
+	}
+	settle("calibration", names("results.json"), file)
+	for i := range 99 {
+		settle("calibration", []string{strconv.Itoa(i+1) + ".wav"}, file)
+	}
+	for _, n := range modelNames {
+		settle("models", names(n), pack)
+	}
+	libs, _ := filepath.Glob(filepath.Join(dir, OldNames["models"], "lib-*"))
+	for _, f := range libs {
+		settle("models", []string{filepath.Base(f)}, pack)
+	}
+	for _, n := range []string{"flights", "calibration", "models"} {
+		if old := filepath.Join(dir, OldNames[n]); ownDir(old) {
+			os.Remove(old) // only if it is empty
 		}
 	}
 }
 
 // modelNames are the voice packs renamed in the models folder.
 var modelNames = []string{"voice-libritts", "voice-upmc", "listen-parakeet-110m", "listen-parakeet-0.6b-v2", "listen-parakeet-0.6b-v3"}
-
-// reTake is the name of a phrase read in "Test my voice".
-var reTake = regexp.MustCompile(`^\d+\.wav$`)
-
-// newName gives the current name of a file or folder.
-func newName(old string) string {
-	for name, o := range OldNames {
-		if o == old {
-			return name
-		}
-	}
-	return old
-}

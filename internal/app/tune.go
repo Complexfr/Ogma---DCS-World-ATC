@@ -4,10 +4,10 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 
+	"ogma/internal/adapter/store"
 	"ogma/internal/adapter/voice"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/nlu"
@@ -94,7 +94,7 @@ func tuneSearch(l []tuneCase, call string, f *geo.Airfield, load func(blank floa
 
 func (a *App) calibCases() (l []tuneCase) {
 	for i, p := range calibPhrases {
-		if b, err := os.ReadFile(filepath.Join(a.calibDir(), strconv.Itoa(i+1)+".wav")); err == nil {
+		if b, err := os.ReadFile(store.PathIn(a.dir, "calibration", strconv.Itoa(i+1)+".wav")); err == nil {
 			if pcm, rate := voice.Unwav(b); len(pcm) > 0 {
 				l = append(l, tuneCase{p, pcm, rate})
 			}

@@ -78,7 +78,7 @@ func (a *App) calibDir() string { return store.DataPath(a.dir, "calibration") }
 
 func (a *App) loadCalib() {
 	a.calib = map[int]calibResult{}
-	if b, err := os.ReadFile(store.DataPath(a.calibDir(), "results.json")); err == nil {
+	if b, err := os.ReadFile(store.PathIn(a.dir, "calibration", "results.json")); err == nil {
 		json.Unmarshal(b, &a.calib)
 	}
 }
@@ -128,7 +128,7 @@ func (a *App) calibTalk(n int) error {
 		return nil
 	}
 	a.calibRec = 0
-	field, call := a.e.F, a.cfg.Callsign
+	field, call, clears := a.e.F, a.cfg.Callsign, a.calibClears
 	a.mu.Unlock()
 	pcm := m.Stop()
 	if len(pcm) < desktop.MicRate*7/10 {
@@ -142,25 +142,27 @@ func (a *App) calibTalk(n int) error {
 	if err := os.MkdirAll(a.calibDir(), 0o755); err != nil {
 		return err
 	}
-	if err := os.WriteFile(filepath.Join(a.calibDir(), strconv.Itoa(on)+".wav"), voice.Wav(pcm, desktop.MicRate), 0o644); err != nil {
+	take := store.PathIn(a.dir, "calibration", strconv.Itoa(on)+".wav")
+	if err := os.WriteFile(take, voice.Wav(pcm, desktop.MicRate), 0o644); err != nil {
 		return err
 	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	if a.calibClears != clears { // everything was deleted while Ogma was listening again
+		return cleared(store.RemoveIn(a.dir, "calibration", filepath.Base(take)))
+	}
 	a.calib[on-1] = calibResult{p.shown(field.Name, call), text, p.check(text, call, field)}
 	b, _ := json.MarshalIndent(a.calib, "", "  ")
-	return store.ReplaceFile(store.DataPath(a.calibDir(), "results.json"), b)
+	return store.ReplaceFile(store.PathIn(a.dir, "calibration", "results.json"), b)
 }
 
 // calibClear deletes the calibration recordings (lock held).
 func (a *App) calibClear() error {
 	a.calib = map[int]calibResult{}
-	var errs []error
-	for _, d := range store.Folders(a.dir, "calibration") {
-		for i := range calibPhrases {
-			errs = append(errs, store.Remove(d, strconv.Itoa(i+1)+".wav"))
-		}
-		errs = append(errs, store.Remove(d, "results.json"))
+	a.calibClears++
+	l := []string{"results.json"}
+	for i := range calibPhrases {
+		l = append(l, strconv.Itoa(i+1)+".wav")
 	}
-	return cleared(errors.Join(errs...))
+	return cleared(store.RemoveIn(a.dir, "calibration", l...))
 }

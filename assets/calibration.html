@@ -28,7 +28,7 @@ function draw(){$('say').textContent=v.rows[cur].text;$('go').textContent=v.rec?
  $('sum').textContent=!v.ready?'Le micro ou les voix ne sont pas prêts. Regarde la fenêtre principale d\'Ogma.':v.done?v.good+' comprise'+(v.good>1?'s':'')+' sur '+v.done+' lue'+(v.done>1?'s':'')+'.':'Aucune phrase lue.';$('dir').textContent=v.done?'Dossier : '+v.dir:''}
 $('go').onclick=async()=>{const end=v.rec;busy=true;$('err').textContent='';draw();const r=await cmd('calibrer',cur);busy=false;if(r.error)$('err').textContent=r.error.charAt(0).toUpperCase()+r.error.slice(1)+'.';await load();if(end)list()};
 $('next').onclick=()=>{cur=(cur+1)%v.rows.length;list();draw()};
-const run=c=>async()=>{$('err').textContent='';const r=await cmd(c);if(r.error)$('err').textContent=r.error.charAt(0).toUpperCase()+r.error.slice(1)+'.';load()};$('tune').onclick=run('calibrer-regler');$('norm').onclick=run('calibrer-normal');
+const run=c=>async()=>{$('err').textContent='';let r;try{r=await cmd(c)}catch{$('err').textContent='Ogma ne répond plus.';return}if(r.error)$('err').textContent=r.error.charAt(0).toUpperCase()+r.error.slice(1)+'.';load()};$('tune').onclick=run('calibrer-regler');$('norm').onclick=run('calibrer-normal');
 $('clr').onclick=async()=>{if(Date.now()-armed>5000){armed=Date.now();$('clr').textContent='Cliquer encore pour effacer';setTimeout(()=>$('clr').textContent='Effacer mes enregistrements',5000);return}armed=0;await run('calibrer-zero')();cur=-1;load()};
 load();setInterval(load,250);
 </script></body></html>

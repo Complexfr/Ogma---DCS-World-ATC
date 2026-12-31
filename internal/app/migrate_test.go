@@ -1,6 +1,7 @@
 package app
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -9,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"ogma/internal/adapter/desktop"
 	"ogma/internal/adapter/store"
 	"ogma/internal/domain/french"
 )
@@ -97,6 +99,10 @@ func TestFlightsLeaveOthers(t *testing.T) {
 	if n := store.FlightIDs(a.dir, ".json"); len(n) != maxFlights || n[len(n)-1] != f.ID || store.Exists(gone[1]) {
 		t.Error("limit not applied:", len(n))
 	}
+	f.ID, f.Dirty = "2025-06-01 10-00-00", true // the clock of the PC went forward since
+	if a.saveFlight(); !store.Exists(store.FlightPath(a.dir, f.ID, ".json")) {
+		t.Error("the flight in progress was deleted")
+	}
 	if err := a.clearFlights(); err != nil || store.HasFlights(a.dir) {
 		t.Error("flights left:", err)
 	}
@@ -141,13 +147,126 @@ func TestClearOldCopies(t *testing.T) {
 }
 
 func TestReportInEnglish(t *testing.T) {
+	french := func(x string) bool { return french.IsFrench(x) || strings.ContainsAny(x, "éèàê") }
 	for _, s := range []string{"DCS connecté", "DCS connecté, position bloquée", "DCS connecté, pas encore dans un avion", "DCS connecté, sans ta position", "DCS en pause", "DCS connecté par Tacview", "DCS non connecté", "DCS lancé, non connecté", "DCS non lancé",
-		"absente", "à télécharger", "téléchargement", "chargement", "prête", "erreur : la voix de synthèse est absente", "Décollage de Batumi."} {
-		if x := inEnglish(s); x == s || french.IsFrench(x) || strings.ContainsAny(x, "éèà") {
+		"absente", "à télécharger", "téléchargement", "chargement", "prête", "erreur : la voix de synthèse est absente", "radio du cockpit éteinte", "un autre Ogma contrôle, parle-lui sur SRS"} {
+		if x := statusEnglish(s); x == s || french(x) {
 			t.Errorf("%q: %q", s, x)
 		}
 	}
-	if w, x := reportLine("moi", "Batumi, prêt au départ"); w != "pilot" || x != "Batumi, prêt au départ" {
-		t.Error("what was said is changed:", w, x)
+	for s, want := range map[string]string{
+		"Décollage de Batumi.": "Take-off from Batumi.",
+		"Atterrissage à Batumi, piste 13 : 140 kt, environ -300 ft/min en courte finale, à 250 m du seuil et 3 m de l'axe.": "Landing at Batumi, runway 13: 140 kt, about -300 ft/min on short final, 250 m from the threshold and 3 m from the centreline.",
+		"Missile évité, passé à 40 m.":    "Missile evaded, passed at 40 m.",
+		"Défaut signalé : DCS en pause":   "Fault reported: DCS en pause",
+		"Défaut signalé : je suis perdu.": "Fault reported: je suis perdu.",
+		"Défaut signalé.":                 "Fault reported.",
+	} {
+		if x := logEnglish("vol", s); x != want {
+			t.Errorf("%q: %q", s, x)
+		}
+	}
+	for _, who := range []string{"moi", "atc", "bord", "joueur"} {
+		if x := logEnglish(who, "DCS en pause"); x != "DCS en pause" {
+			t.Error("what was said is changed:", x)
+		}
+	}
+	old := defect{Mode: "Entre amis", Place: "3.2 NM, 030° de Batumi", Near: []string{"F-16C, 2.0 NM, 900 ft, en vol"}, Phase: "finale", Text: "DCS en pause", Lines: []defectLine{{Who: "moi", Text: "DCS en pause", Lost: "radio du cockpit éteinte"}}}
+	d := old.inEnglish()
+	if d.Mode != "Friends only" || d.Place != "3.2 NM, 030° from Batumi" || d.Near[0] != "F-16C, 2.0 NM, 900 ft, airborne" || d.Phase != "on final" || d.Text != old.Text || d.Lines[0].Text != old.Text || french(d.Lines[0].Lost) {
+		t.Errorf("%+v", d)
+	}
+	if old.Near[0] != "F-16C, 2.0 NM, 900 ft, en vol" || old.Lines[0].Lost != "radio du cockpit éteinte" {
+		t.Error("the stored report is changed")
+	}
+}
+
+// A replay that ends after its flight was deleted leaves nothing, nor does a failed save.
+func TestNothingAfterClear(t *testing.T) {
+	const id = "2026-12-01 10-00-00"
+	a := newApp(t.TempDir())
+	d := store.FlightDir(a.dir)
+	os.MkdirAll(d, 0o755)
+	rec := filepath.Join(d, id+".rec")
+	os.WriteFile(rec, []byte("x"), 0o644)
+	if saveRerun(a.dir, id, recReport{}); !store.Exists(rerunPath(a.dir, id)) {
+		t.Error("comparison not kept")
+	}
+	os.WriteFile(filepath.Join(d, id+".json.ogma-tmp"), []byte("private"), 0o644) // interrupted
+	if err := a.clearFlights(); err != nil {
+		t.Error(err)
+	}
+	saveRerun(a.dir, id, recReport{})
+	if l, _ := os.ReadDir(d); len(l) != 0 {
+		t.Error("left after deletion:", l)
+	}
+
+	f := a.flight()
+	f.Said, f.Dirty = 1, true
+	block := filepath.Join(store.FlightDir(a.dir), f.ID+".json")
+	os.MkdirAll(filepath.Join(block, "x"), 0o755) // cannot be replaced
+	a.saveFlight()
+	if store.Exists(block+".ogma-tmp") || !f.Dirty {
+		t.Error("failed save: temporary file left, or not tried again")
+	}
+	os.RemoveAll(block)
+	if a.saveFlight(); !store.Exists(block) || f.Dirty {
+		t.Error("not saved the second time")
+	}
+}
+
+// An unplugged disk is not an empty folder.
+func TestClearOutOfReach(t *testing.T) {
+	a, away := newApp(t.TempDir()), filepath.Join(t.TempDir(), "disk")
+	os.MkdirAll(away, 0o755)
+	for _, n := range []string{"flights", "calibration"} {
+		link := filepath.Join(a.dir, n)
+		if runtime.GOOS == "windows" {
+			if b, err := exec.Command("cmd", "/c", "mklink", "/J", link, away).CombinedOutput(); err != nil {
+				t.Fatal(err, string(b))
+			}
+		} else if err := os.Symlink(away, link); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := errors.Join(a.clearFlights(), a.calibClear()); err != nil || store.HasFlights(a.dir) {
+		t.Error("empty folders:", err)
+	}
+	os.Remove(away)
+	if a.clearFlights() == nil || a.calibClear() == nil || !store.HasFlights(a.dir) {
+		t.Error("missing disk taken for empty folders")
+	}
+}
+
+type slowEar struct {
+	recogniser
+	during func()
+}
+
+func (e slowEar) Transcribe([]float32, int) string { e.during(); return "radio check" }
+
+type fakeMic struct{ microphone }
+
+func (fakeMic) Start()          {}
+func (fakeMic) Stop() []float32 { return make([]float32, desktop.MicRate) }
+
+// Deleting the voice test while Ogma listens to a phrase deletes that phrase too.
+func TestClearWhileListening(t *testing.T) {
+	a := newApp(t.TempDir())
+	clear := false
+	a.mic, a.rec = fakeMic{}, slowEar{during: func() {
+		if clear {
+			a.under(func() { a.calibClear() })
+		}
+	}}
+	for _, clear = range []bool{false, true} {
+		for range 2 {
+			if err := a.calibTalk(0); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if n := len(a.calibCases()); (n == 0) != clear || (len(a.calib) == 0) != clear || store.Exists(filepath.Join(a.calibDir(), "results.json")) == clear {
+			t.Errorf("clear %v: %d recordings, %d results", clear, n, len(a.calib))
+		}
 	}
 }

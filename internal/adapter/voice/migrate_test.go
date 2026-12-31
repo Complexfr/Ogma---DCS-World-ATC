@@ -127,3 +127,56 @@ func TestMigrateConflict(t *testing.T) {
 		}
 	}
 }
+
+// The choice between several copies does not depend on one being in use, nor on the
+// order of the folder.
+func TestMigrateChoice(t *testing.T) {
+	const id, other = "2026-12-01 10-00-00", "2026-12-02 10-00-00"
+	d := t.TempDir()
+	at := func(f string) string { return filepath.Join(d, filepath.FromSlash(f)) }
+	for f, s := range map[string]string{
+		"flights/" + id + ".enreg": "new", "vols/" + id + ".rec": "old", "vols/" + other + ".rec": "new", "vols/" + other + ".enreg": "old",
+		"calibration/resultats.json": "new", "calibrage/results.json": "old", "calibrage/3.wav": "new",
+		"models/voix-libritts/ok": "new", "modeles/voice-libritts/ok": "old", "modeles/lib-2.0.4/ok": "new",
+		"modeles/private-project/ok": "mine", "calibrage/999.wav": "mine", "vols/2026-01-02 15-04-05.123.json": "mine", "vols/2026-01-02 5-04-05.json": "mine",
+	} {
+		os.MkdirAll(filepath.Dir(at(f)), 0o755)
+		if err := os.WriteFile(at(f), []byte(s), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	check := func(when string) {
+		t.Helper()
+		for _, f := range []string{store.FlightPath(d, id, ".rec"), store.FlightPath(d, other, ".rec"), store.PathIn(d, "calibration", "results.json"), store.PathIn(d, "calibration", "3.wav"), filepath.Join(Packs["tts"].Path(d), "ok"), filepath.Join(Packs["lib"].Path(d), "ok")} {
+			if b, err := os.ReadFile(f); string(b) != "new" {
+				t.Errorf("%s, %s: %q, %v", when, f, b, err)
+			}
+		}
+		for _, f := range []string{"modeles/private-project/ok", "calibrage/999.wav", "vols/2026-01-02 15-04-05.123.json", "vols/2026-01-02 5-04-05.json"} {
+			if !store.Exists(at(f)) {
+				t.Errorf("%s, not a file of Ogma but moved: %s", when, f)
+			}
+		}
+	}
+	check("before")
+	var busy []*os.File // Windows does not rename an open file
+	for _, f := range []string{"flights/" + id + ".enreg", "calibration/resultats.json", "models/voix-libritts/ok"} {
+		h, err := os.Open(at(f))
+		if err != nil {
+			t.Fatal(err)
+		}
+		busy = append(busy, h)
+	}
+	store.MigrateData(d)
+	check("in use")
+	for _, h := range busy {
+		h.Close()
+	}
+	store.MigrateData(d)
+	check("free")
+	for _, f := range []string{"flights/" + id + ".rec", "flights/" + other + ".rec", "calibration/results.json", "calibration/3.wav", "models/voice-libritts/ok"} {
+		if !store.Exists(at(f)) {
+			t.Error("still under its old name:", f)
+		}
+	}
+}

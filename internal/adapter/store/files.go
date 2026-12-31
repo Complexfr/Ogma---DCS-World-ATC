@@ -7,10 +7,19 @@ import (
 
 func FlightDir(dir string) string { return DataPath(dir, "flights") }
 
+// tmpExt marks a file being written.
+const tmpExt = ".ogma-tmp"
+
+// ReplaceFile writes a file in one go. After a failure the previous content stays, and
+// nothing else.
 func ReplaceFile(f string, b []byte) error {
-	tmp := f + ".ogma-tmp"
-	if err := os.WriteFile(tmp, b, 0o644); err != nil {
-		return err
+	tmp := f + tmpExt
+	err := os.WriteFile(tmp, b, 0o644)
+	if err == nil {
+		err = os.Rename(tmp, f)
 	}
-	return os.Rename(tmp, f)
+	if err != nil {
+		os.Remove(tmp)
+	}
+	return err
 }

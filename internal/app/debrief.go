@@ -139,12 +139,11 @@ func (a *App) saveFlight() {
 	if !f.Dirty {
 		return
 	}
-	f.Dirty = false
 	if os.MkdirAll(store.FlightDir(a.dir), 0o755) != nil {
 		return
 	}
 	b, _ := json.Marshal(f)
-	store.ReplaceFile(store.FlightPath(a.dir, f.ID, ".json"), b)
+	f.Dirty = store.ReplaceFile(store.FlightPath(a.dir, f.ID, ".json"), b) != nil // tried again later
 	l := store.FlightIDs(a.dir, ".json")
 	if n := len(l) - maxFlights; n > 0 {
 		for _, id := range store.FlightIDs(a.dir, "") { // also those with only a recording
