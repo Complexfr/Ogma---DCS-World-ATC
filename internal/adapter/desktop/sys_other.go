@@ -7,7 +7,6 @@ import (
 	"net/netip"
 	"os"
 	"os/exec"
-	"time"
 )
 
 func SavedGamesDirs() []string         { return nil }
@@ -17,16 +16,16 @@ func (m *Mic) Close()                  {}
 func PlayPCM(string, []float32, int, func() bool) error {
 	return errors.New("audio disponible sous Windows seulement")
 }
-func Pressed(PTT) bool              { return false }
-func ScanKey(time.Time) (PTT, bool) { return PTT{}, false }
-func ScanJoy(time.Time) (PTT, bool) { return PTT{}, false }
-func RunJoysticks()                 {}
-func KeyName(p PTT) string          { return "" }
-func DataDir() string               { return "/tmp/ogma-data" }
-func FatalBox(string)               {}
-func SrsDirs() []string             { return []string{os.Getenv("OGMA_SRS")} } // tests
-func DikToVK(int) int               { return 0 }
-func ControllerModel(string) string { return "" }
+func Pressed(PTT) bool                { return false }
+func ScanKey(func() bool) (PTT, bool) { return PTT{}, false }
+func ScanJoy(func() bool) (PTT, bool) { return PTT{}, false }
+func RunJoysticks()                   {}
+func KeyName(p PTT) string            { return "" }
+func DataDir() string                 { return "/tmp/ogma-data" }
+func FatalBox(string)                 {}
+func SrsDirs() []string               { return []string{os.Getenv("OGMA_SRS")} } // tests
+func DikToVK(int) int                 { return 0 }
+func ControllerModel(string) string   { return "" }
 
 func SysLang() string { return os.Getenv("OGMA_LANG") } // tests
 

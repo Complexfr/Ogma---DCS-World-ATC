@@ -34,7 +34,7 @@ func Main(version, news string) {
 	}
 	url := "http://" + core.UiAddr + "/"
 	l, err := net.Listen("tcp4", core.UiAddr)
-	for i := 0; err != nil && *after && i < 40; i++ { // the old version is closing
+	for i := 0; err != nil && *after && i < 60; i++ { // the old version is closing, in ten seconds at most
 		time.Sleep(250 * time.Millisecond)
 		l, err = net.Listen("tcp4", core.UiAddr)
 	}

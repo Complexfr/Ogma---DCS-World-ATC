@@ -13,6 +13,8 @@ import (
 	"runtime"
 	"slices"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -21,7 +23,6 @@ import (
 	"ogma/internal/adapter/store"
 	"ogma/internal/app/core"
 	"ogma/internal/app/logs"
-	"ogma/internal/app/voices"
 	"ogma/internal/domain/analysis"
 	"ogma/internal/testkit"
 )
@@ -31,6 +32,7 @@ type running struct {
 	*App
 	addr string
 	web  *http.Client
+	key  atomic.Bool // the key to talk with is held
 }
 
 // runApp starts Ogma with these settings and closes it at the end of the test.
@@ -53,13 +55,22 @@ func runApp(t *testing.T, change func(*core.Config)) *running {
 		t.Fatal(err)
 	}
 	r := &running{App: newApp(dir), addr: l.Addr().String(), web: &http.Client{Transport: &http.Transport{}, Timeout: 5 * time.Second}}
-	r.joysticks, r.Voices.Open = func() {}, noMic // never those of this PC
+	r.joysticks, r.Voices.Open, r.Voices.Pressed = func() {}, noMic, func(desktop.PTT) bool { return r.key.Load() } // never those of this PC
 	r.start(l)
 	t.Cleanup(r.close)
 	if r.export == nil {
-		t.Skip("port 47811 is taken: close Ogma")
+		taken(t, "port 47811 is taken: close Ogma")
 	}
+	soon(t, "Ogma looks for a microphone", func() bool { return core.Locked(r.State, func() bool { return r.MicErr != "" }) })
 	return r
+}
+
+// taken skips a test that has no port, except in CI, where nothing else uses it.
+func taken(t *testing.T, why string) {
+	if os.Getenv("CI") != "" {
+		t.Fatal(why)
+	}
+	t.Skip(why)
 }
 
 func noMic(string) (core.Microphone, error) { return nil, errors.New("no microphone here") }
@@ -164,24 +175,64 @@ func TestStartAndClose(t *testing.T) {
 	}
 }
 
-// The pilot has just spoken, or still holds the key, when Ogma closes: the message is
+// The pilot still holds the key when Ogma closes, or has just released it: the message is
 // understood, answered and saved all the same.
 func TestCloseHearing(t *testing.T) {
 	const said = "Batumi Ground, Colt 1-1, radio check"
-	for name, closing := range map[string]bool{"released before": false, "released while closing": true} {
+	for name, released := range map[string]time.Duration{"held": -1, "just released": 0, "being understood": 200 * time.Millisecond} {
 		t.Run(name, func(t *testing.T) {
 			r := runApp(t, nil)
 			r.atBatumi(t)
-			ear, mic := slowEar{during: func() { time.Sleep(250 * time.Millisecond) }, text: said}, &openMic{seconds: 2}
-			k := voices.Keying{A: r.Voices}
-			k.Set(true, 0, mic, ear)
-			if closing {
-				r.Life.Stop()
+			r.Under(func() {
+				r.Mic, r.Rec = &openMic{seconds: 2}, slowEar{during: func() { time.Sleep(250 * time.Millisecond) }, text: said}
+			})
+			r.key.Store(true)
+			soon(t, "the message is recorded", func() bool { return core.Locked(r.State, func() bool { return r.Talking }) })
+			if released >= 0 {
+				r.key.Store(false)
+				time.Sleep(released)
 			}
-			k.Set(false, 0, mic, ear)
 			r.close()
 			r.kept(t, said, "five by five")
 		})
+	}
+}
+
+// lateMic does something when it is closed, the last step before Ogma ends.
+type lateMic struct {
+	openMic
+	closing func()
+}
+
+func (m *lateMic) Close() { m.closing() }
+
+// After an update, the new version starts as soon as the port of the window is free: it must
+// not be before the flight is saved and the microphone closed.
+func TestCloseHolds(t *testing.T) {
+	r, seen := runApp(t, nil), 0
+	free := func() bool {
+		l, err := net.Listen("tcp4", r.addr)
+		if err == nil {
+			l.Close()
+		}
+		return err == nil
+	}
+	look := func() {
+		if seen++; free() {
+			t.Error("another Ogma may start already")
+		}
+	}
+	r.Under(func() { r.Mic = &lateMic{closing: look} })
+	r.Life.Go(func() {
+		<-r.Life.Done()
+		time.Sleep(200 * time.Millisecond)
+		look()
+	})
+	if r.close(); seen != 2 {
+		t.Errorf("checked %d times", seen)
+	}
+	if !free() {
+		t.Error("the port of the window is not given back")
 	}
 }
 
@@ -198,17 +249,79 @@ func TestMicClosing(t *testing.T) {
 	}
 }
 
-// The icon appears a moment after the rest: closing at that time does no harm.
+// The player changes microphone while the first one is still opening: the last choice wins,
+// whether the first one works or not.
+func TestMicLatest(t *testing.T) {
+	for _, fails := range []error{nil, errors.New("too late")} {
+		a, slow, fast := newApp(t.TempDir()), &openMic{}, &openMic{}
+		choose := func(name string) { a.Under(func() { a.Cfg.Mic = name }) }
+		a.Voices.Open = func(name string) (core.Microphone, error) {
+			if name == "fast" {
+				return fast, nil
+			}
+			choose("fast")
+			a.Voices.OpenMic()
+			if fails != nil {
+				return nil, fails
+			}
+			return slow, nil
+		}
+		choose("slow")
+		a.Voices.OpenMic()
+		if a.Mic != core.Microphone(fast) || fast.closed || a.MicErr != "" || fails == nil && !slow.closed {
+			t.Errorf("%v: the first choice replaces the last one (%q)", fails, a.MicErr)
+		}
+	}
+}
+
+// Choosing the key to talk with, and closing Ogma meanwhile: the settings do not change.
+func TestCaptureKey(t *testing.T) {
+	a, closing := newApp(t.TempDir()), false
+	defer a.Life.Stop()
+	old := a.Cfg.PTT
+	a.Voices.Pressed = func(desktop.PTT) bool { return false }
+	a.Voices.Scan = func(kind string, on func() bool) (desktop.PTT, bool) {
+		if closing {
+			a.Life.Stop()
+		}
+		return desktop.PTT{Key: 65}, on() != closing
+	}
+	pick := func() desktop.PTT {
+		a.Under(func() { a.Cfg.PTT = old })
+		if err := a.command([]byte(`{"cmd":"capture","arg":"key"}`)); err != nil {
+			t.Fatal(err)
+		}
+		soon(t, "the key is chosen", func() bool { return core.Locked(a.State, func() bool { return a.Voices.Capture == "" }) })
+		return core.Locked(a.State, func() desktop.PTT { return a.Cfg.PTT })
+	}
+	if p := pick(); p.Key != 65 {
+		t.Errorf("key not kept: %+v", p)
+	}
+	closing = true
+	if p := pick(); p != old {
+		t.Errorf("settings changed while closing: %+v", p)
+	}
+}
+
+// Two requests to quit at the same time remove the icon once, and an icon that does not
+// answer does not keep Ogma open.
 func TestLeave(t *testing.T) {
-	a, n := newApp(t.TempDir()), 0
-	bye := func() { n++ }
+	a := newApp(t.TempDir())
+	var n atomic.Int32
+	stuck := make(chan bool)
+	defer close(stuck)
+	bye := func() { n.Add(1); <-stuck }
 	set := make(chan bool)
-	go func() { a.farewell.Store(&bye); close(set) }()
-	a.leave()
+	go func() { a.farewell.Store(&bye); close(set) }() // the icon appears a moment after the rest
 	<-set
-	n = 0
-	if a.leave(); n != 1 || !a.Life.Over() {
-		t.Errorf("icon removed %d times, closed: %t", n, a.Life.Over())
+	var all sync.WaitGroup
+	for range 3 {
+		all.Go(a.leave)
+	}
+	from := time.Now()
+	all.Wait()
+	if d := time.Since(from); n.Load() != 1 || !a.Life.Over() || d > 3*time.Second {
+		t.Errorf("icon removed %d times, closed: %t, in %s", n.Load(), a.Life.Over(), d)
 	}
 }
 
@@ -269,12 +382,44 @@ func TestWindowServer(t *testing.T) {
 	}
 }
 
+// Ogma closes while the page of the phone opens: its port is given back all the same.
+func TestPhoneClosing(t *testing.T) {
+	try := func() error {
+		l, err := net.Listen("tcp4", ":47813")
+		if err == nil {
+			l.Close()
+		}
+		return err
+	}
+	if err := try(); err != nil {
+		taken(t, "port 47813 is taken")
+	}
+	for i := range 300 { // the two only meet from time to time
+		a := emptyApp()
+		a.Cfg.Phone, a.Cfg.PhoneKey = true, "abcdefghjkmn"
+		ready := make(chan bool)
+		go func() {
+			ready <- true
+			for from := time.Now(); time.Since(from) < time.Duration(i%100)*time.Microsecond; { // too short to sleep
+			}
+			a.Life.Stop()
+		}()
+		<-ready
+		a.Under(a.Phone.SetPhone)
+		a.Under(a.Phone.Close)
+		a.Life.End(time.Second)
+		if err := try(); err != nil {
+			t.Fatalf("attempt %d: %v", i, err)
+		}
+	}
+}
+
 // The page of the phone opens with its secret address only, and disabling it cuts the
 // phones already connected.
 func TestPhoneServer(t *testing.T) {
 	r := runApp(t, func(c *core.Config) { c.Phone, c.PhoneKey = true, "abcdefghjkmn" })
 	if s := core.Locked(r.State, r.Phone.PhoneView); s["err"] == "port 47813 déjà utilisé" {
-		t.Skip("port 47813 is taken")
+		taken(t, "port 47813 is taken")
 	}
 	ask := func(method, path, body string) (int, string) {
 		q, _ := http.NewRequest(method, "http://127.0.0.1:47813"+path, strings.NewReader(body))

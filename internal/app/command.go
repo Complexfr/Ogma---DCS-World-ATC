@@ -213,23 +213,22 @@ func (a *App) captureButton(c request) {
 		return
 	}
 	a.Voices.Capture = c.Arg
-	go a.captured(c.Arg)
+	a.Life.Go(func() { a.captured(c.Arg) })
 }
 
 // captured keeps the button pressed within ten seconds; kind is "key" or "joy".
 func (a *App) captured(kind string) {
-	time.Sleep(300 * time.Millisecond)
-	scan := desktop.ScanKey
-	if kind == "joy" {
-		scan = desktop.ScanJoy
-	}
-	p, ok := scan(time.Now().Add(10 * time.Second))
-	for ok && desktop.Pressed(p) {
-		time.Sleep(15 * time.Millisecond)
+	a.Life.Pause(300 * time.Millisecond)
+	end := time.Now().Add(10 * time.Second)
+	p, ok := a.Voices.Scan(kind, func() bool { return time.Now().Before(end) && !a.Life.Over() })
+	for ok && a.Voices.Pressed(p) && a.Life.Pause(15*time.Millisecond) {
 	}
 	a.Mu.Lock()
 	defer a.Mu.Unlock()
 	a.Voices.Capture = ""
+	if a.Life.Over() { // the settings no longer change
+		return
+	}
 	if !ok {
 		if kind == "joy" {
 			a.Add("info", "Aucun bouton de joystick détecté.", "")

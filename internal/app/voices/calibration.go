@@ -145,6 +145,9 @@ func (a *Calibration) TuneVoice() error {
 			a.tuning = fmt.Sprintf("%d %%", done*100/all)
 			a.Mu.Unlock()
 		})
+		if a.Life.Over() { // the settings no longer change
+			return
+		}
 		a.Mu.Lock()
 		a.tuning = ""
 		switch {

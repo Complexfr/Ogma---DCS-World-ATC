@@ -50,7 +50,11 @@ go test -run '^TestName$' ./internal/domain/atc   # one test
 - **Background work** starts with `a.Life.Go`, waits with `a.Life.Pause` or `a.Life.Every`, never with a
   bare `go` loop or `time.Sleep`: closing Ogma stops it and waits for it, two seconds at most (`close`, in
   `app/running.go`). What opens a port, a file or a connection is closed there too, and must check that Ogma
-  is not already closing. Tests never open the real microphone: they set `Voices.Open`.
+  is not already closing: `a.Life.Go` returns false then. The port of the window is freed last, because an
+  updated Ogma starts as soon as it is free. Tests never use the real microphone or keyboard: they set
+  `Voices.Open`, `Pressed` and `Scan` (only `TestWindowsAudio` does, if `OGMA_WIN` is set).
+- **Fixed ports**: a test that listens on 47811 or 47813, or starts a whole Ogma (`runApp`), goes in the
+  `ports` list of `tools/check/main.go`.
 - **Privacy**: the microphone never leaves the PC. Reports go through `scrubber`. Log lines reach a
   report only if their prefix is in `logKept` (`app/reports`): change both together.
 - **Safety in DCS**: scripts talk to 127.0.0.1 only and change nothing in the mission unless the

@@ -83,6 +83,9 @@ func (a *Updates) Upgrade() error {
 			a.upPart = max(0.001, float64(n)/float64(v.Size))
 			a.Mu.Unlock()
 		})
+		if a.Life.Over() { // the player quits: a complete download is installed at the next start
+			return
+		}
 		if err == nil {
 			err = desktop.ApplyUpdate()
 		}

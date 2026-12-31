@@ -3,6 +3,7 @@ package app
 import (
 	"encoding/json"
 	"io"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -80,7 +81,9 @@ type App struct {
 	joysticks func()                 // follows the joysticks of the PC, for as long as the program runs
 	export    io.Closer              // messages from DCS
 	window    *http.Server           // pages of the window
+	door      net.Listener           // where the window connects: while it is open, no other Ogma starts
 	farewell  atomic.Pointer[func()] // what the icon does before Ogma closes, nil without an icon
+	leaving   sync.Once
 	closing   sync.Once
 }
 
@@ -112,7 +115,7 @@ func wire(s *core.State) *App {
 	e.Crew = &radio.Crew{Base: d, Wingmates: e.Wingmates, Radio: e.Radio}
 	e.Coach = &radio.Coach{Base: d, Session: e.Session, Reviews: e.Reviews, Scores: e.Scores}
 	e.Updates = &update.Updates{Base: d}
-	e.Voices = &voices.Voices{Base: d, Open: voices.OpenPC, Reviews: e.Reviews, Defects: e.Defects, Field: e.Field, Sharing: e.Sharing, Radio: e.Radio, Crew: e.Crew}
+	e.Voices = &voices.Voices{Base: d, Open: voices.OpenPC, Pressed: desktop.Pressed, Scan: voices.ScanPC, Reviews: e.Reviews, Defects: e.Defects, Field: e.Field, Sharing: e.Sharing, Radio: e.Radio, Crew: e.Crew}
 	e.Calibration = &voices.Calibration{Base: d, Voices: e.Voices}
 	e.Settings = &play.Settings{Base: d, Session: e.Session, Reviews: e.Reviews, Boards: e.Boards, Areas: e.Areas, Channels: e.Channels, Field: e.Field, Plans: e.Plans, Scores: e.Scores, Control: e.Control}
 	e.Codes = &play.Codes{Base: d, Settings: e.Settings}

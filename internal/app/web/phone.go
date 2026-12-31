@@ -78,7 +78,10 @@ func (a *Phone) SetPhone() {
 	}
 	s := &http.Server{Handler: a.phoneHandler(a.Cfg.PhoneKey), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 20 * time.Second, MaxHeaderBytes: 1 << 14}
 	a.Server.s, a.Server.key = s, a.Cfg.PhoneKey
-	a.Life.Go(func() { s.Serve(l) })
+	if !a.Life.Go(func() { s.Serve(l) }) { // Ogma has just started closing
+		l.Close()
+		a.Server.s = nil
+	}
 }
 
 func (a *Phone) phoneHandler(key string) http.Handler {

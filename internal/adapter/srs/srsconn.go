@@ -120,6 +120,9 @@ func (c *srsConn) run() {
 
 func (c *srsConn) session() error {
 	n := c.net
+	if n.stopped() {
+		return nil
+	}
 	tcp, err := net.DialTimeout("tcp", n.addr, 8*time.Second)
 	if err != nil {
 		return errors.New("serveur SRS injoignable à " + n.addr)

@@ -40,10 +40,20 @@ func (k *Keying) look() {
 	if on && radio == 0 {
 		radio = max(k.last, 1)
 	}
-	if !on && (desktop.Pressed(key) || desktop.Pressed(joy)) {
+	if !on && (a.Pressed(key) || a.Pressed(joy)) {
 		radio, on = 0, true
 	}
 	k.Set(on, radio, m, rec)
+}
+
+// finish ends the message being recorded when Ogma closes: it still belongs to the flight.
+func (k *Keying) finish() {
+	var m core.Microphone
+	var rec core.Recogniser
+	k.A.Under(func() { m, rec = k.A.Mic, k.A.Rec })
+	if m != nil {
+		k.Set(false, 0, m, rec)
+	}
 }
 
 // Set starts or ends a message when the key changes.

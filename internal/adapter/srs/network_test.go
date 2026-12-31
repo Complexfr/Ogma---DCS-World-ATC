@@ -158,6 +158,23 @@ func TestSRSCloseSpeaking(t *testing.T) {
 	}
 }
 
+// A connection that starts just after closing does not reach the server.
+func TestSRSCloseStarting(t *testing.T) {
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer l.Close()
+	n := &Net{addr: l.Addr().String(), Stop: make(chan struct{})}
+	n.Close()
+	(&srsConn{net: n, guid: newGuid()}).run()
+	l.(*net.TCPListener).SetDeadline(time.Now().Add(100 * time.Millisecond))
+	if c, err := l.Accept(); err == nil {
+		c.Close()
+		t.Error("connected after closing")
+	}
+}
+
 // Any player of the server can send these packets.
 func FuzzVoice(f *testing.F) {
 	guid := newGuid()

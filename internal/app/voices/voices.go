@@ -27,7 +27,9 @@ import (
 // Voices listens to the microphone and speaks.
 type Voices struct {
 	*core.Base
-	Open    func(name string) (core.Microphone, error) // opens a microphone of the PC
+	Open    func(name string) (core.Microphone, error)                 // opens a microphone of the PC
+	Pressed func(desktop.PTT) bool                                     // tells whether a key or a joystick button is held
+	Scan    func(kind string, on func() bool) (p desktop.PTT, ok bool) // waits for one, "key" or "joy", while on
 	Reviews *logs.Reviews
 	Defects *logs.Defects
 	Field   *cockpit.Field
@@ -236,6 +238,7 @@ func (a *Voices) PttLoop() {
 	for range a.Life.Every(15 * time.Millisecond) {
 		k.look()
 	}
+	k.finish()
 }
 
 func (a *Voices) OpenMic() {
@@ -247,18 +250,27 @@ func (a *Voices) OpenMic() {
 		old.Close()
 	}
 	m, err := a.Open(name)
-	if err != nil {
-		a.Under(func() { a.MicErr = err.Error() })
-		return
-	}
 	a.Under(func() {
-		if a.MicErr = ""; !a.Life.Over() {
-			a.Mic, m = m, a.Mic
+		switch {
+		case a.Cfg.Mic != name || a.Life.Over(): // too late: another one was chosen, or Ogma closes
+		case err != nil:
+			a.MicErr = err.Error()
+		default:
+			a.MicErr = ""
+			a.Mic, m = m, a.Mic // the previous one, if it was opened at the same time
 		}
 	})
-	if m != nil { // Ogma has closed meanwhile, or another one was opened at the same time
+	if m != nil {
 		m.Close()
 	}
+}
+
+// ScanPC waits for a key of the real keyboard, or for a joystick button.
+func ScanPC(kind string, on func() bool) (desktop.PTT, bool) {
+	if kind == "joy" {
+		return desktop.ScanJoy(on)
+	}
+	return desktop.ScanKey(on)
 }
 
 // OpenPC opens the real microphone.

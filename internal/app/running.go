@@ -38,20 +38,25 @@ func (a *App) start(l net.Listener) {
 	})
 	// Some answers are slow: a search for a new version waits for GitHub.
 	a.window = &http.Server{Handler: a.routes(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 2 * time.Minute, IdleTimeout: 2 * time.Minute, MaxHeaderBytes: 1 << 16}
-	a.Life.Go(func() { a.window.Serve(l) })
+	a.door = l
+	a.Life.Go(func() { a.window.Serve(doorway{l}) })
 }
 
 // leave closes Ogma, whoever asks for it: the window, the icon, Windows or an update.
 func (a *App) leave() {
-	if f := a.farewell.Load(); f != nil {
-		(*f)()
-	}
+	a.leaving.Do(func() {
+		if f := a.farewell.Load(); f != nil {
+			within(time.Second, *f)
+		}
+	})
 	a.close()
 }
 
 // close stops everything in order: first what comes in, then the background work, and
 // last it saves the flight. Each step has a time limit, so that a stuck Ogma can always be
-// closed: what is not finished then is lost.
+// closed: what is not finished then is lost. The port of the window is freed at the very end:
+// after an update, the new version waits for it before it touches the data folder and the
+// microphone.
 func (a *App) close() {
 	a.closing.Do(func() {
 		log.Print("closing")
@@ -89,6 +94,9 @@ func (a *App) close() {
 			}
 		})
 		log.Print("closed")
+		if a.door != nil {
+			a.door.Close()
+		}
 	})
 }
 

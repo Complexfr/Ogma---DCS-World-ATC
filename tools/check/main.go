@@ -36,7 +36,7 @@ var (
 	// Long simulated flights, with nothing running in parallel: no use to the race detector.
 	long = regexp.MustCompile(`^(TestStressEngine|TestVectorsAboveTerrain|TestMarathon|TestEveryPoint|TestRandom|TestPlaces|TestManyPilots|TestCreateEverywhere)$`)
 	// These tests listen on Ogma's fixed ports: never two at a time.
-	ports = regexp.MustCompile(`^(TestPanelLua|TestOverlayLua|TestExportLua|TestExportPort|TestStartAndClose|TestCloseShared|TestWindowServer|TestPhoneServer)$`)
+	ports = regexp.MustCompile(`^(TestPanelLua|TestOverlayLua|TestExportLua|TestExportPort|TestStartAndClose|TestCloseHearing|TestCloseHolds|TestCloseShared|TestWindowServer|TestPhoneServer|TestPhoneClosing)$`)
 
 	failed bool
 )
@@ -322,7 +322,7 @@ func tests(race, short bool, shards int) {
 				mu.Lock()
 				pass += strings.Count(out, "\n--- PASS: ")
 				for _, l := range strings.Split(out, "\n") {
-					if t, ok := strings.CutPrefix(l, "--- SKIP: "); ok {
+					if t, ok := strings.CutPrefix(strings.TrimSpace(l), "--- SKIP: "); ok { // also a part of a test
 						skip = append(skip, strings.Fields(t)[0])
 					}
 				}
