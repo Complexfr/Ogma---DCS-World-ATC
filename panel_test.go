@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -63,6 +64,35 @@ func TestPanelLua(t *testing.T) {
 	}
 	if !slices.ContainsFunc(a.log, func(e entry) bool { return e.Who == "moi" && strings.Contains(e.Text, "say altimeter") }) {
 		t.Errorf("clic perdu : %+v", a.log)
+	}
+}
+
+// « w » et « b » sont émis par OgmaExport.lua et par la fenêtre : les objets de
+// DCS vont au moteur, l'ouverture et les clics à la fenêtre.
+func TestPanelExportKinds(t *testing.T) {
+	a := newApp(t.TempDir())
+	get := func(s string) {
+		t.Helper()
+		var m exportMsg
+		if err := json.Unmarshal([]byte(s), &m); err != nil {
+			t.Fatal(err)
+		}
+		a.onExport(m)
+	}
+	get(`{"k":"o","id":"1","type":"FA-18C_hornet","pilot":"Bob","lat":41.61,"lon":41.6,"alt":600,"agl":500,"mmhg":760,"side":"Allies","tod":43200,"v":9}`)
+	get(`{"k":"w","ok":true,"l":[["2","F-16C_50","Uzi 1-1",41.7,41.7,1000.0,"Allies",1,90.0],["3","Stennis","CVN-74",41.8,41.4,0.0,"Allies",3,0.0]]}`)
+	get(`{"k":"b","l":[["4","Mk-82",41.61,41.61,900.0,10.0,5]]}`)
+	if !a.worldOK || len(a.e.Tr.Others) != 1 || len(a.e.Tr.Ships) != 1 || len(a.fire.shots) != 1 {
+		t.Errorf("objets de DCS perdus : permis %t, %d avion, %d navire, %d arme", a.worldOK, len(a.e.Tr.Others), len(a.e.Tr.Ships), len(a.fire.shots))
+	}
+	get(`{"k":"w","ok":true}`) // la fenêtre s'ouvre : rien à voir avec les droits du serveur
+	get(`{"k":"b","id":"say","text":"say altimeter"}`)
+	if !slices.ContainsFunc(a.log, func(e entry) bool { return e.Who == "moi" && strings.Contains(e.Text, "say altimeter") }) {
+		t.Errorf("clic perdu : %+v", a.log)
+	}
+	get(`{"k":"w","ok":false,"l":[]}`) // le serveur cache les autres avions
+	if a.worldOK {
+		t.Error("refus du serveur ignoré")
 	}
 }
 

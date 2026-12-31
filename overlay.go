@@ -155,6 +155,11 @@ func (a *App) overlayText() string {
 
 // onOverlay traite les messages du script d'affichage ; vrai s'il en vient.
 func (a *App) onOverlay(m exportMsg) bool {
+	// « w » et « b » servent aussi à OgmaExport.lua, pour les avions et les armes.
+	// Seuls ses messages portent une liste, même vide.
+	if m.L != nil {
+		return false
+	}
 	switch m.K {
 	case "h":
 		a.mu.Lock()
