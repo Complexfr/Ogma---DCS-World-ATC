@@ -5,6 +5,7 @@ import (
 	"net/netip"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
@@ -70,12 +71,16 @@ func TestSRSFollow(t *testing.T) {
 		a.joinSRS()
 		a.mu.Unlock()
 	}
+	find := srsServer
+	if runtime.GOOS == "windows" { // srsRemotes y lit les vraies connexions du PC
+		find = func(string) string { return os.Getenv("OGMA_SRS_AT") }
+	}
 	click()
-	if a.srsFound(srsServer(d)); a.sh != nil || a.sharedView() == nil {
+	if a.srsFound(find(d)); a.sh != nil || a.sharedView() == nil {
 		t.Fatal("SRS absent : doit attendre")
 	}
 	t.Setenv("OGMA_SRS_AT", "127.0.0.1:5993")
-	if a.srsFound(srsServer(d)); a.sh == nil || a.cfg.SrsAddr != "127.0.0.1:5993" {
+	if a.srsFound(find(d)); a.sh == nil || a.cfg.SrsAddr != "127.0.0.1:5993" {
 		t.Fatal(a.cfg.SrsAddr)
 	}
 	was := a.sh

@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime/debug"
 	"strings"
 	"testing"
 	"time"
@@ -24,6 +25,7 @@ func TestCrashLog(t *testing.T) {
 		return
 	}
 	a := newApp(t.TempDir())
+	t.Cleanup(func() { debug.SetCrashOutput(nil, debug.CrashOptions{}) }) // Windows n'efface pas un fichier ouvert
 	c := exec.Command(os.Args[0], "-test.run=^TestCrashLog$")
 	c.Env = append(os.Environ(), "OGMA_PLANTE="+a.dir)
 	if c.Run() == nil {
