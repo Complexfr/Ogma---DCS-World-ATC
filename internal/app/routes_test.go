@@ -263,7 +263,8 @@ func TestCommands(t *testing.T) {
 		}},
 		{"raid", "10,20,45", "", func() bool { // later: the flight stays, with a new time
 			r := a.E.Air.Raid
-			return len(r.Slots) == 1 && r.Slots[0].Tot.Equal(r.TOT) && time.Until(r.TOT).Round(time.Minute) == 45*time.Minute
+			in := time.Until(r.TOT) // rounded up to a whole minute
+			return len(r.Slots) == 1 && r.Slots[0].Tot.Equal(r.TOT) && in > 44*time.Minute && in <= 46*time.Minute
 		}},
 		{"raid", "stop", "", func() bool { return a.Raid.TacView()["raid"] == nil }},
 		{"codes-nouveaux", "", "", func() bool { return a.Cfg.Auth.Table != "" && a.Codes.AuthView()["ask"] != "" }},
