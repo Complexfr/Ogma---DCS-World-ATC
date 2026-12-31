@@ -97,4 +97,3 @@
 19 internal/domain/sim Sim.boat
 18 internal/domain/traffic Track.Leg
 17 internal/domain/traffic Track.update
-21 tools/check tests
