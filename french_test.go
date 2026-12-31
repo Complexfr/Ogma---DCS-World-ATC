@@ -169,3 +169,16 @@ func TestFrenchConfirm(t *testing.T) {
 		}
 	}
 }
+
+// The header of the table holds the separator too: it is not a translation rule.
+func TestFrenchHeader(t *testing.T) {
+	if !strings.HasPrefix(frTable, "// ATC messages, English | French") {
+		t.Fatal("header changed: adapt this test")
+	}
+	if s, ok := frPart("1 ATC messages, English"); ok {
+		t.Errorf("header taken for a rule: %q", s)
+	}
+	if s, ok := frPart("// ATC messages, English"); ok {
+		t.Errorf("header taken for a rule: %q", s)
+	}
+}

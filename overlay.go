@@ -32,12 +32,16 @@ const overlayPort = 47812
 
 func overlayFiles(profile string) map[string][]byte {
 	return map[string][]byte{
-		filepath.Join(profile, "Scripts", "Hooks", "OgmaHook.lua"):     hookLua,
+		hookFile(profile): hookLua,
 		filepath.Join(profile, "Scripts", "Ogma", "OgmaSubtitles.dlg"): subsDlg,
 		filepath.Join(profile, "Scripts", "Ogma", "OgmaMission.lua"):   missionLua,
 		filepath.Join(profile, "Scripts", "Ogma", "OgmaPanel.lua"):     panelLua,
 		filepath.Join(profile, "Scripts", "Ogma", "OgmaPanel.dlg"):     panelDlg,
 	}
+}
+
+func hookFile(profile string) string {
+	return filepath.Join(profile, "Scripts", "Hooks", "OgmaHook.lua")
 }
 
 func installOverlay(profile string) error {

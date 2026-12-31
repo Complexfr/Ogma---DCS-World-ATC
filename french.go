@@ -29,7 +29,7 @@ var frLines = sync.OnceValue(func() []frLine {
 	first, last, _ := strings.Cut(frTactical, "\n####")
 	for _, l := range strings.Split(first+"\n"+frTable+"\n"+last, "\n") {
 		en, fr, ok := strings.Cut(l, " | ")
-		if !ok || strings.HasPrefix(l, "# ") && strings.Contains(l, "anglais | fr") {
+		if !ok || strings.HasPrefix(l, "//") {
 			continue
 		}
 		x := frLine{to: regexpMust(`[#$@]`).Split(fr, -1)}

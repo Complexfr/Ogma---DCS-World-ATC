@@ -1,5 +1,5 @@
-# AWACS, ground controller, carrier, range and local procedures. Same format as french.txt.
-# NATO code words stay as they are, as on the radio in France: BRAA, hot, flank, beam, drag, bogey, tally, angels, Charlie, shack.
+// AWACS, ground controller, carrier, range and local procedures. Same format as french.txt.
+// NATO code words stay as they are, as on the radio in France: BRAA, hot, flank, beam, drag, bogey, tally, angels, Charlie, shack.
 negative radar contact | pas de contact radar
 negative contact with the carrier | pas de contact avec le porte-avions
 no contact with you | je ne vous ai pas

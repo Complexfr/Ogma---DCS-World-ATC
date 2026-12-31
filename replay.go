@@ -83,7 +83,7 @@ func (a *App) trail(f *Flight, o *Track) {
 	}
 }
 
-func trailPath(dir, id string) string { return filepath.Join(flightDir(dir), id+".trail") }
+func trailPath(dir, id string) string { return flightPath(dir, id, ".trail") }
 
 func (a *App) saveTrail(f *Flight) {
 	if f.trail == nil || len(f.trail.Own) < 5 || len(f.trail.Own) < f.trail.saved+f.trail.saved/50+1 || os.MkdirAll(flightDir(a.dir), 0o755) != nil {

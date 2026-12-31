@@ -10,7 +10,7 @@ Fenster und Handbuch gibt es auf Deutsch, Englisch, Französisch, Spanisch und C
 
 ### [⬇ Ogma.exe herunterladen](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
 
-Version 0.47.1 · Windows 10 oder 11, 64 Bit · [Änderungen (auf Französisch)](CHANGELOG.md)
+Version 0.47.1 · Windows 10 oder 11, 64 Bit · [Änderungen (auf Englisch)](CHANGELOG.md)
 
 ![Das Ogma-Fenster: Funkgeräte des Flugzeugs, Karte, Gespräch mit Batumi Ground und Menüs](docs/images/window.de.png)
 

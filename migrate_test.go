@@ -78,3 +78,53 @@ func TestDataPath(t *testing.T) {
 		t.Error("renamed:", p)
 	}
 }
+
+// Going back to 0.47.1 then updating again leaves both names: the folders merge.
+func TestMigrateMerge(t *testing.T) {
+	d := t.TempDir()
+	put := func(name, s string) {
+		f := filepath.Join(d, filepath.FromSlash(name))
+		os.MkdirAll(filepath.Dir(f), 0o755)
+		os.WriteFile(f, []byte(s), 0o644)
+	}
+	put("flights/b.json", "new")
+	put("flights/c.json", "kept")
+	put("vols/a.json", "old")
+	put("vols/a.enreg", "old")
+	put("vols/c.json", "conflict")
+	os.MkdirAll(filepath.Join(d, "models"), 0o755)
+	put("modeles/voix-libritts/ok", "")
+	if !packs["tts"].ready(d) {
+		t.Error("voice hidden by an empty folder")
+	}
+	migrateData(d)
+	for name, want := range map[string]string{"flights/a.json": "old", "flights/a.rec": "old", "flights/b.json": "new", "flights/c.json": "kept", "vols/c.json": "conflict"} {
+		if b, err := os.ReadFile(filepath.Join(d, filepath.FromSlash(name))); err != nil || string(b) != want {
+			t.Errorf("%s: %q, %v", name, b, err)
+		}
+	}
+	if !packs["tts"].ready(d) || exists(filepath.Join(d, "modeles")) {
+		t.Error("voices not merged")
+	}
+}
+
+// The files of a flight that could not be renamed are still read, listed and deleted.
+func TestOldFlightFiles(t *testing.T) {
+	a := newApp(t.TempDir())
+	os.MkdirAll(flightDir(a.dir), 0o755)
+	base := filepath.Join(flightDir(a.dir), "2026-12-01-1000")
+	for _, x := range []string{".json", ".enreg", ".rejoue", ".trajet"} {
+		os.WriteFile(base+x, []byte("{}"), 0o644)
+	}
+	id := filepath.Base(base)
+	if recPath(a.dir, id) != base+".enreg" || rerunPath(a.dir, id) != base+".rejoue" || trailPath(a.dir, id) != base+".trajet" {
+		t.Error("old extensions not read")
+	}
+	if l := flightIDs(a.dir, ".rec"); len(l) != 1 || l[0] != id || !rerunNeeded(a.dir, "") {
+		t.Error("recording not listed:", l)
+	}
+	a.clearFlights()
+	if l, _ := os.ReadDir(flightDir(a.dir)); len(l) != 0 {
+		t.Error("files left after deletion:", l)
+	}
+}

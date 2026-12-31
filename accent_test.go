@@ -73,9 +73,9 @@ func loadCases(t testing.TB) []spokenCase {
 	for _, x := range strings.Split(string(b), "\n") {
 		x = strings.TrimSpace(x)
 		if x == "" || x[0] == '#' {
-			if strings.HasPrefix(x, "# REGLAGE") {
+			if strings.HasPrefix(x, "# TUNING") {
 				dev = true
-			} else if strings.HasPrefix(x, "# CONTROLE") {
+			} else if strings.HasPrefix(x, "# HELD OUT") {
 				dev = false
 			}
 			continue

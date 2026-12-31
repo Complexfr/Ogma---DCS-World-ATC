@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -243,9 +244,19 @@ func oldStartFile(profile string) string {
 // knowing UTF-8: the name must also have no accents.
 var startPath = regexp.MustCompile(`^[A-Za-z]:\\[^"%&^<>|\x00-\x1f\x7f-\x{10FFFF}]+\.[eE][xX][eE]$`)
 
+// startFiles gives the file read by the installed script, which may not have been
+// updated, and the one to remove.
+func startFiles(profile string) (f, other string) {
+	f, other = startFile(profile), oldStartFile(profile)
+	if b, err := os.ReadFile(hookFile(profile)); err == nil && !bytes.Contains(b, []byte(filepath.Base(f))) {
+		return other, f
+	}
+	return f, other
+}
+
 func writeStart(profile string, on bool) error {
-	os.Remove(oldStartFile(profile))
-	f := startFile(profile)
+	f, other := startFiles(profile)
+	os.Remove(other)
 	if !on {
 		if err := os.Remove(f); err != nil && !errors.Is(err, os.ErrNotExist) {
 			return err

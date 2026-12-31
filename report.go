@@ -108,10 +108,9 @@ func (a *App) makeReport() report {
 	a.recSave()
 	a.mu.Unlock()
 	recs, known := map[string][]recEvent{}, []string{} // nicknames read from recorded flights
-	files0, _ := filepath.Glob(filepath.Join(flightDir(a.dir), "*.rec"))
-	for _, f := range files0 {
-		ev, _ := readRec(f)
-		recs[strings.TrimSuffix(filepath.Base(f), ".rec")] = ev
+	for _, id := range flightIDs(a.dir, ".rec") {
+		ev, _ := readRec(recPath(a.dir, id))
+		recs[id] = ev
 		for _, x := range ev {
 			if x.Env != nil && len(x.Env.Names) > 1 {
 				known = append(known, x.Env.Names[1:]...)

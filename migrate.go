@@ -4,6 +4,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 )
@@ -51,11 +52,48 @@ func dataPath(dir, name string) string {
 	return p
 }
 
+// flightPath gives the path of a file of flight id, under its former extension if
+// it could not be renamed yet.
+func flightPath(dir, id, ext string) string {
+	p := filepath.Join(flightDir(dir), id)
+	if old := oldExts[ext]; old != "" && !exists(p+ext) && exists(p+old) {
+		return p + old
+	}
+	return p + ext
+}
+
+// flightIDs lists the flights that have a file of this kind, oldest first.
+func flightIDs(dir, ext string) (ids []string) {
+	for _, x := range []string{ext, oldExts[ext]} {
+		if x == "" {
+			continue
+		}
+		l, _ := filepath.Glob(filepath.Join(flightDir(dir), "*"+x))
+		for _, f := range l {
+			ids = append(ids, strings.TrimSuffix(filepath.Base(f), x))
+		}
+	}
+	slices.Sort(ids)
+	return slices.Compact(ids)
+}
+
+func isDir(f string) bool { st, err := os.Stat(f); return err == nil && st.IsDir() }
+
 // migrateData gives the files of the data folder their English names. Nothing is
-// overwritten or deleted.
+// overwritten or deleted: if both names exist, as after going back to an old
+// version, folders are merged and a file already there is kept.
 func migrateData(dir string) {
 	until := time.Now().Add(3 * time.Second) // the version just replaced is closing
-	rename := func(old, name string) {
+	var rename func(old, name string)
+	rename = func(old, name string) {
+		if isDir(old) && isDir(name) {
+			l, _ := os.ReadDir(old)
+			for _, e := range l {
+				rename(filepath.Join(old, e.Name()), filepath.Join(name, e.Name()))
+			}
+			os.Remove(old) // only if it is now empty
+			return
+		}
 		for exists(old) && !exists(name) {
 			err := os.Rename(old, name)
 			if err == nil {
@@ -66,6 +104,9 @@ func migrateData(dir string) {
 				return
 			}
 			time.Sleep(200 * time.Millisecond)
+		}
+		if exists(old) && exists(name) {
+			log.Printf("data: %s left aside, %s is already there", filepath.Base(old), filepath.Base(name))
 		}
 	}
 	all := func(dir string) {

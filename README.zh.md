@@ -10,7 +10,7 @@
 
 ### [⬇ 下载 Ogma.exe](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
 
-版本 0.47.1 · Windows 10 或 11，64 位 · [更新日志（法语）](CHANGELOG.md)
+版本 0.47.1 · Windows 10 或 11，64 位 · [更新日志（英语）](CHANGELOG.md)
 
 ![Ogma 窗口：飞机电台、地图、与 Batumi Ground 的通话和菜单](docs/images/window.zh.png)
 

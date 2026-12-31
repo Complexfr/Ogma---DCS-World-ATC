@@ -158,7 +158,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-==== rsc.io/qr (codes QR) ====
+==== rsc.io/qr (QR codes) ====
 
 Copyright (c) 2009 The Go Authors. All rights reserved.
 
@@ -188,11 +188,11 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-Points de report hors Caucase : GeoNames (www.geonames.org), licence Creative Commons Attribution 4.0, noms simplifiés.
+Reporting points outside the Caucasus: GeoNames (www.geonames.org), Creative Commons Attribution 4.0 licence, simplified names.
 
-Seuils de piste, voies de roulage, points d'arrêt et ILS de Syrie, d'Allemagne, du Kola et du Golfe Persique : faits relevés sur « DCS Aerodrome Charts » de sivar2311 (https://github.com/sivar2311/DCS-Aerodrome-Charts), licence Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/). Tracés simplifiés et convertis ; aucune image n'est reprise.
+Runway thresholds, taxiways, holding points and ILS of Syria, Germany, Kola and the Persian Gulf: facts taken from "DCS Aerodrome Charts" by sivar2311 (https://github.com/sivar2311/DCS-Aerodrome-Charts), Creative Commons Attribution 4.0 licence (https://creativecommons.org/licenses/by/4.0/). Layouts simplified and converted; no image is reused.
 
-Voies de roulage du Nevada, du Sinaï, d'Irak, d'Afghanistan, de l'Atlantique Sud et d'une partie de la Syrie (fichier assets/roulage-osm.json.gz) : © les contributeurs d'OpenStreetMap (https://www.openstreetmap.org/copyright), par Overture Maps Foundation (https://overturemaps.org), version 2026-12-16.0. Cette base dérivée est mise à disposition sous Open Database License 1.0 (https://opendatacommons.org/licenses/odbl/1-0/). Tracés simplifiés et convertis.
+Taxiways of Nevada, Sinai, Iraq, Afghanistan, the South Atlantic and part of Syria (file assets/taxiways-osm.json.gz): © OpenStreetMap contributors (https://www.openstreetmap.org/copyright), via Overture Maps Foundation (https://overturemaps.org), version 2026-12-16.0. This derived database is made available under the Open Database License 1.0 (https://opendatacommons.org/licenses/odbl/1-0/). Layouts simplified and converted.
 
 
 ==== purego ====

@@ -144,3 +144,28 @@ func TestStartPath(t *testing.T) {
 		}
 	}
 }
+
+// Ogma still starts with DCS if its script could not be updated: the file keeps the
+// name that script reads.
+func TestStartFileOldHook(t *testing.T) {
+	d := t.TempDir()
+	for _, f := range []string{hookFile(d), startFile(d)} {
+		os.MkdirAll(filepath.Dir(f), 0o755)
+	}
+	if f, _ := startFiles(d); f != startFile(d) {
+		t.Error("no script yet:", f)
+	}
+	os.WriteFile(hookFile(d), []byte(`io.open("demarrer.txt")`), 0o644)
+	if f, other := startFiles(d); f != oldStartFile(d) || other != startFile(d) {
+		t.Error("old script:", f, other)
+	}
+	os.WriteFile(hookFile(d), hookLua, 0o644)
+	if f, other := startFiles(d); f != startFile(d) || other != oldStartFile(d) {
+		t.Error("current script:", f, other)
+	}
+	os.WriteFile(startFile(d), nil, 0o644)
+	os.WriteFile(oldStartFile(d), nil, 0o644)
+	if err := writeStart(d, false); err != nil || exists(startFile(d)) || exists(oldStartFile(d)) {
+		t.Error("start file left after unticking:", err)
+	}
+}

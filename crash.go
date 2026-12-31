@@ -1,50 +1,46 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
-	"regexp"
 	"runtime/debug"
 	"strings"
+	"time"
 )
 
-// Crashes: Ogma has no console, so Go writes its trace to the log. At the next
-// startup it is kept aside, because the log starts from scratch.
+// Crashes: Ogma has no console, so Go writes its trace to a file of its own, never
+// to the log, which quotes players. At the next startup a trace is kept in
+// crash.txt, for the report.
 
 const crashLines = 200
 
-var reCrash = regexp.MustCompile(`(?m)^(?:panic: |fatal error: |Exception 0x|runtime: )`)
-
 func crashFile(dir string) string { return filepath.Join(dir, "crash.txt") }
 
-// crashOf extracts from a log its first line, which gives the date and version,
-// and the crash trace; "" if there is none.
+// traceFile receives the trace of the running program, after a line with the date
+// and version.
+func traceFile(dir string) string { return filepath.Join(dir, "crash-trace.txt") }
+
+// crashOf returns the content of a trace file, "" if the program did not crash.
 func crashOf(s string) string {
-	s = strings.ReplaceAll(s, "\r\n", "\n")
-	at := reCrash.FindStringIndex(s)
-	if at == nil {
+	l := strings.Split(strings.TrimSpace(strings.ReplaceAll(s, "\r\n", "\n")), "\n")
+	if len(l) < 2 {
 		return ""
 	}
-	l := strings.Split(strings.TrimSpace(s[at[0]:]), "\n")
-	head, _, _ := strings.Cut(s, "\n")
-	if at[0] == 0 {
-		head = ""
-	}
-	return strings.TrimSpace(head+"\n"+strings.Join(l[:min(len(l), crashLines)], "\n")) + "\n"
+	return strings.Join(l[:min(len(l), crashLines)], "\n") + "\n"
 }
 
-// openLog opens a new log, which also receives a crash trace.
+// openLog opens a new log, and the file that would receive a crash trace.
 func openLog(dir string) (*os.File, error) {
-	name := filepath.Join(dir, "ogma.log")
-	if b, err := os.ReadFile(name); err == nil {
+	if b, err := os.ReadFile(traceFile(dir)); err == nil {
 		if s := crashOf(string(b)); s != "" {
 			replaceFile(crashFile(dir), []byte(s))
 		}
 	}
-	f, err := os.Create(name)
-	if err != nil {
-		return nil, err
+	if f, err := os.Create(traceFile(dir)); err == nil {
+		fmt.Fprintln(f, time.Now().Format("2006/01/02 15:04:05"), "Ogma", version)
+		debug.SetCrashOutput(f, debug.CrashOptions{}) // keeps its own copy of f
+		f.Close()
 	}
-	debug.SetCrashOutput(f, debug.CrashOptions{})
-	return f, nil
+	return os.Create(filepath.Join(dir, "ogma.log"))
 }

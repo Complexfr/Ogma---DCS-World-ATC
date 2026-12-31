@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-// A crash leaves its trace in the log, then in the report.
+// A crash leaves its trace in a file, then in the report.
 func TestCrashLog(t *testing.T) {
 	if d := os.Getenv("OGMA_CRASH"); d != "" { // the program that crashes
 		f, err := openLog(d)
@@ -50,8 +50,26 @@ func TestCrashLog(t *testing.T) {
 	if b, _ := os.ReadFile(filepath.Join(a.dir, "ogma.log")); len(b) > 0 {
 		t.Errorf("log not emptied: %s", b)
 	}
-	if s := crashOf("2026/12/28 01:52:58 moi : panic: au secours\n"); s != "" {
-		t.Errorf("phrase taken for a crash: %q", s)
+}
+
+// Whatever is said or typed goes to the log, which can look like a crash: none of it
+// may reach the report.
+func TestLogIsNotCrash(t *testing.T) {
+	a := newApp(t.TempDir())
+	t.Cleanup(func() { debug.SetCrashOutput(nil, debug.CrashOptions{}); log.SetOutput(os.Stderr) })
+	for range 2 {
+		f, err := openLog(a.dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		log.SetOutput(f)
+		a.logLine("moi", "hello\npanic: just text\nfatal error: too", "")
+		a.logLine("joueur", "Secretname, request taxi", "")
+		log.SetOutput(os.Stderr)
+		f.Close()
+	}
+	if s := a.reportText(); exists(crashFile(a.dir)) || strings.Contains(s, "just text") || strings.Contains(s, "Secretname") {
+		t.Errorf("the log leaked into the report:\n%s", s)
 	}
 }
 

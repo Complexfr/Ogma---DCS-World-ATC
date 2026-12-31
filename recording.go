@@ -11,7 +11,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -81,7 +80,7 @@ type recorder struct {
 	id    string // flight being written
 }
 
-func recPath(dir, id string) string { return filepath.Join(flightDir(dir), id+".rec") }
+func recPath(dir, id string) string { return flightPath(dir, id, ".rec") }
 
 func (a *App) recEnv() *recEnv {
 	e := a.e
@@ -502,7 +501,7 @@ func (n recResult) against(o recResult) recReport {
 	return r
 }
 
-func rerunPath(dir, id string) string { return filepath.Join(flightDir(dir), id+".rerun") }
+func rerunPath(dir, id string) string { return flightPath(dir, id, ".rerun") }
 
 func readRerun(f string) (r recReport, ok bool) {
 	b, err := os.ReadFile(f)
@@ -512,10 +511,7 @@ func readRerun(f string) (r recReport, ok bool) {
 // rerunAll replays the flights this version has not seen yet. Run in a separate
 // program, so as never to disturb a flight. skip is the current flight.
 func rerunAll(dir, skip string) {
-	l, _ := filepath.Glob(filepath.Join(flightDir(dir), "*.rec"))
-	sort.Strings(l)
-	for _, f := range l {
-		id := strings.TrimSuffix(filepath.Base(f), ".rec")
+	for _, id := range flightIDs(dir, ".rec") {
 		if id == skip {
 			continue
 		}
@@ -523,7 +519,7 @@ func rerunAll(dir, skip string) {
 		if had && old.Result.Version == version {
 			continue
 		}
-		ev, err := readRec(f)
+		ev, err := readRec(recPath(dir, id))
 		if err != nil || len(ev) == 0 {
 			continue
 		}
@@ -543,9 +539,7 @@ func rerunAll(dir, skip string) {
 
 // rerunNeeded tells whether a flight is waiting to be replayed by this version.
 func rerunNeeded(dir, skip string) bool {
-	l, _ := filepath.Glob(filepath.Join(flightDir(dir), "*.rec"))
-	for _, f := range l {
-		id := strings.TrimSuffix(filepath.Base(f), ".rec")
+	for _, id := range flightIDs(dir, ".rec") {
 		if r, ok := readRerun(rerunPath(dir, id)); id != skip && (!ok || r.Result.Version != version) {
 			return true
 		}
@@ -584,10 +578,9 @@ func (a *App) watchReruns() {
 
 // rerunSum summarises this version's comparisons.
 func (a *App) rerunSum() string {
-	l, _ := filepath.Glob(filepath.Join(flightDir(a.dir), "*.rerun"))
 	n, msgs, bad, good := 0, 0, 0, 0
-	for _, f := range l {
-		r, ok := readRerun(f)
+	for _, id := range flightIDs(a.dir, ".rerun") {
+		r, ok := readRerun(rerunPath(a.dir, id))
 		if !ok || r.Before == "" || r.Before == version || r.Result.Version != version {
 			continue
 		}
@@ -627,5 +620,8 @@ func (a *App) rerunView(id string) any {
 func removeFlight(base string) {
 	for _, x := range []string{".json", ".trail", ".rec", ".rerun"} {
 		os.Remove(base + x)
+		if old := oldExts[x]; old != "" {
+			os.Remove(base + old)
+		}
 	}
 }
