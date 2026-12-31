@@ -62,8 +62,8 @@ func TestHook(t *testing.T) {
 
 // Runs the real Lua script with fake DCS functions.
 func TestExportLua(t *testing.T) {
-	if _, err := exec.LookPath("lua5.1"); err != nil {
-		t.Skip("lua5.1 missing")
+	if exec.Command("lua5.1", "-e", "require 'socket'").Run() != nil {
+		t.Skip("lua5.1 or LuaSocket missing")
 	}
 	got := make(chan ExportMsg, 50)
 	c, err := ListenExport(func(m ExportMsg) { got <- m })

@@ -123,7 +123,7 @@ Go 1.27 or later, from any system:
 
 ```
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -H windowsgui" -o Ogma.exe .
-go test .
+go run ./tools/check test
 ```
 
 `go run ./tools/check all` runs every check, as CI does. Contributing, by hand or with a coding agent: see [AGENTS.md](AGENTS.md).

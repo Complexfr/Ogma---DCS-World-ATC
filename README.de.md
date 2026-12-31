@@ -123,7 +123,7 @@ Go 1.27 oder neuer, auf jedem System:
 
 ```
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -H windowsgui" -o Ogma.exe .
-go test .
+go run ./tools/check test
 ```
 
 ## Lizenz

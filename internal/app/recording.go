@@ -80,6 +80,7 @@ type recorder struct {
 	t0    time.Time
 	pre   []recEvent // the last seconds before the first message
 	buf   bytes.Buffer
+	out   []byte // compressed, not yet on the disk
 	env   string
 	size  int
 	flush time.Time
@@ -215,11 +216,23 @@ func (a *App) recTick(now time.Time) {
 	}
 }
 
-// recSave appends to the file what is waiting in memory (lock held).
+// recSave appends to the file what is waiting in memory (lock held). What could not be
+// written, for example because the disk is full, waits for the next time.
 func (a *App) recSave() {
 	r := &a.recd
 	r.flush = a.e.Now()
-	if r.id == "" || r.buf.Len() == 0 || os.MkdirAll(store.FlightDir(a.dir), 0o755) != nil {
+	if r.id == "" || r.buf.Len() == 0 && len(r.out) == 0 {
+		return
+	}
+	if r.buf.Len() > 0 {
+		var z bytes.Buffer
+		w, _ := gzip.NewWriterLevel(&z, gzip.BestCompression)
+		w.Write(r.buf.Bytes())
+		w.Close()
+		r.out = append(r.out, z.Bytes()...)
+		r.buf.Reset()
+	}
+	if os.MkdirAll(store.FlightDir(a.dir), 0o755) != nil {
 		return
 	}
 	f, err := os.OpenFile(recPath(a.dir, r.id), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
@@ -227,12 +240,16 @@ func (a *App) recSave() {
 		return
 	}
 	defer f.Close()
-	var z bytes.Buffer
-	w, _ := gzip.NewWriterLevel(&z, gzip.BestCompression)
-	w.Write(r.buf.Bytes())
-	w.Close()
-	f.Write(z.Bytes()) // one complete block at a time: an interruption only loses the last one
-	r.buf.Reset()
+	st, err := f.Stat()
+	if err != nil {
+		return
+	}
+	// One complete block at a time: an interruption only loses the last one.
+	if _, err := f.Write(r.out); err != nil {
+		f.Truncate(st.Size()) // no half block, it would hide the next ones
+		return
+	}
+	r.out = nil
 }
 
 func (a *App) recSaid(text string, tuned []float64, on bool) {

@@ -157,10 +157,11 @@ func TestReportInEnglish(t *testing.T) {
 	for s, want := range map[string]string{
 		"Décollage de Batumi.": "Take-off from Batumi.",
 		"Atterrissage à Batumi, piste 13 : 140 kt, environ -300 ft/min en courte finale, à 250 m du seuil et 3 m de l'axe.": "Landing at Batumi, runway 13: 140 kt, about -300 ft/min on short final, 250 m from the threshold and 3 m from the centreline.",
-		"Missile évité, passé à 40 m.":    "Missile evaded, passed at 40 m.",
-		"Défaut signalé : DCS en pause":   "Fault reported: DCS en pause",
-		"Défaut signalé : je suis perdu.": "Fault reported: je suis perdu.",
-		"Défaut signalé.":                 "Fault reported.",
+		"Missile évité, passé à 40 m.":             "Missile evaded, passed at 40 m.",
+		"Défaut signalé : DCS en pause":            "Fault reported: DCS en pause",
+		"Défaut signalé : je suis perdu.":          "Fault reported: je suis perdu.",
+		"Défaut signalé.":                          "Fault reported.",
+		"Défaut signalé : 2 répétitions demandées": "Fault reported: 2 répétitions demandées",
 	} {
 		if x := logEnglish("vol", s); x != want {
 			t.Errorf("%q: %q", s, x)
@@ -169,6 +170,11 @@ func TestReportInEnglish(t *testing.T) {
 	for _, who := range []string{"moi", "atc", "bord", "joueur"} {
 		if x := logEnglish(who, "DCS en pause"); x != "DCS en pause" {
 			t.Error("what was said is changed:", x)
+		}
+	}
+	for _, s := range []string{"not received: radio du cockpit éteinte", "Tacview: connecté"} {
+		if x := techEnglish(s); x == s || french(x) {
+			t.Errorf("%q: %q", s, x)
 		}
 	}
 	old := defect{Mode: "Entre amis", Place: "3.2 NM, 030° de Batumi", Near: []string{"F-16C, 2.0 NM, 900 ft, en vol"}, Phase: "finale", Text: "DCS en pause", Lines: []defectLine{{Who: "moi", Text: "DCS en pause", Lost: "radio du cockpit éteinte"}}}
@@ -268,5 +274,89 @@ func TestClearWhileListening(t *testing.T) {
 		if n := len(a.calibCases()); (n == 0) != clear || (len(a.calib) == 0) != clear || store.Exists(filepath.Join(a.calibDir(), "results.json")) == clear {
 			t.Errorf("clear %v: %d recordings, %d results", clear, n, len(a.calib))
 		}
+	}
+}
+
+// Deleting the voice test in the middle of a phrase drops that phrase.
+func TestClearWhileSpeaking(t *testing.T) {
+	a := newApp(t.TempDir())
+	a.mic, a.rec = fakeMic{}, slowEar{during: func() { t.Error("the deleted phrase was listened to") }}
+	if err := a.calibTalk(0); err != nil {
+		t.Fatal(err)
+	}
+	a.under(func() { a.calibClear() })
+	if a.calibRec != 0 || len(a.calibCases()) != 0 || len(a.calib) != 0 {
+		t.Error("still recording:", a.calibRec)
+	}
+}
+
+// Results behind a linked old folder are found, and a new phrase goes with them, even if
+// there is also an empty new folder.
+func TestCalibLinked(t *testing.T) {
+	a, away := newApp(t.TempDir()), t.TempDir()
+	os.WriteFile(filepath.Join(away, "resultats.json"), []byte(`{"4":{"said":"x","heard":"y","ok":true}}`), 0o644)
+	os.WriteFile(filepath.Join(away, "1.wav"), []byte("old"), 0o644)
+	os.MkdirAll(filepath.Join(a.dir, "calibration"), 0o755)
+	link := filepath.Join(a.dir, "calibrage")
+	if runtime.GOOS == "windows" {
+		if b, err := exec.Command("cmd", "/c", "mklink", "/J", link, away).CombinedOutput(); err != nil {
+			t.Fatal(err, string(b))
+		}
+	} else if err := os.Symlink(away, link); err != nil {
+		t.Fatal(err)
+	}
+	store.MigrateData(a.dir)
+	if a.loadCalib(); len(a.calib) != 1 {
+		t.Fatal("results not found:", a.calib)
+	}
+	a.mic, a.rec = fakeMic{}, slowEar{during: func() {}}
+	a.calibTalk(0)
+	if err := a.calibTalk(0); err != nil {
+		t.Fatal(err)
+	}
+	if a.loadCalib(); len(a.calib) != 2 {
+		t.Error("results split:", a.calib)
+	}
+	if b, _ := os.ReadFile(store.PathIn(a.dir, "calibration", "1.wav")); len(b) < 100 {
+		t.Error("the old recording is still the one in use")
+	}
+}
+
+// A full disk does not cost the recording: it is written once there is room.
+func TestRecordingFullDisk(t *testing.T) {
+	if _, err := os.Stat("/dev/full"); err != nil {
+		t.Skip("no /dev/full")
+	}
+	a := newApp(t.TempDir())
+	const id = "2026-12-01 10-00-00"
+	a.recd.id = id
+	f := recPath(a.dir, id)
+	os.MkdirAll(filepath.Dir(f), 0o755)
+	if err := os.Symlink("/dev/full", f); err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range []string{"one", "two"} {
+		a.recd.put(recEvent{K: "m", Text: s})
+		a.recSave()
+	}
+	os.Remove(f)
+	a.recSave()
+	a.recd.put(recEvent{K: "m", Text: "three"})
+	a.recSave()
+	if l, err := readRec(f); err != nil || len(l) != 3 || l[0].Text != "one" || l[2].Text != "three" {
+		t.Error("lost:", l, err)
+	}
+}
+
+// The settings given to a page do not change while it is being written.
+func TestConfigCopy(t *testing.T) {
+	a := newApp(t.TempDir())
+	a.cfg.Boards = []string{"Caucasus|Batumi", "Caucasus|Kobuleti"}
+	page := a.cfg
+	if _, _, err := a.setConfig([]byte(`{"boards":["Syria|Incirlik"]}`)); err != nil {
+		t.Fatal(err)
+	}
+	if page.Boards[0] != "Caucasus|Batumi" || a.cfg.Boards[0] != "Syria|Incirlik" {
+		t.Error("shared list:", page.Boards, a.cfg.Boards)
 	}
 }

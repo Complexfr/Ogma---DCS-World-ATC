@@ -242,9 +242,13 @@ func (a *App) makeReport() report {
 		if len(x) > 3000 {
 			x = x[len(x)-3000:]
 		}
+		done := map[string]string{} // the same lines often come back
 		for _, y := range x {
 			if reLogLine.MatchString(y) && slices.ContainsFunc(logKept, func(k string) bool { return strings.HasPrefix(y[20:], k) }) {
-				p("  %s", y)
+				if done[y[20:]] == "" {
+					done[y[20:]] = techEnglish(y[20:])
+				}
+				p("  %s", y[:20]+done[y[20:]])
 			}
 		}
 	}

@@ -136,7 +136,9 @@ func UpdateReady() bool {
 	return err == nil && string(b) == "MZ"
 }
 
-func oldExe() string { cur, _ := updatePath(); return cur + ".old" }
+// oldExe is only ever written by the update: a copy kept by the player under another name,
+// such as Ogma.exe.old, is not ours to delete.
+func oldExe() string { cur, _ := updatePath(); return cur + ".ogma-previous" }
 
 // ApplyUpdate swaps the files: Windows allows renaming a running program.
 func ApplyUpdate() error {

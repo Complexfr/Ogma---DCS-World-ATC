@@ -138,6 +138,9 @@ func (a *App) calibTalk(n int) error {
 	if text == "" {
 		return errors.New("rien entendu, vérifie le micro")
 	}
+	if locked(a, func() bool { return a.calibClears != clears }) {
+		return nil
+	}
 	p := calibPhrases[on-1]
 	if err := os.MkdirAll(a.calibDir(), 0o755); err != nil {
 		return err
@@ -160,6 +163,12 @@ func (a *App) calibTalk(n int) error {
 func (a *App) calibClear() error {
 	a.calib = map[int]calibResult{}
 	a.calibClears++
+	if a.calibRec > 0 { // the phrase being read goes too
+		a.calibRec = 0
+		if a.mic != nil {
+			a.mic.Stop()
+		}
+	}
 	l := []string{"results.json"}
 	for i := range calibPhrases {
 		l = append(l, strconv.Itoa(i+1)+".wav")

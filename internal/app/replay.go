@@ -76,9 +76,8 @@ func (a *App) saveTrail(f *analysis.Flight) {
 	if f.Trail == nil || len(f.Trail.Own) < 5 || len(f.Trail.Own) < f.Trail.Saved+f.Trail.Saved/50+1 || os.MkdirAll(store.FlightDir(a.dir), 0o755) != nil {
 		return
 	}
-	f.Trail.Saved = len(f.Trail.Own)
-	if b, err := json.Marshal(f.Trail); err == nil {
-		store.ReplaceFile(trailPath(a.dir, f.ID), b)
+	if b, err := json.Marshal(f.Trail); err == nil && store.ReplaceFile(trailPath(a.dir, f.ID), b) == nil {
+		f.Trail.Saved = len(f.Trail.Own)
 	}
 }
 

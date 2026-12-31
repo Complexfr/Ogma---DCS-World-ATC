@@ -1685,6 +1685,7 @@ func (a *App) setConfig(raw []byte) (old, n Config, err error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	old = a.cfg
+	a.cfg.Boards = slices.Clone(old.Boards) // copies of the settings are read without the lock
 	if err := json.Unmarshal(raw, &a.cfg); err != nil {
 		a.cfg = old
 		return old, old, err

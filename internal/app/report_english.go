@@ -91,13 +91,25 @@ func statusEnglish(s string) string {
 	return inEnglish(s, func(x string) string { return inEnglish(x, asIs) })
 }
 
+// techEnglish translates what follows the prefix of a line of ogma.log, such as the reason
+// after "not received: ".
+func techEnglish(line string) string {
+	if head, text, ok := strings.Cut(line, ": "); ok {
+		return head + ": " + statusEnglish(text)
+	}
+	return line
+}
+
 // logEnglish translates a line of a flight if Ogma wrote it. The remark of a reported
 // fault, or a phrase quoted in a message, stays as it is.
 func logEnglish(who, text string) string {
-	switch {
-	case who == "vol" && !strings.HasPrefix(text, "Défaut signalé"):
+	switch who {
+	case "vol":
+		if remark, ok := strings.CutPrefix(text, "Défaut signalé : "); ok {
+			return "Fault reported: " + remark
+		}
 		return statusEnglish(text)
-	case who == "vol" || who == "info":
+	case "info":
 		return inEnglish(text, asIs)
 	}
 	return text
