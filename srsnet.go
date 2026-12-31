@@ -114,6 +114,7 @@ type srsConn struct {
 	sent   []tuning
 	tcp    net.Conn
 	udp    *net.UDPConn
+	out    chan []byte // messages à écrire par write
 	num    uint64
 	closed bool
 	ready  bool
@@ -152,8 +153,10 @@ func newSRSNet(addr string, on func(talk)) *srsNet {
 		addr = net.JoinHostPort(strings.Trim(addr, "[]"), "5002")
 	}
 	n := &srsNet{addr: addr, peers: map[string]*srsPeer{}, seen: map[string]time.Time{}, rx: map[string]*rxTalk{}, stop: make(chan struct{}), onMsg: on, queue: map[float64]chan func(){}}
+	n.mu.Lock() // la première connexion tourne déjà
 	n.add(0)
 	n.link = &srsConn{net: n, guid: newGuid(), name: "Ogma, liaison", text: linkText(version, roleBusy, "", "", "")}
+	n.mu.Unlock()
 	go n.link.run()
 	go n.watch()
 	return n
@@ -331,12 +334,31 @@ func (c *srsConn) peer() *srsPeer {
 		RadioInfo: &srsInfo{Radios: r, Unit: unit, UnitID: c.unit, IFF: &srsIFF{Control: 2, Mode1: -1, Mode3: -1}, Amb: map[string]any{"vol": 0, "abType": ""}}}
 }
 
+// send confie un message à write, sans attendre : le verrou est tenu, et un
+// serveur lent figerait tout Ogma (verrou tenu).
 func (c *srsConn) send(typ int) {
 	b, _ := json.Marshal(srsMsg{Client: c.peer(), MsgType: typ, Version: srsProto})
 	c.sent = slices.Clone(c.tuned)
-	c.tcp.SetWriteDeadline(time.Now().Add(5 * time.Second))
-	if _, err := c.tcp.Write(append(b, '\n')); err != nil {
+	select {
+	case c.out <- append(b, '\n'):
+	default: // le serveur ne lit plus rien : on se reconnecte
 		c.tcp.Close()
+	}
+}
+
+// write envoie les messages dans l'ordre, jusqu'à la fin de la connexion.
+func (c *srsConn) write(tcp net.Conn, out <-chan []byte, quit <-chan struct{}) {
+	for {
+		select {
+		case <-quit:
+			return
+		case b := <-out:
+			tcp.SetWriteDeadline(time.Now().Add(5 * time.Second))
+			if _, err := tcp.Write(b); err != nil {
+				tcp.Close()
+				return
+			}
+		}
 	}
 }
 
@@ -387,11 +409,12 @@ func (c *srsConn) session() error {
 		n.mu.Unlock()
 		return nil
 	}
-	c.tcp, c.udp = tcp, udp
+	out, quit := make(chan []byte, 64), make(chan struct{})
+	defer close(quit)
+	c.tcp, c.udp, c.out = tcp, udp, out
 	c.send(msgSync)
 	n.mu.Unlock()
-	quit := make(chan struct{})
-	defer close(quit)
+	go c.write(tcp, out, quit)
 	go c.voice(udp, quit)
 	sc := bufio.NewScanner(tcp)
 	sc.Buffer(make([]byte, 1<<16), 1<<24)

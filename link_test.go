@@ -319,3 +319,32 @@ func TestElection(t *testing.T) {
 		}
 	}
 }
+
+// Un serveur qui ne lit plus rien ne doit pas retenir le verrou.
+func TestSRSStuck(t *testing.T) {
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer l.Close()
+	n := newGroupNet(l.Addr().String())
+	defer n.Close()
+	c, err := l.Accept()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	fmt.Fprintln(c, `{"MsgType":2}`)
+	for end := time.Now().Add(5 * time.Second); !n.linked(); time.Sleep(5 * time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatal("pas de liaison")
+		}
+	}
+	t0 := time.Now()
+	for i := range 400 {
+		n.tell(fmt.Sprint(i, strings.Repeat("x", 1<<16)), nil, time.Now())
+	}
+	if d := time.Since(t0); d > 3*time.Second {
+		t.Errorf("verrou tenu %v", d)
+	}
+}
