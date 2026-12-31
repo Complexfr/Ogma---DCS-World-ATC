@@ -196,7 +196,7 @@ func (e *Ranges) RangeCtl(p *model.Pilot, in string) {
 	}
 }
 
-// rangeWatch warns if someone enters during your pass.
+// RangeWatch warns if someone enters during your pass.
 func (e *Ranges) RangeWatch(p *model.Pilot, quiet bool) {
 	if z := e.rangeZone(); p.Ranged && z != nil && quiet {
 		if n := e.intruders(z); n > 0 && e.Once(p, "intruder", time.Minute) {
@@ -217,7 +217,7 @@ func (e *Ranges) scramble(p *model.Pilot, g model.Group) {
 	e.Say(p, "", "", "scramble, scramble, scramble, vector %s, climb %s, target %s%s", e.Mag(v.Hdg()), model.Thousands(math.Max(20000, g.Lead.AltFt)), "group "+e.Braa(g), go1)
 }
 
-// alertWatch orders the scramble when a threat approaches an alert aircraft.
+// AlertWatch orders the scramble when a threat approaches an alert aircraft.
 func (e *Ranges) AlertWatch(p *model.Pilot, quiet bool) {
 	if !p.Alert || !quiet || !e.Tr.SeesOthers {
 		return

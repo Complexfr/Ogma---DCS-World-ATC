@@ -13,7 +13,7 @@ import (
 	"ogma/internal/domain/traffic"
 )
 
-// navaid speaks the airfield's radio navigation aids, or another airfield's if
+// Navaid speaks the airfield's radio navigation aids, or another airfield's if
 // named. They come from the DCS beacons.
 func (e *Plans) Navaid(p *model.Pilot, q nlu.Parsed, o *traffic.Track) {
 	f := e.F
@@ -53,7 +53,7 @@ func (e *Plans) Navaid(p *model.Pilot, q nlu.Parsed, o *traffic.Track) {
 	e.Say(p, "", "", "%s %s", f.Name, strings.Join(l, ", "))
 }
 
-// departQueue gives the departure sequence number when other aircraft are already
+// DepartQueue gives the departure sequence number when other aircraft are already
 // taxiing or waiting near the runway, with a two-minute wait per aircraft.
 func (e *Plans) DepartQueue(p *model.Pilot) string {
 	hold := e.HoldPos(p, p.Rwy)
@@ -83,7 +83,7 @@ func (e *Plans) FiledPlan() *model.Filed {
 	return nil
 }
 
-// planGreet acknowledges the plan on first contact on the ground.
+// PlanGreet acknowledges the plan on first contact on the ground.
 func (e *Plans) PlanGreet(p *model.Pilot) {
 	if f := e.FiledPlan(); f != nil && !f.Told && f.Closed == "" && p.ID == "own" {
 		f.Told = true
@@ -100,7 +100,7 @@ var (
 	rePlanFile  = regexp.MustCompile(`\b(file|filing)\b`)
 )
 
-// planAsk answers a question about the flight plan.
+// PlanAsk answers a question about the flight plan.
 func (e *Plans) PlanAsk(p *model.Pilot, q nlu.Parsed) {
 	f := e.FiledPlan()
 	said, text := e.hhmm()

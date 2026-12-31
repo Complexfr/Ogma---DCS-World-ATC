@@ -17,7 +17,7 @@ type Wing struct {
 	*desk.Desk
 }
 
-// split separates the flight for individual approaches.
+// Split separates the flight for individual approaches.
 func (e *Wing) Split(p *model.Pilot, o *traffic.Track) {
 	switch {
 	case p.Flight < 2:
@@ -59,7 +59,7 @@ func (e *Wing) tanker(id string) *traffic.Track {
 	return nil
 }
 
-// cutoff is the heading that intercepts a moving aircraft at your current speed.
+// Cutoff is the heading that intercepts a moving aircraft at your current speed.
 func Cutoff(o, t *traffic.Track) float64 {
 	v := t.Pos.Sub(o.Pos)
 	spd := math.Max(o.GS, 250) * geo.Kt
@@ -78,7 +78,7 @@ func (e *Wing) tankerText(o, t *traffic.Track) string {
 	return fmt.Sprintf("tanker bears %s, %s, %s, tracking %s, %d knots", e.Mag(v.Hdg()), phrase.Miles(v.Len()), model.Thousands(t.AltFt), phrase.Cardinal(t.Trk), phrase.Round(t.GS, 10))
 }
 
-// join starts the rendezvous with the tanker.
+// Join starts the rendezvous with the tanker.
 func (e *Wing) Join(p *model.Pilot) {
 	o, t := e.Tr.Own, e.tanker("")
 	if t == nil {
@@ -91,7 +91,7 @@ func (e *Wing) Join(p *model.Pilot) {
 	e.Say(p, "", "", "%s, steer %s, approach 1000 feet below", e.tankerText(o, t), e.Mag(h))
 }
 
-// joinWatch corrects the heading and warns before arrival. The DCS tanker keeps
+// JoinWatch corrects the heading and warns before arrival. The DCS tanker keeps
 // its own radio: only it clears you for contact.
 func (e *Wing) JoinWatch(p *model.Pilot, quiet bool) bool {
 	if p.Tank == "" {

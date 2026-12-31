@@ -44,9 +44,9 @@ func iaRig(t *testing.T) (*crewRig, *[]string) {
 		}
 	}
 	t.Cleanup(func() { dcs.ToOverlay = old })
-	c.a.cfg.Source, c.a.cfg.AIOrders = "dcs", true
-	c.a.ia.state, c.a.ia.at = "ok", time.Now()
-	c.a.e.Tr.OwnPilot = "Bob"
+	c.a.Cfg.Source, c.a.Cfg.AIOrders = "dcs", true
+	c.a.Wingmates.Ia.State, c.a.Wingmates.Ia.At = "ok", time.Now()
+	c.a.E.Tr.OwnPilot = "Bob"
 	return c, &sent
 }
 
@@ -68,7 +68,7 @@ func TestEscort(t *testing.T) {
 			t.Errorf("%q : %q", x[0], *sent)
 		}
 	}
-	c.a.cfg.AIOrders = false
+	c.a.Cfg.AIOrders = false
 	*sent = nil
 	c.want(c.say("Escort, attack"), "Escorte impossible")
 	if len(*sent) > 0 {
@@ -78,21 +78,21 @@ func TestEscort(t *testing.T) {
 
 func TestMissileTrainer(t *testing.T) {
 	c, _ := iaRig(t)
-	c.a.cfg.Trainer = true
+	c.a.Cfg.Trainer = true
 	fly := func(miss float64) string {
-		c.n = len(c.a.log)
+		c.n = len(c.a.Log)
 		now := time.Now()
-		o := c.a.e.Tr.Own
+		o := c.a.E.Tr.Own
 		dir := geo.DirVec(o.Trk + 90)
 		for d := 15000.0; d > -3000; d -= 90 {
 			now = now.Add(100 * time.Millisecond)
 			o.Seen = now
 			if miss == 0 && d < 150 {
-				c.a.missiles(dcs.ExportMsg{}, now.Add(300*time.Millisecond))
+				c.a.Wingmates.Missiles(dcs.ExportMsg{}, now.Add(300*time.Millisecond))
 				break
 			}
-			lat, lon := c.a.e.F.Geo(o.Pos.Add(dir.Mul(d)).Add(geo.DirVec(o.Trk).Mul(miss * math.Min(1, (15000-d)/15000))))
-			c.a.missiles(dcs.ExportMsg{L: [][]any{{"9", "R-27", lat, lon, o.AltFt * geo.Ft, 0.0, 4.0}, {"8", "bombe", lat, lon, 0.0, 0.0, 5.0}}}, now)
+			lat, lon := c.a.E.F.Geo(o.Pos.Add(dir.Mul(d)).Add(geo.DirVec(o.Trk).Mul(miss * math.Min(1, (15000-d)/15000))))
+			c.a.Wingmates.Missiles(dcs.ExportMsg{L: [][]any{{"9", "R-27", lat, lon, o.AltFt * geo.Ft, 0.0, 4.0}, {"8", "bombe", lat, lon, 0.0, 0.0, 5.0}}}, now)
 		}
 		return c.heard()
 	}
@@ -105,7 +105,7 @@ func TestMissileTrainer(t *testing.T) {
 	if strings.Contains(got, "would have been") {
 		t.Error(got)
 	}
-	c.a.cfg.Trainer = false
+	c.a.Cfg.Trainer = false
 	if got = fly(0); got != "" {
 		t.Error("trainer off:", got)
 	}

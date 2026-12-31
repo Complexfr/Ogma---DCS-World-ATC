@@ -3,12 +3,13 @@ package app
 import (
 	"testing"
 
+	"ogma/internal/app/core"
 	"ogma/internal/testkit/simkit"
 )
 
 // Off by default, and nothing happens before the due time.
 func TestSurpriseOff(t *testing.T) {
-	if defaults().Surprise {
+	if core.Defaults().Surprise {
 		t.Fatal("ticked by default")
 	}
 	r := simkit.NewRig(t, "inbound")

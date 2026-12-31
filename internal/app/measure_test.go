@@ -16,100 +16,100 @@ import (
 func TestDebriefFlow(t *testing.T) {
 	a := newApp(t.TempDir())
 	now := time.Now()
-	a.e.Now = func() time.Time { return now }
-	p := a.own()
-	a.hear("Batumi Ground, Colt 1-1, request taxi", "")
-	a.ends = nil
+	a.E.Now = func() time.Time { return now }
+	p := a.Own()
+	a.Voices.Hear("Batumi Ground, Colt 1-1, request taxi", "")
+	a.Reviews.Ends = nil
 	p.LastAt, p.TalkAt = now, now.Add(-time.Second)
 	if !p.Due(now) {
 		t.Fatalf("nothing to read back after %q", p.Last)
 	}
-	a.spoke(p)
-	if a.wait == nil {
+	a.Reviews.Spoke(p)
+	if a.Session.Wait == nil {
 		t.Fatal("the instruction is not waiting for a reply")
 	}
-	a.hearVoice("runway 13, taxi, Colt 1-1", "", nil, false, &analysis.VoiceMeta{At: time.Now().Add(4 * time.Second), Dur: 2, Gap: 0.1})
-	x := a.fl.Lines
+	a.Voices.HearVoice("runway 13, taxi, Colt 1-1", "", nil, false, &analysis.VoiceMeta{At: time.Now().Add(4 * time.Second), Dur: 2, Gap: 0.1})
+	x := a.Session.Fl.Lines
 	var own *analysis.FlightLine
 	for i := range x {
 		if x[i].Who == "moi" {
 			own = &x[i]
 		}
 	}
-	if own.React < 3.9 || own.React > 4.2 || !own.Echo || a.wait != nil && a.wait.At.Before(now) {
+	if own.React < 3.9 || own.React > 4.2 || !own.Echo || a.Session.Wait != nil && a.Session.Wait.At.Before(now) {
 		t.Errorf("reply: %+v", own)
 	}
 	// No reply.
 	p.LastAt, p.TalkAt = now, now.Add(-time.Second)
-	a.fl.Lines = append(a.fl.Lines, analysis.FlightLine{Who: "atc", Text: "taxi"})
-	a.spoke(p)
-	if a.wait == nil {
+	a.Session.Fl.Lines = append(a.Session.Fl.Lines, analysis.FlightLine{Who: "atc", Text: "taxi"})
+	a.Reviews.Spoke(p)
+	if a.Session.Wait == nil {
 		t.Fatal("not waiting")
 	}
-	a.loadTick(now.Add(time.Minute))
-	if !a.fl.Lines[a.fl.Said*0+len(a.fl.Lines)-1].Mute {
+	a.Reviews.LoadTick(now.Add(time.Minute))
+	if !a.Session.Fl.Lines[a.Session.Fl.Said*0+len(a.Session.Fl.Lines)-1].Mute {
 		t.Error("unanswered instruction not seen")
 	}
 
 	// Flight, then stop: the instructor speaks once.
-	o := &traffic.Track{ID: "own", GS: 150, AltFt: 1500, Pos: a.e.F.Center().Add(geo.Vec{X: 0, Y: 3000})}
-	a.e.Tr.Own = o
+	o := &traffic.Track{ID: "own", GS: 150, AltFt: 1500, Pos: a.E.F.Center().Add(geo.Vec{X: 0, Y: 3000})}
+	a.E.Tr.Own = o
 	c := now
 	fly := func(sec int) {
 		for range sec {
 			c = c.Add(time.Second)
-			for len(a.speech) > 0 {
-				<-a.speech
+			for len(a.Speech) > 0 {
+				<-a.Speech
 			}
-			a.coachTick(o, c)
+			a.Coach.CoachTick(o, c)
 		}
 	}
 	fly(200)
 	o.Ground, o.GS, o.Pos = true, 0, geo.Vec{X: 4000, Y: 4000}
 	fly(60)
-	if len(a.fl.Coach) < 2 || !strings.HasPrefix(a.fl.Coach[0], "Débriefing") {
-		t.Errorf("instructor: %q", a.fl.Coach)
+	if len(a.Session.Fl.Coach) < 2 || !strings.HasPrefix(a.Session.Fl.Coach[0], "Débriefing") {
+		t.Errorf("instructor: %q", a.Session.Fl.Coach)
 	}
-	n := len(a.log)
+	n := len(a.Log)
 	fly(60)
-	if len(a.log) != n {
+	if len(a.Log) != n {
 		t.Error("the instructor repeats itself")
 	}
-	a.fl.Coach, a.cfg.Coach = nil, false
+	a.Session.Fl.Coach, a.Cfg.Coach = nil, false
 	o.Ground = false
 	fly(200)
 	o.Ground = true
 	fly(60)
-	if len(a.log) != n || len(a.fl.Coach) == 0 {
+	if len(a.Log) != n || len(a.Session.Fl.Coach) == 0 {
 		t.Error("instructor off: it must stay silent, the written review remains")
 	}
 
 	// Replay.
 	for i := range 20 {
 		o.Ground, o.Pos.X = false, float64(i)*200
-		a.trail(a.fl, o)
-		a.fl.Trail.At = time.Time{}
+		a.Session.Trail(a.Session.Fl, o)
+		a.Session.Fl.Trail.At = time.Time{}
 	}
-	id := a.fl.ID
-	v := a.replay(id)
+	id := a.Session.Fl.ID
+	v := a.Recorder.Replay(id)
 	if l, _ := v["own"].([][6]float64); len(l) != 20 {
 		t.Errorf("replay: %v", v["error"])
 	}
-	if a.replay("../config")["error"] == nil {
+	if a.Recorder.Replay("../config")["error"] == nil {
 		t.Error("path accepted outside the folder")
 	}
-	if m, _ := a.report(id).(map[string]any); m == nil || m["replay"] != true {
+	if m, _ := a.Reviews.Report(id).(map[string]any); m == nil || m["replay"] != true {
 		t.Error("the review does not mention the replay")
 	}
-	a.clearFlights()
-	if a.replay(id)["error"] == nil {
+	a.Reviews.ClearFlights()
+	if a.Recorder.Replay(id)["error"] == nil {
 		t.Error("track not deleted")
 	}
 }
 
 func TestLegNow(t *testing.T) {
 	a := newApp(t.TempDir())
-	f, p := a.e.F, a.own()
+	f, p := a.E.F, a.Own()
 	r := f.RwyA
 	h := f.RwyHdg(r)
 	in, side := geo.DirVec(h), geo.DirVec(h+90)
@@ -132,13 +132,13 @@ func TestLegNow(t *testing.T) {
 		{at(20*geo.Nm, 5*geo.Nm, h, 300, 6000, false), model.PhInbound, "approche"},
 		{at(60*geo.Nm, 5*geo.Nm, h, 300, 20000, false), model.PhLeft, "route"},
 	} {
-		a.e.Tr.Own, p.Phase = c.o, c.phase
-		if got := a.legNow(); got != c.want {
+		a.E.Tr.Own, p.Phase = c.o, c.phase
+		if got := a.Session.LegNow(); got != c.want {
 			t.Errorf("phase %s: %q, want %q", c.phase, got, c.want)
 		}
 	}
-	a.e.SideLast, a.e.SideAt = station.Awacs, a.e.Now()
-	if got := a.legNow(); got != "mission" {
+	a.E.SideLast, a.E.SideAt = station.Awacs, a.E.Now()
+	if got := a.Session.LegNow(); got != "mission" {
 		t.Errorf("with AWACS: %q", got)
 	}
 }

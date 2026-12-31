@@ -19,7 +19,7 @@ type Spacing struct {
 	Radio *Radio
 }
 
-// sequence counts the aircraft ahead, in the same pattern.
+// Sequence counts the aircraft ahead, in the same pattern.
 func (e *Spacing) Sequence(p *model.Pilot, rwy string, own float64) (n int, ahead *traffic.Track, gap float64) {
 	n = 1
 	for _, t := range e.Others(p) {
@@ -61,7 +61,7 @@ func (e *Spacing) FollowText(n int, t *traffic.Track, rwy string) string {
 
 var ReTold = phrase.RegexpMust(`\breport(?:ing)?\b`)
 
-// truly says whether the aircraft's position confirms the report.
+// Truly says whether the aircraft's position confirms the report.
 func (e *Spacing) Truly(p *model.Pilot, q *nlu.Parsed) bool {
 	o := e.Track(p)
 	if o == nil {
@@ -102,7 +102,7 @@ func (e *Spacing) Aligned(p *model.Pilot) bool {
 	return math.Abs(geo.AngDiff(o.Trk, e.F.RwyHdg(p.Rwy))) <= 25 || e.Now().Sub(p.LastAt) > 25*time.Second && o.GS < 3
 }
 
-// squeeze returns the aircraft on final that turning now would conflict with.
+// Squeeze returns the aircraft on final that turning now would conflict with.
 func (e *Spacing) Squeeze(p *model.Pilot, o *traffic.Track) *traffic.Track {
 	d, c := e.F.Rel(p.Rwy, o.Pos)
 	turn := math.Max(d, geo.Nm)
@@ -130,7 +130,7 @@ func (e *Spacing) ClearText(p *model.Pilot) string {
 	return "cleared to land"
 }
 
-// headOn spots an aircraft on final for the opposite runway, or that has just taken off from it.
+// HeadOn spots an aircraft on final for the opposite runway, or that has just taken off from it.
 func (e *Spacing) HeadOn(p *model.Pilot) *traffic.Track {
 	for _, t := range e.Others(p) {
 		if l, d := t.Leg(e.F, e.F.Other(p.Rwy)); l == "final" && t.Eta(d) < 120 {
@@ -327,7 +327,7 @@ func (e *Spacing) safeTurn(o *traffic.Track, trk float64) bool {
 	return d > 0
 }
 
-// flightTail completes a clearance given to the whole flight.
+// FlightTail completes a clearance given to the whole flight.
 func (e *Spacing) FlightTail(p *model.Pilot, what string) string {
 	if p.Flight < 2 || p.Split {
 		return ""
@@ -343,7 +343,7 @@ func (e *Spacing) FlightTail(p *model.Pilot, what string) string {
 
 // ---- Runway wrongly occupied -------------------------------------------------
 
-// beside: an aircraft of the same type, stopped on the runway next to or behind
+// Beside: an aircraft of the same type, stopped on the runway next to or behind
 // the pilot, is a companion waiting to take off with them, even if the pilot did
 // not announce a formation. Ahead of them, it blocks the take-off.
 func (e *Spacing) Beside(p *model.Pilot, t *traffic.Track, rwy string) bool {

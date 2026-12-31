@@ -295,7 +295,7 @@ func (e *Carrier) bolter(p *model.Pilot, fb, brc float64) {
 	e.Say(p, "", "", "bolter, climb 600 feet, turn downwind when clear, report abeam")
 }
 
-// boatWatch guides the approach and follows the carrier landing.
+// BoatWatch guides the approach and follows the carrier landing.
 func (e *Carrier) BoatWatch(p *model.Pilot, quiet bool) {
 	b, ship, o := &e.CV, e.Ship(), e.Tr.Own
 	if ship == nil || b.Phase == "" || b.Phase == CvLaunch || b.Phase == CvDeck {

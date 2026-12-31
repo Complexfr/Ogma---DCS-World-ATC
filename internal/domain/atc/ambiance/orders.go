@@ -21,7 +21,7 @@ type Orders struct {
 	iaAt time.Time
 }
 
-// iaTraffic moves AI aircraft out of the way when you have priority, then releases them.
+// IaTraffic moves AI aircraft out of the way when you have priority, then releases them.
 func (e *Orders) IaTraffic() {
 	p := e.Pilots["own"]
 	if e.Order == nil || p == nil {

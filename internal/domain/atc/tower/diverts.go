@@ -17,7 +17,7 @@ type Diverts struct {
 	*desk.Desk
 }
 
-// divert picks the nearest airfield with a runway long enough for a fighter. not
+// Divert picks the nearest airfield with a runway long enough for a fighter. not
 // is the airfield to avoid.
 func (e *Diverts) Divert(o *traffic.Track, not *geo.Airfield) (*geo.Airfield, float64) {
 	var best *geo.Airfield

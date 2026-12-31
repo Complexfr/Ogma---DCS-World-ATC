@@ -122,7 +122,7 @@ func (p *Pilot) Want0(intent, app string) *nlu.Parsed {
 	return &nlu.Parsed{Intent: intent, Score: 1, Request: true, Runway: p.Rwy, Norm: n}
 }
 
-// stopIFR drops the approach in progress; keep retains the flight plan.
+// StopIFR drops the approach in progress; keep retains the flight plan.
 func (p *Pilot) StopIFR(keep bool) {
 	i := p.IFR
 	p.IFR = IFR{}
@@ -136,7 +136,7 @@ func (p *Pilot) Due(now time.Time) bool {
 	return p.LastKind != "" && !p.LastAt.Before(p.TalkAt) && now.Sub(p.LastAt) < 45*time.Second && ReadbackText(p.Last) != ""
 }
 
-// grade marks text; last is the instruction to read back, empty if there is none.
+// Grade marks text; last is the instruction to read back, empty if there is none.
 func (p *Pilot) Grade(text string, q nlu.Parsed, last string, first bool) Grade {
 	g := Grade{Score: 10, Echo: last != "" && !q.Request && q.Intent != "sayagain", First: first, Again: q.Intent == "sayagain"}
 	t := nlu.PlainText(text)
@@ -179,7 +179,7 @@ func (p *Pilot) Grade(text string, q nlu.Parsed, last string, first bool) Grade 
 	return g
 }
 
-// squawk draws a code this pilot has not had recently.
+// Squawk draws a code this pilot has not had recently.
 func (p *Pilot) Squawk() string {
 	for {
 		s := NewSquawk()

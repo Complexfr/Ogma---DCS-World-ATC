@@ -77,7 +77,7 @@ var reInfoLetter = regexp.MustCompile(`\b(?:information|info) (` + strings.Join(
 
 var ReWithInfo = regexp.MustCompile(`(?i),?\s*\b(?:with |have |we have |i have )?(?:information|info) [a-z-]+(?: ray)?\b`)
 
-// infoCheck answers "with information Bravo": is it the right letter?
+// InfoCheck answers "with information Bravo": is it the right letter?
 func (e *Recording) InfoCheck(text string) string {
 	m := reInfoLetter.FindStringSubmatch(nlu.PlainText(text))
 	if m == nil {

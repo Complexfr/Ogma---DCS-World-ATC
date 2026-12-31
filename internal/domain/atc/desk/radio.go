@@ -29,7 +29,7 @@ type Radio struct {
 	Range  bool // realistic radio range
 }
 
-// say sends a message; kind and rwy describe the expected readback.
+// Say sends a message; kind and rwy describe the expected readback.
 func (e *Radio) Say(p *model.Pilot, kind, rwy, f string, a ...any) {
 	t := p.Pre + fmt.Sprintf(f, a...)
 	p.Pre = ""
@@ -57,7 +57,7 @@ func (e *Radio) Say(p *model.Pilot, kind, rwy, f string, a ...any) {
 	e.Out(p, e.Slip(p, e.InFrench(p.Svc, head+t+".", p.Callsign)))
 }
 
-// readyCall is the expected report: ready to line up at the holding point, ready
+// ReadyCall is the expected report: ready to line up at the holding point, ready
 // for departure once on the runway, or from a helicopter pad.
 func (e *Radio) ReadyCall(p *model.Pilot) string {
 	if o := e.Track(p); o != nil && (o.OnRunway(e.F) || HeloPad(e.F, o)) {
@@ -103,7 +103,7 @@ func (e *Radio) SeatVoice(p *model.Pilot) int {
 	return model.ClearVoices[(phrase.Hash(seat)+model.VoiceSlot[svc]*5+e.shiftOf(svc)*7)%n]
 }
 
-// speaksFrench tells whether a position speaks French.
+// SpeaksFrench tells whether a position speaks French.
 func (e *Radio) SpeaksFrench(svc string) bool { return e.French }
 
 // InFrench translates a message when the position speaks French.
@@ -201,7 +201,7 @@ func (e *Radio) SlipAs(p *model.Pilot, text string, kind int) string {
 	return text[:m[0]] + word + " " + bad + ", correction, " + text[m[0]:]
 }
 
-// fixTick corrects the wrong pressure given.
+// FixTick corrects the wrong pressure given.
 func (e *Radio) FixTick(p *model.Pilot, quiet bool) {
 	if p.Fix != "" && quiet && e.Now().After(p.FixAt) {
 		s := p.Fix
@@ -210,7 +210,7 @@ func (e *Radio) FixTick(p *model.Pilot, quiet bool) {
 	}
 }
 
-// caught: the pilot points out or repeats the wrong pressure.
+// Caught: the pilot points out or repeats the wrong pressure.
 func (e *Radio) Caught(p *model.Pilot, norm string) bool {
 	if p.Fix == "" || !strings.Contains(norm, p.FixBad) {
 		return false
@@ -238,14 +238,14 @@ func (e *Radio) Learn(p *model.Pilot, norm, in string, w int) {
 	}
 }
 
-// notGot keeps a phrase to link to the next one.
+// NotGot keeps a phrase to link to the next one.
 func (e *Radio) NotGot(p *model.Pilot, norm string) {
 	if p.Unclear = append(p.Unclear, nlu.Unclear{Norm: norm, At: e.Now()}); len(p.Unclear) > 2 {
 		p.Unclear = p.Unclear[1:]
 	}
 }
 
-// understood links the missed phrases to the one just understood.
+// Understood links the missed phrases to the one just understood.
 func (e *Radio) Understood(p *model.Pilot, in string) {
 	for _, u := range p.Unclear {
 		if e.Now().Sub(u.At) < nlu.LessonDelay {
@@ -255,7 +255,7 @@ func (e *Radio) Understood(p *model.Pilot, in string) {
 	p.Unclear = nil
 }
 
-// objected removes what a learned phrase has just wrongly triggered.
+// Objected removes what a learned phrase has just wrongly triggered.
 func (e *Radio) Objected(p *model.Pilot, in string) {
 	if u := p.Taught; u.In != "" && e.Now().Sub(u.At) < 25*time.Second && (in == "negative" || in == "disregard") {
 		e.Learn(p, u.Norm, u.In, -nlu.LessonSure)
@@ -332,7 +332,7 @@ func pressUnit(typ string) string {
 	return ""
 }
 
-// press says a pressure in hectopascals in the aircraft's unit, then in the other.
+// Press says a pressure in hectopascals in the aircraft's unit, then in the other.
 // name and us name it in each unit.
 func (e *Radio) Press(name, us string, v float64) string {
 	h, i := name+" "+model.Hpa(v), fmt.Sprintf("%s %.2f", us, v/33.8639)
@@ -364,7 +364,7 @@ func (e *Radio) Us() bool {
 	return z != nil && z.Codes == "us" && !e.French
 }
 
-// need tells which position handles a request, or "" if all of them can.
+// Need tells which position handles a request, or "" if all of them can.
 func (e *Radio) Need(p *model.Pilot, q nlu.Parsed) string {
 	o := e.Track(p)
 	ground := o != nil && o.Ground || o == nil && (p.Phase == model.PhNew || p.Phase == model.PhStart || p.Phase == model.PhTaxi || p.Phase == model.PhHold || p.Phase == model.PhRollout)
@@ -432,7 +432,7 @@ func (e *Radio) Need(p *model.Pilot, q nlu.Parsed) string {
 	return ""
 }
 
-// wrong sends the pilot to the right position. True if it did.
+// Wrong sends the pilot to the right position. True if it did.
 func (e *Radio) Wrong(p *model.Pilot, svc string) bool {
 	if p.Svc == "" || svc == "" || p.Svc == svc || p.Svc == station.Approach && svc == station.Tower && p.Phase == model.PhDep {
 		return false
@@ -448,7 +448,7 @@ func (e *Radio) Wrong(p *model.Pilot, svc string) bool {
 	return true
 }
 
-// transfer notes who the pilot is leaving for; the reminder waits one minute.
+// Transfer notes who the pilot is leaving for; the reminder waits one minute.
 func (e *Radio) Transfer(p *model.Pilot, svc string) {
 	p.Sent, p.Told["handoff"] = svc, e.Now()
 }
@@ -461,7 +461,7 @@ func (e *Radio) On(p *model.Pilot, svc string) string {
 	return e.Freqs.Contact(p, e.F.Name+" "+station.Names[svc], e.F.Freqs(svc))
 }
 
-// handoff completes a message when what follows belongs to another position.
+// Handoff completes a message when what follows belongs to another position.
 func (e *Radio) Handoff(p *model.Pilot, svc, same string) string {
 	if p.Svc == "" || p.Svc == svc {
 		return same
@@ -470,7 +470,7 @@ func (e *Radio) Handoff(p *model.Pilot, svc, same string) string {
 	return e.On(p, svc)
 }
 
-// freqAsk answers "say Georgia Military frequency".
+// FreqAsk answers "say Georgia Military frequency".
 func (e *Radio) FreqAsk(p *model.Pilot, q nlu.Parsed) {
 	n, z := q.Norm, geo.ZoneOf[e.F]
 	f := e.F

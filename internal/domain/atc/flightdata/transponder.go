@@ -34,7 +34,7 @@ func (e *Transponder) Alt(p *model.Pilot) float64 {
 	return 0
 }
 
-// codeFor returns the code for the regime: common for VFR, individual otherwise.
+// CodeFor returns the code for the regime: common for VFR, individual otherwise.
 func (e *Transponder) CodeFor(p *model.Pilot) {
 	z := e.Zone(p)
 	switch {
@@ -59,7 +59,7 @@ func (e *Transponder) hasMode(p *model.Pilot, m string) bool {
 	return strings.Contains(modes, m) && !strings.Contains(p.NoMode, m)
 }
 
-// noXP: neither code nor ident possible, because of the era or the aircraft.
+// NoXP: neither code nor ident possible, because of the era or the aircraft.
 func (e *Transponder) NoXP(p *model.Pilot) bool { return e.Zone(p).Old || !e.hasMode(p, "3") }
 
 // Org names the agency tracking the pilot. Ground, tower and approach of an
@@ -71,7 +71,7 @@ func (e *Transponder) Org(p *model.Pilot) string {
 	return e.F.Name
 }
 
-// milModes adds the military modes: 1 (mission, two digits), 2 (aircraft, set on
+// MilModes adds the military modes: 1 (mission, two digits), 2 (aircraft, set on
 // the ground) and 4 (encrypted, no code). Empty for an aircraft that has none.
 func (e *Transponder) MilModes(p *model.Pilot, ground bool) string {
 	s := ""
@@ -88,7 +88,7 @@ func (e *Transponder) MilModes(p *model.Pilot, ground bool) string {
 	return s
 }
 
-// groundCode gives the code on the ground, once per airfield. Approach keeps it.
+// GroundCode gives the code on the ground, once per airfield. Approach keeps it.
 func (e *Transponder) GroundCode(p *model.Pilot) string {
 	if p.Code != "" && p.CodeBy == e.Org(p) || e.NoXP(p) {
 		return ""
@@ -103,7 +103,7 @@ var (
 	ReModeSaid = phrase.RegexpMust(`\bmode [1-4]( code \d+)?( \d{2}\b)?`)
 )
 
-// modeOut remembers what the pilot says they do not have, and ATC no longer asks for it.
+// ModeOut remembers what the pilot says they do not have, and ATC no longer asks for it.
 func (e *Transponder) ModeOut(p *model.Pilot, q nlu.Parsed) {
 	if m := reModeOnly.FindStringSubmatch(q.Norm); m != nil {
 		keep := m[1] + m[2]
@@ -125,7 +125,7 @@ func (e *Transponder) ModeOut(p *model.Pilot, q nlu.Parsed) {
 	}
 }
 
-// checkModes checks the military modes that SRS reads in the cockpit.
+// CheckModes checks the military modes that SRS reads in the cockpit.
 func (e *Transponder) CheckModes(p *model.Pilot, o *traffic.Track) {
 	if _, read := model.ModesOf(o.Type); !read || p.Svc != station.Military {
 		return

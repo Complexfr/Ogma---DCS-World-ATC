@@ -14,16 +14,16 @@ import (
 
 func TestShare(t *testing.T) {
 	a, b := newApp(t.TempDir()), newApp(t.TempDir())
-	a.cfg.Callsign, a.cfg.Pilot, a.cfg.TacviewPw, a.cfg.PhoneKey, a.cfg.Mic = "Secret 1-1", "MonPseudo", "motdepasse", "cletelephone", "MicroUn"
-	a.cfg.SrsAddr, a.cfg.Slips, a.cfg.Lang = "srs.exemple.fr:5002", false, "fr"
-	if err := a.setAuth(tactical.NewAuth(model.Auth{})); err != nil {
+	a.Cfg.Callsign, a.Cfg.Pilot, a.Cfg.TacviewPw, a.Cfg.PhoneKey, a.Cfg.Mic = "Secret 1-1", "MonPseudo", "motdepasse", "cletelephone", "MicroUn"
+	a.Cfg.SrsAddr, a.Cfg.Slips, a.Cfg.Lang = "srs.exemple.fr:5002", false, "fr"
+	if err := a.Codes.SetAuth(tactical.NewAuth(model.Auth{})); err != nil {
 		t.Fatal(err)
 	}
-	a.e.Raids.NewRaid(42, 42, 60, "Pont")
+	a.E.Raids.NewRaid(42, 42, 60, "Pont")
 	checks := "[F-16C]\n= pret | Ready | Prêt\nFuel = set | Carburant = réglé\n"
 	proc := "[Caucase|Batumi]\ncircuit 1500\n"
-	os.WriteFile(filepath.Join(a.dir, "checklists.txt"), []byte(checks), 0o644)
-	os.WriteFile(filepath.Join(a.dir, "procedures.txt"), []byte(proc), 0o644)
+	os.WriteFile(filepath.Join(a.Dir, "checklists.txt"), []byte(checks), 0o644)
+	os.WriteFile(filepath.Join(a.Dir, "procedures.txt"), []byte(proc), 0o644)
 
 	all := map[string]bool{}
 	s := a.shareAll()
@@ -40,8 +40,8 @@ func TestShare(t *testing.T) {
 		}
 	}
 
-	b.cfg.Callsign = "Viper 2-1"
-	os.WriteFile(filepath.Join(b.dir, "checklists.txt"), []byte("les miennes"), 0o644)
+	b.Cfg.Callsign = "Viper 2-1"
+	os.WriteFile(filepath.Join(b.Dir, "checklists.txt"), []byte("les miennes"), 0o644)
 	r, err := readShare(raw)
 	if err != nil {
 		t.Fatal(err)
@@ -49,23 +49,23 @@ func TestShare(t *testing.T) {
 	if _, err := b.shareApply(r.keep(all)); err != nil {
 		t.Fatal(err)
 	}
-	if b.cfg.Callsign != "Viper 2-1" || b.cfg.SrsAddr != "srs.exemple.fr:5002" || b.cfg.Slips || b.cfg.Lang != "fr" || !b.cfg.Relief {
-		t.Errorf("settings: %+v", b.cfg)
+	if b.Cfg.Callsign != "Viper 2-1" || b.Cfg.SrsAddr != "srs.exemple.fr:5002" || b.Cfg.Slips || b.Cfg.Lang != "fr" || !b.Cfg.Relief {
+		t.Errorf("settings: %+v", b.Cfg)
 	}
-	if b.cfg.Auth.Table != a.cfg.Auth.Table || b.cfg.Auth.On {
+	if b.Cfg.Auth.Table != a.Cfg.Auth.Table || b.Cfg.Auth.On {
 		t.Error("codes")
 	}
-	if x := b.e.Air.Raid; x == nil || x.Name != "Pont" || x.TOT.Sub(a.e.Air.Raid.TOT).Abs() > 2*time.Second {
+	if x := b.E.Air.Raid; x == nil || x.Name != "Pont" || x.TOT.Sub(a.E.Air.Raid.TOT).Abs() > 2*time.Second {
 		t.Errorf("raid: %+v", x)
 	}
-	read := func(n string) string { b, _ := os.ReadFile(filepath.Join(b.dir, n)); return string(b) }
+	read := func(n string) string { b, _ := os.ReadFile(filepath.Join(b.Dir, n)); return string(b) }
 	if read("checklists.txt") != checks || read("checklists.txt.bak") != "les miennes" || read("procedures.txt") != proc || read("config.json.bak") == "" {
 		t.Error("files or copies")
 	}
 	// A single ticked part leaves the rest alone.
 	c := newApp(t.TempDir())
 	c.shareApply(r.keep(map[string]bool{"langue": true}))
-	if c.cfg.Lang != "fr" || c.cfg.SrsAddr != "127.0.0.1:5002" || !c.cfg.Slips || c.cfg.Auth.Table != "" {
+	if c.Cfg.Lang != "fr" || c.Cfg.SrsAddr != "127.0.0.1:5002" || !c.Cfg.Slips || c.Cfg.Auth.Table != "" {
 		t.Error("an unticked part was applied")
 	}
 }

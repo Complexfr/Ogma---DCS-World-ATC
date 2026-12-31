@@ -41,12 +41,12 @@ func TestSharedSRS(t *testing.T) {
 		t.Fatal(err)
 	}
 	a := newApp(t.TempDir())
-	a.syn, a.rec = syn, rec
-	a.cfg.Shared, a.cfg.SrsAddr, a.cfg.Source = true, "127.0.0.1:5992", "dcs"
-	a.e.WindOK, a.e.WindDir, a.e.WindKt, a.e.QNH = true, 300, 6, 1013
-	a.mu.Lock()
-	a.setShared()
-	a.mu.Unlock()
+	a.Syn, a.Rec = syn, rec
+	a.Cfg.Shared, a.Cfg.SrsAddr, a.Cfg.Source = true, "127.0.0.1:5992", "dcs"
+	a.E.WindOK, a.E.WindDir, a.E.WindKt, a.E.QNH = true, 300, 6, 1013
+	a.Mu.Lock()
+	a.Sharing.SetShared()
+	a.Mu.Unlock()
 	go a.ticks()
 	type player struct {
 		n   *srs.Net
@@ -64,9 +64,9 @@ func TestSharedSRS(t *testing.T) {
 		go func() {
 			for range time.Tick(time.Second) {
 				lat, lon := geo.Batumi.Geo(v)
-				a.mu.Lock()
-				a.put(traffic.Obs{ID: "x" + phrase.Itoa(unit), Pilot: "?" + name, Type: "F-16C_50", Lat: lat, Lon: lon, AltM: 10, AGLm: 1}, time.Now(), false)
-				a.mu.Unlock()
+				a.Mu.Lock()
+				a.Sharing.Put(traffic.Obs{ID: "x" + phrase.Itoa(unit), Pilot: "?" + name, Type: "F-16C_50", Lat: lat, Lon: lon, AltM: 10, AGLm: 1}, time.Now(), false)
+				a.Mu.Unlock()
 			}
 		}()
 		return p
@@ -89,9 +89,9 @@ func TestSharedSRS(t *testing.T) {
 					return
 				}
 			case <-end:
-				a.mu.Lock()
-				defer a.mu.Unlock()
-				t.Errorf("%q never heard; %+v; %+v", want, a.log, a.sh.view())
+				a.Mu.Lock()
+				defer a.Mu.Unlock()
+				t.Errorf("%q never heard; %+v; %+v", want, a.Log, a.Sharing.Sh.View())
 				return
 			}
 		}
@@ -102,41 +102,41 @@ func TestSharedSRS(t *testing.T) {
 	say(ann, 1, geo.Batumi.Freqs(station.Ground)[0], "Batumi Ground, Ann, request taxi.")
 	wait(ann, "holding point")
 	// A person holds ground: Ogma stays silent and suggests, then speaks on request.
-	a.mu.Lock()
-	a.controlCmd(`{"do":"hold","svc":"ground","on":true}`)
-	n := len(a.log)
-	a.mu.Unlock()
+	a.Mu.Lock()
+	a.Control.ControlCmd(`{"do":"hold","svc":"ground","on":true}`)
+	n := len(a.Log)
+	a.Mu.Unlock()
 	say(bob, 2, geo.Batumi.Freqs(station.Ground)[0], "Batumi Ground, Viper two one, request taxi.")
 	time.Sleep(9 * time.Second)
-	a.mu.Lock()
-	for _, x := range a.log[n:] {
+	a.Mu.Lock()
+	for _, x := range a.Log[n:] {
 		if x.Who == "atc" {
 			t.Errorf("Ogma speaks on a held position: %s", x.Text)
 		}
 	}
-	if len(a.control.asks) == 0 {
+	if len(a.Control.Desk.Asks) == 0 {
 		t.Error("no suggestion")
 	} else {
-		k := a.control.asks[0]
-		t.Logf("suggestion: %s, %s", k.key, k.text)
-		if err := a.controlCmd(fmt.Sprintf(`{"do":"say","id":%d,"text":"Viper 2-1, hold position, a truck is crossing."}`, k.id)); err != nil {
+		k := a.Control.Desk.Asks[0]
+		t.Logf("suggestion: %s, %s", k.Key, k.Text)
+		if err := a.Control.ControlCmd(fmt.Sprintf(`{"do":"say","id":%d,"text":"Viper 2-1, hold position, a truck is crossing."}`, k.Id)); err != nil {
 			t.Error(err)
 		}
 	}
-	a.mu.Unlock()
+	a.Mu.Unlock()
 	wait(bob, "truck")
-	a.mu.Lock()
-	a.controlCmd(`{"do":"hold","svc":"ground","on":false}`)
-	a.mu.Unlock()
+	a.Mu.Lock()
+	a.Control.ControlCmd(`{"do":"hold","svc":"ground","on":false}`)
+	a.Mu.Unlock()
 	say(bob, 2, 251, "Fox two, fox two, splash one bandit.") // not for ATC: ignored
 	time.Sleep(3 * time.Second)
-	a.mu.Lock()
-	for _, x := range a.log {
+	a.Mu.Lock()
+	for _, x := range a.Log {
 		t.Logf("%s %s [%s] %s", x.Who, x.Text, x.Note, x.Lost)
 		if strings.Contains(strings.ToLower(x.Text), "splash") {
 			t.Error("private message transcribed")
 		}
 	}
-	t.Logf("%+v", a.sh.view())
-	a.mu.Unlock()
+	t.Logf("%+v", a.Sharing.Sh.View())
+	a.Mu.Unlock()
 }

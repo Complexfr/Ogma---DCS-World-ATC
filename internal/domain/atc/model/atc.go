@@ -26,7 +26,7 @@ const (
 	PhLeft    = "left"
 )
 
-// hpa: below 1000, the unit is spoken to avoid confusion with inches.
+// Hpa: below 1000, the unit is spoken to avoid confusion with inches.
 func Hpa(v float64) string {
 	n := int(math.Round(v))
 	if n < 1000 {

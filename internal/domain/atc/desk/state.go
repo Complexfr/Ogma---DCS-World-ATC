@@ -157,7 +157,7 @@ func (e *State) Others(p *model.Pilot) []*traffic.Track {
 	return l
 }
 
-// holder is another player's aircraft cleared to line up or take off here, still
+// Holder is another player's aircraft cleared to line up or take off here, still
 // on the ground: the runway is theirs.
 func (e *State) Holder() *traffic.Track {
 	for _, x := range e.Peers {
@@ -173,7 +173,7 @@ func (e *State) Holder() *traffic.Track {
 	return nil
 }
 
-// peerIn says whether this aircraft belongs to another player who talks to ATC and
+// PeerIn says whether this aircraft belongs to another player who talks to ATC and
 // is in one of these phases.
 func (e *State) PeerIn(t *traffic.Track, phases ...string) bool {
 	for _, x := range e.Peers {
@@ -189,7 +189,7 @@ func (e *State) PeerIn(t *traffic.Track, phases ...string) bool {
 	return false
 }
 
-// called says whether the called airfield can be reached from here.
+// Called says whether the called airfield can be reached from here.
 func (e *State) Called(f *geo.Airfield) bool {
 	o := e.Tr.Own
 	if o == nil {
@@ -213,7 +213,7 @@ func (e *State) PickDep(p *model.Pilot, q nlu.Parsed) {
 	}
 }
 
-// turning: on the runway, but not yet aligned for takeoff.
+// Turning: on the runway, but not yet aligned for takeoff.
 func (e *State) Turning(p *model.Pilot, o *traffic.Track) bool {
 	return o.GS > 5 && math.Abs(geo.AngDiff(o.Trk, e.F.RwyHdg(p.Rwy))) > 25
 }
@@ -228,7 +228,7 @@ func (e *State) SetArr(p *model.Pilot, q nlu.Parsed) {
 	}
 }
 
-// landSide: on the land side, gives the safe point to reach before any vectoring.
+// LandSide: on the land side, gives the safe point to reach before any vectoring.
 func (e *State) LandSide(p *model.Pilot, o *traffic.Track) string {
 	d, c := e.F.Rel(p.Rwy, o.Pos)
 	if e.F.Flat || !(d < -geo.Nm || d < 3*geo.Nm && math.Abs(c) > 8*geo.Nm) {
@@ -248,7 +248,7 @@ func (e *State) LandSide(p *model.Pilot, o *traffic.Track) string {
 	return to
 }
 
-// vecFt gives a vectoring altitude: height above the airfield, rounded.
+// VecFt gives a vectoring altitude: height above the airfield, rounded.
 func (e *State) VecFt(above float64) int {
 	return int(math.Round((above+e.F.ElevFt)/500) * 500)
 }
@@ -424,14 +424,14 @@ func (e *State) FieldPos(f *geo.Airfield) geo.Vec {
 // Helicopters: departure from present position and landing straight on the ramp,
 // without using the runway.
 
-// heloPad: helicopter landed off the runway.
+// HeloPad: helicopter landed off the runway.
 func HeloPad(f *geo.Airfield, o *traffic.Track) bool {
 	return o != nil && o.Ground && model.Helo(o.Type) && !o.OnRunway(f)
 }
 
 // ---- Shift change --------------------------------------------------------------
 
-// shift is a position's turn of duty: the voice and the personality change.
+// Shift is a position's turn of duty: the voice and the personality change.
 type Shift struct {
 	N  int
 	At time.Time // next shift change
@@ -532,7 +532,7 @@ const (
 	slotLate = 10 * time.Minute // beyond this, the slot is lost
 )
 
-// slotted: this pilot still counts for slots.
+// Slotted: this pilot still counts for slots.
 func (e *State) Slotted(p *model.Pilot) bool {
 	if !p.Contacted || p.Slot == nil || p.Slot.F != e.F || e.Now().Sub(p.Slot.At) > slotLate {
 		return false
@@ -562,7 +562,7 @@ func (e *State) HoldPos(p *model.Pilot, rwy string) geo.Vec {
 	return e.F.HoldPos(rwy)
 }
 
-// at gives the position of the player, or that of the airfield.
+// At gives the position of the player, or that of the airfield.
 func (e *State) At() (lat, lon float64) {
 	if o := e.Tr.Own; o != nil {
 		return e.F.Geo(o.Pos)

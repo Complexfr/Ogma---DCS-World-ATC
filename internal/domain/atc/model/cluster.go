@@ -15,7 +15,7 @@ type Cluster struct {
 	List []*traffic.Track
 }
 
-// describe sums up a group: "3 tanks and 2 trucks".
+// Describe sums up a group: "3 tanks and 2 trucks".
 func (c *Cluster) Describe() string {
 	n, order := map[string]int{}, []string{}
 	for _, t := range c.List {

@@ -118,7 +118,7 @@ func (e *Radio) InReach(svc string) bool {
 
 const TooFar = "hors de portée radio : monte ou rapproche-toi"
 
-// weakNote warns once in a while that the link is poor.
+// WeakNote warns once in a while that the link is poor.
 func (e *Radio) WeakNote(p *model.Pilot, svc string) {
 	if e.Range && e.Signal(svc) < sigWeak && e.Once(p, "weak", 5*time.Minute) {
 		p.Pre += "you are weak and broken, "

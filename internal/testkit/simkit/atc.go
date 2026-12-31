@@ -61,7 +61,7 @@ func (r *Rig) Hear(s string) {
 	Echo(r.E, r.P, &r.Last)
 }
 
-// cleared: "line up and wait", then the clearance once aligned.
+// Cleared: "line up and wait", then the clearance once aligned.
 func (r *Rig) Cleared() {
 	r.T.Helper()
 	r.Want("line up and wait")

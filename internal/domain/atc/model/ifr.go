@@ -34,7 +34,7 @@ type IFR struct {
 	Out     time.Time // missed approach: fly outbound until then
 }
 
-// destOf looks for the airfield named in the request, other than the one called.
+// DestOf looks for the airfield named in the request, other than the one called.
 func DestOf(n string, f *geo.Airfield) *geo.Airfield {
 	for _, w := range strings.Fields(n) {
 		if x := nlu.FieldKeys()[w]; x != nil && x != f && x.Map == f.Map {
@@ -44,7 +44,7 @@ func DestOf(n string, f *geo.Airfield) *geo.Airfield {
 	return nil
 }
 
-// anyDest also accepts the active airfield, for an aircraft already airborne.
+// AnyDest also accepts the active airfield, for an aircraft already airborne.
 func AnyDest(n string, f *geo.Airfield) *geo.Airfield {
 	if d := DestOf(n, f); d != nil {
 		return d

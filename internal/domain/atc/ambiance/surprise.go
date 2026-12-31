@@ -38,7 +38,7 @@ func (e *Surprises) surpriseLater() time.Time {
 	return e.Now().Add(time.Duration(float64(e.Often) * (0.5 + rand.Float64())))
 }
 
-// surpriseTick runs the surprise in progress, or triggers one.
+// SurpriseTick runs the surprise in progress, or triggers one.
 func (e *Surprises) SurpriseTick() {
 	s, now := &e.Air.Sur, e.Now()
 	if s.Kind != "" {
@@ -154,7 +154,7 @@ func (e *Surprises) SurpriseStart(p *model.Pilot, kind string) {
 	}
 }
 
-// urgent: the pilot has a real problem, the fiction stops at once.
+// Urgent: the pilot has a real problem, the fiction stops at once.
 func (e *Surprises) Urgent(p *model.Pilot) {
 	p.UrgentAt = e.Now()
 	e.surpriseOver(true)

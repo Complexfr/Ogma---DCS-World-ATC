@@ -93,7 +93,7 @@ func (e *Slotter) company(arr bool) (ok bool) {
 	return
 }
 
-// depSlot gives or revises the departure slot, based on the time left.
+// DepSlot gives or revises the departure slot, based on the time left.
 func (e *Slotter) DepSlot(p *model.Pilot, need time.Duration) string {
 	if !e.Slots || p.Circuits {
 		return ""
@@ -114,7 +114,7 @@ func (e *Slotter) DepSlot(p *model.Pilot, need time.Duration) string {
 	return "slot " + e.slotClock(p.Slot.At) + ", time check " + e.slotClock(e.Now()) + ", "
 }
 
-// slotAhead: a player who is also ready, with an earlier slot, goes first.
+// SlotAhead: a player who is also ready, with an earlier slot, goes first.
 func (e *Slotter) SlotAhead(p *model.Pilot) *traffic.Track {
 	if !e.Slots || !e.Slotted(p) || p.Slot.Arr {
 		return nil
@@ -132,7 +132,7 @@ func (e *Slotter) SlotAhead(p *model.Pilot) *traffic.Track {
 	return t
 }
 
-// slotAsk answers "say my slot" and "request new slot".
+// SlotAsk answers "say my slot" and "request new slot".
 func (e *Slotter) SlotAsk(p *model.Pilot, q nlu.Parsed) {
 	o := e.Track(p)
 	air := o != nil && !o.Ground
@@ -172,7 +172,7 @@ func (e *Slotter) SlotAsk(p *model.Pilot, q nlu.Parsed) {
 
 var reNewSlot = phrase.RegexpMust(`\b(?:new|later|another|other|different|change|revised|unable|miss(?:ed)?|cannot|cant|delay\w*)\b`)
 
-// slotTick announces the arrival time when another player is arriving too.
+// SlotTick announces the arrival time when another player is arriving too.
 func (e *Slotter) SlotTick(p *model.Pilot, o *traffic.Track, quiet bool) {
 	if !e.Slots || p.Phase != model.PhInbound || o.Ground || !quiet || p.Circuits || p.IFR.Talk || e.Slotted(p) && p.Slot.Arr {
 		return

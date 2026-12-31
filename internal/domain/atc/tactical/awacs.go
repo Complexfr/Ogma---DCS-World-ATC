@@ -138,7 +138,7 @@ func (e *AwacsDesk) Answer(p *model.Pilot, in, norm string) {
 	}
 }
 
-// awacsWatch announces an approaching threat on its own.
+// AwacsWatch announces an approaching threat on its own.
 func (e *AwacsDesk) AwacsWatch(p *model.Pilot, quiet bool) {
 	o := e.Tr.Own
 	if !quiet || o.Ground || !e.Tr.SeesOthers {

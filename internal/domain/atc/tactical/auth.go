@@ -61,7 +61,7 @@ func authKey(svc string) string {
 	return ""
 }
 
-// authHear runs before the request: true if the message is fully handled. why
+// AuthHear runs before the request: true if the message is fully handled. why
 // explains a silence. again resumes the request once the pilot is identified.
 func (e *Codes) AuthHear(p *model.Pilot, svc, raw, intent string, again func()) (done bool, why string) {
 	key := authKey(svc)
@@ -144,7 +144,7 @@ func (e *Codes) authFail(p *model.Pilot, pre string) {
 	e.authAsk(p, w.Key, pre, w.Tries, w.Resume)
 }
 
-// authTick repeats a challenge left unanswered for 30 seconds.
+// AuthTick repeats a challenge left unanswered for 30 seconds.
 func (e *Codes) AuthTick() {
 	w := e.AuthState.Wait
 	switch {

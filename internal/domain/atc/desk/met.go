@@ -25,7 +25,7 @@ func (e *Met) QnhText() string {
 	return e.Radio.Press("QNH", "altimeter", e.QNH) + ", "
 }
 
-// mva raises a vectoring altitude above the relief of the next leg.
+// Mva raises a vectoring altitude above the relief of the next leg.
 func (e *Met) Mva(o *traffic.Track, hdg float64, base int) int {
 	top, _, ok := e.F.High(o.Pos, hdg, -2*geo.Nm, 9*geo.Nm, 3*geo.Nm)
 	if !ok {
@@ -47,7 +47,7 @@ func (e *Met) intercept(p *model.Pilot, o *traffic.Track) int {
 	return alt
 }
 
-// above raises an altitude above the relief near a point.
+// Above raises an altitude above the relief near a point.
 func (e *Met) Above(p geo.Vec, radius float64, base int) int {
 	if top, _, ok := e.F.Around(p, radius); ok {
 		return max(base, geo.Up500(top+1000))
@@ -55,13 +55,13 @@ func (e *Met) Above(p geo.Vec, radius float64, base int) int {
 	return base
 }
 
-// missedAlt is the go-around altitude, on the pattern side.
+// MissedAlt is the go-around altitude, on the pattern side.
 func (e *Met) MissedAlt(rwy string) int {
 	c := e.F.Center().Add(geo.DirVec(e.F.RwyHdg(rwy) + 90*float64(e.F.PatternSide(rwy))).Mul(5 * geo.Nm))
 	return e.Above(c, 5*geo.Nm, e.VecFt(3000))
 }
 
-// lowest is the minimum altitude around an aircraft, with a 1000 foot margin.
+// Lowest is the minimum altitude around an aircraft, with a 1000 foot margin.
 func (e *Met) Lowest(o *traffic.Track) int {
 	low := e.VecFt(1000)
 	if top, _, ok := e.F.Around(o.Pos, 6*geo.Nm); ok && o.Pos.Sub(e.F.Center()).Len() > 6*geo.Nm {
@@ -70,7 +70,7 @@ func (e *Met) Lowest(o *traffic.Track) int {
 	return low
 }
 
-// safeAlt answers a question about the relief.
+// SafeAlt answers a question about the relief.
 func (e *Met) SafeAlt(p *model.Pilot) {
 	pos, from := e.F.Center(), "of "+e.F.Name
 	if o := e.Track(p); o != nil && !o.Ground {
@@ -85,7 +85,7 @@ func (e *Met) SafeAlt(p *model.Pilot) {
 	e.Radio.Say(p, "", "", "minimum safe altitude %s within 25 miles %s, highest ground %d feet, %s %s", e.SafeLvl(geo.Up500(top+1000)), from, phrase.Round(top, 100), phrase.Miles(v.Len()), phrase.Cardinal(v.Hdg()))
 }
 
-// lowAlert warns a vectored or IFR aircraft descending towards the relief.
+// LowAlert warns a vectored or IFR aircraft descending towards the relief.
 func (e *Met) LowAlert(p *model.Pilot, o *traffic.Track) {
 	if o.Ground || o.GS < 80 || !p.Vector && !p.IFR.Fix && !(p.IFR.On && (p.Phase == model.PhEnroute || p.Phase == model.PhInbound || p.Phase == model.PhDep)) {
 		return

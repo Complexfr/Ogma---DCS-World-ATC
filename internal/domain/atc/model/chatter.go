@@ -31,7 +31,7 @@ type Talk struct {
 	Next  time.Time // next phrase, not before
 }
 
-// chatState tracks what has already been said about another aircraft.
+// ChatState tracks what has already been said about another aircraft.
 type ChatState struct {
 	Stage  string
 	At     time.Time

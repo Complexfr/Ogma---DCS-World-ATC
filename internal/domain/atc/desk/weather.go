@@ -50,7 +50,7 @@ func (e *Met) below(vis float64, ceil int) bool {
 	return v > 0 && v < vis || ok && c < ceil
 }
 
-// imc: conditions below the visual flight minimums in a control zone (5 km
+// Imc: conditions below the visual flight minimums in a control zone (5 km
 // visibility, 1500-foot ceiling).
 func (e *Met) Imc() bool { return e.below(5000, 1500) }
 
@@ -131,7 +131,7 @@ func (e *Met) expected(arr string) string {
 	return ""
 }
 
-// vfrNotice warns a visual pilot once that the weather does not allow it. Below
+// VfrNotice warns a visual pilot once that the weather does not allow it. Below
 // 1500 m or 600 feet, even special VFR is not advised.
 func (e *Met) VfrNotice(p *model.Pilot, arriving bool) {
 	if p.Svfr || p.IFR.On || !e.Imc() {

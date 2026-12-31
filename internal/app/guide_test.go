@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"ogma/assets"
+	"ogma/internal/app/voices"
 	"ogma/internal/domain/atc"
 	"ogma/internal/domain/french"
 	"ogma/internal/domain/geo"
@@ -20,13 +21,13 @@ func TestGuide(t *testing.T) {
 		t.Fatal(len(l), "phrases")
 	}
 	for _, m := range l {
-		p := calibPhrase{html.UnescapeString(m[4]), m[1], m[2], m[3]}
-		if !p.check(p.text, "Colt 1-1", geo.Batumi) {
+		p := voices.CalibPhrase{Text: html.UnescapeString(m[4]), Intent: m[1], Phase: m[2], Svc: m[3]}
+		if !p.Check(p.Text, "Colt 1-1", geo.Batumi) {
 			e := atc.New(geo.Batumi)
 			x := e.Pilot("own", "Colt 1-1")
-			x.Phase = p.phase
-			q := nlu.Parse(p.text, "Colt 1-1", e.Prior(x), geo.Batumi)
-			t.Errorf("%q want %s: %s %.2f / %s", p.text, p.intent, q.Intent, q.Score, nlu.PickOrder(nlu.OrdersOf(p.svc), nlu.PlainText(p.text), 0.3))
+			x.Phase = p.Phase
+			q := nlu.Parse(p.Text, "Colt 1-1", e.Prior(x), geo.Batumi)
+			t.Errorf("%q want %s: %s %.2f / %s", p.Text, p.Intent, q.Intent, q.Score, nlu.PickOrder(nlu.OrdersOf(p.Svc), nlu.PlainText(p.Text), 0.3))
 		}
 	}
 }
@@ -39,12 +40,12 @@ func TestGuideFrench(t *testing.T) {
 	}
 	for _, m := range l {
 		text := html.UnescapeString(m[4])
-		p := calibPhrase{french.FromFrench(text), m[1], m[2], m[3]}
+		p := voices.CalibPhrase{Text: french.FromFrench(text), Intent: m[1], Phase: m[2], Svc: m[3]}
 		if m[3] != "" {
-			p.text = french.FromFrenchSide(m[3], text)
+			p.Text = french.FromFrenchSide(m[3], text)
 		}
-		if m[3] == "" && !french.IsFrench(text) || !p.check(p.text, "Colt 1-1", geo.Batumi) {
-			t.Errorf("%q -> %q, want %s", text, p.text, m[1])
+		if m[3] == "" && !french.IsFrench(text) || !p.Check(p.Text, "Colt 1-1", geo.Batumi) {
+			t.Errorf("%q -> %q, want %s", text, p.Text, m[1])
 		}
 	}
 }

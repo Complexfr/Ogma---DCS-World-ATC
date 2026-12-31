@@ -1,0 +1,102 @@
+// Package update looks for new versions.
+package update
+
+import (
+	"errors"
+	"log"
+	"time"
+
+	"ogma/internal/adapter/desktop"
+	"ogma/internal/adapter/online"
+	"ogma/internal/app/core"
+)
+
+// Updates looks for new versions and installs them.
+type Updates struct {
+	*core.Base
+
+	Online *online.Release // newer version published
+	UpErr  string          // why the update failed
+	looked bool            // checked at least once
+	upPart float64         // downloaded fraction of the update, 0 when idle
+}
+
+// WatchOnline looks for a new version at startup, then every day.
+func (a *Updates) WatchOnline() {
+	for online.UpdateRepo != "" {
+		a.Mu.Lock()
+		on := a.Cfg.Updates
+		a.Mu.Unlock()
+		if on {
+			if err := a.LookOnline(); err != nil {
+				log.Print("update check: ", err)
+				time.Sleep(time.Hour) // offline at startup: retry sooner
+				continue
+			}
+		}
+		time.Sleep(24 * time.Hour)
+	}
+}
+
+func (a *Updates) LookOnline() error {
+	if online.UpdateRepo == "" {
+		return errors.New("aucune adresse de mise à jour dans cette version")
+	}
+	v, err := online.LastVersion()
+	a.Mu.Lock()
+	defer a.Mu.Unlock()
+	if a.UpErr = ""; err != nil {
+		a.UpErr = "Recherche impossible : " + err.Error() + "."
+		return err
+	}
+	if v != nil && (a.Online == nil || a.Online.Version != v.Version) {
+		a.Add("info", "Ogma "+v.Version+" est disponible. Clique sur « Installer et relancer Ogma » en haut à droite, hors d'un vol.", "")
+	}
+	a.Online, a.looked = v, true
+	return nil
+}
+
+// Upgrade downloads the version found, installs it and restarts Ogma.
+func (a *Updates) Upgrade() error {
+	a.Mu.Lock()
+	v, dst := a.Online, desktop.UpdateFile()
+	switch {
+	case v == nil:
+		a.Mu.Unlock()
+		return errors.New("aucune mise à jour à installer")
+	case dst == "":
+		a.Mu.Unlock()
+		return errors.New("mise à jour possible sous Windows seulement")
+	case a.upPart > 0:
+		a.Mu.Unlock()
+		return errors.New("mise à jour déjà en cours")
+	}
+	a.upPart, a.UpErr = 0.001, ""
+	a.Mu.Unlock()
+	go func() {
+		err := v.Download(dst, func(n int64) {
+			a.Mu.Lock()
+			a.upPart = max(0.001, float64(n)/float64(v.Size))
+			a.Mu.Unlock()
+		})
+		if err == nil {
+			err = desktop.ApplyUpdate()
+		}
+		if err == nil {
+			core.Exit()
+			return
+		}
+		log.Print("update: ", err)
+		a.Mu.Lock()
+		a.upPart = 0
+		a.UpErr = "Mise à jour impossible : " + err.Error() + "."
+		a.Add("info", "Mise à jour impossible : "+err.Error()+".", "")
+		a.Mu.Unlock()
+	}()
+	return nil
+}
+
+// OnlineView describes the update for the window (lock held).
+func (a *Updates) OnlineView() map[string]any {
+	return map[string]any{"on": online.UpdateRepo != "", "version": online.Version, "new": a.Online, "looked": a.looked, "part": a.upPart, "err": a.UpErr, "link": online.DirectLink()}
+}

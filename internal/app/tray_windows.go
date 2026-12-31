@@ -13,6 +13,7 @@ import (
 
 	"ogma/internal/adapter/desktop"
 	"ogma/internal/adapter/online"
+	"ogma/internal/app/core"
 )
 
 type tray struct {
@@ -38,16 +39,16 @@ func (t *tray) send(op uintptr, tip, title, text string) bool {
 }
 
 func (t *tray) tip() string {
-	t.a.mu.Lock()
-	defer t.a.mu.Unlock()
-	_, s, _ := t.a.dcsState()
-	return "Ogma " + online.Version + "\n" + t.a.tr(s)
+	t.a.Mu.Lock()
+	defer t.a.Mu.Unlock()
+	_, s, _ := t.a.Rights.DcsState()
+	return "Ogma " + online.Version + "\n" + t.a.Tr(s)
 }
 
 func (t *tray) tr(s string) string {
-	t.a.mu.Lock()
-	defer t.a.mu.Unlock()
-	return t.a.tr(s)
+	t.a.Mu.Lock()
+	defer t.a.Mu.Unlock()
+	return t.a.Tr(s)
 }
 
 func (t *tray) notify(title, text string) {
@@ -62,7 +63,7 @@ func (t *tray) quit() {
 		}
 	}
 	t.send(desktop.NimDel, "", "", "")
-	t.a.lastSave(3 * time.Second)
+	t.a.Recorder.LastSave(3 * time.Second)
 	os.Exit(0)
 }
 
@@ -87,9 +88,9 @@ func (t *tray) menu() {
 	desktop.DestroyMenu.Call(m)
 	switch r {
 	case desktop.MOpen:
-		go showUI(t.a.dir)
+		go showUI(t.a.Dir)
 	case desktop.MRadios:
-		go showRadios(t.a.dir)
+		go showRadios(t.a.Dir)
 	case desktop.MUpdate:
 		if err := desktop.ApplyUpdate(); err != nil {
 			log.Print("update: ", err)
@@ -105,7 +106,7 @@ func (t *tray) menu() {
 // showRadios opens the radios page, kept above the other windows.
 func showRadios(dir string) {
 	if desktop.WindowNamed(desktop.RadiosTitle) == 0 {
-		desktop.OpenWindow("http://"+uiAddr+"/radios", dir, "620,360")
+		desktop.OpenWindow("http://"+core.UiAddr+"/radios", dir, "620,360")
 	}
 	for i := 0; i < 60; i++ {
 		if h := desktop.WindowNamed(desktop.RadiosTitle); h != 0 {
@@ -127,7 +128,7 @@ func showUI(dir string) {
 		desktop.SetFore.Call(h)
 		return
 	}
-	desktop.OpenWindow("http://"+uiAddr+"/", dir, "1180,820")
+	desktop.OpenWindow("http://"+core.UiAddr+"/", dir, "1180,820")
 }
 
 // runTray shows the icon and only returns on failure.
@@ -147,7 +148,7 @@ func runTray(a *App) error {
 	proc := windows.NewCallback(func(h, m, wp, lp uintptr) uintptr {
 		switch {
 		case m == desktop.WmTray && (lp&0xFFFF == 0x202 || lp&0xFFFF == 0x405): // left click, or click on the message
-			go showUI(a.dir)
+			go showUI(a.Dir)
 		case m == desktop.WmTray && lp&0xFFFF == 0x205: // right click
 			t.menu()
 		case m == restart && restart != 0: // Explorer has restarted
@@ -174,7 +175,7 @@ func runTray(a *App) error {
 		return errors.New("icône refusée par Windows")
 	}
 	log.Print("notification icon shown")
-	exit = t.quit
+	core.Exit = t.quit
 	go t.watch()
 	var m desktop.WinMsg
 	for {

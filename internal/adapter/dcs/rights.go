@@ -19,7 +19,7 @@ func (f *right) set(v *bool, now time.Time) {
 	}
 }
 
-// get: second value true if the value is recent.
+// Get: second value true if the value is recent.
 func (f right) Get(now time.Time) (v, known bool) {
 	return f.v, !f.at.IsZero() && now.Sub(f.at) < 10*time.Second
 }

@@ -103,7 +103,7 @@ var (
 	reTrafOnly  = phrase.RegexpMust(`\bclear(?:ed)? of (?:all |any )?traffic\b`)
 )
 
-// runwayClear: the pilot says the runway is clear while ATC is holding them for an
+// RunwayClear: the pilot says the runway is clear while ATC is holding them for an
 // aircraft stopped on it. They can see it, ATC believes them; an aircraft that
 // moves, or that ATC controls, always counts.
 func (e *Ground) RunwayClear(p *model.Pilot, q nlu.Parsed) bool {

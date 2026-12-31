@@ -208,7 +208,7 @@ func (e *Freqs) StationFreqs(svc string) []float64 {
 	return l
 }
 
-// contact says to switch to another position: by channel if a military controller
+// Contact says to switch to another position: by channel if a military controller
 // is speaking and the aircraft has one, otherwise by frequency.
 func (e *Freqs) Contact(p *model.Pilot, name string, freqs []float64) string {
 	c := pushed{Name: name, At: e.Now(), freq: model.FreqWords(freqs[0])}
@@ -222,7 +222,7 @@ func (e *Freqs) Contact(p *model.Pilot, name string, freqs []float64) string {
 	return "contact " + name + " on " + c.freq
 }
 
-// dial tells the pilot, in French, what to set to follow the last handoff.
+// Dial tells the pilot, in French, what to set to follow the last handoff.
 func (e *Freqs) Dial(name, freq string) string {
 	if c := &e.Push; c.Ch > 0 && c.Name == name {
 		s := fmt.Sprintf("le canal %d (%s)", c.Ch, model.FreqWords(c.Mhz))

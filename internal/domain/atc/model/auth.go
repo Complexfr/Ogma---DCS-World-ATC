@@ -210,7 +210,7 @@ func (a Auth) Answer(ch string) string {
 	return ""
 }
 
-// challenge draws a challenge; said is what the station says.
+// Challenge draws a challenge; said is what the station says.
 func (a Auth) Challenge() (ch, said string) {
 	switch a.Mode {
 	case AuthTable:
@@ -233,7 +233,7 @@ func title(s string) string {
 	return strings.ToUpper(s[:1]) + s[1:]
 }
 
-// saidAs is the spoken form of an answer.
+// SaidAs is the spoken form of an answer.
 func (a Auth) SaidAs(ans string) string {
 	if a.Mode == AuthWord {
 		return title(ans)
@@ -268,7 +268,7 @@ func (a Auth) Match(t, want string) bool {
 	return l != "" && strings.HasSuffix(l, want)
 }
 
-// asked reads a challenge issued by the pilot.
+// Asked reads a challenge issued by the pilot.
 func (a Auth) Asked(t string) string {
 	loc := reAuth.FindStringIndex(t)
 	if loc == nil || reAuthMe.MatchString(t) {

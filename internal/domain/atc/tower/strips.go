@@ -62,7 +62,7 @@ func (e *Strips) SetStrip(f *geo.Airfield) {
 	e.F, e.Tr.F = f, f
 }
 
-// pickStrip picks the runway from the wind as long as no operation is in progress:
+// PickStrip picks the runway from the wind as long as no operation is in progress:
 // the main one, unless its crosswind exceeds 10 knots.
 func (e *Strips) PickStrip() {
 	if len(e.F.Strips) < 2 || e.Force != "" {
@@ -98,7 +98,7 @@ func (e *Strips) PickStrip() {
 	e.SetStrip(best)
 }
 
-// wrongStrip reports a line-up with a runway other than the cleared one.
+// WrongStrip reports a line-up with a runway other than the cleared one.
 func (e *Strips) WrongStrip(p *model.Pilot, o *traffic.Track, quiet bool) bool {
 	if len(e.F.Strips) < 2 || !quiet || o.Ground {
 		return false

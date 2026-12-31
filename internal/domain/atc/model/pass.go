@@ -38,7 +38,7 @@ func (s *Pass) Sample(o *traffic.Track, d, c float64, now time.Time) {
 	s.N[i]++
 }
 
-// mark is the grade alone, empty if the pass has too few measurements.
+// Mark is the grade alone, empty if the pass has too few measurements.
 func (s *Pass) Mark() string {
 	_, g, _ := strings.Cut(s.Grade(), "Paddles, ")
 	g, _, _ = strings.Cut(g, ",")

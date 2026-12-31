@@ -1,0 +1,209 @@
+// Package web shows Ogma in the game window and on a phone.
+package web
+
+import (
+	"encoding/json"
+	"fmt"
+	"slices"
+	"strings"
+	"time"
+
+	"ogma/internal/adapter/dcs"
+	"ogma/internal/adapter/store"
+	"ogma/internal/app/cockpit"
+	"ogma/internal/app/core"
+	"ogma/internal/app/logs"
+	"ogma/internal/app/voices"
+	"ogma/internal/domain/atc/model"
+	"ogma/internal/domain/station"
+)
+
+// Panel draws the window in the game.
+type Panel struct {
+	*core.Base
+	Defects *logs.Defects
+	Field   *cockpit.Field
+	Voices  *voices.Voices
+
+	Window dcs.PanelState // window in DCS
+}
+
+func (a *Panel) PanelTick(now time.Time) {
+	s := &a.Window
+	if !s.Dirty.IsZero() && now.Sub(s.Dirty) > 2*time.Second {
+		s.Dirty = time.Time{}
+		b, _ := json.Marshal(s)
+		store.ReplaceFile(s.File, b)
+	}
+	if !a.OverlayLive() {
+		return
+	}
+	size := dcs.PanelSizes[a.Cfg.SubsSize]
+	// The 0: the window stays closed when DCS starts, the shortcut opens it.
+	msg := fmt.Sprintf("W\t%s\t%d\t%d\t%d\t0\t%s\n", a.Cfg.Panel, size, s.X, s.Y, a.SubTr("Ogma est fermé."))
+	if a.Cfg.Panel != "" {
+		msg += strings.Join(a.PanelBody(now), "\n")
+	}
+	if msg == s.Sent && now.Sub(s.At) < 3*time.Second {
+		return
+	}
+	s.Sent, s.At = msg, now
+	dcs.ToOverlay(msg)
+}
+
+// PanelBody writes the window's lines: a colour letter, then the text; or B,
+// width, order, phrase and label of a button (lock held).
+func (a *Panel) PanelBody(now time.Time) (l []string) {
+	clean := strings.NewReplacer("\t", " ", "\n", " ", "\r", " ")
+	line := func(c, s string, most int) {
+		w := dcs.Wrap(clean.Replace(s), dcs.PanelCols)
+		for i, x := range w[:min(len(w), most)] {
+			if i == most-1 && len(w) > most {
+				x += " …"
+			}
+			l = append(l, c+x)
+		}
+	}
+	p := a.Own()
+	tuned, on := a.Tuned()
+	if on {
+		var st []string
+		for _, f := range tuned {
+			for _, h := range a.E.Listeners([]float64{f}) {
+				if s := fmt.Sprintf("%s  %.3f", a.E.HeardName(h), f); !slices.Contains(st, s) {
+					st = append(st, s)
+				}
+			}
+		}
+		if len(st) == 0 {
+			line("r", a.SubTr("Aucune station sur ta fréquence"), 1)
+		}
+		for _, s := range st[:min(len(st), 2)] {
+			line("a", s, 1)
+		}
+	} else {
+		svc := p.Svc
+		if svc == "" {
+			svc = station.Tower
+		}
+		line("a", a.E.Shown(p, svc), 1)
+	}
+	var them, me string
+	for i := len(a.Log) - 1; i >= 0 && i > len(a.Log)-40 && them == ""; i-- {
+		switch x := a.Log[i]; {
+		case x.Who == "atc":
+			them = x.Text
+		case x.Who == "moi" && me == "":
+			me = x.Text
+		}
+	}
+	if me != "" {
+		line("d", "« "+me+" »", 2)
+	}
+	if them != "" {
+		line("w", them, 6)
+	}
+	h := model.Hint{}
+	if !a.Follower() { // otherwise a friend's Ogma holds the situation
+		h = a.E.Coach.Hint(p)
+	}
+	if h.Why != "" {
+		line("g", a.SubTr(h.Why), 2)
+	}
+	if a.E.Slotted(p) {
+		line("d", a.SubTr("Créneau")+" "+a.E.Clock(p.Slot.At).Format("15:04"), 1)
+	}
+	f := a.Field.LookF()
+	line("a", a.Field.LookName(), 1)
+	var fr []string
+	for _, x := range []struct {
+		n string
+		l []float64
+	}{{"Sol", f.Freqs(station.Ground)}, {"Tour", f.Freqs(station.Tower)}, {"Approche", f.Freqs(station.Approach)}, {"ATIS", f.AtisFreqs()}} {
+		if len(x.l) > 0 {
+			fr = append(fr, fmt.Sprintf("%s %.3f", a.SubTr(x.n), x.l[0]))
+		}
+	}
+	for i := 0; i < len(fr); i += 2 {
+		line("d", strings.Join(fr[i:min(i+2, len(fr))], " · "), 1)
+	}
+	if now.Sub(a.Window.Noted) < 6*time.Second {
+		line("g", a.SubTr("Défaut noté."), 1)
+	}
+
+	n := 0
+	button := func(wide int, id, say, label string) {
+		if r := []rune(clean.Replace(label)); n < dcs.PanelButtons {
+			if most := dcs.PanelCols / (2 - wide); len(r) > most {
+				r = append(r[:most-1], '…')
+			}
+			l = append(l, fmt.Sprintf("B%d\t%s\t%s\t%s", wide, id, clean.Replace(say), string(r)))
+			n++
+		}
+	}
+	if h.Say != "" {
+		button(1, "say", h.Say, h.Say)
+	}
+	for _, s := range a.PanelAsks(p) {
+		x := p.Callsign + ", " + s
+		if a.E.French {
+			x = p.Callsign + ", " + dcs.PanelFr[s]
+		}
+		label := strings.TrimPrefix(x, p.Callsign+", ")
+		if r := []rune(label); len(r) > 0 {
+			label = strings.ToUpper(string(r[:1])) + string(r[1:])
+		}
+		button(0, "say", x, label)
+	}
+	button(1, "defaut", "", a.SubTr("Signaler un défaut"))
+	return
+}
+
+// PanelAsks are the common requests, depending on the situation.
+func (a *Panel) PanelAsks(p *model.Pilot) []string {
+	o := a.E.Tr.Own
+	switch {
+	case p.Confirm != nil:
+		return []string{"affirm", "negative", "say again", "standby"}
+	case o != nil && !o.Ground && (p.Phase == model.PhInbound || p.Phase == model.PhPattern || p.Phase == model.PhCleared):
+		return []string{"say again", "say altimeter", "say wind", "going around", "runway in sight", "say runway in use"}
+	case o != nil && !o.Ground:
+		return []string{"say again", "say altimeter", "inbound for landing", "request vectors to final", "radio check", "say runway in use"}
+	case p.Phase == model.PhLineup:
+		return []string{"say again", "ready for departure", "say wind", "standby"}
+	case p.Phase == model.PhRollout:
+		return []string{"say again", "runway vacated", "request taxi to parking", "radio check"}
+	case p.Phase == model.PhNew || p.Phase == model.PhStart || p.Phase == model.PhLeft:
+		return []string{"say again", "radio check", "request start-up", "request taxi", "say altimeter", "say runway in use"}
+	}
+	return []string{"say again", "ready for line-up", "say altimeter", "say wind", "request taxi to parking", "radio check"}
+}
+
+// PanelClick handles a button clicked in DCS.
+func (a *Panel) PanelClick(id, say string) {
+	switch say = strings.Join(strings.Fields(say), " "); {
+	case id == "say" && say != "" && len(say) < 400:
+		a.Voices.Hear(say, "fenêtre dans DCS")
+	case id == "defaut":
+		a.Mu.Lock()
+		defer a.Mu.Unlock()
+		if err := a.Defects.NoteDefect("", false); err != nil {
+			a.LogLine("info", "Défaut non enregistré : "+err.Error()+".", "")
+			return
+		}
+		a.Window.Noted = time.Now()
+		a.LogLine("info", "Défaut noté.", "")
+	}
+}
+
+// SetWithDCS applies the "Start Ogma with DCS" checkbox (lock held).
+func (a *Panel) SetWithDCS() (err error) {
+	for _, d := range dcs.DcsProfiles() {
+		if dcs.HookInstalled(d) || !a.Cfg.WithDCS {
+			if e := dcs.WriteStart(d, a.Cfg.WithDCS); e != nil {
+				err = e
+			}
+		}
+	}
+	return
+}

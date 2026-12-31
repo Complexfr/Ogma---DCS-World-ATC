@@ -27,7 +27,7 @@ var (
 	ReCode = phrase.RegexpMust(`\b[0-7]{4}\b`)
 )
 
-// regime switches from civil to military, or changes flight rules.
+// Regime switches from civil to military, or changes flight rules.
 func (e *Regimes) Regime(p *model.Pilot, q nlu.Parsed) {
 	o, z := e.Track(p), e.Zone(p)
 	if z.Old {
@@ -150,7 +150,7 @@ func (e *Regimes) routeText(p *model.Pilot, o *traffic.Track) string {
 
 func (e *Regimes) ToField(f *geo.Airfield) geo.Vec { return e.F.Local(f.Geo(f.Center())) }
 
-// enroute handles a request made to civil or military en-route control. False: the
+// Enroute handles a request made to civil or military en-route control. False: the
 // reply common to all stations will do.
 func (e *Regimes) Enroute(p *model.Pilot, q nlu.Parsed) bool {
 	o := e.Track(p)
@@ -255,7 +255,7 @@ func (e *Regimes) toApproach(p *model.Pilot, f *geo.Airfield, pre string) {
 	e.Say(p, "contact", "", "%s%s", pre, e.Contact(p, f.Name+" Approach", f.Freqs(station.Approach)))
 }
 
-// routeWatch follows an en-route flight.
+// RouteWatch follows an en-route flight.
 func (e *Regimes) RouteWatch(p *model.Pilot, o *traffic.Track, quiet bool) {
 	if !quiet || !station.EnRoute(p.Svc) && p.Svc != "" {
 		return
@@ -289,7 +289,7 @@ func (e *Regimes) RouteWatch(p *model.Pilot, o *traffic.Track, quiet bool) {
 	}
 }
 
-// squawkVFR gives the common code back to a flight leaving radar service.
+// SquawkVFR gives the common code back to a flight leaving radar service.
 func (e *Regimes) SquawkVFR(p *model.Pilot) string {
 	p.CodeBy = ""
 	if e.Transponder.NoXP(p) {
@@ -300,7 +300,7 @@ func (e *Regimes) SquawkVFR(p *model.Pilot) string {
 	return "squawk " + p.Code + ", "
 }
 
-// identify: true if ATC must first identify the pilot by transponder.
+// Identify: true if ATC must first identify the pilot by transponder.
 func (e *Regimes) Identify(p *model.Pilot, q nlu.Parsed) bool {
 	o := e.Track(p)
 	if o == nil || e.Zone(p).Old || o.Ground || !(p.Svc == station.Approach || station.EnRoute(p.Svc)) {

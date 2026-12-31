@@ -11,7 +11,7 @@ import (
 	"ogma/internal/domain/traffic"
 )
 
-// taxiRoute picks the holding point from the position and writes the instruction.
+// TaxiRoute picks the holding point from the position and writes the instruction.
 func (e *Ground) TaxiRoute(p *model.Pilot) string {
 	p.Hold, p.HoldRwy, p.Cross = nil, p.Rwy, nil
 	o := e.Track(p)
@@ -37,7 +37,7 @@ func (e *Ground) TaxiRoute(p *model.Pilot) string {
 	return s + e.crossText(p, append([]geo.Vec{o.Pos}, r.Path...))
 }
 
-// parkRoute writes the return to the starting spot, or to the apron.
+// ParkRoute writes the return to the starting spot, or to the apron.
 func (e *Ground) ParkRoute(p *model.Pilot) string {
 	o := e.Track(p)
 	if o == nil {
@@ -62,7 +62,7 @@ func (e *Ground) ParkRoute(p *model.Pilot) string {
 	return via + e.crossText(p, append([]geo.Vec{o.Pos}, r.Path...))
 }
 
-// direct guides a pilot lost on the ground step by step.
+// Direct guides a pilot lost on the ground step by step.
 func (e *Ground) Direct(p *model.Pilot) {
 	o := e.Track(p)
 	if o == nil || !o.Ground {
@@ -147,7 +147,7 @@ func (e *Ground) stepText(o *traffic.Track, r *geo.TaxiRoute, goal string) strin
 	return fmt.Sprintf("%s, %s in %d metres", s, goal, max(50, phrase.Round(d, 50)))
 }
 
-// strayed warns a pilot who is moving away from the route given.
+// Strayed warns a pilot who is moving away from the route given.
 func (e *Ground) Strayed(p *model.Pilot, o *traffic.Track) {
 	if p.Hold == nil || p.Hold.Loose || p.Phase != model.PhTaxi || !o.Ground || o.GS < 8 || o.OnRunway(e.F) || e.Now().Sub(p.LastAt) < 20*time.Second {
 		return

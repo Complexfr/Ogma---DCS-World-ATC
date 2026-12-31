@@ -17,7 +17,7 @@ import (
 
 var ReBomb = regexp.MustCompile(`(?i)bombs?\.|mk[-_ ]?8[1-4]|gbu|fab[-_ ]?\d|kab|betab|durandal|bap[-_ ]?100|samp|jdam|blu-?1`)
 
-// closedTick tracks occupied runways and warns the pilots concerned.
+// ClosedTick tracks occupied runways and warns the pilots concerned.
 func (e *Strips) ClosedTick() {
 	now := e.Now()
 	for _, s := range e.F.Strips {
@@ -186,7 +186,7 @@ func (e *Strips) closedDep(p *model.Pilot, o *traffic.Track, c *desk.Closure) {
 // reWaiting: "hold", answer to "say intentions, hold or divert".
 var reWaiting = regexp.MustCompile(`^(?:roger |okay |ok )?(?:we |i |we'?ll |i'?ll |we are |i am |i'm |will |can |going to |prefer to )*(?:hold|holding|wait|waiting|orbit|orbiting|stand by|standing by)(?: (?:here|present position|for now|overhead|for runway|please))?$`)
 
-// waits: the pilot chooses to wait for the runway to reopen.
+// Waits: the pilot chooses to wait for the runway to reopen.
 func (e *Strips) Waits(p *model.Pilot, q nlu.Parsed) bool {
 	o := e.Track(p)
 	if o == nil || o.Ground || p.Told["shut"].IsZero() || e.Shut(e.F) == nil || q.Intent != "standby" && !reWaiting.MatchString(q.Norm) {
@@ -197,7 +197,7 @@ func (e *Strips) Waits(p *model.Pilot, q nlu.Parsed) bool {
 	return true
 }
 
-// closed runs before a runway request: true if the closure answers it.
+// Closed runs before a runway request: true if the closure answers it.
 func (e *Strips) Closed(p *model.Pilot, q nlu.Parsed, o *traffic.Track) bool {
 	c := e.Shut(e.F)
 	if c == nil || desk.HeloPad(e.F, o) || o != nil && model.Helo(o.Type) {

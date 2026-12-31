@@ -76,7 +76,7 @@ func (e *Runway) TakeoffBlock(p *model.Pilot, rwy string) (why string, lineup bo
 	return why, lineup
 }
 
-// lineWait gives the lined-up pilot time to say "ready for departure".
+// LineWait gives the lined-up pilot time to say "ready for departure".
 func (e *Runway) LineWait(p *model.Pilot) time.Duration {
 	if p.Phase == model.PhLineup {
 		return 8 * time.Second
@@ -84,7 +84,7 @@ func (e *Runway) LineWait(p *model.Pilot) time.Duration {
 	return 3 * time.Second
 }
 
-// lineUp has the aircraft line up; the takeoff clearance follows once it is aligned.
+// LineUp has the aircraft line up; the takeoff clearance follows once it is aligned.
 func (e *Runway) LineUp(p *model.Pilot) {
 	p.Phase, p.Pending, p.ClearAt = model.PhLineup, "takeoff", time.Time{}
 	bt := ""
@@ -124,7 +124,7 @@ func (e *Runway) ClearTakeoff(p *model.Pilot) {
 	e.Say(p, "takeoff", p.Rwy, "runway %s, %s%scleared for takeoff%s%s", p.Rwy, bt, e.WindText(), e.Wake(p, true)+e.FlightTail(p, "takeoff"), after)
 }
 
-// landing gives the landing clearance or defers it.
+// Landing gives the landing clearance or defers it.
 func (e *Runway) Landing(p *model.Pilot, auto bool) {
 	o := e.Track(p)
 	dist := 3 * geo.Nm
@@ -172,7 +172,7 @@ func (e *Runway) GoAround(p *model.Pilot, pre string) {
 	e.Say(p, "goaround", p.Rwy, "%sgo around, climb %d feet, %s-hand circuit runway %s, report downwind", pre, e.F.CircuitFt, geo.SideWord(e.F.PatternSide(p.Rwy)), p.Rwy)
 }
 
-// whenVacated: only leave tower once the runway is vacated.
+// WhenVacated: only leave tower once the runway is vacated.
 func (e *Runway) WhenVacated(p *model.Pilot) string {
 	s := e.Handoff(p, station.Ground, "report runway vacated")
 	if strings.HasPrefix(s, "contact ") {
@@ -181,7 +181,7 @@ func (e *Runway) WhenVacated(p *model.Pilot) string {
 	return s
 }
 
-// vacate picks the runway exit after a landing.
+// Vacate picks the runway exit after a landing.
 func (e *Runway) Vacate(rwy string) string {
 	far, near := e.F.Other(rwy), rwy
 	d, c := e.F.Rel(rwy, e.F.HoldPos(far))
@@ -202,7 +202,7 @@ func (e *Runway) Vacate(rwy string) string {
 	return "vacate " + side + " via " + n
 }
 
-// whenReady specifies when to call, if another position takes over.
+// WhenReady specifies when to call, if another position takes over.
 func (e *Runway) WhenReady(p *model.Pilot) string {
 	if p.Svc == station.Ground {
 		return " when ready"
@@ -304,7 +304,7 @@ func (e *Runway) Wake(p *model.Pilot, dep bool) string {
 	return ""
 }
 
-// minFuel: minimum fuel. This is not an emergency: no automatic priority, but no
+// MinFuel: minimum fuel. This is not an emergency: no automatic priority, but no
 // detour either.
 func (e *Runway) MinFuel(p *model.Pilot, q nlu.Parsed, o *traffic.Track) {
 	if o != nil && o.Ground {

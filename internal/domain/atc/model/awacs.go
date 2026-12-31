@@ -12,7 +12,7 @@ import (
 // AWACS: "bogey dope", "picture", "declare", headings home and alerts. Formats:
 // ALSSA Brevity and ACC, distances in nautical miles, magnetic headings.
 
-// group gathers nearby aircraft of the same side.
+// Group gathers nearby aircraft of the same side.
 type Group struct {
 	Lead *traffic.Track
 	N    int
@@ -29,7 +29,7 @@ func Thousands(ft float64) string {
 
 var ReExact = regexp.MustCompile(`(?i)^(mig|su|tu|f|jf|a|av|il|j|h|l)[-_ ]?(\d{1,3})`)
 
-// exactType names the aircraft with its number when the type gives it.
+// ExactType names the aircraft with its number when the type gives it.
 func ExactType(t string) string {
 	m := ReExact.FindStringSubmatch(t)
 	if m == nil {

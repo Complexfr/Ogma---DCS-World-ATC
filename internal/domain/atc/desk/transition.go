@@ -74,7 +74,7 @@ func (e *Met) Tl() int {
 	return max(v, pub)
 }
 
-// tlText announces the transition level, with nothing in the United States where
+// TlText announces the transition level, with nothing in the United States where
 // it is not given on the radio.
 func (e *Met) TlText() string {
 	if t := e.Tl(); t > 0 && !e.Radio.Us() {
@@ -123,13 +123,13 @@ func (e *Met) downText() string {
 	return s
 }
 
-// inLayer tells whether a requested altitude falls in the transition layer.
+// InLayer tells whether a requested altitude falls in the transition layer.
 func (e *Met) InLayer(v int) bool {
 	ta := e.Ta()
 	return ta > 0 && v > ta && v < e.Tl()*100
 }
 
-// saysTL answers "say transition level".
+// SaysTL answers "say transition level".
 func (e *Met) SaysTL(p *model.Pilot) {
 	ta := e.Ta()
 	if ta == 0 {
@@ -184,7 +184,7 @@ func (e *Met) Transition(p *model.Pilot) (en, fr string) {
 	return
 }
 
-// interceptText gives the intercept level, with the pressure if the descent
+// InterceptText gives the intercept level, with the pressure if the descent
 // crosses the transition.
 func (e *Met) InterceptText(p *model.Pilot, o *traffic.Track) string {
 	v := e.intercept(p, o)

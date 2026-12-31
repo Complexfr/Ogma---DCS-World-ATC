@@ -16,9 +16,9 @@ func TestAwacsName(t *testing.T) {
 		}
 	}
 	a := newApp(t.TempDir())
-	a.cfg.Source = "dcs"
-	a.onAwacs(dcs.ExportMsg{K: "a", Text: "Overlord"})
-	e := a.e
+	a.Cfg.Source = "dcs"
+	a.Boards.OnAwacs(dcs.ExportMsg{K: "a", Text: "Overlord"})
+	e := a.E
 	if e.SideName(station.Awacs) != "Overlord" {
 		t.Fatal(e.Awacs)
 	}
@@ -27,13 +27,13 @@ func TestAwacsName(t *testing.T) {
 			t.Error(s, x)
 		}
 	}
-	a.cfg.Awacs = "Sentinel" // written by the pilot: takes precedence over the mission
-	a.setAwacs()
+	a.Cfg.Awacs = "Sentinel" // written by the pilot: takes precedence over the mission
+	a.Boards.SetAwacs()
 	if e.SideName(station.Awacs) != "Sentinel" || e.Addressed("Sentinel, Colt 1-1, picture") != station.Awacs {
 		t.Error(e.Awacs)
 	}
-	a.cfg.Awacs = ""
-	a.staleAwacs(time.Now().Add(time.Minute))
+	a.Cfg.Awacs = ""
+	a.Boards.StaleAwacs(time.Now().Add(time.Minute))
 	if e.SideName(station.Awacs) != "Magic" {
 		t.Error("mission ended", e.Awacs)
 	}

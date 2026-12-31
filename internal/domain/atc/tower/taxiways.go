@@ -39,7 +39,7 @@ func (e *Ground) crossText(p *model.Pilot, path []geo.Vec) string {
 	return ", hold short runway " + e.CrossName(p, p.Cross[0])
 }
 
-// crossing clears or refuses the crossing when nearing the runway.
+// Crossing clears or refuses the crossing when nearing the runway.
 func (e *Ground) Crossing(p *model.Pilot, o *traffic.Track) {
 	if len(p.Cross) == 0 || !o.Ground {
 		return
@@ -75,7 +75,7 @@ func (e *Ground) Crossing(p *model.Pilot, o *traffic.Track) {
 	e.Say(p, "hold", rw, "cross runway %s", rw)
 }
 
-// stillCrossing: "ready" while a runway is still to be crossed before the holding
+// StillCrossing: "ready" while a runway is still to be crossed before the holding
 // point. Crossing first, line-up next.
 func (e *Ground) StillCrossing(p *model.Pilot) bool {
 	o := e.Track(p)
@@ -96,7 +96,7 @@ func (e *Ground) StillCrossing(p *model.Pilot) bool {
 	return true
 }
 
-// askCross answers "request cross runway" when the route crosses one.
+// AskCross answers "request cross runway" when the route crosses one.
 func (e *Ground) AskCross(p *model.Pilot, rwy string) bool {
 	o := e.Track(p)
 	if len(p.Cross) == 0 || o == nil || rwy != "" && !strings.EqualFold(p.Cross[0].Runway(rwy), p.Cross[0].RwyA) && p.Cross[0].Runway(rwy) == "" {
@@ -116,7 +116,7 @@ func (e *Ground) AskCross(p *model.Pilot, rwy string) bool {
 	return true
 }
 
-// alsoRunway: the instruction last also mentioned runway rwy, to hold short of or
+// AlsoRunway: the instruction last also mentioned runway rwy, to hold short of or
 // to cross. Both ends of a runway count as the same.
 func (e *Ground) AlsoRunway(last, rwy, main string) bool {
 	if rwy == "" || main == "" || rwy == main || !strings.Contains(last, "hold short") && !strings.Contains(last, "cross runway") {

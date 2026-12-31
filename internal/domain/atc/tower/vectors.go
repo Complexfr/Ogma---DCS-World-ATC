@@ -23,7 +23,7 @@ type Vectors struct {
 	Diverts *Diverts
 }
 
-// arrival: tower takes charge of an aircraft handed off by approach.
+// Arrival: tower takes charge of an aircraft handed off by approach.
 func (e *Vectors) Arrival(p *model.Pilot, q nlu.Parsed) {
 	o := e.Track(p)
 	if o == nil || o.Ground || p.Phase != model.PhPattern || p.Rwy == "" {
@@ -215,7 +215,7 @@ func (e *Vectors) WantVectors(p *model.Pilot, q nlu.Parsed) {
 	e.Vector(p, o, "radar contact, vectors for visual approach runway "+p.Rwy+", ")
 }
 
-// vector computes the next heading. The path stays over the sea.
+// Vector computes the next heading. The path stays over the sea.
 func (e *Vectors) Vector(p *model.Pilot, o *traffic.Track, pre string) {
 	d, c := e.F.Rel(p.Rwy, o.Pos)
 	crs := e.F.RwyHdg(p.Rwy)
@@ -278,7 +278,7 @@ func (e *Vectors) Vector(p *model.Pilot, o *traffic.Track, pre string) {
 	e.Say(p, "vector", "", "%s%s%s", pre, e.Turn(o, h), av)
 }
 
-// autoFinal handles a pilot on final who has no clearance yet.
+// AutoFinal handles a pilot on final who has no clearance yet.
 func (e *Vectors) AutoFinal(p *model.Pilot, o *traffic.Track, quiet bool) {
 	if p.Rwy == "" || o.Ground {
 		return
@@ -368,7 +368,7 @@ func (e *Vectors) entry(rwy, asked string, o *traffic.Track) *geo.Point {
 	return best
 }
 
-// wantDivert: the pilot cannot or will not land here.
+// WantDivert: the pilot cannot or will not land here.
 func (e *Vectors) WantDivert(p *model.Pilot, q nlu.Parsed, o *traffic.Track) {
 	if o == nil || o.Ground {
 		e.Say(p, "", "", "say your request")
@@ -423,7 +423,7 @@ func (e *Vectors) TailMax() float64 {
 	return 5
 }
 
-// guidable switches to the opposite runway if it is the only one that allows radar guidance.
+// Guidable switches to the opposite runway if it is the only one that allows radar guidance.
 func (e *Vectors) Guidable(p *model.Pilot, q nlu.Parsed) {
 	other := e.F.Other(p.Rwy)
 	if q.Runway == "" && !e.F.CanVector(p.Rwy) && e.F.CanVector(other) && e.Tail(other) <= e.TailMax() {
@@ -442,7 +442,7 @@ func (e *Vectors) ifrFix(p *model.Pilot, o *traffic.Track, h float64) {
 	e.Say(p, "vector", p.Rwy, "%s, descend %s, precision radar approach runway %s, check gear, do not acknowledge further instructions", e.Turn(o, h), e.InterceptText(p, o), p.Rwy)
 }
 
-// local handles a named departure or recovery. True if the message was handled.
+// Local handles a named departure or recovery. True if the message was handled.
 func (e *Vectors) Local(p *model.Pilot, q nlu.Parsed, o *traffic.Track) bool {
 	name, rec := q.Local, q.LocalRec
 	ground := o != nil && o.Ground

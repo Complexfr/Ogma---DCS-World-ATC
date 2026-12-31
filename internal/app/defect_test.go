@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"ogma/internal/app/logs"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/traffic"
 	"ogma/internal/testkit"
@@ -48,7 +49,7 @@ Copilot, note that, wrong runway.
 Aubemart signal and default.`
 	miss := 0
 	for _, l := range strings.Split(yes, "\n") {
-		if _, ok := defectHear(l); !ok {
+		if _, ok := logs.DefectHear(l); !ok {
 			miss++
 			t.Log("not recognised:", l)
 		}
@@ -56,11 +57,11 @@ Aubemart signal and default.`
 	if miss > 2 { // the two most distorted
 		t.Error(miss, "missed reports")
 	}
-	if r, _ := defectHear("Ogma, note that, the tower sent me to runway 25."); r != "the tower sent me to runway 25." {
+	if r, _ := logs.DefectHear("Ogma, note that, the tower sent me to runway 25."); r != "the tower sent me to runway 25." {
 		t.Error("remark:", r)
 	}
 	for _, l := range []string{"Batumi Tower, Colt one one, not ready", "Colt 1-1, negative, not in sight", "Not in sight", "Amman Tower, not yet", "Roger, not able", "Tower, Colt one one, I have a problem", "No that's wrong", "Colt 1-1, report a problem with my gear", "Approach, note that I have information Bravo", "On final, not established", "Unable, note that I am low on fuel", "Uh, not ready"} {
-		if _, ok := defectHear(l); ok {
+		if _, ok := logs.DefectHear(l); ok {
 			t.Error("mistaken for a report:", l)
 		}
 	}
@@ -75,7 +76,7 @@ func TestDefectCorpus(t *testing.T) {
 		for _, x := range strings.Split(string(b), "\n") {
 			for _, y := range strings.Split(x, "|") {
 				n++
-				if _, ok := defectHear(y); ok {
+				if _, ok := logs.DefectHear(y); ok {
 					t.Errorf("%s : %s", f, y)
 				}
 			}
@@ -83,7 +84,7 @@ func TestDefectCorpus(t *testing.T) {
 	}
 	for _, x := range simkit.Corpus(t) {
 		n++
-		if _, ok := defectHear(x); ok {
+		if _, ok := logs.DefectHear(x); ok {
 			t.Error(x)
 		}
 	}
@@ -92,32 +93,32 @@ func TestDefectCorpus(t *testing.T) {
 
 func flownApp(t *testing.T) *App {
 	a := newApp(t.TempDir())
-	a.cfg.Source, a.cfg.RealFreq, a.cfg.Callsign = "dcs", false, "Colt 1-1"
-	a.player = "Zorglub"
-	a.apply()
+	a.Cfg.Source, a.Cfg.RealFreq, a.Cfg.Callsign = "dcs", false, "Colt 1-1"
+	a.Player = "Zorglub"
+	a.Settings.Apply()
 	return a
 }
 
 func TestDefectReport(t *testing.T) {
 	a := flownApp(t)
 	put := func() {
-		a.e.Tr.SetOwn(traffic.Obs{ID: "7", Pilot: "Zorglub", Type: "F-16C_50", Lat: geo.Batumi.Lat, Lon: geo.Batumi.Lon, AltM: geo.Batumi.ElevFt * geo.Ft, AGLm: 0}, time.Now())
-		a.e.Tr.Put(traffic.Obs{ID: "8", Pilot: "Fantasio", Type: "Su-25", Lat: geo.Batumi.Lat + 0.01, Lon: geo.Batumi.Lon, AltM: 900, AGLm: 800}, time.Now())
-		a.plane = "F-16C_50"
+		a.E.Tr.SetOwn(traffic.Obs{ID: "7", Pilot: "Zorglub", Type: "F-16C_50", Lat: geo.Batumi.Lat, Lon: geo.Batumi.Lon, AltM: geo.Batumi.ElevFt * geo.Ft, AGLm: 0}, time.Now())
+		a.E.Tr.Put(traffic.Obs{ID: "8", Pilot: "Fantasio", Type: "Su-25", Lat: geo.Batumi.Lat + 0.01, Lon: geo.Batumi.Lon, AltM: 900, AGLm: 800}, time.Now())
+		a.Plane = "F-16C_50"
 	}
 	put()
-	a.recTick(time.Now())
-	a.hear("Batumi Ground, Colt 1-1, request taxi", "")
-	a.recTick(time.Now())
-	a.hear("Ogma, note that, Zorglub at 192.168.1.4 says the runway is wrong", "")
-	if len(a.defects) != 1 || a.defects[0].Text == "" || len(a.defects[0].Lines) < 2 || a.defects[0].Lines[0].Text != "Batumi Ground, Colt 1-1, request taxi" {
-		t.Fatalf("%+v", a.defects)
+	a.Recorder.RecTick(time.Now())
+	a.Voices.Hear("Batumi Ground, Colt 1-1, request taxi", "")
+	a.Recorder.RecTick(time.Now())
+	a.Voices.Hear("Ogma, note that, Zorglub at 192.168.1.4 says the runway is wrong", "")
+	if len(a.Defects.List) != 1 || a.Defects.List[0].Text == "" || len(a.Defects.List[0].Lines) < 2 || a.Defects.List[0].Lines[0].Text != "Batumi Ground, Colt 1-1, request taxi" {
+		t.Fatalf("%+v", a.Defects.List)
 	}
-	if n := a.log[len(a.log)-1]; n.Who != "bord" {
+	if n := a.Log[len(a.Log)-1]; n.Who != "bord" {
 		t.Error("no answer:", n)
 	}
-	os.WriteFile(filepath.Join(a.dir, "ogma.log"), []byte("2026/12/28 01:52:58 Ogma 1\n2026/12/28 01:52:59 models: C:\\Users\\Zorglub\\x\n2026/12/28 01:52:59 joueur : secret\n"), 0o644)
-	b, name, err := a.reportFile()
+	os.WriteFile(filepath.Join(a.Dir, "ogma.log"), []byte("2026/12/28 01:52:58 Ogma 1\n2026/12/28 01:52:59 models: C:\\Users\\Zorglub\\x\n2026/12/28 01:52:59 joueur : secret\n"), 0o644)
+	b, name, err := a.Reports.ReportFile()
 	if err != nil || !strings.HasSuffix(name, ".zip") {
 		t.Fatal(err)
 	}
@@ -133,7 +134,7 @@ func TestDefectReport(t *testing.T) {
 		if strings.HasSuffix(f.Name, ".rec") {
 			p := filepath.Join(t.TempDir(), "x")
 			os.WriteFile(p, x, 0o644)
-			ev, err := readRec(p)
+			ev, err := logs.ReadRec(p)
 			if err != nil || len(ev) < 5 {
 				t.Error(f.Name, err, len(ev))
 			}

@@ -17,7 +17,7 @@ type Picture struct {
 	*State
 }
 
-// sideOf classifies an aircraft seen by the radar.
+// SideOf classifies an aircraft seen by the radar.
 func (e *Picture) SideOf(t *traffic.Track) string {
 	own := e.Tr.Own
 	switch {
@@ -31,7 +31,7 @@ func (e *Picture) SideOf(t *traffic.Track) string {
 	return "hostile"
 }
 
-// groups gathers the airborne traffic, from nearest to furthest from your aircraft.
+// Groups gathers the airborne traffic, from nearest to furthest from your aircraft.
 func (e *Picture) Groups(within float64) []model.Group {
 	o := e.Tr.Own
 	if o == nil {
@@ -60,7 +60,7 @@ next:
 	return l
 }
 
-// aspect says how the group presents itself to your aircraft.
+// Aspect says how the group presents itself to your aircraft.
 func Aspect(t *traffic.Track, own geo.Vec) string {
 	a := math.Abs(geo.AngDiff(t.Trk, own.Sub(t.Pos).Hdg()))
 	c := phrase.Cardinal(t.Trk)
@@ -100,7 +100,7 @@ func (e *Picture) GroundTargets(foe bool) []*traffic.Track {
 	return l
 }
 
-// target picks the nearest enemy group, within 40 miles.
+// Target picks the nearest enemy group, within 40 miles.
 func (e *Picture) Target() *model.Cluster {
 	o := e.Tr.Own
 	l := e.GroundTargets(true)
@@ -128,7 +128,7 @@ func (e *Picture) Target() *model.Cluster {
 	return c
 }
 
-// friends: friendly vehicles closest to the target.
+// Friends: friendly vehicles closest to the target.
 func (e *Picture) Friends(at geo.Vec) (string, float64) {
 	bd := math.Inf(1)
 	var b *traffic.Track

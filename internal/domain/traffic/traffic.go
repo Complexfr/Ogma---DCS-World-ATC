@@ -105,7 +105,7 @@ func (t *Track) update(a *geo.Airfield, o Obs, now time.Time) {
 	}
 }
 
-// touching: above the runway without having landed, or landed just short of the threshold.
+// Touching: above the runway without having landed, or landed just short of the threshold.
 func (t *Track) Touching(a *geo.Airfield, rwy string) bool {
 	d, c := a.Rel(rwy, t.Pos)
 	if math.Abs(c) > 200 || math.Abs(geo.AngDiff(t.Trk, a.RwyHdg(rwy))) > 30 {
@@ -303,7 +303,7 @@ func PlaneName(t string) string {
 
 var heavyTypes = []string{"C-17", "IL-76", "IL-78", "A-50", "E-3", "KC-", "KC1", "B-52", "B-1B", "TU-", "AN-30", "YAK-40", "C-5", "C-135"}
 
-// heavy: aircraft whose wake turbulence bothers a fighter.
+// Heavy: aircraft whose wake turbulence bothers a fighter.
 func (t *Track) Heavy() bool {
 	u := strings.ToUpper(t.Type)
 	for _, h := range heavyTypes {

@@ -52,7 +52,7 @@ var (
 	ReNonNum = phrase.RegexpMust(`[^0-9]+`)
 )
 
-// levelOf reads a requested altitude or level, in feet.
+// LevelOf reads a requested altitude or level, in feet.
 func LevelOf(n string) int {
 	num := func(s string) int { v, _ := strconv.Atoi(ReNonNum.ReplaceAllString(s, "")); return v }
 	if m := reFL.FindStringSubmatch(n); m != nil {
@@ -139,7 +139,7 @@ func (e *Instruments) depRoute(rwy string) string {
 	return fmt.Sprintf("after departure turn %s heading %s, maintain own terrain separation", geo.SideWord(e.F.PatternSide(rwy)), e.Mag(h))
 }
 
-// clearanceReadback checks the clearance readback.
+// ClearanceReadback checks the clearance readback.
 func (e *Instruments) ClearanceReadback(p *model.Pilot, q *nlu.Parsed) bool {
 	i := &p.IFR
 	said := ReNonNum.ReplaceAllString(q.Norm, "")
@@ -323,7 +323,7 @@ func (e *Instruments) ilsText(p *model.Pilot) string {
 	return ", frequency " + e.F.ILS(p.Rwy)
 }
 
-// holding gives a hold on the arrival course, where the terrain is safe.
+// Holding gives a hold on the arrival course, where the terrain is safe.
 func (e *Instruments) Holding(p *model.Pilot, q nlu.Parsed, o *traffic.Track) {
 	if o == nil || o.Ground {
 		e.Say(p, "hold", "", "hold position")
@@ -341,7 +341,7 @@ func (e *Instruments) Holding(p *model.Pilot, q nlu.Parsed, o *traffic.Track) {
 	e.Say(p, "", "", "hold at 10 mile final runway %s, heading %s, %s, inbound track %s, %s turns, 1 minute legs, maintain %s, no delay expected, report ready for approach", p.Rwy, e.Mag(v.Hdg()), phrase.Miles(v.Len()), e.Mag(e.F.RwyHdg(p.Rwy)), geo.SideWord(e.F.PatternSide(p.Rwy)), e.SafeLvl(e.Above(fix, 8*geo.Nm, e.VecFt(4000))))
 }
 
-// established: the aircraft is on the final course, reported by the pilot or observed.
+// Established: the aircraft is on the final course, reported by the pilot or observed.
 func (e *Instruments) Established(p *model.Pilot, o *traffic.Track, said bool) {
 	i := &p.IFR
 	if !e.OnAxis(p, o, 1) {
@@ -368,7 +368,7 @@ func (e *Instruments) Established(p *model.Pilot, o *traffic.Track, said bool) {
 	e.Say(p, "contact", "", "%s", e.Handoff(p, station.Tower, ""))
 }
 
-// ifrWatch follows an instrument approach. True if there is nothing else to do.
+// IfrWatch follows an instrument approach. True if there is nothing else to do.
 func (e *Instruments) IfrWatch(p *model.Pilot, o *traffic.Track, quiet bool) bool {
 	i := &p.IFR
 	if i.App == "" {
@@ -536,7 +536,7 @@ func (e *Instruments) talkdown(p *model.Pilot, o *traffic.Track) {
 	e.Say(p, "", "", "%s", t)
 }
 
-// missed: missed approach, on the side where the terrain is safe.
+// Missed: missed approach, on the side where the terrain is safe.
 func (e *Instruments) Missed(p *model.Pilot, pre string) {
 	i := &p.IFR
 	rad := i.App == model.AppRadar && p.Svc != station.Tower
