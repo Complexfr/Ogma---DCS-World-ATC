@@ -10,6 +10,9 @@ import (
 	"ogma/internal/adapter/store"
 )
 
+// Subtitles in DCS and the in-game chat: a script in Saved Games\Scripts\Hooks
+// opens a window in the game. Nothing in the DCS folder.
+
 const overlayPort = 47812
 
 func overlayFiles(profile string) map[string][]byte {

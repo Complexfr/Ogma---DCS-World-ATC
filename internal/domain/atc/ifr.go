@@ -15,6 +15,10 @@ import (
 	"ogma/internal/domain/traffic"
 )
 
+// Instrument flight: clearance, departure, arrival, holding, ILS approach or radar
+// approach down to the threshold, missed approach. ICAO phraseology, precision
+// guidance following military practice.
+
 // Aircraft with no ILS receiver usable on land: radar guidance by default.
 var noILS = []string{"FA-18", "F-14", "F-5", "F-86", "F-4E", "AV8", "MiG-", "Su-", "J-11", "JF-17", "L-39", "AJS37", "Mi-", "Ka-", "UH-", "SA342", "AH-", "OH-", "P-", "Bf", "FW-", "Spit", "Mosq", "I-16", "TF-"}
 

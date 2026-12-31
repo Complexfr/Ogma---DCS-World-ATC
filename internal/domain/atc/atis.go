@@ -12,6 +12,9 @@ import (
 	"ogma/internal/domain/phrase"
 )
 
+// ATIS: recorded airfield message, played in a loop when a radio is tuned to its
+// frequency. The letter changes when conditions change.
+
 type Atis struct {
 	f      *geo.Airfield
 	letter int

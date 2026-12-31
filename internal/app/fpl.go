@@ -23,6 +23,9 @@ import (
 	"ogma/internal/domain/traffic"
 )
 
+// Filed flight plans: filled in within Ogma, received as a file or a code, or sent
+// by another Ogma through the SRS server.
+
 const (
 	planTag  = "Ogma, plan de vol"
 	maxPlans = 60

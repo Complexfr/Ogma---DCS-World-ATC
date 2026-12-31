@@ -11,6 +11,8 @@ import (
 	"ogma/internal/domain/geo"
 )
 
+// Local procedures: named visual departures and recoveries, specific to a base.
+
 type localField struct {
 	calm           string
 	tail           float64

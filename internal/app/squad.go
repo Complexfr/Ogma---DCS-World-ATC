@@ -23,6 +23,10 @@ import (
 	"ogma/internal/domain/analysis"
 )
 
+// Squadron: everyone's card (qualifications, scores, latest attempts) on a single
+// page. No server or account: a card is a text to paste, or travels by itself with
+// friends, if each one has chosen so.
+
 const (
 	cardTag  = "OGMA-FICHE:"
 	cardMax  = 4000 // characters

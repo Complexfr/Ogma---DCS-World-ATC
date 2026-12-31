@@ -337,6 +337,8 @@ func (a *App) marshalTick(now time.Time) {
 	a.bord(byChief, en, fr)
 }
 
+// ---- Checklists --------------------------------------------------------------------
+
 type checkItem struct{ En, EnOK, Fr, FrOK string }
 
 type checkList struct {

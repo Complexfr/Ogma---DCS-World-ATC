@@ -22,6 +22,10 @@ import (
 	"ogma/internal/domain/traffic"
 )
 
+// Campaign: missions that follow one another. The result of one changes the next:
+// enemy strength, departure airfield, remaining aircraft, front line. Ogma writes
+// each mission, watches the flight and suggests a result; the pilot confirms it.
+
 const (
 	cpDefend = "defense"
 	cpPatrol = "patrouille"

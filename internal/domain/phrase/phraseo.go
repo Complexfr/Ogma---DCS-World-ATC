@@ -7,6 +7,9 @@ import (
 	"sync/atomic"
 )
 
+// Phraseology by country. The engine writes ICAO phraseology everywhere; at
+// American airfields, it is rewritten the FAA way.
+
 // UsPoint: "point" instead of "decimal" in spoken frequencies.
 var UsPoint atomic.Bool
 

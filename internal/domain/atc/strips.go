@@ -8,6 +8,9 @@ import (
 	"ogma/internal/domain/traffic"
 )
 
+// Airfields with several runways: Ogma uses only one at a time, chosen by the
+// pilot, the setting or the wind.
+
 // SetStrip changes runway without touching the contacts in progress.
 func (e *Engine) SetStrip(f *geo.Airfield) {
 	old := e.F

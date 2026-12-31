@@ -12,6 +12,9 @@ import (
 	"ogma/internal/domain/phrase"
 )
 
+// Optional French: airfield and en-route controllers speak French, and so do the
+// AWACS, the JTAC, the carrier and the range, with NATO code words in English.
+
 type frLine struct {
 	re *regexp.Regexp
 	to []string // pieces of text; a group goes between two of them

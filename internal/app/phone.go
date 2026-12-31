@@ -17,6 +17,10 @@ import (
 	"ogma/assets"
 )
 
+// Ogma on a phone or tablet on the same network. Off by default. The address
+// contains a secret code; only private addresses are served, and the page can only
+// read the state, write to ATC and follow a checklist.
+
 const phonePort = 47813
 
 type phoneServer struct {

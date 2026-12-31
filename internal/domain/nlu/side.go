@@ -88,9 +88,6 @@ var InfoAsk = map[string]bool{"altimeter": true, "wind": true, "info": true, "tr
 
 var ReInfoAsk = phrase.RegexpMust(`^(?:say|says|request\w*|what\w*|which|confirm|give|can|need)\b.*\b(?:altimeter|runway|wind|weather|visibility|transition|frequency|information)\b|^runway in use$`)
 
-// AWACS: "bogey dope", "picture", "declare", headings home and alerts. Formats:
-// ALSSA Brevity and ACC, distances in nautical miles, magnetic headings.
-
 var AwacsOrders = []order{
 	od("raidabort", `\b(abort|cancel|stop) (the |our )?(raid|strike|package)\b`, "abort the raid;cancel the raid"),
 	od("skip", `\b(skip it|skip|(abort|cancel|stop|break off) (the )?(intercept\w*|commit))\b`, "skip it;abort intercept"),

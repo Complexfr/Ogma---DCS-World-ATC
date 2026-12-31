@@ -6,33 +6,17 @@ import (
 	"embed"
 )
 
-// Campaign: missions that follow one another. The result of one changes the next:
-// enemy strength, departure airfield, remaining aircraft, front line. Ogma writes
-// each mission, watches the flight and suggests a result; the pilot confirms it.
-
 //go:embed campaign.html
 var Campaign []byte
-
-// Controller screen: a person holds one or more positions, Ogma keeps the others.
-// On a held position, Ogma no longer transmits: what it would have said becomes a
-// suggestion, to say yourself on SRS or have Ogma say.
 
 //go:embed control.html
 var Control []byte
 
-// ---- Checklists --------------------------------------------------------------------
-
 //go:embed checklists.txt
 var Checklists string
 
-// Filed flight plans: filled in within Ogma, received as a file or a code, or sent
-// by another Ogma through the SRS server.
-
 //go:embed plan.html
 var Plan []byte
-
-// Optional French: airfield and en-route controllers speak French, and so do the
-// AWACS, the JTAC, the carrier and the range, with NATO code words in English.
 
 //go:embed french.txt
 var French string
@@ -46,11 +30,6 @@ var FrenchTactical string
 //go:embed airfields.json
 var Airfields []byte
 
-// Language of the window, the guide and the notifications, English by default. The
-// source texts are in French: assets/i18n/fr.txt lists them, one per line, and the
-// other files give the translation on the same line. "%s" stands for a value. The
-// ATC language is a separate setting (Config.Lang).
-
 //go:embed i18n/*.txt
 var I18n embed.FS
 
@@ -59,8 +38,6 @@ var I18nJS string
 
 //go:embed phrases.json
 var Phrases []byte
-
-// Local procedures: named visual departures and recoveries, specific to a base.
 
 //go:embed procedures.txt
 var Procedures string
@@ -92,9 +69,6 @@ var Debrief []byte
 //go:embed licenses.txt
 var Licenses []byte
 
-// Mission maker: a DCS .miz file built from the settings chosen on the /mission
-// page. Nothing is read from the DCS folder.
-
 //go:embed OgmaTraffic.lua
 var TrafficLua string
 
@@ -105,9 +79,6 @@ var MissionBuilder []byte
 //
 //go:embed missions.json.gz
 var Missions []byte
-
-// Subtitles in DCS and the in-game chat: a script in Saved Games\Scripts\Hooks
-// opens a window in the game. Nothing in the DCS folder.
 
 //go:embed OgmaHook.lua
 var HookLua []byte
@@ -124,15 +95,8 @@ var PanelLua []byte
 //go:embed OgmaPanel.dlg
 var PanelDlg []byte
 
-// Ogma on a phone or tablet on the same network. Off by default. The address
-// contains a secret code; only private addresses are served, and the page can only
-// read the state, write to ATC and follow a checklist.
-
 //go:embed phone.html
 var Phone []byte
-
-// English text to IPA phonemes, from the CMU dictionary (BSD licence). Avoids
-// eSpeak NG (GPL), which the application could not redistribute freely.
 
 //go:embed cmudict.gz
 var CMUDict []byte
@@ -144,20 +108,11 @@ var CMUDict []byte
 //go:embed relief.json
 var Relief []byte
 
-// Sharing: the settings common to a squadron in a single file. Nothing personal
-// goes into it: no callsign, name, keys, sound or password.
-
 //go:embed share.html
 var Share []byte
 
-// ---- Export.lua -----------------------------------------------------------
-
 //go:embed OgmaExport.lua
 var ExportLua []byte
-
-// Squadron: everyone's card (qualifications, scores, latest attempts) on a single
-// page. No server or account: a card is a text to paste, or travels by itself with
-// friends, if each one has chosen so.
 
 //go:embed squad.html
 var Squad []byte

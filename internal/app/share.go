@@ -19,6 +19,9 @@ import (
 	"ogma/internal/domain/nlu"
 )
 
+// Sharing: the settings common to a squadron in a single file. Nothing personal
+// goes into it: no callsign, name, keys, sound or password.
+
 const (
 	shareTag  = "Ogma, réglages partagés"
 	shareMax  = 1 << 19

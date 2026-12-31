@@ -10,6 +10,9 @@ import (
 	"ogma/assets"
 )
 
+// English text to IPA phonemes, from the CMU dictionary (BSD licence). Avoids
+// eSpeak NG (GPL), which the application could not redistribute freely.
+
 var Cmu = sync.OnceValue(func() map[string]string {
 	m := make(map[string]string, 140000)
 	z, err := gzip.NewReader(bytes.NewReader(assets.CMUDict))

@@ -14,6 +14,9 @@ import (
 	"ogma/internal/domain/traffic"
 )
 
+// AWACS: "bogey dope", "picture", "declare", headings home and alerts. Formats:
+// ALSSA Brevity and ACC, distances in nautical miles, magnetic headings.
+
 // group gathers nearby aircraft of the same side.
 type group struct {
 	lead *traffic.Track

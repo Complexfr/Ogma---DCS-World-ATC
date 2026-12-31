@@ -26,6 +26,9 @@ import (
 	"ogma/internal/domain/traffic"
 )
 
+// Mission maker: a DCS .miz file built from the settings chosen on the /mission
+// page. Nothing is read from the DCS folder.
+
 type mizSpot struct {
 	Idx     int    // unit.parking
 	Name    string // unit.parking_id

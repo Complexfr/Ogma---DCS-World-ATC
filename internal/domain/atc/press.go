@@ -58,9 +58,6 @@ func (e *Engine) press(name, us string, v float64) string {
 	return h + ", " + i
 }
 
-// Phraseology by country. The engine writes ICAO phraseology everywhere; at
-// American airfields, it is rewritten the FAA way.
-
 // Us is true where people talk as in the United States.
 func (e *Engine) Us() bool {
 	z := geo.ZoneOf[e.F]

@@ -15,6 +15,10 @@ import (
 	"ogma/internal/domain/traffic"
 )
 
+// Controller screen: a person holds one or more positions, Ogma keeps the others.
+// On a held position, Ogma no longer transmits: what it would have said becomes a
+// suggestion, to say yourself on SRS or have Ogma say.
+
 type proposal struct {
 	id   int
 	at   time.Time

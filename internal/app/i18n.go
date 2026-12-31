@@ -14,6 +14,11 @@ import (
 	"ogma/internal/adapter/online"
 )
 
+// Language of the window, the guide and the notifications, English by default. The
+// source texts are in French: assets/i18n/fr.txt lists them, one per line, and the
+// other files give the translation on the same line. "%s" stands for a value. The
+// ATC language is a separate setting (Config.Lang).
+
 // uiLangs: window languages, in list order.
 var uiLangs = []string{"fr", "en", "de", "es", "zh"}
 

@@ -405,9 +405,6 @@ func SideWord(s int) string {
 	return "right"
 }
 
-// ATIS: recorded airfield message, played in a loop when a radio is tuned to its
-// frequency. The letter changes when conditions change.
-
 // Airfield ATIS: tower + 0.6 MHz, Ogma's choice.
 const atisShift = 0.6
 
@@ -430,10 +427,6 @@ func init() {
 		m[station.Guard] = guardFreqs
 	}
 }
-
-// Instrument flight: clearance, departure, arrival, holding, ILS approach or radar
-// approach down to the threshold, missed approach. ICAO phraseology, precision
-// guidance following military practice.
 
 // ils gives the ILS frequency by runway in the Caucasus. Elsewhere, it comes from
 // the DCS beacons, stored with the airfields.
@@ -536,9 +529,6 @@ var SideFreqs = func() map[string]map[string][]float64 {
 	}
 	return m
 }()
-
-// Airfields with several runways: Ogma uses only one at a time, chosen by the
-// pilot, the setting or the wind.
 
 func (a *Airfield) RunwayNames() (l []string) {
 	for _, s := range a.Strips {
