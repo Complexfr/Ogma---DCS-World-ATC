@@ -82,7 +82,7 @@ Nutze den Modus Geteilt nur, wenn der Betreiber des Servers einverstanden ist.
 
 ## Was du herunterlädst
 
-- **`Ogma.exe`**: das ganze Programm in einer Datei von etwa 14 MB.
+- **`Ogma.exe`**: das ganze Programm in einer Datei von etwa 17 MB.
 - **Stimmen und Spracherkennung**: etwa 600 MB, einmal aus Ogma heraus geladen. Danach funktioniert alles offline.
 - **Der Quellcode**: in diesem Repository, für alle, die ihn lesen oder kompilieren wollen. Zum Fliegen brauchst du ihn nicht.
 
@@ -125,6 +125,10 @@ Go 1.27 oder neuer, auf jedem System:
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -H windowsgui" -o Ogma.exe .
 go test .
 ```
+
+## Lizenz
+
+Copyright (C) 2026 Complexfr und Mitwirkende. Ogma ist freie Software unter der [GNU General Public License, Version 3](LICENSE) oder, nach deiner Wahl, jeder späteren Version. Es gibt keinerlei Garantie. Daten und Bestandteile Dritter behalten ihre eigene Lizenz.
 
 ## Bestandteile
 

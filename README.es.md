@@ -82,7 +82,7 @@ Usa el modo Compartido solo si el anfitrión del servidor está de acuerdo.
 
 ## Qué descargas
 
-- **`Ogma.exe`**: todo el programa, en un solo archivo de unos 14 MB.
+- **`Ogma.exe`**: todo el programa, en un solo archivo de unos 17 MB.
 - **Las voces y el reconocimiento de voz**: unos 600 MB, descargados una sola vez desde Ogma. Después, todo funciona sin conexión.
 - **El código fuente**: en este repositorio, para quien quiera leerlo o compilarlo. No hace falta para volar.
 
@@ -125,6 +125,10 @@ Go 1.27 o posterior, desde cualquier sistema:
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -H windowsgui" -o Ogma.exe .
 go test .
 ```
+
+## Licencia
+
+Copyright (C) 2026 Complexfr y colaboradores. Ogma es software libre, bajo la [Licencia Pública General de GNU, versión 3](LICENSE) o, a tu elección, cualquier versión posterior. Se ofrece sin ninguna garantía. Los datos y componentes de terceros conservan su propia licencia.
 
 ## Componentes
 

@@ -82,7 +82,7 @@
 
 ## 需要下载什么
 
-- **`Ogma.exe`**：完整程序，单个文件，约 14 MB。
+- **`Ogma.exe`**：完整程序，单个文件，约 17 MB。
 - **语音和语音识别**：约 600 MB，从 Ogma 中下载一次。之后全部离线工作。
 - **源代码**：在本仓库中，供想阅读或编译的人使用。飞行不需要它。
 
@@ -125,6 +125,10 @@ Go 1.27 或更高版本，任何系统均可：
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -H windowsgui" -o Ogma.exe .
 go test .
 ```
+
+## 许可证
+
+Copyright (C) 2026 Complexfr 及贡献者。Ogma 是自由软件，采用 [GNU 通用公共许可证第 3 版](LICENSE)，或由你选择任何更新的版本。本软件不提供任何担保。第三方数据和组件保留各自的许可证。
 
 ## 组件
 
