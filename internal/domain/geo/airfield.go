@@ -156,23 +156,26 @@ func (a *Airfield) Geo(v Vec) (lat, lon float64) {
 	return a.Lat + v.Y/o.Y, a.Lon + v.X/o.X
 }
 
+// listed is an airfield as assets/airfields.json gives it.
+type listed struct {
+	M, N, F, U, L, O, Calm string
+	I                      string
+	A, B                   [2]float64
+	R, Alt, H              []string
+	E, V, G                float64
+	S, C, X, Ap            int
+	Hp                     map[string][2]float64
+	P                      [][4]any
+	W                      [][]any
+	K                      []float64         // DCS parking
+	St                     [][]any           // other runways: two thresholds, two names
+	Il                     map[string]string // ILS per runway
+	Na                     map[string]string // t: TACAN, v: VOR, n: NDB; ti, vi, ni: identifiers
+	Mu                     int               // 1: thresholds not from charts, less accurate; 2: approximate position
+}
+
 var Fields = func() []*Airfield {
-	var raw []struct {
-		M, N, F, U, L, O, Calm string
-		I                      string
-		A, B                   [2]float64
-		R, Alt, H              []string
-		E, V, G                float64
-		S, C, X, Ap            int
-		Hp                     map[string][2]float64
-		P                      [][4]any
-		W                      [][]any
-		K                      []float64         // DCS parking
-		St                     [][]any           // other runways: two thresholds, two names
-		Il                     map[string]string // ILS per runway
-		Na                     map[string]string // t: TACAN, v: VOR, n: NDB; ti, vi, ni: identifiers
-		Mu                     int               // 1: thresholds not from charts, less accurate; 2: approximate position
-	}
+	var raw []listed
 	if err := json.Unmarshal(assets.Airfields, &raw); err != nil {
 		panic(err)
 	}
@@ -181,87 +184,110 @@ var Fields = func() []*Airfield {
 		a := &Airfield{Map: r.M, Name: r.N, Lat: r.A[0], Lon: r.A[1], ElevFt: r.E, MagVar: r.V, GridVar: r.G, RwyA: r.R[0], RwyB: r.R[1],
 			ArrCalm: r.R[0], DepCalm: r.R[0], PatternSideA: r.S, BothLeft: r.H == nil, CircuitFt: r.C, MaxFt: r.X,
 			VecA: strings.Contains(r.O, "A"), VecB: strings.Contains(r.O, "B")}
-		for _, s := range []string{r.F, r.U, r.L} {
-			if v, err := strconv.ParseFloat(s, 64); err == nil && v > 0 {
-				a.Tower = append(a.Tower, v)
-			}
-		}
-		if a.Tower == nil {
-			a.Tower = []float64{122.8} // no ATC in DCS: common frequency
-		}
-		a.Flat = a.VecB // only the A runways of the Georgian coast have a single safe side
-		end := a.Local(r.B[0], r.B[1])
-		a.Course, a.Length = end.Hdg(), end.Len()
-		if len(r.Calm) == 2 {
-			pick := map[byte]string{'A': a.RwyA, 'B': a.RwyB}
-			a.ArrCalm, a.DepCalm = pick[r.Calm[0]], pick[r.Calm[1]]
-		}
-		if len(r.Alt) == 2 {
-			a.Alias = [2]string{r.Alt[0], r.Alt[1]}
-		}
-		side := float64(r.Ap)
-		if side == 0 {
-			side = 1
-		}
-		for i, rwy := range []string{a.RwyA, a.RwyB} {
-			// No coordinates on the chart: at the runway edge, on the parking side.
-			s := side
-			if i == 1 {
-				s = -s
-			}
-			a.holdPos[i] = a.From(rwy, -50, s*90)
-			if len(r.H) == 2 {
-				a.HoldName[i] = r.H[i]
-				if p, ok := r.Hp[r.H[i]]; ok {
-					a.holdPos[i] = a.Local(p[0], p[1])
-				}
-			}
-		}
-		a.Parking = a.From(a.RwyA, -a.Length*0.75, side*290)
-		if len(r.K) == 2 {
-			a.Parking = a.Local(r.K[0], r.K[1])
-		}
-		if a.Half = 40; r.Mu == 1 {
-			a.Half = 70
-		}
-		a.Rough = r.Mu == 2
-		a.placeHolds(r.H == nil && len(r.K) == 2)
-		for _, p := range r.P {
-			key := p[0].(string)
-			w := strings.Fields(key)
-			for i := range w {
-				w[i] = strings.ToUpper(w[i][:1]) + w[i][1:]
-			}
-			a.Points = append(a.Points, Point{strings.Join(w, " "), key, a.Local(p[1].(float64), p[2].(float64)), p[3].(string)})
-		}
-		for _, w := range r.W {
-			way := Way{Name: w[0].(string)}
-			for _, p := range w[1:] {
-				xy := p.([]any)
-				way.Pts = append(way.Pts, Vec{xy[0].(float64), xy[1].(float64)})
-			}
-			a.Ways = append(a.Ways, way)
-		}
-		a.net = buildNet(a.Ways, a)
+		a.readTower(r)
+		a.readRunway(r)
+		a.readGround(r)
+		a.readWays(r)
 		if r.O == "" { // airfields not taken from a chart: the terrain decides
 			a.VecA, a.VecB = a.clearFinal(a.RwyA), a.clearFinal(a.RwyB)
 			a.Flat = a.VecA && a.VecB
 		}
 		a.Ils, a.Nav = r.Il, r.Na
-		a.Strips = []*Airfield{a}
-		for _, s := range r.St {
-			a.Strips = append(a.Strips, a.strip(s))
-		}
-		for _, s := range a.Strips[1:] {
-			s.Strips = a.Strips
-		}
-		for _, s := range a.Strips {
-			s.useChart(a.Strips)
-		}
+		a.readStrips(r)
 		l = append(l, a)
 	}
 	return l
 }()
+
+func (a *Airfield) readTower(r listed) {
+	for _, s := range []string{r.F, r.U, r.L} {
+		if v, err := strconv.ParseFloat(s, 64); err == nil && v > 0 {
+			a.Tower = append(a.Tower, v)
+		}
+	}
+	if a.Tower == nil {
+		a.Tower = []float64{122.8} // no ATC in DCS: common frequency
+	}
+}
+
+func (a *Airfield) readRunway(r listed) {
+	a.Flat = a.VecB // only the A runways of the Georgian coast have a single safe side
+	end := a.Local(r.B[0], r.B[1])
+	a.Course, a.Length = end.Hdg(), end.Len()
+	if len(r.Calm) == 2 {
+		pick := map[byte]string{'A': a.RwyA, 'B': a.RwyB}
+		a.ArrCalm, a.DepCalm = pick[r.Calm[0]], pick[r.Calm[1]]
+	}
+	if len(r.Alt) == 2 {
+		a.Alias = [2]string{r.Alt[0], r.Alt[1]}
+	}
+}
+
+// readGround places the holding points and the parking.
+func (a *Airfield) readGround(r listed) {
+	side := float64(r.Ap)
+	if side == 0 {
+		side = 1
+	}
+	for i, rwy := range []string{a.RwyA, a.RwyB} {
+		// No coordinates on the chart: at the runway edge, on the parking side.
+		s := side
+		if i == 1 {
+			s = -s
+		}
+		a.holdPos[i] = a.From(rwy, -50, s*90)
+		if len(r.H) == 2 {
+			a.HoldName[i] = r.H[i]
+			if p, ok := r.Hp[r.H[i]]; ok {
+				a.holdPos[i] = a.Local(p[0], p[1])
+			}
+		}
+	}
+	a.Parking = a.From(a.RwyA, -a.Length*0.75, side*290)
+	if len(r.K) == 2 {
+		a.Parking = a.Local(r.K[0], r.K[1])
+	}
+	if a.Half = 40; r.Mu == 1 {
+		a.Half = 70
+	}
+	a.Rough = r.Mu == 2
+	a.placeHolds(r.H == nil && len(r.K) == 2)
+}
+
+// readWays reads the entry points and the taxiways.
+func (a *Airfield) readWays(r listed) {
+	for _, p := range r.P {
+		key := p[0].(string)
+		w := strings.Fields(key)
+		for i := range w {
+			w[i] = strings.ToUpper(w[i][:1]) + w[i][1:]
+		}
+		a.Points = append(a.Points, Point{strings.Join(w, " "), key, a.Local(p[1].(float64), p[2].(float64)), p[3].(string)})
+	}
+	for _, w := range r.W {
+		way := Way{Name: w[0].(string)}
+		for _, p := range w[1:] {
+			xy := p.([]any)
+			way.Pts = append(way.Pts, Vec{xy[0].(float64), xy[1].(float64)})
+		}
+		a.Ways = append(a.Ways, way)
+	}
+	a.net = buildNet(a.Ways, a)
+}
+
+// readStrips adds the other runways.
+func (a *Airfield) readStrips(r listed) {
+	a.Strips = []*Airfield{a}
+	for _, s := range r.St {
+		a.Strips = append(a.Strips, a.strip(s))
+	}
+	for _, s := range a.Strips[1:] {
+		s.Strips = a.Strips
+	}
+	for _, s := range a.Strips {
+		s.useChart(a.Strips)
+	}
+}
 
 // strip builds another runway of the same airfield: same name, frequencies and
 // altitudes, different axis.

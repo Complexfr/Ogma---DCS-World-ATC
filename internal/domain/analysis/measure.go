@@ -98,23 +98,6 @@ type skill struct {
 	Why   string  `json:"why"`
 }
 
-type phaseLoad struct {
-	Key   string  `json:"key"`
-	Name  string  `json:"name"`
-	Sec   int     `json:"sec"`
-	Said  int     `json:"said"`
-	Miss  int     `json:"miss"`  // problem messages, including unanswered instructions
-	Mute  int     `json:"mute"`  // unanswered instructions
-	React float64 `json:"react"` // median, 0 if not measured
-	NR    int     `json:"nr"`
-	Gap   float64 `json:"gap"`  // median
-	Rate  float64 `json:"rate"` // messages per minute
-	Load  int     `json:"load"` // 0 to 100, -1 without enough messages
-
-	reacts, gaps []float64
-	all          int
-}
-
 type radioPoint struct {
 	Title string `json:"title"`
 	Text  string `json:"text"`
@@ -154,27 +137,6 @@ const (
 )
 
 func ramp(v, lo, hi float64) float64 { return math.Max(0, math.Min(1, (v-lo)/(hi-lo))) }
-
-// estimate weights the available indicators; missing ones do not count.
-func (p *phaseLoad) estimate() {
-	p.Load = -1
-	if p.Said < 2 {
-		return
-	}
-	sum, w := 0.0, 0.0
-	add := func(v, k float64) { sum, w = sum+v*k, w+k }
-	if p.NR > 0 {
-		add(ramp(p.React, reactGood, reactBad), 40)
-	}
-	add(ramp(float64(p.Miss)/float64(p.Said+p.Mute), 0, missBad), 30)
-	if len(p.gaps) > 0 {
-		add(ramp(p.Gap, gapGood, gapBad), 20)
-	}
-	if p.Sec >= 30 {
-		add(ramp(p.Rate, 0, rateBad), 10)
-	}
-	p.Load = int(math.Round(sum / w * 100))
-}
 
 func daySec(s string) int {
 	t, err := time.Parse("15:04:05", s)

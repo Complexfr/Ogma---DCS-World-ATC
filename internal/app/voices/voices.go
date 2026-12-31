@@ -27,6 +27,7 @@ import (
 // Voices listens to the microphone and speaks.
 type Voices struct {
 	*core.Base
+	Open    func(name string) (core.Microphone, error) // opens a microphone of the PC
 	Reviews *logs.Reviews
 	Defects *logs.Defects
 	Field   *cockpit.Field
@@ -245,14 +246,28 @@ func (a *Voices) OpenMic() {
 	if old != nil {
 		old.Close()
 	}
-	m, err := desktop.OpenMic(name)
-	a.Mu.Lock()
-	if a.MicErr = ""; err != nil {
-		a.MicErr = err.Error()
-	} else {
-		a.Mic = m
+	m, err := a.Open(name)
+	if err != nil {
+		a.Under(func() { a.MicErr = err.Error() })
+		return
 	}
-	a.Mu.Unlock()
+	a.Under(func() {
+		if a.MicErr = ""; !a.Life.Over() {
+			a.Mic, m = m, a.Mic
+		}
+	})
+	if m != nil { // Ogma has closed meanwhile, or another one was opened at the same time
+		m.Close()
+	}
+}
+
+// OpenPC opens the real microphone.
+func OpenPC(name string) (core.Microphone, error) {
+	m, err := desktop.OpenMic(name)
+	if err != nil {
+		return nil, err // not m: a nil *Mic is not a nil Microphone
+	}
+	return m, nil
 }
 
 // Voices downloads if asked to, then loads the models.

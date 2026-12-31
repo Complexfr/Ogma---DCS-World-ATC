@@ -70,7 +70,7 @@ func Main(version, news string) {
 	}
 	log.Print("Ogma ", online.Version)
 	a := newApp(*dir)
-	core.Exit = func() { a.close(); os.Exit(0) }
+	core.Exit = func() { a.leave(); os.Exit(0) } // set once, before anything that may call it
 	a.start(l)
 	stop := make(chan os.Signal, 1)
 	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)

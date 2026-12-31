@@ -26,7 +26,7 @@ type Session struct {
 
 	Fl   *analysis.Flight  // current session, for the debrief
 	Wait *analysis.Waiting // instruction to repeat
-	Recd recorder
+	Recd tape
 }
 
 const MaxFlights = 60

@@ -33,8 +33,12 @@ func TestFrenchCorpus(t *testing.T) {
 
 // The formats written in the code are all translated, even those no test says.
 func TestFrenchFormats(t *testing.T) {
-	files, _ := filepath.Glob(testkit.Path("internal/domain/*/*.go"))
-	re := regexp.MustCompile(`(?:e\.say\(p, [^,]+, [^,]+, |pre \+?= |return |Sprintf\()"((?:[^"\\]|\\.)+)"`)
+	var files []string
+	for _, x := range []string{"atc/*.go", "atc/*/*.go", "nlu/side.go", "nlu/procs.go", "phrase/persona.go"} {
+		l, _ := filepath.Glob(testkit.Path("internal/domain/" + x))
+		files = append(files, l...)
+	}
+	re := regexp.MustCompile(`(?:\.Say\(p, [^,]+, [^,]+, |pre \+?= |return |Sprintf\()"((?:[^"\\]|\\.)+)"`)
 	// Sentence beginnings completed in the code, seen whole in messages.txt.
 	partial := map[string]bool{}
 	for _, x := range strings.Split("turn right heading|turn left heading|continue heading|vacate via|vacate|when ready|information|I L S not available runway|I L S|frequency|you are at the|departing|-hand circuit runway|runway|enter the control zone via|the field is at your|after departure turn  heading|turn  heading|wingm31n 2 miles in trail|zone%d|cleared to|contact", "|") {
@@ -46,15 +50,19 @@ func TestFrenchFormats(t *testing.T) {
 	partial["holding point"], partial["squawk"] = true, true // followed by the code
 	partial["bird condition"], partial["flight level"] = true, true
 	partial["%d hectopascals"], partial["when vacated"] = true, true
-	seen := map[string]bool{}
+	partial["join"], partial["straight-in approach"] = true, true // in a circuit entry
+	seen, said := map[string]bool{}, 0
 	for _, f := range files {
 		switch filepath.Base(f) {
-		case "atc.go", "ifr.go", "regime.go", "guard.go", "flight.go", "relief.go", "wake.go", "taxi.go", "plan.go", "strips.go", "helo.go", "nofly.go", "atis.go", "persona.go", "procs.go", "awacs.go", "side.go", "carrier.go", "lso.go", "ops.go", "score.go", "mission.go", "local.go":
-		default:
+		case "banter.go", "closed.go", "closures.go", "coach.go", "codes.go", "intercept.go", "plans.go", "presets.go", "pushed.go", "radio.go", "raid.go", "raids.go", "slotter.go", "taxiways.go", "theatre.go", "transition.go":
+			continue // parts of sentences, or texts for the window
+		}
+		if strings.HasSuffix(f, "_test.go") || strings.Contains(filepath.ToSlash(f), "/atc/model/") {
 			continue
 		}
 		b, _ := os.ReadFile(f)
 		for _, m := range re.FindAllStringSubmatch(string(b), -1) {
+			said++
 			for _, x := range strings.Split(strings.Trim(m[1], "., "), ", ") {
 				ok := false
 				for _, v := range []string{"31", "north", "Batumi", "4 miles", "3000 feet", "V F R", "right", ""} {
@@ -73,6 +81,9 @@ func TestFrenchFormats(t *testing.T) {
 				}
 			}
 		}
+	}
+	if said < 400 { // the files have moved: read them where they are
+		t.Errorf("only %d formats read", said)
 	}
 }
 

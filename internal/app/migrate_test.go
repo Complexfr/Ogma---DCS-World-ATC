@@ -2,6 +2,7 @@ package app
 
 import (
 	"bytes"
+	"cmp"
 	"compress/gzip"
 	"encoding/json"
 	"errors"
@@ -264,9 +265,13 @@ func TestClearOutOfReach(t *testing.T) {
 type slowEar struct {
 	core.Recogniser
 	during func()
+	text   string
 }
 
-func (e slowEar) Transcribe([]float32, int) string { e.during(); return "radio check" }
+func (e slowEar) Transcribe([]float32, int) string {
+	e.during()
+	return cmp.Or(e.text, "radio check")
+}
 
 type fakeMic struct{ core.Microphone }
 
@@ -393,7 +398,7 @@ func TestErrorsTranslated(t *testing.T) {
 		return "404" // a value
 	}
 	n := 0
-	for _, p := range []string{"internal/adapter/voice/*.go", "internal/adapter/online/*.go", "internal/adapter/dcs/sources.go", "internal/adapter/desktop/*.go", "internal/app/online.go", "internal/app/tray_windows.go"} {
+	for _, p := range []string{"internal/adapter/voice/*.go", "internal/adapter/online/*.go", "internal/adapter/dcs/sources.go", "internal/adapter/desktop/*.go", "internal/app/update/*.go", "internal/app/tray_windows.go"} {
 		l, _ := filepath.Glob(testkit.Path(p))
 		for _, f := range l {
 			if strings.HasSuffix(f, "_test.go") || strings.HasSuffix(f, "sys_other.go") {

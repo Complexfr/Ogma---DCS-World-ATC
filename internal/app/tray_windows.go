@@ -3,7 +3,6 @@ package app
 import (
 	"errors"
 	"log"
-	"os"
 	"runtime"
 	"strings"
 	"time"
@@ -57,15 +56,14 @@ func (t *tray) notify(title, text string) {
 	log.Printf("message: %s (shown: %v)", title, t.send(desktop.NimMod, t.tip(), title, text))
 }
 
-func (t *tray) quit() {
+// leave closes the windows and removes the icon.
+func (t *tray) leave() {
 	for _, h := range []uintptr{desktop.UiWindow(), desktop.WindowNamed(desktop.RadiosTitle)} {
 		if h != 0 {
 			desktop.PostMsg.Call(h, desktop.WmClose, 0, 0)
 		}
 	}
 	t.send(desktop.NimDel, "", "", "")
-	t.a.close()
-	os.Exit(0)
 }
 
 func (t *tray) menu() {
@@ -98,9 +96,9 @@ func (t *tray) menu() {
 			t.notify("Mise à jour impossible", err.Error())
 			return
 		}
-		t.quit()
+		core.Exit()
 	case desktop.MQuit:
-		t.quit()
+		core.Exit()
 	}
 }
 
@@ -162,7 +160,8 @@ func runTray(a *App) error {
 		return errors.New("icône refusée par Windows")
 	}
 	log.Print("notification icon shown")
-	core.Exit = t.quit
+	leave := t.leave
+	a.farewell.Store(&leave)
 	go t.watch()
 	var m desktop.WinMsg
 	for {

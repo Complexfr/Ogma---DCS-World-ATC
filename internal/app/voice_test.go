@@ -55,12 +55,13 @@ func (u *understood) Expected() string                 { return "" }
 type openMic struct {
 	seconds float64
 	started int
+	closed  bool
 }
 
 func (m *openMic) Start()          { m.started++ }
 func (m *openMic) Stop() []float32 { return make([]float32, int(m.seconds*desktop.MicRate)) }
 func (m *openMic) Level() float64  { return 0.1 }
-func (m *openMic) Close()          {}
+func (m *openMic) Close()          { m.closed = true }
 
 // inFlight is an Ogma with an aircraft at Batumi, that hears and speaks.
 func inFlight(t *testing.T) (*App, *spokenBy, *understood, *openMic) {
@@ -242,8 +243,12 @@ func TestVoicesAbsent(t *testing.T) {
 	if a.VoiceOK != "absente" || a.Busy {
 		t.Error(a.VoiceOK, a.Busy)
 	}
-	a.Voices.OpenMic()
-	if a.Mic != nil && a.MicErr != "" {
-		t.Error(a.MicErr)
+	a.Voices.Open = noMic
+	if a.Voices.OpenMic(); a.Mic != nil || a.MicErr == "" {
+		t.Errorf("no microphone, and nothing says it: %v, %q", a.Mic, a.MicErr)
+	}
+	a.Voices.Open = func(string) (core.Microphone, error) { return &openMic{}, nil }
+	if a.Voices.OpenMic(); a.Mic == nil || a.MicErr != "" {
+		t.Errorf("microphone back, but not used: %v, %q", a.Mic, a.MicErr)
 	}
 }

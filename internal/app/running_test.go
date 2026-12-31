@@ -3,6 +3,7 @@ package app
 import (
 	"bufio"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -10,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -18,6 +20,9 @@ import (
 	"ogma/internal/adapter/online"
 	"ogma/internal/adapter/store"
 	"ogma/internal/app/core"
+	"ogma/internal/app/logs"
+	"ogma/internal/app/voices"
+	"ogma/internal/domain/analysis"
 	"ogma/internal/testkit"
 )
 
@@ -48,12 +53,52 @@ func runApp(t *testing.T, change func(*core.Config)) *running {
 		t.Fatal(err)
 	}
 	r := &running{App: newApp(dir), addr: l.Addr().String(), web: &http.Client{Transport: &http.Transport{}, Timeout: 5 * time.Second}}
+	r.joysticks, r.Voices.Open = func() {}, noMic // never those of this PC
 	r.start(l)
 	t.Cleanup(r.close)
 	if r.export == nil {
 		t.Skip("port 47811 is taken: close Ogma")
 	}
 	return r
+}
+
+func noMic(string) (core.Microphone, error) { return nil, errors.New("no microphone here") }
+
+// atBatumi tells Ogma, as DCS does, that the player is parked at Batumi.
+func (r *running) atBatumi(t *testing.T) {
+	udp, err := net.Dial("udp4", "127.0.0.1:47811")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer udp.Close()
+	fmt.Fprint(udp, `{"k":"o","id":"7","pilot":"Zorglub","type":"F-16C_50","lat":41.61,"lon":41.6,"alt":12,"agl":0,"own":true}`)
+	soon(t, "the aircraft is known", func() bool { return core.Locked(r.State, func() bool { return r.E.Tr.Own != nil }) })
+}
+
+// kept checks that the flight and its recording both have this message and its answer.
+func (r *running) kept(t *testing.T, said, answer string) {
+	t.Helper()
+	ids := store.FlightIDs(r.Dir, "")
+	if len(ids) != 1 {
+		t.Fatalf("%d flights kept", len(ids))
+	}
+	var f analysis.Flight
+	b, err := os.ReadFile(store.FlightPath(r.Dir, ids[0], ".json"))
+	if err != nil || json.Unmarshal(b, &f) != nil {
+		t.Fatalf("flight: %v, %.200s", err, b)
+	}
+	if !slices.ContainsFunc(f.Lines, func(x analysis.FlightLine) bool { return x.Who == "moi" && x.Text == said }) ||
+		!slices.ContainsFunc(f.Lines, func(x analysis.FlightLine) bool { return x.Who == "atc" && strings.Contains(x.Text, answer) }) {
+		t.Errorf("the flight lacks the exchange: %+v", f.Lines)
+	}
+	l, err := logs.ReadRec(logs.RecPath(r.Dir, ids[0]))
+	if err != nil {
+		t.Fatal("recording: ", err)
+	}
+	if !slices.ContainsFunc(l, func(x logs.RecEvent) bool { return x.K == "m" && x.Text == said }) ||
+		!slices.ContainsFunc(l, func(x logs.RecEvent) bool { return x.K == "r" && strings.Contains(x.Text, answer) }) {
+		t.Errorf("the recording lacks the exchange: %+v", l)
+	}
 }
 
 // ask sends a request as the window does.
@@ -85,14 +130,7 @@ func soon(t *testing.T, what string, ok func() bool) {
 func TestStartAndClose(t *testing.T) {
 	before := runtime.NumGoroutine()
 	r := runApp(t, nil)
-
-	udp, err := net.Dial("udp4", "127.0.0.1:47811")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer udp.Close()
-	fmt.Fprint(udp, `{"k":"o","id":"7","pilot":"Zorglub","type":"F-16C_50","lat":41.61,"lon":41.6,"alt":12,"agl":0,"own":true}`)
-	soon(t, "the aircraft is known", func() bool { return core.Locked(r.State, func() bool { return r.Own() != nil }) })
+	r.atBatumi(t)
 	if n, s := r.ask(t, "POST", "/api/cmd", core.UiAddr, `{"cmd":"say","arg":"Batumi Ground, Colt 1-1, radio check"}`); n >= 300 {
 		t.Fatal(n, s)
 	}
@@ -107,9 +145,7 @@ func TestStartAndClose(t *testing.T) {
 		t.Error("closing takes", d)
 	}
 	r.close() // twice does no harm
-	if l, _ := os.ReadDir(store.FlightDir(r.Dir)); len(l) == 0 {
-		t.Error("the flight is lost")
-	}
+	r.kept(t, "Batumi Ground, Colt 1-1, radio check", "five by five")
 	if _, err := net.DialTimeout("tcp4", r.addr, time.Second); err == nil {
 		t.Error("the window server still listens")
 	}
@@ -119,12 +155,60 @@ func TestStartAndClose(t *testing.T) {
 		l.Close()
 	}
 	r.web.CloseIdleConnections()
-	const kept = 6 // joysticks and what the test itself opened
+	const kept = 6 // what the test itself opened
 	for end := time.Now().Add(5 * time.Second); runtime.NumGoroutine() > before+kept; time.Sleep(50 * time.Millisecond) {
 		if time.Now().After(end) {
 			b := make([]byte, 1<<20)
 			t.Fatalf("%d goroutines before, %d after:\n%s", before, runtime.NumGoroutine(), b[:runtime.Stack(b, true)])
 		}
+	}
+}
+
+// The pilot has just spoken, or still holds the key, when Ogma closes: the message is
+// understood, answered and saved all the same.
+func TestCloseHearing(t *testing.T) {
+	const said = "Batumi Ground, Colt 1-1, radio check"
+	for name, closing := range map[string]bool{"released before": false, "released while closing": true} {
+		t.Run(name, func(t *testing.T) {
+			r := runApp(t, nil)
+			r.atBatumi(t)
+			ear, mic := slowEar{during: func() { time.Sleep(250 * time.Millisecond) }, text: said}, &openMic{seconds: 2}
+			k := voices.Keying{A: r.Voices}
+			k.Set(true, 0, mic, ear)
+			if closing {
+				r.Life.Stop()
+			}
+			k.Set(false, 0, mic, ear)
+			r.close()
+			r.kept(t, said, "five by five")
+		})
+	}
+}
+
+// The microphone may take a while to open: if Ogma has closed meanwhile, it does not stay on.
+func TestMicClosing(t *testing.T) {
+	a, m := newApp(t.TempDir()), &openMic{}
+	a.Voices.Open = func(string) (core.Microphone, error) {
+		a.Life.Stop()
+		return m, nil
+	}
+	a.Voices.OpenMic()
+	if !m.closed || a.Mic != nil {
+		t.Error("the microphone stays open after Ogma closes")
+	}
+}
+
+// The icon appears a moment after the rest: closing at that time does no harm.
+func TestLeave(t *testing.T) {
+	a, n := newApp(t.TempDir()), 0
+	bye := func() { n++ }
+	set := make(chan bool)
+	go func() { a.farewell.Store(&bye); close(set) }()
+	a.leave()
+	<-set
+	n = 0
+	if a.leave(); n != 1 || !a.Life.Over() {
+		t.Errorf("icon removed %d times, closed: %t", n, a.Life.Over())
 	}
 }
 

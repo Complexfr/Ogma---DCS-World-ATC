@@ -125,6 +125,39 @@ func TestSRSClose(t *testing.T) {
 	}
 }
 
+// Closing while an answer is being prepared: once ready, it does not connect to the server
+// again.
+func TestSRSCloseSpeaking(t *testing.T) {
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer l.Close()
+	n := NewNet(l.Addr().String(), func(Talk) {})
+	for range 2 { // voice and link
+		c, err := l.Accept()
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer c.Close()
+	}
+	preparing, ready, over := make(chan bool), make(chan bool), make(chan bool)
+	n.Say(1, Tuning{Hz: 251e6}, func() []float32 { // no connection for this side yet
+		close(preparing)
+		<-ready
+		return make([]float32, Rate)
+	}, func() { close(over) })
+	<-preparing
+	n.Close()
+	close(ready)
+	<-over
+	l.(*net.TCPListener).SetDeadline(time.Now().Add(300 * time.Millisecond))
+	if c, err := l.Accept(); err == nil {
+		c.Close()
+		t.Error("connected again after closing")
+	}
+}
+
 // Any player of the server can send these packets.
 func FuzzVoice(f *testing.F) {
 	guid := newGuid()

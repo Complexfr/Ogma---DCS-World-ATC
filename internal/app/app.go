@@ -7,9 +7,11 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"ogma/internal/adapter/dcs"
+	"ogma/internal/adapter/desktop"
 	"ogma/internal/adapter/store"
 	"ogma/internal/app/cockpit"
 	"ogma/internal/app/core"
@@ -75,15 +77,17 @@ type App struct {
 	hint        model.Hint
 	hintAt      time.Time
 
-	export  io.Closer    // messages from DCS
-	window  *http.Server // pages of the window
-	closing sync.Once
+	joysticks func()                 // follows the joysticks of the PC, for as long as the program runs
+	export    io.Closer              // messages from DCS
+	window    *http.Server           // pages of the window
+	farewell  atomic.Pointer[func()] // what the icon does before Ogma closes, nil without an icon
+	closing   sync.Once
 }
 
 // wire gives each part the others it needs, from the lowest to the highest.
 func wire(s *core.State) *App {
 	d := core.NewBase(s)
-	e := &App{Base: d}
+	e := &App{Base: d, joysticks: desktop.RunJoysticks}
 	e.Session = &logs.Session{Base: d}
 	e.Logbooks = &logs.Logbooks{Base: d, Session: e.Session}
 	e.Reviews = &logs.Reviews{Base: d, Session: e.Session, Logbooks: e.Logbooks}
@@ -108,7 +112,7 @@ func wire(s *core.State) *App {
 	e.Crew = &radio.Crew{Base: d, Wingmates: e.Wingmates, Radio: e.Radio}
 	e.Coach = &radio.Coach{Base: d, Session: e.Session, Reviews: e.Reviews, Scores: e.Scores}
 	e.Updates = &update.Updates{Base: d}
-	e.Voices = &voices.Voices{Base: d, Reviews: e.Reviews, Defects: e.Defects, Field: e.Field, Sharing: e.Sharing, Radio: e.Radio, Crew: e.Crew}
+	e.Voices = &voices.Voices{Base: d, Open: voices.OpenPC, Reviews: e.Reviews, Defects: e.Defects, Field: e.Field, Sharing: e.Sharing, Radio: e.Radio, Crew: e.Crew}
 	e.Calibration = &voices.Calibration{Base: d, Voices: e.Voices}
 	e.Settings = &play.Settings{Base: d, Session: e.Session, Reviews: e.Reviews, Boards: e.Boards, Areas: e.Areas, Channels: e.Channels, Field: e.Field, Plans: e.Plans, Scores: e.Scores, Control: e.Control}
 	e.Codes = &play.Codes{Base: d, Settings: e.Settings}

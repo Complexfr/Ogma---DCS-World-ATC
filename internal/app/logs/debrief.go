@@ -124,6 +124,6 @@ func (a *Reviews) Flights(id string) any {
 
 // ClearFlights deletes every flight, even one with only a recording.
 func (a *Reviews) ClearFlights() error {
-	a.Session.Fl, a.Session.Wait, a.Session.Recd = nil, nil, recorder{}
+	a.Session.Fl, a.Session.Wait, a.Session.Recd = nil, nil, tape{}
 	return Cleared(store.ClearFlights(a.Dir))
 }

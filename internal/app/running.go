@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"ogma/internal/adapter/dcs"
-	"ogma/internal/adapter/desktop"
 )
 
 // start opens the links with the outside and runs everything that works in the
@@ -27,8 +26,11 @@ func (a *App) start(l net.Listener) {
 	} {
 		a.Life.Go(f)
 	}
-	go desktop.RunJoysticks()
-	go func() { a.Voices.OpenMic(); a.Voices.Voices(false) }()
+	go a.joysticks() // Windows ends it with the program: it holds nothing
+	a.Life.Go(func() {
+		a.Voices.OpenMic()
+		go a.Voices.Voices(false) // loading the models takes too long for closing to wait
+	})
 	a.Under(func() {
 		a.Sharing.SetShared()
 		a.Phone.SetPhone()
@@ -39,9 +41,17 @@ func (a *App) start(l net.Listener) {
 	a.Life.Go(func() { a.window.Serve(l) })
 }
 
+// leave closes Ogma, whoever asks for it: the window, the icon, Windows or an update.
+func (a *App) leave() {
+	if f := a.farewell.Load(); f != nil {
+		(*f)()
+	}
+	a.close()
+}
+
 // close stops everything in order: first what comes in, then the background work, and
 // last it saves the flight. Each step has a time limit, so that a stuck Ogma can always be
-// closed.
+// closed: what is not finished then is lost.
 func (a *App) close() {
 	a.closing.Do(func() {
 		log.Print("closing")

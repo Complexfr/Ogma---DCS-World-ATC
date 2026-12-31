@@ -20,14 +20,16 @@ func newLife() *Life {
 	return &Life{ctx: ctx, stop: stop}
 }
 
-// Go runs f in the background. End waits for it: f must return soon after Done.
-func (l *Life) Go(f func()) {
+// Go runs f in the background. End waits for it: f must return soon after Done. It returns
+// false, and runs nothing, if Ogma is closing.
+func (l *Life) Go(f func()) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.Over() {
-		return
+		return false
 	}
 	l.jobs.Go(f)
+	return true
 }
 
 // Done is closed when Ogma closes.

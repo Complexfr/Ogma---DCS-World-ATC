@@ -38,48 +38,65 @@ var soundNames = []string{"AA", "AO", "OW", "OY", "AH", "ER", "UH", "UW", "AE", 
 
 const nSounds = 40
 
+// subCost is the cost of hearing one sound for another, gapCost of missing or adding one.
 var subCost, gapCost = func() (s [nSounds][nSounds]float64, g [nSounds]float64) {
-	near := map[string]float64{"DH D": 0.2, "DH Z": 0.2, "TH S": 0.2, "TH T": 0.25, "TH F": 0.35, "DH V": 0.4, "DH T": 0.4, "R W": 0.35, "V W": 0.35, "V B": 0.5, "M N": 0.5, "M NG": 0.5, "IY Y": 0.2, "UW W": 0.4, "OW W": 0.5, "AY IY": 0.45, "AW OW": 0.35, "L R": 0.6, "CH T": 0.5, "JH D": 0.5, "S SH": 0.4, "ER R": 0.4}
-	cls := func(x string) (byte, bool) { c := soundClass[strings.TrimSuffix(x, "0")]; return c.id, c.vowel }
 	for i, a := range soundNames {
-		ca, va := cls(a)
-		switch {
-		case a == "HH":
-			g[i] = 0.15
-		case a == "AH0":
-			g[i] = 0.25
-		case va:
-			g[i] = 0.6
-		case a == "R" || a == "W" || a == "Y":
-			g[i] = 0.55
-		case a == "T" || a == "D" || a == "N":
-			g[i] = 0.7
-		default:
-			g[i] = 0.9
-		}
+		g[i] = soundWeight(a)
 		for j, b := range soundNames {
-			cb, vb := cls(b)
-			c := 1.0
-			switch {
-			case i == j:
-				c = 0
-			case ca == cb:
-				c = 0.2
-			case va && vb:
-				c = 0.45
-			case !va && !vb:
-				c = 0.9
-			}
-			if v, ok := near[a+" "+b]; ok {
-				c = v
-			} else if v, ok := near[b+" "+a]; ok {
-				c = v
-			}
-			s[i][j] = c
+			s[i][j] = soundGap(a, b)
 		}
 	}
 	return
 }()
+
+func classOf(x string) (id byte, vowel bool) {
+	c := soundClass[strings.TrimSuffix(x, "0")]
+	return c.id, c.vowel
+}
+
+// soundWeight tells how much a sound counts: a breath is easily lost.
+func soundWeight(a string) float64 {
+	if _, vowel := classOf(a); vowel && a != "AH0" {
+		return 0.6
+	}
+	switch a {
+	case "HH":
+		return 0.15
+	case "AH0":
+		return 0.25
+	case "R", "W", "Y":
+		return 0.55
+	case "T", "D", "N":
+		return 0.7
+	}
+	return 0.9
+}
+
+// nearSounds are easily taken for one another.
+var nearSounds = map[string]float64{"DH D": 0.2, "DH Z": 0.2, "TH S": 0.2, "TH T": 0.25, "TH F": 0.35, "DH V": 0.4, "DH T": 0.4, "R W": 0.35, "V W": 0.35, "V B": 0.5, "M N": 0.5, "M NG": 0.5, "IY Y": 0.2, "UW W": 0.4, "OW W": 0.5, "AY IY": 0.45, "AW OW": 0.35, "L R": 0.6, "CH T": 0.5, "JH D": 0.5, "S SH": 0.4, "ER R": 0.4}
+
+// soundGap tells how different two sounds are, from 0 to 1.
+func soundGap(a, b string) float64 {
+	if v, ok := nearSounds[a+" "+b]; ok {
+		return v
+	}
+	if v, ok := nearSounds[b+" "+a]; ok {
+		return v
+	}
+	ca, va := classOf(a)
+	cb, vb := classOf(b)
+	switch {
+	case a == b:
+		return 0
+	case ca == cb:
+		return 0.2
+	case va && vb:
+		return 0.45
+	case !va && !vb:
+		return 0.9
+	}
+	return 1
+}
 
 func SoundsOf(w string) []sound {
 	if d, ok := sayDigit[w]; ok {

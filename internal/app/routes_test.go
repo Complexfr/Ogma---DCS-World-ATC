@@ -16,6 +16,7 @@ import (
 
 	"ogma/internal/adapter/dcs"
 	"ogma/internal/app/core"
+	"ogma/internal/domain/atc/desk"
 	"ogma/internal/testkit"
 )
 
@@ -256,8 +257,14 @@ func TestCommands(t *testing.T) {
 		{"raid", "10,20", "illisible", nil},
 		{"raid", "10,NaN,30", "illisible", nil},
 		{"raid", "10,20,1", "entre 3 et 180", nil},
-		{"raid", "10,20,30", "", func() bool { return a.E.Air.Raid != nil && a.Raid.TacView()["raid"] != nil }},
-		{"raid", "10,20,45", "", func() bool { return len(a.E.Air.Raid.Slots) >= 0 }},
+		{"raid", "10,20,30", "", func() bool {
+			a.E.Air.Raid.Slots = []*desk.RaidSlot{{E: a.E.State, Role: "strike"}} // a flight joins
+			return a.Raid.TacView()["raid"] != nil
+		}},
+		{"raid", "10,20,45", "", func() bool { // later: the flight stays, with a new time
+			r := a.E.Air.Raid
+			return len(r.Slots) == 1 && r.Slots[0].Tot.Equal(r.TOT) && time.Until(r.TOT).Round(time.Minute) == 45*time.Minute
+		}},
 		{"raid", "stop", "", func() bool { return a.Raid.TacView()["raid"] == nil }},
 		{"codes-nouveaux", "", "", func() bool { return a.Cfg.Auth.Table != "" && a.Codes.AuthView()["ask"] != "" }},
 		{"codes-planche", "", "liaison DCS", nil},

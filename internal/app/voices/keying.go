@@ -94,5 +94,9 @@ func (k *Keying) end(m core.Microphone, rec core.Recogniser) {
 	}
 	meta := analysis.MeasureVoice(pcm, desktop.MicRate, k.press)
 	meta.Over = k.over
-	go a.understand(pcm, rec, k.tuned, k.check, meta)
+	tuned, check := k.tuned, k.check
+	hear := func() { a.understand(pcm, rec, tuned, check, meta) }
+	if !a.Life.Go(hear) { // Ogma is closing: the last message still belongs to the flight
+		hear()
+	}
 }

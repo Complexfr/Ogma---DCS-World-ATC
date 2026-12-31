@@ -36,18 +36,21 @@ go test -run '^TestName$' ./internal/domain/atc   # one test
   - files of the data folder: read them through `store.DataPath`, delete them with
     `store.Remove` (an old copy would come back), rename them in `store/migrate.go`.
   - JSON keys, command-line flags, `/api/...` routes, SRS message formats.
-- **One class per file**: a file has at most one type with methods, and is named after it. Its small
-  data types may stay beside it. `check` refuses the others.
+- **One class per file**: a file has at most one type with methods, and the file that declares it has its
+  name in lower case (`Voices` in `voices.go`, then `_windows` or `_other` if needed). More files may hold the
+  rest of its methods, and its small data types may stay beside it. `check` refuses the others.
 - **Short functions**: 15 paths at most (each `if`, `case`, loop, `&&` and `||` adds one). Older ones
   are listed in `tools/check/complex.txt`, with a number that may only go down: split one when you
-  change it. Never add a line to that list.
+  change it. In a pull request, CI compares the list with the target branch and refuses a new line or a
+  bigger number; a function that moves to another package keeps its line.
 - **Lock**: `a.Mu` (`core.State`) protects `App` and `Engine`. Comments say "lock held" when the caller must hold
   it. Use `a.Under(func() {...})` or `core.Locked(a.State, func() T {...})`, never a bare `Lock` without `defer`:
   net/http recovers panics, and a kept lock freezes the program. No network or disk wait under it
   (saving or deleting small files still does: do not add others).
 - **Background work** starts with `a.Life.Go`, waits with `a.Life.Pause` or `a.Life.Every`, never with a
-  bare `go` loop or `time.Sleep`: closing Ogma stops it and waits for it (`close`, in `app/running.go`).
-  What opens a port, a file or a connection is closed there too.
+  bare `go` loop or `time.Sleep`: closing Ogma stops it and waits for it, two seconds at most (`close`, in
+  `app/running.go`). What opens a port, a file or a connection is closed there too, and must check that Ogma
+  is not already closing. Tests never open the real microphone: they set `Voices.Open`.
 - **Privacy**: the microphone never leaves the PC. Reports go through `scrubber`. Log lines reach a
   report only if their prefix is in `logKept` (`app/reports`): change both together.
 - **Safety in DCS**: scripts talk to 127.0.0.1 only and change nothing in the mission unless the
@@ -70,13 +73,13 @@ main.go ──> internal/app ──> internal/adapter/* ──> internal/domain/
 ```
 
 - **`internal/domain`** has the rules. No disk, network, window, or third-party module: it asks
-  through a port. Ports: `atc.Ports` (what the controller says and orders, and the time) and
+  through a port. Ports: `desk.Ports` (what the controller says and orders, and the time) and
   `port.Storage` (one saved document).
 - **`internal/adapter`** has one package per outside system. An adapter may use the domain and other
   adapters, never `internal/app`.
 - **`internal/app`** assembles the program (`App`, in `app.go`), with its commands and its HTTP routes. Each
   part is a component in a sub-package. It reaches the voice and the microphone through interfaces
-  (`ports.go`).
+  (`core/state.go`; `ports.go` checks that the adapters fit).
 - **`internal/testkit`** is for tests only: `simkit` flies the simulator, `testkit` has the fake SRS
   server and `Path`, which finds a file of the repository.
 - `go run ./tools/check` refuses an import that goes the wrong way, in every file except tests, whatever
@@ -106,7 +109,7 @@ main.go ──> internal/app ──> internal/adapter/* ──> internal/domain/
 | HTTP on 47810, commands of the window | `app/routes.go`, `app/command.go`; settings: `core/state.go`, `app/play/settings.go` |
 | ATC engine | `domain/atc`: what it hears (`hear.go`, `message.go`), answers (`act*.go`) and watches (`watch.go`); `domain/sim` |
 | Phases, clearances, separation, taxi | `domain/atc/tower` |
-| Understanding the pilot | `domain/nlu`: `rules.go` (phrases), `nlu.go`, `side.go`, `learn.go`; `domain/french/frenchin.go` |
+| Understanding the pilot | `domain/nlu`: `rules.go` (phrases), `nlu.go`, `side.go`, `lessons.go`; `domain/french/frenchin.go` |
 | What ATC says, in French | `domain/french`, `assets/french*.txt`; spoken by `adapter/voice/frenchvoice.go` |
 | IFR, en-route, flight plans | `domain/atc/civil`, `domain/atc/flightdata` |
 | Weather, ATIS, frequencies, radio range | `domain/atc/desk` |

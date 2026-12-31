@@ -135,7 +135,7 @@ func (c *srsConn) session() error {
 	}
 	defer udp.Close()
 	n.Mu.Lock()
-	if c.closed {
+	if c.closed || n.stopped() {
 		n.Mu.Unlock()
 		return nil
 	}
