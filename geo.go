@@ -15,7 +15,7 @@ const (
 	rad = math.Pi / 180
 )
 
-// Vec est une position locale en mètres : X vers l'est, Y vers le nord.
+// Vec is a local position in metres: X east, Y north.
 type Vec struct{ X, Y float64 }
 
 func (a Vec) Sub(b Vec) Vec         { return Vec{a.X - b.X, a.Y - b.Y} }
@@ -29,47 +29,47 @@ func norm360(h float64) float64     { return math.Mod(math.Mod(h, 360)+360, 360)
 func angDiff(a, b float64) float64  { return math.Mod(math.Mod(a-b, 360)+540, 360) - 180 }
 func clamp(v, a, b float64) float64 { return math.Max(a, math.Min(b, v)) }
 
-// Point est un point de report à vue.
+// Point is a visual reporting point.
 type Point struct {
-	Name string // tel qu'affiché
-	Key  string // en minuscules
+	Name string // as displayed
+	Key  string // in lower case
 	Pos  Vec
-	Rwy  string // "A" ou "B" : réservé à cette piste ; "" : toutes ; "-" : sortie seulement
+	Rwy  string // "A" or "B": only for this runway; "": all; "-": exit only
 }
 
-// Airfield décrit un terrain à piste unique.
+// Airfield describes a single-runway airfield.
 type Airfield struct {
 	Map, Name    string
-	Tower        []float64 // fréquences de la tour, en MHz : VHF, UHF, FM
-	Lat, Lon     float64   // origine locale : seuil de la piste A
+	Tower        []float64 // tower frequencies, in MHz: VHF, UHF, FM
+	Lat, Lon     float64   // local origin: threshold of runway A
 	ElevFt       float64
-	MagVar       float64 // cap vrai moins cap magnétique DCS, convergence comprise
-	GridVar      float64 // direction dans la grille DCS moins cap magnétique
-	RwyA, RwyB   string  // A : seuil à l'origine ; B : seuil opposé
+	MagVar       float64 // true heading minus DCS magnetic heading, convergence included
+	GridVar      float64 // direction in the DCS grid minus magnetic heading
+	RwyA, RwyB   string  // A: threshold at the origin; B: opposite threshold
 	Alias        [2]string
-	Course       float64 // cap vrai de la piste A
+	Course       float64 // true heading of runway A
 	Length       float64
-	ArrCalm      string // piste d'atterrissage par vent faible
-	DepCalm      string // piste de décollage par vent faible
-	VecA, VecB   bool   // le guidage radar est sûr vers cette piste
-	Flat         bool   // plaine : guidage et virages sûrs de tous les côtés
-	PatternSideA int    // +1 : circuit à droite pour la piste A
-	BothLeft     bool   // circuit à gauche dans les deux sens
+	ArrCalm      string // landing runway in light wind
+	DepCalm      string // take-off runway in light wind
+	VecA, VecB   bool   // radar vectoring is safe towards this runway
+	Flat         bool   // flat land: vectoring and turns safe on all sides
+	PatternSideA int    // +1: right-hand pattern for runway A
+	BothLeft     bool   // left-hand pattern in both directions
 	CircuitFt    int
-	MaxFt        int // altitude maximale à l'arrivée
+	MaxFt        int // maximum altitude on arrival
 	Points       []Point
 	Parking      Vec
 	holdName     [2]string
 	holdPos      [2]Vec
 	Ways         []Way
 	net          *taxiNet
-	stops        []Stop // points d'arrêt marqués dans DCS
+	stops        []Stop // holding points marked in DCS
 	Ils, Nav     map[string]string
-	Strips       []*Airfield // pistes du terrain, la principale d'abord
-	locals       []localProc // départs et retours à vue nommés
-	tailMax      float64     // vent arrière admis, règle locale
-	rough        bool        // piste placée à quelques centaines de mètres près
-	half         float64     // demi-largeur retenue pour « sur la piste », en mètres
+	Strips       []*Airfield // the airfield's runways, main one first
+	locals       []localProc // named visual departures and recoveries
+	tailMax      float64     // allowed tailwind, local rule
+	rough        bool        // runway placed to within a few hundred metres
+	half         float64     // half-width used for "on the runway", in metres
 }
 
 func (a *Airfield) idx(rwy string) int {
@@ -79,10 +79,10 @@ func (a *Airfield) idx(rwy string) int {
 	return 0
 }
 
-// HoldPos est la position du point d'arrêt pour décoller sur une piste.
+// HoldPos is the position of the holding point for take-off on a runway.
 func (a *Airfield) HoldPos(rwy string) Vec { return a.holdPos[a.idx(rwy)] }
 
-// HoldText nomme ce point d'arrêt, quand la carte lui donne un nom.
+// HoldText names this holding point, when the chart gives it a name.
 func (a *Airfield) HoldText(rwy string) string {
 	if n := a.holdName[a.idx(rwy)]; n != "" {
 		return "holding point " + n + ", runway " + rwy
@@ -90,18 +90,18 @@ func (a *Airfield) HoldText(rwy string) string {
 	return "holding point runway " + rwy
 }
 
-// Runway reconnaît une piste dite par le pilote : nom DCS ou nom de la carte,
-// avec ou sans zéro, avec ou sans "left" ou "right".
+// Runway recognises a runway said by the pilot: DCS name or chart name, with or
+// without the zero, with or without "left" or "right".
 func (a *Airfield) Runway(s string) string {
 	n := func(x string) string { return strings.TrimLeft(strings.TrimRight(x, "LRC"), "0") }
 	side := strings.TrimLeft(s, "0123456789")
 	if own := strings.TrimLeft(a.RwyA, "0123456789"); side != "" && own != "" && len(a.Strips) > 1 {
 		for _, r := range []string{a.RwyA, a.RwyB} {
 			if n(r) == n(s) && !strings.HasSuffix(r, side) {
-				return "" // l'autre piste parallèle
+				return "" // the other parallel runway
 			}
 		}
-		for i, r := range a.Alias { // nom de la carte, avec son côté
+		for i, r := range a.Alias { // chart name, with its side
 			if n(r) == n(s) && !strings.HasSuffix(r, side) && r != strings.TrimRight(r, "LRC") {
 				return ""
 			}
@@ -125,12 +125,12 @@ func (a *Airfield) Runway(s string) string {
 	return ""
 }
 
-// CanVector dit si le guidage radar vers une piste est sûr.
+// CanVector tells whether radar vectoring to a runway is safe.
 func (a *Airfield) CanVector(rwy string) bool {
 	return rwy == a.RwyA && a.VecA || rwy == a.RwyB && a.VecB
 }
 
-// Allowed dit si un point sert d'entrée pour une piste.
+// Allowed tells whether a point serves as an entry for a runway.
 func (a *Airfield) Allowed(p Point, rwy string) bool {
 	return p.Rwy == "" || p.Rwy == "A" && rwy == a.RwyA || p.Rwy == "B" && rwy == a.RwyB
 }
@@ -145,7 +145,7 @@ func (a *Airfield) Point(key string) *Point {
 }
 
 func (a *Airfield) Local(lat, lon float64) Vec {
-	// Rayons de courbure WGS84 à la latitude du terrain.
+	// WGS84 radii of curvature at the airfield's latitude.
 	s := math.Sin(a.Lat * rad)
 	w := 1 - 0.00669437999*s*s
 	rn := 6378137 / math.Sqrt(w)
@@ -158,10 +158,10 @@ func (a *Airfield) Geo(v Vec) (lat, lon float64) {
 	return a.Lat + v.Y/o.Y, a.Lon + v.X/o.X
 }
 
-// Terrains relevés sur les cartes publiées pour DCS : uniquement des faits
-// (coordonnées, fréquences, noms), vérifiés avec les positions de DCS.
+// Airfields taken from the charts published for DCS: facts only (coordinates,
+// frequencies, names), checked against DCS positions.
 //
-//go:embed assets/terrains.json
+//go:embed assets/airfields.json
 var fieldsJSON []byte
 
 var fields = func() []*Airfield {
@@ -175,11 +175,11 @@ var fields = func() []*Airfield {
 		Hp                     map[string][2]float64
 		P                      [][4]any
 		W                      [][]any
-		K                      []float64         // parking de DCS
-		St                     [][]any           // autres pistes : deux seuils, deux noms
-		Il                     map[string]string // ILS par piste
-		Na                     map[string]string // t : TACAN, v : VOR, n : NDB ; ti, vi, ni : indicatifs
-		Mu                     int               // 1 : seuils hors cartes, moins précis ; 2 : position approchée
+		K                      []float64         // DCS parking
+		St                     [][]any           // other runways: two thresholds, two names
+		Il                     map[string]string // ILS per runway
+		Na                     map[string]string // t: TACAN, v: VOR, n: NDB; ti, vi, ni: identifiers
+		Mu                     int               // 1: thresholds not from charts, less accurate; 2: approximate position
 	}
 	if err := json.Unmarshal(fieldsJSON, &raw); err != nil {
 		panic(err)
@@ -195,9 +195,9 @@ var fields = func() []*Airfield {
 			}
 		}
 		if a.Tower == nil {
-			a.Tower = []float64{122.8} // aucun ATC dans DCS : fréquence commune
+			a.Tower = []float64{122.8} // no ATC in DCS: common frequency
 		}
-		a.Flat = a.VecB // seules les pistes A de la côte géorgienne n'ont qu'un côté sûr
+		a.Flat = a.VecB // only the A runways of the Georgian coast have a single safe side
 		end := a.Local(r.B[0], r.B[1])
 		a.Course, a.Length = end.Hdg(), end.Len()
 		if len(r.Calm) == 2 {
@@ -212,7 +212,7 @@ var fields = func() []*Airfield {
 			side = 1
 		}
 		for i, rwy := range []string{a.RwyA, a.RwyB} {
-			// Sans coordonnée sur la carte : au bord de la piste, côté parking.
+			// No coordinates on the chart: at the runway edge, on the parking side.
 			s := side
 			if i == 1 {
 				s = -s
@@ -251,7 +251,7 @@ var fields = func() []*Airfield {
 			a.Ways = append(a.Ways, way)
 		}
 		a.net = buildNet(a.Ways, a)
-		if r.O == "" { // terrains non relevés sur carte : le relief décide
+		if r.O == "" { // airfields not taken from a chart: the terrain decides
 			a.VecA, a.VecB = a.clearFinal(a.RwyA), a.clearFinal(a.RwyB)
 			a.Flat = a.VecA && a.VecB
 		}
@@ -271,8 +271,8 @@ var fields = func() []*Airfield {
 	return l
 }()
 
-// strip construit une autre piste du même terrain : mêmes nom, fréquences et
-// altitudes, axe différent.
+// strip builds another runway of the same airfield: same name, frequencies and
+// altitudes, different axis.
 func (a *Airfield) strip(s []any) *Airfield {
 	n := func(i int) float64 { return s[i].(float64) }
 	b := *a
@@ -292,7 +292,7 @@ func (a *Airfield) strip(s []any) *Airfield {
 	return &b
 }
 
-// placeHolds met les points d'arrêt au bord de la piste, du côté du parking.
+// placeHolds puts the holding points at the runway edge, on the parking side.
 func (a *Airfield) placeHolds(ok bool) {
 	if !ok {
 		return
@@ -302,7 +302,7 @@ func (a *Airfield) placeHolds(ok bool) {
 	a.holdPos = [2]Vec{a.From(a.RwyA, -50, s), a.From(a.RwyB, -50, -s)}
 }
 
-// main est le terrain tel qu'il figure dans la liste, quelle que soit la piste.
+// main is the airfield as it appears in the list, whatever the runway.
 func (a *Airfield) main() *Airfield {
 	if len(a.Strips) == 0 {
 		return a
@@ -310,7 +310,7 @@ func (a *Airfield) main() *Airfield {
 	return a.Strips[0]
 }
 
-// stripOf renvoie la piste du terrain qui porte ce nom, ou nil.
+// stripOf returns the airfield's runway with this name, or nil.
 func (a *Airfield) stripOf(rwy string) *Airfield {
 	if rwy == "" {
 		return nil
@@ -328,7 +328,7 @@ func (a *Airfield) stripOf(rwy string) *Airfield {
 	return nil
 }
 
-// crosses dit si deux pistes du même terrain se coupent.
+// crosses tells whether two runways of the same airfield intersect.
 func (a *Airfield) crosses(b *Airfield) bool {
 	p := func(v Vec) (float64, float64) { return a.Rel(a.RwyB, a.Local(b.Geo(v))) }
 	d1, c1 := p(Vec{})
@@ -351,11 +351,11 @@ func fieldNamed(m, name string) *Airfield {
 
 var batumi = fieldNamed("Caucase", "Batumi")
 
-// nearest renvoie le terrain le plus proche d'une position, et sa distance.
+// nearest returns the airfield nearest to a position, and its distance.
 func nearest(lat, lon float64) (*Airfield, float64) { return nearestMap(lat, lon, "", "") }
 
-// Rel exprime une position dans le repère d'une piste : d = distance avant le
-// seuil (positive en approche), c = écart latéral (positif à droite de l'axe).
+// Rel expresses a position in a runway's frame: d = distance before the threshold
+// (positive on approach), c = lateral offset (positive right of the centreline).
 func (a *Airfield) Rel(rwy string, p Vec) (d, c float64) {
 	u := dirVec(a.Course)
 	along, right := p.Dot(u), p.Dot(dirVec(a.Course+90))
@@ -394,8 +394,8 @@ func (a *Airfield) PatternSide(rwy string) int {
 	return -a.PatternSideA
 }
 
-// CircuitBoth dit si l'on peut rejoindre des deux côtés de la piste : jamais du
-// côté opposé au circuit quand la carte impose un côté à cause du relief.
+// CircuitBoth tells whether the runway can be joined from both sides: never from
+// the side opposite the pattern when the chart imposes a side because of terrain.
 func (a *Airfield) CircuitBoth(rwy string) bool { return a.BothLeft || a.Flat || a.CanVector(rwy) }
 
 func (a *Airfield) Center() Vec { return dirVec(a.Course).Mul(a.Length / 2) }

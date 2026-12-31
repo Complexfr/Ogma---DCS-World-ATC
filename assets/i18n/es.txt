@@ -1696,7 +1696,7 @@ Abre <b>Páginas de rodillera (kneeboard)</b>, marca los aeródromos que quieras
 Escribir páginas nuevas sustituye a las anteriores. <b>Eliminar estas páginas</b> las quita todas. Ogma solo borra sus propias páginas, nunca los demás archivos de la rodillera.
 Idioma de la ventana
 El idioma de la ventana
-La lista de la parte superior de la ventana cambia el idioma de Ogma y de esta guía: francés, inglés, alemán, español o chino. En el primer inicio, Ogma usa el idioma de Windows, o el inglés si no está entre ellos. El ATC no cambia: habla inglés, o francés como opción. Por eso las frases de radio de esta guía siguen en inglés.
+La lista de la parte superior de la ventana cambia el idioma de Ogma y de esta guía: francés, inglés, alemán, español o chino. En el primer inicio, Ogma está en inglés. El ATC no cambia: habla inglés, o francés como opción. Por eso las frases de radio de esta guía siguen en inglés.
 Las traducciones las hizo una IA y no las han revisado hablantes nativos. ¿Una frase rara? Avisa en <a href="https://github.com/Complexfr/Ogma---DCS-World-ATC/issues" target="_blank" rel="noopener">GitHub</a>.
 Cáucaso
 Siria

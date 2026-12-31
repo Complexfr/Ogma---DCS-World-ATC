@@ -2,13 +2,14 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"math"
 	"os"
 	"strings"
 	"testing"
 )
 
-// route parle à un organisme en route de la région du terrain actif.
+// route talks to an en-route unit of the active airfield's region.
 func (r *rig) route(svc, s string) {
 	r.t.Helper()
 	r.on(zoneOf[r.e.F].freqs(svc)[0], s)
@@ -19,12 +20,12 @@ func (r *rig) on(f float64, s string) {
 	println("  PILOTE", s)
 	r.last = ""
 	if m := r.e.Receive(r.p, s, []float64{f}); m != "" {
-		r.t.Errorf("%q sur %.3f : %s", s, f, m)
+		r.t.Errorf("%q on %.3f: %s", s, f, m)
 	}
 	r.p = r.e.Pilot("own", "Colt 1-1")
 }
 
-// crowd met n avions autour du pilote, à 15 nautiques.
+// crowd puts n aircraft around the pilot, 15 nautical miles away.
 func (r *rig) crowd(n int) {
 	o := r.e.Tr.Own
 	for i := 0; i < n; i++ {
@@ -49,24 +50,24 @@ func TestZones(t *testing.T) {
 				}
 			}
 			if a == nil {
-				t.Fatalf("%s/%s : aucun terrain", z.Map, z.Name)
+				t.Fatalf("%s/%s: no airfield", z.Map, z.Name)
 			}
 			said := z.station(svc)
 			if g, s := routeStation(strings.Fields(strings.ToLower(said+" colt")), a); s != svc || len(g) != 1 {
-				t.Errorf("%s : %q lu %q, reste %v", z.Map, said, s, g)
+				t.Errorf("%s: %q read as %q, left over %v", z.Map, said, s, g)
 			}
 			if strings.HasSuffix(freqWords(z.freqs(svc)[0]), ".") {
 				t.Error(z.station(svc))
 			}
 			for _, x := range z.freqs(svc) {
 				if k := x / 0.025; math.Abs(k-math.Round(k)) > 1e-6 {
-					t.Errorf("%s %s : %.3f hors du pas de 25 kHz", z.Name, svc, x)
+					t.Errorf("%s %s: %.3f off the 25 kHz step", z.Name, svc, x)
 				}
 				for _, f := range fields {
 					for _, s := range []string{svcTower, svcGround, svcApproach} {
 						for _, y := range f.Freqs(s) {
 							if f.Map == z.Map && math.Abs(x-y) < 0.05 {
-								t.Errorf("%s %.3f trop près de %s %s", z.Name, x, f.Name, s)
+								t.Errorf("%s %.3f too close to %s %s", z.Name, x, f.Name, s)
 							}
 						}
 					}
@@ -76,13 +77,13 @@ func TestZones(t *testing.T) {
 	}
 	for f, z := range zoneOf {
 		if z == nil {
-			t.Errorf("%s %s sans région", f.Map, f.Name)
+			t.Errorf("%s %s without a region", f.Map, f.Name)
 		}
 	}
-	for _, z := range zones { // tous les noms de terrain existent
+	for _, z := range zones { // all the airfield names exist
 		for _, n := range z.Fields {
 			if fieldNamed(z.Map, n) == nil {
-				t.Errorf("%s : %s inconnu", z.Map, n)
+				t.Errorf("%s: %s unknown", z.Map, n)
 			}
 		}
 	}
@@ -97,7 +98,7 @@ func TestCivilToMilitary(t *testing.T) {
 	r.want("civil V F R, maintain V M C")
 	civ := r.p.Code
 	if len(civ) != 4 || r.p.CodeV {
-		t.Error("code individuel attendu :", civ)
+		t.Error("individual code expected:", civ)
 	}
 	r.run(10)
 	r.route(svcCivil, "Colt 1-1, request military control, tactical")
@@ -108,7 +109,7 @@ func TestCivilToMilitary(t *testing.T) {
 	r.want("squawk " + r.p.Code + ", mode 1 code ")
 	r.want("mode 4 on")
 	if r.p.CodeV || len(r.p.Code) != 4 || r.p.Code == civ {
-		t.Error("code individuel attendu :", r.p.Code)
+		t.Error("individual code expected:", r.p.Code)
 	}
 	r.run(10)
 	r.route(svcMilitary, "Colt 1-1, operations complete, request IFR to Kutaisi")
@@ -126,7 +127,7 @@ func TestCivilToMilitary(t *testing.T) {
 	r.run(8)
 	r.tuned("approach", "Batumi Approach, Colt 1-1, with you")
 	if strings.Contains(r.last, "Radar on") || r.last == "" {
-		t.Errorf("renvoyé : %q", r.last)
+		t.Errorf("sent back: %q", r.last)
 	}
 }
 
@@ -139,10 +140,10 @@ func TestGroundMilitary(t *testing.T) {
 
 func TestIdentDensity(t *testing.T) {
 	r := newRig(t, "far")
-	r.route(svcCivil, "Tbilisi Radar, Colt 1-1, VFR") // seul : pas d'ident
+	r.route(svcCivil, "Tbilisi Radar, Colt 1-1, VFR") // alone: no ident
 	r.want("civil V F R")
 	if strings.Contains(r.last, "ident,") || strings.Contains(r.last, " ident") {
-		t.Error("ident demandé sans trafic :", r.last)
+		t.Error("ident requested without traffic:", r.last)
 	}
 
 	r = newRig(t, "far")
@@ -157,14 +158,14 @@ func TestIdentDensity(t *testing.T) {
 	n := r.said("squawk ident")
 	r.run(400)
 	if n() {
-		t.Error("nouvel ident en trafic moyen")
+		t.Error("new ident in medium traffic")
 	}
 
 	r = newRig(t, "far")
 	r.crowd(12)
 	r.route(svcCivil, "Tbilisi Radar, Colt 1-1, VFR")
 	r.want(" ident")
-	r.e.SetXP(0, true) // SRS voit l'ident
+	r.e.SetXP(0, true) // SRS sees the ident
 	r.until(20, "ident lu", r.said("ident observed"))
 	n = r.said("squawk ident")
 	r.until(400, "nouvel ident en trafic dense", n)
@@ -182,13 +183,17 @@ func TestIdentSilent(t *testing.T) {
 func TestWrongCode(t *testing.T) {
 	r := newRig(t, "far")
 	r.route(svcMilitary, "Georgia Military, Colt 1-1, tactical")
-	f := r.said("I read 1234")
+	code := 1234
+	if r.p.Code == "1234" { // codes are drawn at random
+		code = 4321
+	}
+	f := r.said(fmt.Sprint("I read ", code))
 	for i := 0; i < 60 && !f(); i++ {
-		r.e.SetXP(1234, false)
+		r.e.SetXP(code, false)
 		r.run(1)
 	}
 	if !f() {
-		t.Error("mauvais code non signalé")
+		t.Error("wrong code not reported")
 	}
 }
 
@@ -198,7 +203,7 @@ func TestSRSTransponder(t *testing.T) {
 		t.Fatal(err)
 	}
 	if x := s.RadioInfo.IFF; x == nil || x.Mode3 != 4521 || x.Status != 2 {
-		t.Error("transpondeur SRS :", x)
+		t.Error("SRS transponder:", x)
 	}
 }
 
@@ -231,18 +236,18 @@ func TestTheatres(t *testing.T) {
 		if f.Map == "Normandie" {
 			e := newEngine(f)
 			if zoneOf[f].Civ != "" || len(e.listeners([]float64{125.05})) != 0 {
-				t.Error("contrôle en route en Normandie")
+				t.Error("en-route control in Normandy")
 			}
 			break
 		}
 	}
 }
 
-// Les nouvelles demandes passent-elles la reconnaissance vocale ?
+// Do the new requests get through speech recognition?
 func TestRegimeVoice(t *testing.T) {
 	d := os.Getenv("OGMA_MODELS")
 	if d == "" {
-		t.Skip("modèles absents")
+		t.Skip("models missing")
 	}
 	if err := loadSherpa(d + "/lib"); err != nil {
 		t.Fatal(err)
@@ -286,9 +291,9 @@ func TestRegimeVoice(t *testing.T) {
 			if (c.want == "" && q.Svc == svcCivil) || c.want != "" && q.Intent == c.want && (c.reg == "" || reg == c.reg) {
 				ok[v]++
 			} else {
-				t.Logf("%s %q entendu %q -> %s %s %.2f [%s]", v, c.s, x, q.Intent, reg, q.Score, q.Norm)
+				t.Logf("%s %q heard %q -> %s %s %.2f [%s]", v, c.s, x, q.Intent, reg, q.Score, q.Norm)
 			}
 		}
 	}
-	t.Log(ok, "sur", n)
+	t.Log(ok, "of", n)
 }

@@ -17,37 +17,37 @@ import (
 	"time"
 )
 
-// Enregistrement d'un vol : tout ce que l'ATC a su, pour pouvoir rejouer le vol
-// avec une autre version d'Ogma et comparer ses réponses. Une ligne JSON par
-// évènement, compressée, à côté de la transcription.
+// Flight recording: everything ATC knew, to be able to replay the flight with
+// another version of Ogma and compare its answers. One JSON line per event,
+// compressed, next to the transcript.
 
 const (
 	recNear  = 5 * nm
 	recFar   = 40 * nm
 	recFlush = time.Minute
-	recMax   = 40 << 20 // octets avant compression
+	recMax   = 40 << 20 // bytes before compression
 )
 
 type recEvent struct {
-	K    string    `json:"k"` // "env", "o" toi, "a" avion, "m" message, "r" réponse, "n" défaut signalé
-	T    float64   `json:"t"` // secondes depuis le début
+	K    string    `json:"k"` // "env", "o" you, "a" aircraft, "m" message, "r" answer, "n" reported defect
+	T    float64   `json:"t"` // seconds since the start
 	ID   string    `json:"id,omitempty"`
 	Type string    `json:"type,omitempty"`
 	Side string    `json:"side,omitempty"`
-	P    []float64 `json:"p,omitempty"` // latitude, longitude, mètres, 1 au sol, train
+	P    []float64 `json:"p,omitempty"` // latitude, longitude, metres, 1 on the ground, gear
 	Text string    `json:"text,omitempty"`
-	F    []float64 `json:"f,omitempty"` // fréquences émises
+	F    []float64 `json:"f,omitempty"` // transmitted frequencies
 	On   bool      `json:"on,omitempty"`
 	Env  *recEnv   `json:"env,omitempty"`
 }
 
-// recEnv est la situation générale, écrite quand elle change.
+// recEnv is the general situation, written when it changes.
 type recEnv struct {
-	V       string      `json:"v"` // version d'Ogma
+	V       string      `json:"v"` // Ogma version
 	T0      string      `json:"t0,omitempty"`
 	Map     string      `json:"map"`
 	Field   string      `json:"field"`
-	Lock    bool        `json:"lock,omitempty"` // terrain choisi à la main
+	Lock    bool        `json:"lock,omitempty"` // airfield chosen by hand
 	Theatre Theatre     `json:"theatre"`
 	Plane   string      `json:"plane,omitempty"`
 	Call    string      `json:"call"`
@@ -64,7 +64,7 @@ type recEnv struct {
 	Range   bool        `json:"range,omitempty"`
 	Moods   bool        `json:"moods,omitempty"`
 	Awacs   string      `json:"awacs,omitempty"`
-	Own     [][]float64 `json:"own,omitempty"` // canaux préréglés
+	Own     [][]float64 `json:"own,omitempty"` // preset channels
 	OwnType string      `json:"ownType,omitempty"`
 	Busy    []float64   `json:"busy,omitempty"`
 	Sees    bool        `json:"sees"`
@@ -72,16 +72,16 @@ type recEnv struct {
 
 type recorder struct {
 	t0    time.Time
-	pre   []recEvent // les dernières secondes avant le premier message
+	pre   []recEvent // the last seconds before the first message
 	buf   bytes.Buffer
 	env   string
 	size  int
 	flush time.Time
 	far   map[string]time.Time
-	id    string // vol en cours d'écriture
+	id    string // flight being written
 }
 
-func recPath(dir, id string) string { return filepath.Join(flightDir(dir), id+".enreg") }
+func recPath(dir, id string) string { return filepath.Join(flightDir(dir), id+".rec") }
 
 func (a *App) recEnv() *recEnv {
 	e := a.e
@@ -100,8 +100,8 @@ func (r *recorder) at(now time.Time) float64 {
 	return math.Round(now.Sub(r.t0).Seconds()*10) / 10
 }
 
-// recording ouvre l'enregistrement du vol en cours, nil s'il n'y a pas lieu
-// (verrou tenu).
+// recording opens the recording of the current flight, nil if there is no need
+// (lock held).
 func (a *App) recording() *recorder {
 	r := &a.recd
 	if a.cfg.Source != "dcs" || a.fl == nil || a.fl.Sim {
@@ -116,7 +116,7 @@ func (a *App) recording() *recorder {
 		}
 		a.recNote(r, 0)
 		n := map[float64]int{}
-		for _, x := range pre { // chaque seconde passée garde son rang
+		for _, x := range pre { // each past second keeps its index
 			if _, ok := n[x.T]; !ok {
 				n[x.T] = len(n)
 			}
@@ -139,7 +139,7 @@ func (r *recorder) put(x recEvent) {
 	r.buf.Write(append(b, '\n'))
 }
 
-// recNote écrit la situation générale si elle a changé.
+// recNote writes the general situation if it changed.
 func (a *App) recNote(r *recorder, t float64) {
 	v := a.recEnv()
 	b, _ := json.Marshal(v)
@@ -163,10 +163,10 @@ func obsOf(k string, t *Track, at float64) recEvent {
 	return recEvent{K: k, T: at, ID: t.ID, Type: t.Type, Side: t.Side, P: []float64{r6(t.raw[0]), r6(t.raw[1]), math.Round(t.raw[2]*10) / 10, g}}
 }
 
-// recTick garde la position de chacun, chaque seconde (verrou tenu).
+// recTick stores everyone's position, every second (lock held).
 func (a *App) recTick(now time.Time) {
 	o := a.e.Tr.Own
-	if a.recd.id != "" && (a.fl == nil || a.fl.ID != a.recd.id) { // vol fini
+	if a.recd.id != "" && (a.fl == nil || a.fl.ID != a.recd.id) { // flight over
 		a.recSave()
 		a.recd = recorder{}
 	}
@@ -209,7 +209,7 @@ func (a *App) recTick(now time.Time) {
 	}
 }
 
-// recSave ajoute au fichier ce qui attend en mémoire (verrou tenu).
+// recSave appends to the file what is waiting in memory (lock held).
 func (a *App) recSave() {
 	r := &a.recd
 	r.flush = a.e.Now()
@@ -225,7 +225,7 @@ func (a *App) recSave() {
 	w, _ := gzip.NewWriterLevel(&z, gzip.BestCompression)
 	w.Write(r.buf.Bytes())
 	w.Close()
-	f.Write(z.Bytes()) // un bloc complet à la fois : une coupure ne perd que le dernier
+	f.Write(z.Bytes()) // one complete block at a time: an interruption only loses the last one
 	r.buf.Reset()
 }
 
@@ -246,7 +246,7 @@ func (a *App) recReply(text string) {
 	}
 }
 
-// readRec lit un enregistrement, même coupé.
+// readRec reads a recording, even a truncated one.
 func readRec(f string) ([]recEvent, error) {
 	b, err := os.ReadFile(f)
 	if err != nil {
@@ -267,11 +267,11 @@ func readRec(f string) ([]recEvent, error) {
 	return l, nil
 }
 
-// ---- Rejeu avec cette version ----------------------------------------------------
+// ---- Replay with this version ----------------------------------------------------
 
 const (
 	gotOK   = "compris"
-	gotLost = "incompris" // « say again »
+	gotLost = "incompris" // "say again"
 	gotNone = "muet"
 )
 
@@ -285,8 +285,8 @@ type recMsg struct {
 type recResult struct {
 	Version string   `json:"version"`
 	Msgs    []recMsg `json:"msgs"`
-	Auto    []string `json:"auto"` // messages venus de l'ATC sans demande
-	when    []int    // leur heure, en secondes
+	Auto    []string `json:"auto"` // unprompted messages from ATC
+	when    []int    // their time, in seconds
 }
 
 type recDiff struct {
@@ -294,13 +294,13 @@ type recDiff struct {
 	Said     string  `json:"said"`
 	Old      string  `json:"old"`
 	New      string  `json:"new"`
-	Verdict  string  `json:"verdict"` // "mieux", "moins bien" ou "autre"
+	Verdict  string  `json:"verdict"` // "mieux", "moins bien" or "autre"
 	WhenText string  `json:"time,omitempty"`
 }
 
 type recReport struct {
 	Result recResult `json:"result"`
-	Before string    `json:"before,omitempty"` // version comparée
+	Before string    `json:"before,omitempty"` // compared version
 	Same   int       `json:"same"`
 	Diffs  []recDiff `json:"diffs,omitempty"`
 }
@@ -317,7 +317,7 @@ func kindOf(got []string) string {
 	return gotOK
 }
 
-// rerun rejoue un vol : mêmes positions, même météo, mêmes phrases.
+// rerun replays a flight: same positions, same weather, same phrases.
 func rerun(l []recEvent) recResult {
 	res := recResult{Version: version, Msgs: []recMsg{}, Auto: []string{}}
 	var e *Engine
@@ -331,7 +331,7 @@ func rerun(l []recEvent) recResult {
 		}
 		return e.Pilot("own", call)
 	}
-	last := math.Inf(-1) // dernier message du pilote
+	last := math.Inf(-1) // last message from the pilot
 	env := func(v *recEnv) {
 		f := fieldNamed(v.Map, v.Field)
 		if f == nil {
@@ -426,7 +426,7 @@ func rerun(l []recEvent) recResult {
 	return res
 }
 
-// flown donne les réponses reçues en vol, dans la même forme.
+// flown returns the answers received in flight, in the same form.
 func flown(l []recEvent) recResult {
 	res := recResult{}
 	for _, x := range l {
@@ -452,17 +452,17 @@ func flown(l []recEvent) recResult {
 }
 
 var (
-	reDrawn  = regexp.MustCompile(`(squawk|transpondeur|mode 1 code|mode 1) \d+`) // tirés au sort
+	reDrawn  = regexp.MustCompile(`(squawk|transpondeur|mode 1 code|mode 1) \d+`) // drawn at random
 	reSpaces = regexp.MustCompile(`\s+`)
 )
 
 func sameSay(s string) string {
-	s = strings.NewReplacer("good day, ", "", "welcome, ", "", "bonjour, ", "").Replace(s) // selon le contrôleur
+	s = strings.NewReplacer("good day, ", "", "welcome, ", "", "bonjour, ", "").Replace(s) // depends on the controller
 	s = reDrawn.ReplaceAllString(strings.ToLower(s), "$1 #")
 	return reSpaces.ReplaceAllString(s, " ")
 }
 
-// against compare deux rejeux du même vol.
+// against compares two replays of the same flight.
 func (n recResult) against(o recResult) recReport {
 	r := recReport{Result: n, Before: o.Version}
 	for i, m := range n.Msgs {
@@ -502,20 +502,20 @@ func (n recResult) against(o recResult) recReport {
 	return r
 }
 
-func rerunPath(dir, id string) string { return filepath.Join(flightDir(dir), id+".rejoue") }
+func rerunPath(dir, id string) string { return filepath.Join(flightDir(dir), id+".rerun") }
 
 func readRerun(f string) (r recReport, ok bool) {
 	b, err := os.ReadFile(f)
 	return r, err == nil && json.Unmarshal(b, &r) == nil
 }
 
-// rerunAll rejoue les vols que cette version n'a pas encore vus. Lancé dans un
-// programme à part, pour ne jamais gêner un vol. skip est le vol en cours.
+// rerunAll replays the flights this version has not seen yet. Run in a separate
+// program, so as never to disturb a flight. skip is the current flight.
 func rerunAll(dir, skip string) {
-	l, _ := filepath.Glob(filepath.Join(flightDir(dir), "*.enreg"))
+	l, _ := filepath.Glob(filepath.Join(flightDir(dir), "*.rec"))
 	sort.Strings(l)
 	for _, f := range l {
-		id := strings.TrimSuffix(filepath.Base(f), ".enreg")
+		id := strings.TrimSuffix(filepath.Base(f), ".rec")
 		if id == skip {
 			continue
 		}
@@ -541,11 +541,11 @@ func rerunAll(dir, skip string) {
 	}
 }
 
-// rerunNeeded dit si un vol attend d'être rejoué par cette version.
+// rerunNeeded tells whether a flight is waiting to be replayed by this version.
 func rerunNeeded(dir, skip string) bool {
-	l, _ := filepath.Glob(filepath.Join(flightDir(dir), "*.enreg"))
+	l, _ := filepath.Glob(filepath.Join(flightDir(dir), "*.rec"))
 	for _, f := range l {
-		id := strings.TrimSuffix(filepath.Base(f), ".enreg")
+		id := strings.TrimSuffix(filepath.Base(f), ".rec")
 		if r, ok := readRerun(rerunPath(dir, id)); id != skip && (!ok || r.Result.Version != version) {
 			return true
 		}
@@ -553,12 +553,12 @@ func rerunNeeded(dir, skip string) bool {
 	return false
 }
 
-// watchReruns rejoue les vols quand DCS est fermé, puis dit ce qui a changé.
+// watchReruns replays the flights when DCS is closed, then says what changed.
 func (a *App) watchReruns() {
 	for time.Sleep(15 * time.Second); ; time.Sleep(2 * time.Minute) {
 		a.mu.Lock()
 		busy, cur := a.dcsRunning || a.dcsLive || a.talking, a.recd.id
-		if !busy && cur != "" { // DCS fermé : ce vol est fini
+		if !busy && cur != "" { // DCS closed: this flight is over
 			if a.saveFlight(); a.fl != nil && a.fl.ID == cur {
 				a.fl, a.wait = nil, nil
 			}
@@ -571,7 +571,7 @@ func (a *App) watchReruns() {
 		}
 		before := a.rerunSum()
 		if err := runSelf("-rejouer", "-donnees", a.dir); err != nil {
-			log.Print("rejeu des vols : ", err)
+			log.Print("flight replay: ", err)
 			return
 		}
 		if s := a.rerunSum(); s != before && s != "" {
@@ -582,9 +582,9 @@ func (a *App) watchReruns() {
 	}
 }
 
-// rerunSum résume les comparaisons de cette version.
+// rerunSum summarises this version's comparisons.
 func (a *App) rerunSum() string {
-	l, _ := filepath.Glob(filepath.Join(flightDir(a.dir), "*.rejoue"))
+	l, _ := filepath.Glob(filepath.Join(flightDir(a.dir), "*.rerun"))
 	n, msgs, bad, good := 0, 0, 0, 0
 	for _, f := range l {
 		r, ok := readRerun(f)
@@ -612,7 +612,7 @@ func rerunText(n, msgs, good, bad int) string {
 	return "Vols rejoués avec la version " + version + " : " + strconv.Itoa(n) + ". Messages : " + strconv.Itoa(msgs) + ". Mieux compris : " + strconv.Itoa(good) + ". Moins bien compris : " + strconv.Itoa(bad) + "."
 }
 
-// rerunView donne la comparaison d'un vol, nil s'il n'y en a pas.
+// rerunView returns a flight's comparison, nil if there is none.
 func (a *App) rerunView(id string) any {
 	if id == "" || id != filepath.Base(id) {
 		return nil
@@ -625,7 +625,7 @@ func (a *App) rerunView(id string) any {
 }
 
 func removeFlight(base string) {
-	for _, x := range []string{".json", ".trajet", ".enreg", ".rejoue"} {
+	for _, x := range []string{".json", ".trail", ".rec", ".rerun"} {
 		os.Remove(base + x)
 	}
 }

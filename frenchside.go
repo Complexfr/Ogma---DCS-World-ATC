@@ -2,8 +2,8 @@ package main
 
 import "strings"
 
-// Demandes faites en français aux stations sans terrain : AWACS, JTAC,
-// porte-avions, champ de tir. L'ordre compte, les expressions longues d'abord.
+// Requests made in French to stations without an airfield: AWACS, JTAC, carrier,
+// range. Order matters, long expressions first.
 var frSideAll = []frRewrite{
 	frRe(`(vous pouvez |pouvez vous |peux tu )?(repet\w+|redites?)|(pas|rien) (compris|recu|entendu|copie)`, "say again"),
 	frRe(`(essai|test|controle) (de la |de )?radio|comment (me |vous me |tu me |m')?(recevez|recois|entendez|entends)( vous| tu)?( moi)?`, "radio check"),
@@ -90,7 +90,7 @@ var frSide = map[string][]frRewrite{
 	},
 }
 
-// Noms des stations, comme les pilotes francophones les appellent.
+// Station names, as French-speaking pilots call them.
 var frStation = []frRewrite{
 	frRe(`tour (du |de |des )?(porte ?avions?|bateau)`, "carrier tower"),
 	frRe(`approche (du |de |des )?(porte ?avions?|bateau)`, "carrier approach"),
@@ -98,8 +98,8 @@ var frStation = []frRewrite{
 	frRe(`marechal`, "marshal"), frRe(`guerrier|ouarior`, "warrior"), frRe(`magique|magi[ck]`, "magic"),
 }
 
-// fromFrenchSide ramène à l'anglais ce que le pilote a dit à une station sans terrain.
-// Renvoie "" si la phrase n'est pas en français.
+// fromFrenchSide turns into English what the pilot said to a station without an
+// airfield. Returns "" if the phrase is not in French.
 func fromFrenchSide(svc, raw string) string {
 	t := frPlainText.Replace(strings.ToLower(raw))
 	t = strings.TrimSpace(reFrSpace.ReplaceAllString(reDot.ReplaceAllString(t, " $1"), " "))

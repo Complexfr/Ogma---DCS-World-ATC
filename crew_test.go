@@ -55,7 +55,7 @@ func (c *crewRig) heard() string {
 func (c *crewRig) want(got, sub string) {
 	c.t.Helper()
 	if !strings.Contains(got, sub) {
-		c.t.Errorf("%q sans %q", got, sub)
+		c.t.Errorf("%q without %q", got, sub)
 	}
 }
 
@@ -75,7 +75,7 @@ func TestChecklists(t *testing.T) {
 	c.want(c.say("before takeoff checklist"), "Canopy, closed")
 	c.want(c.say("closed"), "Ejection seat, armed")
 	if s := c.say("Batumi Ground, Colt 1-1, request taxi"); !strings.Contains(s, "atc: ") {
-		t.Error("la demande n'est pas partie :", s)
+		t.Error("the request was not sent:", s)
 	}
 	for range 7 {
 		c.say("checked")
@@ -168,7 +168,7 @@ func TestMissions(t *testing.T) {
 			}
 		}
 		if r.e.Mission != nil {
-			t.Errorf("%s : pas terminée, %+v", k, r.e.Mission)
+			t.Errorf("%s: not finished, %+v", k, r.e.Mission)
 		}
 	}
 	r.e.Missions = false

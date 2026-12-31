@@ -11,16 +11,16 @@ import (
 	"time"
 )
 
-// Des pilotes disent n'importe quoi, n'importe quand, au milieu du trafic.
-// L'ATC ne doit ni planter, ni se taire, ni se répéter, ni laisser un trou.
-// OGMA_HASARD=n fixe le nombre de vols (25 par défaut).
-func TestHasard(t *testing.T) {
-	n, _ := strconv.Atoi(os.Getenv("OGMA_HASARD"))
+// Pilots say anything, at any time, in the middle of traffic. ATC must not crash,
+// go silent, repeat itself or leave a gap. OGMA_RANDOM=n sets the number of
+// flights (25 by default).
+func TestRandom(t *testing.T) {
+	n, _ := strconv.Atoi(os.Getenv("OGMA_RANDOM"))
 	if n == 0 {
 		n = 25
 	}
 	seed := int64(7)
-	if s, err := strconv.ParseInt(os.Getenv("OGMA_GRAINE"), 10, 64); err == nil {
+	if s, err := strconv.ParseInt(os.Getenv("OGMA_RANDOM_SEED"), 10, 64); err == nil {
 		seed, n = s, 1
 	}
 	phrases := []string{
@@ -43,8 +43,8 @@ func TestHasard(t *testing.T) {
 		r := newFlight(f, st)
 		problem := func(k, x string) {
 			if bad[k]++; bad[k] <= 3 {
-				t.Errorf("graine %d, %s %s : %s : %s", g, f.Map, f.Name, k, x)
-				if os.Getenv("OGMA_GRAINE") != "" {
+				t.Errorf("seed %d, %s %s: %s: %s", g, f.Map, f.Name, k, x)
+				if os.Getenv("OGMA_RANDOM_SEED") != "" {
 					fmt.Println(strings.Join(r.log, "\n"))
 				}
 			}
@@ -52,8 +52,8 @@ func TestHasard(t *testing.T) {
 		func() {
 			defer func() {
 				if x := recover(); x != nil {
-					problem("plantage", fmt.Sprint(x, " après ", r.log[max(0, len(r.log)-3):]))
-					if os.Getenv("OGMA_GRAINE") != "" {
+					problem("crash", fmt.Sprint(x, " after ", r.log[max(0, len(r.log)-3):]))
+					if os.Getenv("OGMA_RANDOM_SEED") != "" {
 						panic(x)
 					}
 				}
@@ -63,7 +63,7 @@ func TestHasard(t *testing.T) {
 			}
 			r.run(3)
 			for k := 0; k < 25; k++ {
-				if rnd.Intn(4) == 0 { // du trafic
+				if rnd.Intn(4) == 0 { // some traffic
 					l := f.Strips[rnd.Intn(len(f.Strips))]
 					rw := []string{l.RwyA, l.RwyB}[rnd.Intn(2)]
 					r.s.npc(types[rnd.Intn(len(types))], st.Local(l.Geo(l.From(rw, (rnd.Float64()*12-1)*nm, (rnd.Float64()-.5)*nm))), 300+rnd.Float64()*3000, 150, wp{st.Local(l.Geo(l.From(rw, 0, 0))), 50, 140, ""})
@@ -92,16 +92,16 @@ func TestHasard(t *testing.T) {
 			}
 			for s, k := range r.seen {
 				if k > 9 && !reTalk.MatchString(s) {
-					problem("répété", fmt.Sprint(k, " fois ", s))
+					problem("repeated", fmt.Sprint(k, " fois ", s))
 				}
 			}
 			for x := range r.fr {
-				if x == "Sukhoi" || x == "Hercules" || strings.HasPrefix(x, "A-") || strings.HasPrefix(x, "F-") || strings.HasPrefix(x, "UH") { // noms d'avions
+				if x == "Sukhoi" || x == "Hercules" || strings.HasPrefix(x, "A-") || strings.HasPrefix(x, "F-") || strings.HasPrefix(x, "UH") { // aircraft names
 					continue
 				}
-				problem("sans français", x)
+				problem("no French", x)
 			}
 		}()
 	}
-	t.Log(n, "vols", bad)
+	t.Log(n, "flights", bad)
 }

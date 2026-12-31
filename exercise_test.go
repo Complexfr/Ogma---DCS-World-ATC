@@ -19,7 +19,7 @@ func TestExercise(t *testing.T) {
 	now := time.Now()
 	a.e.Now = func() time.Time { return now }
 	a.e.Did = map[string]bool{}
-	i := 1 // tour de piste
+	i := 1 // traffic pattern
 	a.run = &Run{ex: &exercises[i], done: map[string]bool{}, start: now}
 	a.sim.Place("downwind")
 	say := map[int]string{3: "Batumi Tower, Colt 1-1, downwind runway 13, touch down full stop", 45: "Colt 1-1, final runway 13, full stop"}
@@ -37,9 +37,9 @@ func TestExercise(t *testing.T) {
 	}
 	t.Log(a.run.Result, a.run.done)
 	if !a.run.over || a.run.Score < 8 {
-		t.Error("exercice non terminé")
+		t.Error("exercise not finished")
 	}
-	for _, x := range exercises { // situations de départ valables
+	for _, x := range exercises { // valid starting situations
 		a.sim.Place(x.Place)
 		a.sim.Scenario(x.Traffic)
 	}
@@ -60,7 +60,7 @@ func TestBoard(t *testing.T) {
 	}
 }
 
-// Plusieurs planches : les anciennes d'Ogma partent, les fichiers des autres restent.
+// Several kneeboard pages: Ogma's old ones go, other people's files stay.
 func TestBoards(t *testing.T) {
 	d := t.TempDir()
 	k := boardDir(d)
@@ -71,7 +71,7 @@ func TestBoards(t *testing.T) {
 	}
 	l := []*Airfield{fieldNamed("Caucase", "Senaki"), batumi}
 	if l[0] == nil {
-		t.Fatal("Senaki introuvable")
+		t.Fatal("Senaki not found")
 	}
 	if err := writeBoards(l, []string{d}); err != nil {
 		t.Fatal(err)
@@ -84,10 +84,10 @@ func TestBoards(t *testing.T) {
 	}
 	for _, n := range others {
 		if _, err := os.Stat(filepath.Join(k, n)); err != nil {
-			t.Error(n, "a disparu")
+			t.Error(n, "is gone")
 		}
 	}
-	for i, f := range fields { // tous les noms donnent un fichier reconnu
+	for i, f := range fields { // every name gives a recognised file
 		if !ogmaBoard.MatchString(boardName(i%boardMax, f)) {
 			t.Error(boardName(i, f))
 		}

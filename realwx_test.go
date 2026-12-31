@@ -32,20 +32,20 @@ func TestRealWeather(t *testing.T) {
 	}
 	code = 500
 	if _, err := fetchWx(context.Background(), batumi); err == nil {
-		t.Error("panne du service non signalée")
+		t.Error("service failure not reported")
 	}
 	code, body = 200, `{"error":true}`
 	if _, err := fetchWx(context.Background(), batumi); err == nil {
-		t.Error("réponse vide acceptée")
+		t.Error("empty response accepted")
 	}
 	s.Close()
 	if _, err := fetchWx(context.Background(), batumi); err == nil {
-		t.Error("hors ligne non signalé")
+		t.Error("offline not reported")
 	}
 }
 
-// Chaque ciel donne un modèle de nuages qui existe, base dans ses limites, et
-// une mission valable.
+// Every sky gives a cloud preset that exists, a base within its limits, and a
+// valid mission.
 func TestRealWeatherSkies(t *testing.T) {
 	num := func(x float64) *float64 { return &x }
 	for lo := 0.0; lo <= 100; lo += 10 {

@@ -11,40 +11,40 @@ import (
 	"time"
 )
 
-// Débriefing : chaque séance est gardée sur ce PC, avec la note de chaque
-// message, les évènements du vol et le bilan.
+// Debriefing: each session is kept on this PC, with the grade of each message, the
+// flight events and the summary.
 
 type flightLine struct {
 	Time string `json:"time"`
-	Who  string `json:"who"` // "moi", "atc" ou "vol"
+	Who  string `json:"who"` // "moi", "atc" or "vol"
 	Text string `json:"text"`
 	*Grade
-	Ph    string  `json:"ph,omitempty"`    // phase de vol
-	React float64 `json:"react,omitempty"` // délai après la fin du message de l'ATC, secondes
-	Dur   float64 `json:"dur,omitempty"`   // durée de la voix
-	Gap   float64 `json:"gap,omitempty"`   // part de silence entre les mots
-	Over  bool    `json:"over,omitempty"`  // dit pendant que l'ATC parlait
-	Mute  bool    `json:"mute,omitempty"`  // consigne restée sans réponse
+	Ph    string  `json:"ph,omitempty"`    // flight phase
+	React float64 `json:"react,omitempty"` // delay after the end of the ATC message, seconds
+	Dur   float64 `json:"dur,omitempty"`   // speech duration
+	Gap   float64 `json:"gap,omitempty"`   // share of silence between words
+	Over  bool    `json:"over,omitempty"`  // said while ATC was talking
+	Mute  bool    `json:"mute,omitempty"`  // instruction left unanswered
 }
 
 type Flight struct {
-	ID     string         `json:"id"` // date et heure de début
+	ID     string         `json:"id"` // start date and time
 	Plane  string         `json:"plane"`
 	Field  string         `json:"field"`
 	Sim    bool           `json:"sim"`
 	Lines  []flightLine   `json:"lines,omitempty"`
 	Said   int            `json:"said"`
-	Score  float64        `json:"score"` // moyenne sur 10
+	Score  float64        `json:"score"` // average out of 10
 	Faults map[string]int `json:"faults"`
 	Lands  []string       `json:"lands"`
-	Time   map[string]int `json:"phases,omitempty"` // secondes par phase
-	Coach  []string       `json:"coach,omitempty"`  // bilan de l'instructeur
+	Time   map[string]int `json:"phases,omitempty"` // seconds per phase
+	Coach  []string       `json:"coach,omitempty"`  // instructor's summary
 
 	sum    int
 	last   time.Time
 	ground bool
-	down   bool      // toucher pas encore noté
-	vs     []float64 // dernières vitesses verticales en vol
+	down   bool      // touchdown not graded yet
+	vs     []float64 // last vertical speeds in flight
 	dirty  bool
 	known  bool
 	touch  []touchdown
@@ -55,9 +55,9 @@ type touchdown struct{ vs, far float64 }
 
 const maxFlights = 60
 
-func flightDir(dir string) string { return filepath.Join(dir, "vols") }
+func flightDir(dir string) string { return dataPath(dir, "flights") }
 
-// flight renvoie la séance en cours, ou en commence une.
+// flight returns the current session, or starts one.
 func (a *App) flight() *Flight {
 	now := time.Now()
 	if a.fl == nil || now.Sub(a.fl.last) > 40*time.Minute {
@@ -83,7 +83,7 @@ func (a *App) note(who, text string, g *Grade) {
 	f.dirty = true
 }
 
-// graded range la note du message que le pilote vient de dire.
+// graded stores the grade of the message the pilot just said.
 func (a *App) graded(g Grade) {
 	f := a.flight()
 	for i := len(f.Lines) - 1; i >= 0 && i >= len(f.Lines)-3; i-- {
@@ -106,14 +106,14 @@ func (a *App) graded(g Grade) {
 	f.dirty = true
 }
 
-// watchFlight note les décollages et les atterrissages.
+// watchFlight records take-offs and landings.
 func (a *App) watchFlight() {
 	o := a.e.Tr.Own
 	if o == nil {
 		return
 	}
 	if a.fl == nil {
-		return // la séance commence au premier message
+		return // the session starts with the first message
 	}
 	f := a.fl
 	if !f.known {
@@ -126,8 +126,8 @@ func (a *App) watchFlight() {
 			f.vs = f.vs[1:]
 		}
 	}
-	// À quelques pieds du sol, juste avant le seuil, DCS donne déjà l'avion au sol :
-	// le toucher se note dès qu'il est sur la piste.
+	// A few feet above the ground, just before the threshold, DCS already reports the
+	// aircraft on the ground: the touchdown is graded as soon as it is on the runway.
 	if !o.Ground {
 		f.down = false
 	} else if !f.ground {
@@ -140,7 +140,7 @@ func (a *App) watchFlight() {
 	f.ground = o.Ground
 	if touch && len(f.vs) > 1 && o.GS > 40 {
 		f.down = false
-		v := f.vs[0] // la mesure couvre 2,5 s : la plus ancienne précède le toucher
+		v := f.vs[0] // the measurement covers 2.5 s: the oldest one precedes the touchdown
 		for _, x := range f.vs {
 			v = min(v, x)
 		}
@@ -189,7 +189,7 @@ func (a *App) saveFlight() {
 	}
 }
 
-// flights résume les séances, la plus récente d'abord ; avec id, une seule complète.
+// flights summarises the sessions, most recent first; with id, a single complete one.
 func (a *App) flights(id string) any {
 	a.mu.Lock()
 	a.saveFlight()

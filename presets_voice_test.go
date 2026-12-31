@@ -6,11 +6,11 @@ import (
 	"testing"
 )
 
-// Les réponses à un changement de canal passent-elles la reconnaissance vocale ?
+// Do replies to a channel change get through speech recognition?
 func TestPresetVoice(t *testing.T) {
 	d := os.Getenv("OGMA_MODELS")
 	if d == "" {
-		t.Skip("modèles absents")
+		t.Skip("models missing")
 	}
 	if err := loadSherpa(d + "/lib"); err != nil {
 		t.Fatal(err)
@@ -52,9 +52,9 @@ func TestPresetVoice(t *testing.T) {
 			if good {
 				ok[v]++
 			} else {
-				t.Logf("%s %q entendu %q", v, s, x)
+				t.Logf("%s %q heard %q", v, s, x)
 			}
 		}
 	}
-	t.Log(ok, "sur", n)
+	t.Log(ok, "of", n)
 }

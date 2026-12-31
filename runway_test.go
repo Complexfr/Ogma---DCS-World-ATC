@@ -6,12 +6,13 @@ import (
 	"time"
 )
 
-// park pose un avion arrêté sur la piste, à d mètres du seuil et c de l'axe.
+// park puts a stationary aircraft on the runway, d metres from the threshold and c
+// from the centreline.
 func (r *rig) park(id, typ string, d, c float64) func() {
 	return func() { r.put(id, typ, "", r.e.F.From(r.p.Rwy, -d, c), r.e.F.ElevFt+6, 0, 0) }
 }
 
-// keep fait avancer le temps en répétant ces avions.
+// keep moves time forward while repeating these aircraft.
 func (r *rig) keep(sec float64, l ...func()) {
 	for ; sec > 0; sec-- {
 		for _, f := range l {
@@ -21,7 +22,7 @@ func (r *rig) keep(sec float64, l ...func()) {
 	}
 }
 
-// line met l'avion du pilote sur la piste, au seuil.
+// line puts the pilot's aircraft on the runway, at the threshold.
 func (r *rig) line(d float64) {
 	r.p.Rwy = "31"
 	r.s.Own.pos, r.s.Own.q = r.e.F.From("31", -d, 0), nil
@@ -59,7 +60,7 @@ func TestRunwayClear(t *testing.T) {
 			t.Errorf("%q : %q", c.say, r.last)
 		}
 	}
-	// Un avion qui roule sur la piste compte toujours.
+	// An aircraft rolling on the runway always counts.
 	r := newRig(t, "hold")
 	r.p.Rwy = "31"
 	x := 900.0
@@ -72,11 +73,11 @@ func TestRunwayClear(t *testing.T) {
 	r.last = ""
 	r.hear("Colt 1-1, runway is clear")
 	if strings.Contains(r.last, "line up") || strings.Contains(r.last, "cleared") {
-		t.Error("piste donnée devant un avion qui roule : ", r.last)
+		t.Error("runway given in front of a rolling aircraft: ", r.last)
 	}
 }
 
-// Ramat David, le 27/12 : deux avions du même type arrêtés au seuil avec le pilote.
+// Ramat David, on 27/12: two aircraft of the same type stopped at the threshold with the pilot.
 func TestLineUpTogether(t *testing.T) {
 	for _, c := range []struct {
 		say, typ string
@@ -95,20 +96,20 @@ func TestLineUpTogether(t *testing.T) {
 		r.last = ""
 		r.hear(c.say)
 		if c.ok && len(r.e.others(r.p)) != 0 {
-			t.Errorf("%q : le compagnon compte encore", c.say)
+			t.Errorf("%q: the companion still counts", c.say)
 		}
 		if got := !strings.Contains(r.last, "traffic"); got != c.ok {
-			t.Errorf("%q, %s à %.0f m : %q", c.say, c.typ, c.at, r.last)
+			t.Errorf("%q, %s at %.0f m: %q", c.say, c.typ, c.at, r.last)
 		}
 	}
 	r := newRig(t, "hold")
 	r.hear("Batumi Tower, Colt 1-1, 3 ships, ready for departure")
 	if r.p.Flight != 3 {
-		t.Error("patrouille de trois non comprise")
+		t.Error("flight of three not understood")
 	}
 }
 
-// Un avion en vol qui s'arrête net n'est plus là ; un avion garé, si.
+// A flying aircraft that stops dead is no longer there; a parked aircraft is.
 func TestFrozenPlane(t *testing.T) {
 	tr, now := newTraffic(batumi), time.Unix(1e9, 0)
 	put := func(id string, d float64) {
@@ -126,19 +127,19 @@ func TestFrozenPlane(t *testing.T) {
 	}
 	step(10, 150)
 	if len(tr.List()) != 2 {
-		t.Fatal("deux avions attendus")
+		t.Fatal("two aircraft expected")
 	}
 	step(10, 0)
 	if len(tr.List()) != 2 {
-		t.Error("retiré trop tôt : une coupure courte n'efface personne")
+		t.Error("removed too early: a short dropout erases nobody")
 	}
 	step(10, 0)
 	if l := tr.List(); len(l) != 1 || l[0].ID != "fixe" {
-		t.Error("l'avion figé compte encore")
+		t.Error("the frozen aircraft still counts")
 	}
 	step(2, 150)
 	if len(tr.List()) != 2 {
-		t.Error("l'avion qui bouge à nouveau doit revenir")
+		t.Error("the aircraft that moves again must come back")
 	}
 }
 
@@ -152,13 +153,13 @@ func TestRunwayClearFrench(t *testing.T) {
 	}
 }
 
-// Le 27/12 : copilote coupé, il annonçait quand même la transition.
+// On 27/12: with the copilot off, it still announced the transition.
 func TestCopilotMute(t *testing.T) {
 	for _, mode := range []string{"", copAll} {
 		a := &App{}
 		a.cfg.Copilot, a.cfg.Transit = mode, true
 		if got := a.remindsTransition(); got != (mode != "") {
-			t.Errorf("copilote %q : rappel %v", mode, got)
+			t.Errorf("copilot %q: reminder %v", mode, got)
 		}
 	}
 }

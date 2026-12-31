@@ -5,11 +5,11 @@ import (
 	"testing"
 )
 
-// Les demandes aux instruments passent-elles la reconnaissance vocale ?
+// Do instrument requests get through speech recognition?
 func TestIFRVoice(t *testing.T) {
 	d := os.Getenv("OGMA_MODELS")
 	if d == "" {
-		t.Skip("modèles absents")
+		t.Skip("models missing")
 	}
 	if err := loadSherpa(d + "/lib"); err != nil {
 		t.Fatal(err)
@@ -52,9 +52,9 @@ func TestIFRVoice(t *testing.T) {
 			if q.Intent == c.want {
 				ok[v]++
 			} else {
-				t.Logf("%s %q entendu %q -> %s %.2f [%s]", v, c.s, x, q.Intent, q.Score, q.Norm)
+				t.Logf("%s %q heard %q -> %s %.2f [%s]", v, c.s, x, q.Intent, q.Score, q.Norm)
 			}
 		}
 	}
-	t.Log(ok, "sur", n)
+	t.Log(ok, "of", n)
 }

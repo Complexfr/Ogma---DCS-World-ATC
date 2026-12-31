@@ -17,21 +17,21 @@ func TestMeasureVoice(t *testing.T) {
 	}
 	add(0.5, 0)
 	add(1, 0.2)
-	add(0.1, 0) // articulation : pas une pause
+	add(0.1, 0) // articulation: not a pause
 	add(0.9, 0.2)
 	add(1, 0)
 	add(1, 0.2)
 	add(0.4, 0)
 	m := measureVoice(pcm, micRate, press)
 	if d := m.at.Sub(press).Seconds(); math.Abs(d-0.5) > 0.05 {
-		t.Errorf("début à %.2f s", d)
+		t.Errorf("start at %.2f s", d)
 	}
 	if math.Abs(m.dur-4) > 0.08 || math.Abs(m.gap-0.25) > 0.03 {
-		t.Errorf("durée %.2f, pauses %.2f", m.dur, m.gap)
+		t.Errorf("duration %.2f, pauses %.2f", m.dur, m.gap)
 	}
 	for _, x := range [][]float32{nil, make([]float32, 100), make([]float32, 16000)} {
 		if m := measureVoice(x, micRate, press); m.dur != 0 || math.IsNaN(m.gap) {
-			t.Errorf("silence : %+v", m)
+			t.Errorf("silence: %+v", m)
 		}
 	}
 }
@@ -64,17 +64,17 @@ func TestAnalyse(t *testing.T) {
 	f := fakeFlight()
 	r := analyse(f)
 	if r.NR != 7 || r.React != 3 {
-		t.Errorf("réaction %.1f sur %d", r.React, r.NR)
+		t.Errorf("reaction %.1f over %d", r.React, r.NR)
 	}
 	if h := r.heaviest(); h == nil || h.Key != "tour" || h.Load < 40 {
-		t.Errorf("phase la plus chargée : %+v", h)
+		t.Errorf("heaviest phase: %+v", h)
 	}
 	if s := r.slowest(); s == nil || s.Key != "tour" || s.React != 8 {
-		t.Errorf("phase la plus lente : %+v", s)
+		t.Errorf("slowest phase: %+v", s)
 	}
 	for _, x := range r.Reacts {
 		if x.T < 0 || x.T > 400 {
-			t.Errorf("minuit mal passé : %d", x.T)
+			t.Errorf("midnight handled wrong: %d", x.T)
 		}
 	}
 	var good, bad []string
@@ -85,26 +85,26 @@ func TestAnalyse(t *testing.T) {
 		bad = append(bad, x.Title)
 	}
 	if !strings.Contains(strings.Join(good, ","), "Indicatif") || !strings.Contains(strings.Join(bad, ","), "tour de piste") {
-		t.Errorf("forts %v, faibles %v", good, bad)
+		t.Errorf("strong %v, weak %v", good, bad)
 	}
 	for _, s := range r.Skills {
 		if s.Key == "collationnement" && math.Abs(s.Score-7.1) > 0.05 {
-			t.Errorf("collationnement %.1f", s.Score)
+			t.Errorf("readback %.1f", s.Score)
 		}
 	}
-	// Deux consignes sans réponse : la charge monte, la note baisse.
+	// Two unanswered instructions: workload goes up, the score goes down.
 	f.Lines[0].Mute, f.Lines[2].Mute = true, true
 	q := analyse(f)
 	if q.Mute != 2 || q.Phases[0].Load <= r.Phases[0].Load {
-		t.Errorf("sans réponse : %d, charge %d puis %d", q.Mute, r.Phases[0].Load, q.Phases[0].Load)
+		t.Errorf("unanswered: %d, workload %d then %d", q.Mute, r.Phases[0].Load, q.Phases[0].Load)
 	}
-	// Vol d'une ancienne version ou vide : rien d'inventé.
+	// Flight from an old version, or empty: nothing made up.
 	if r := analyse(&Flight{}); len(r.Skills)+len(r.Phases)+len(r.Bad) != 0 {
-		t.Errorf("vol vide : %+v", r)
+		t.Errorf("empty flight: %+v", r)
 	}
 }
 
-// Un vol complet : phases, délais, consigne sans réponse, instructeur, rejeu.
+// A full flight: phases, delays, unanswered instruction, instructor, replay.
 func TestDebriefFlow(t *testing.T) {
 	a := newApp(t.TempDir())
 	now := time.Now()
@@ -114,11 +114,11 @@ func TestDebriefFlow(t *testing.T) {
 	a.ends = nil
 	p.lastAt, p.talkAt = now, now.Add(-time.Second)
 	if !p.due(now) {
-		t.Fatalf("rien à répéter après %q", p.last)
+		t.Fatalf("nothing to read back after %q", p.last)
 	}
 	a.spoke(p)
 	if a.wait == nil {
-		t.Fatal("la consigne n'attend pas de réponse")
+		t.Fatal("the instruction is not waiting for a reply")
 	}
 	a.hearVoice("runway 13, taxi, Colt 1-1", "", nil, false, &voiceMeta{at: time.Now().Add(4 * time.Second), dur: 2, gap: 0.1})
 	x := a.fl.Lines
@@ -129,21 +129,21 @@ func TestDebriefFlow(t *testing.T) {
 		}
 	}
 	if own.React < 3.9 || own.React > 4.2 || !own.Echo || a.wait != nil && a.wait.at.Before(now) {
-		t.Errorf("réponse : %+v", own)
+		t.Errorf("reply: %+v", own)
 	}
-	// Sans réponse.
+	// No reply.
 	p.lastAt, p.talkAt = now, now.Add(-time.Second)
 	a.fl.Lines = append(a.fl.Lines, flightLine{Who: "atc", Text: "taxi"})
 	a.spoke(p)
 	if a.wait == nil {
-		t.Fatal("pas d'attente")
+		t.Fatal("not waiting")
 	}
 	a.loadTick(now.Add(time.Minute))
 	if !a.fl.Lines[a.fl.Said*0+len(a.fl.Lines)-1].Mute {
-		t.Error("consigne sans réponse non vue")
+		t.Error("unanswered instruction not seen")
 	}
 
-	// Vol, puis arrêt : l'instructeur parle une fois.
+	// Flight, then stop: the instructor speaks once.
 	o := &Track{ID: "own", GS: 150, AltFt: 1500, Pos: a.e.F.Center().Add(Vec{0, 3000})}
 	a.e.Tr.Own = o
 	c := now
@@ -160,12 +160,12 @@ func TestDebriefFlow(t *testing.T) {
 	o.Ground, o.GS, o.Pos = true, 0, Vec{4000, 4000}
 	fly(60)
 	if len(a.fl.Coach) < 2 || !strings.HasPrefix(a.fl.Coach[0], "Débriefing") {
-		t.Errorf("instructeur : %q", a.fl.Coach)
+		t.Errorf("instructor: %q", a.fl.Coach)
 	}
 	n := len(a.log)
 	fly(60)
 	if len(a.log) != n {
-		t.Error("l'instructeur se répète")
+		t.Error("the instructor repeats itself")
 	}
 	a.fl.Coach, a.cfg.Coach = nil, false
 	o.Ground = false
@@ -173,10 +173,10 @@ func TestDebriefFlow(t *testing.T) {
 	o.Ground = true
 	fly(60)
 	if len(a.log) != n || len(a.fl.Coach) == 0 {
-		t.Error("instructeur coupé : il doit se taire, le bilan écrit reste")
+		t.Error("instructor off: it must stay silent, the written review remains")
 	}
 
-	// Rejeu.
+	// Replay.
 	for i := range 20 {
 		o.Ground, o.Pos.X = false, float64(i)*200
 		a.trail(a.fl, o)
@@ -185,17 +185,17 @@ func TestDebriefFlow(t *testing.T) {
 	id := a.fl.ID
 	v := a.replay(id)
 	if l, _ := v["own"].([][6]float64); len(l) != 20 {
-		t.Errorf("rejeu : %v", v["error"])
+		t.Errorf("replay: %v", v["error"])
 	}
 	if a.replay("../config")["error"] == nil {
-		t.Error("chemin accepté hors du dossier")
+		t.Error("path accepted outside the folder")
 	}
 	if m, _ := a.report(id).(map[string]any); m == nil || m["replay"] != true {
-		t.Error("le bilan n'annonce pas le rejeu")
+		t.Error("the review does not mention the replay")
 	}
 	a.clearFlights()
 	if a.replay(id)["error"] == nil {
-		t.Error("trajectoire non effacée")
+		t.Error("track not deleted")
 	}
 }
 
@@ -226,11 +226,11 @@ func TestLegNow(t *testing.T) {
 	} {
 		a.e.Tr.Own, p.Phase = c.o, c.phase
 		if got := a.legNow(); got != c.want {
-			t.Errorf("phase %s : %q, attendu %q", c.phase, got, c.want)
+			t.Errorf("phase %s: %q, want %q", c.phase, got, c.want)
 		}
 	}
 	a.e.sideLast, a.e.sideAt = svcAwacs, a.e.Now()
 	if got := a.legNow(); got != "mission" {
-		t.Errorf("avec l'AWACS : %q", got)
+		t.Errorf("with AWACS: %q", got)
 	}
 }

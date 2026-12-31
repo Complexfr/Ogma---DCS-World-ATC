@@ -2,10 +2,10 @@ package main
 
 import "math"
 
-// Hélicoptères : départ sur place et pose directe sur le parking, sans passer
-// par la piste.
+// Helicopters: departure from present position and landing straight on the ramp,
+// without using the runway.
 
-// heloPad : hélicoptère posé hors de la piste.
+// heloPad: helicopter landed off the runway.
 func heloPad(f *Airfield, o *Track) bool {
 	return o != nil && o.Ground && helo(o.Type) && !o.onRunway(f)
 }
@@ -14,7 +14,7 @@ func (e *Engine) padInbound(p *Pilot, o *Track) {
 	p.Phase, p.Pending, p.Vector, p.via = phInbound, "", false, ""
 	v := e.F.Parking.Sub(o.Pos)
 	cross := ""
-	// Le parking est-il de l'autre côté de la piste ?
+	// Is the ramp on the other side of the runway?
 	_, a := e.F.Rel(e.F.RwyA, o.Pos)
 	_, b := e.F.Rel(e.F.RwyA, e.F.Parking)
 	if a*b < 0 && math.Abs(a) > 100 {

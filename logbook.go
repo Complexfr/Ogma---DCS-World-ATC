@@ -6,13 +6,12 @@ import (
 	"log"
 	"math"
 	"os"
-	"path/filepath"
 	"slices"
 	"time"
 )
 
-// Carnet : ce que le pilote a réussi dans DCS, et les qualifications qui en
-// découlent. Il survit à l'effacement des vols, gardés soixante au plus.
+// Logbook: what the pilot has achieved in DCS, and the qualifications that follow
+// from it. It survives the deletion of flights, of which sixty at most are kept.
 
 const (
 	lbVFR    = "vfr"
@@ -20,16 +19,16 @@ const (
 	lbBoat   = "bateau"
 	lbTanker = "ravitaillement"
 
-	lbPass = 7.0 // note à partir de laquelle un essai compte
+	lbPass = 7.0 // grade from which an attempt counts
 	lbMax  = 3000
-	lbDays = 90 // au-delà, la qualification est à entretenir
+	lbDays = 90 // beyond this, the qualification needs refreshing
 )
 
 type LogEntry struct {
 	At    time.Time `json:"at"`
 	Kind  string    `json:"kind"`
 	Plane string    `json:"plane"`
-	Field string    `json:"field"` // terrain, porte-avions ou ravitailleur
+	Field string    `json:"field"` // airfield, carrier or tanker
 	Score float64   `json:"score"`
 	Text  string    `json:"text"`
 }
@@ -40,7 +39,7 @@ type Logbook struct {
 }
 
 func loadLogbook(dir string) *Logbook {
-	b := &Logbook{path: filepath.Join(dir, "carnet.json")}
+	b := &Logbook{path: dataPath(dir, "logbook.json")}
 	if d, err := os.ReadFile(b.path); err == nil && json.Unmarshal(d, &b.l) != nil {
 		b.l = nil
 	}
@@ -57,11 +56,11 @@ func (b *Logbook) add(x LogEntry) {
 func (b *Logbook) save() {
 	d, _ := json.Marshal(b.l)
 	if err := replaceFile(b.path, d); err != nil {
-		log.Print("carnet : ", err)
+		log.Print("logbook: ", err)
 	}
 }
 
-// qualif dit ce qu'il faut pour valider : n essais réussis, sur places lieux.
+// qualif says what it takes to qualify: n successful attempts, at places locations.
 type qualif struct {
 	Kind, Title, Need string
 	N, Places         int
@@ -74,14 +73,14 @@ var qualifs = []qualif{
 	{lbTanker, "Ravitaillement", "Trois positions tenues derrière un ravitailleur, notées 7 ou plus.", 3, 1},
 }
 
-// QState est l'avancement d'une qualification.
+// QState is the progress of a qualification.
 type QState struct {
 	Kind   string     `json:"kind"`
 	Title  string     `json:"title"`
 	Need   string     `json:"need"`
 	Done   int        `json:"done"`
 	N      int        `json:"n"`
-	Places int        `json:"places"` // lieux qui manquent encore
+	Places int        `json:"places"` // locations still missing
 	Got    *time.Time `json:"got,omitempty"`
 	Stale  bool       `json:"stale"`
 }
@@ -122,21 +121,21 @@ func (b *Logbook) view(now time.Time) any {
 	return map[string]any{"quals": q, "last": l, "n": len(b.l)}
 }
 
-// ---- Relevé en vol ---------------------------------------------------------
+// ---- In-flight tracking ---------------------------------------------------------
 
-// leg est l'étape en cours, d'un toucher à l'autre.
+// leg is the current leg, from one touchdown to the next.
 type leg struct {
-	sum, n  int  // messages notés
-	ifr     bool // approche aux instruments suivie
-	clear   bool // autorisé à atterrir
+	sum, n  int  // graded messages
+	ifr     bool // instrument approach flown
+	clear   bool // cleared to land
 	bolters int
-	tank    string    // ravitailleur suivi
-	held    float64   // secondes en position derrière lui
-	drift   float64   // somme des écarts de vitesse, en nœuds
-	tankAt  time.Time // dernière mesure en position
+	tank    string    // tanker followed
+	held    float64   // seconds in position behind it
+	drift   float64   // sum of the speed deviations, in knots
+	tankAt  time.Time // last measurement in position
 }
 
-// trap est un appontage, laissé par l'ATC du porte-avions.
+// trap is a carrier landing, left by the carrier's ATC.
 type trap struct {
 	Ship  string
 	LSO   string
@@ -146,7 +145,7 @@ type trap struct {
 
 func (g *leg) radio() float64 { return float64(g.sum) / float64(max(1, g.n)) }
 
-// logEntry range un essai et dit la qualification qu'il fait obtenir.
+// logEntry files an attempt and returns the qualification it earns.
 func (a *App) logEntry(kind, field string, score float64, text string) {
 	i := slices.IndexFunc(qualifs, func(q qualif) bool { return q.Kind == kind })
 	now := time.Now()
@@ -161,7 +160,7 @@ func (a *App) logEntry(kind, field string, score float64, text string) {
 	}
 }
 
-// logTick suit l'étape (verrou tenu). Seuls les vols dans DCS comptent.
+// logTick tracks the leg (lock held). Only flights in DCS count.
 func (a *App) logTick(now time.Time) {
 	t := a.e.Traps
 	a.e.Traps = nil
@@ -180,12 +179,12 @@ func (a *App) logTick(now time.Time) {
 	a.logTanker(o, now)
 }
 
-// logLanding note un atterrissage : la radio et le toucher pour moitié chacun.
+// logLanding grades a landing: radio and touchdown count for half each.
 func (a *App) logLanding(field string, vs, axis float64) {
 	g := a.leg
 	a.leg = leg{}
 	if a.lb == nil || a.cfg.Source == "sim" || g.n < 2 {
-		return // sans échange avec l'ATC, rien à noter
+		return // no exchange with ATC, nothing to grade
 	}
 	kind, text := lbVFR, ""
 	if g.ifr {
@@ -240,10 +239,10 @@ func (a *App) logTrap(x trap) {
 	a.logEntry(lbBoat, x.Ship, score, text)
 }
 
-// Position tenue derrière un ravitailleur. DCS ne dit pas si le carburant passe :
-// Ogma mesure la tenue de position, pas le contact.
+// Position held behind a tanker. DCS does not say whether fuel is flowing: Ogma
+// measures position keeping, not contact.
 const (
-	tankHold = 60.0 // secondes pour compter un essai
+	tankHold = 60.0 // seconds for an attempt to count
 	tankGone = 45 * time.Second
 )
 
@@ -287,7 +286,7 @@ func (a *App) logTanker(o *Track, now time.Time) {
 	if t := a.e.Tr.Others[id]; t != nil {
 		name = t.Type
 	}
-	// 7 pour une minute, 10 à partir de quatre ; moins si la vitesse flotte.
+	// 7 for one minute, 10 from four upwards; less if the speed wanders.
 	score := 7 + math.Min(3, (held-tankHold)/60) - math.Max(0, drift/held-3)
 	a.logEntry(lbTanker, name, score, fmt.Sprintf("Position tenue %d s · écart de vitesse moyen %s kt", int(held), french(drift/held)))
 }

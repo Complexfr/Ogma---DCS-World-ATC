@@ -15,16 +15,16 @@ func TestStrips(t *testing.T) {
 				t.Error(f.Name, s.RwyA)
 			}
 			if len(f.Strips) > 1 {
-				// Le nom de la piste suit son cap magnétique.
+				// The runway name follows its magnetic heading.
 				var n float64
 				for _, c := range s.RwyA[:2] {
 					n = n*10 + float64(c-'0')
 				}
 				if x := math.Abs(angDiff(s.Course-s.MagVar, n*10)); x > 20 {
-					t.Error(f.Map, f.Name, s.RwyA, "cap magnétique", s.Course-s.MagVar)
+					t.Error(f.Map, f.Name, s.RwyA, "magnetic heading", s.Course-s.MagVar)
 				}
 				if s.Parking.Len() > 8000 {
-					t.Error(f.Name, "parking à", s.Parking.Len())
+					t.Error(f.Name, "parking at", s.Parking.Len())
 				}
 			}
 		}
@@ -32,7 +32,7 @@ func TestStrips(t *testing.T) {
 			multi++
 		}
 	}
-	t.Log(len(fields), "terrains,", multi, "à plusieurs pistes")
+	t.Log(len(fields), "airfields,", multi, "with several runways")
 
 	f := fieldNamed("Nevada", "Nellis")
 	r := &rig{t: t, e: newEngine(f), s: newSim(f), now: time.Unix(1e9, 0)}
@@ -51,7 +51,7 @@ func TestStrips(t *testing.T) {
 	r.e.Hear(r.p, "Nellis Tower, Colt 1-1, 9 miles, request straight in runway 21 left")
 	r.want("runway 21L")
 	if r.e.F == f || r.p.Rwy != "21L" {
-		t.Fatal("piste active", r.e.F.RwyA, r.p.Rwy)
+		t.Fatal("active runway", r.e.F.RwyA, r.p.Rwy)
 	}
 	r.now = r.now.Add(30 * time.Second)
 	put("21R", 2*nm)
@@ -60,14 +60,14 @@ func TestStrips(t *testing.T) {
 	put("21R", 1.9*nm)
 	r.e.Tick()
 	if strings.Contains(r.last, "lined up") {
-		t.Error("alerte dès le premier passage dans l'axe")
+		t.Error("alert on the first pass through the centreline")
 	}
 	r.now = r.now.Add(6 * time.Second)
 	put("21R", 1.7*nm)
 	r.e.Tick()
 	r.want("you are lined up with runway 21R")
 
-	// Pistes sécantes : un avion qui décolle sur l'autre bloque le départ.
+	// Crossing runways: an aircraft taking off on the other one blocks the departure.
 	x := (*Airfield)(nil)
 	for _, g := range fields {
 		if len(g.Strips) > 1 && g.crosses(g.Strips[1]) && g.Strips[1].crosses(g) {
@@ -76,7 +76,7 @@ func TestStrips(t *testing.T) {
 		}
 	}
 	if x == nil {
-		t.Fatal("aucune paire sécante")
+		t.Fatal("no crossing pair")
 	}
 	e := newEngine(x)
 	now := time.Unix(1e9, 0)
@@ -90,7 +90,7 @@ func TestStrips(t *testing.T) {
 	why, _ := e.takeoffBlock(e.Pilot("own", "Colt 1-1"), x.RwyA)
 	t.Log(x.Name, why)
 	if !strings.Contains(why, "crossing runway") && !strings.Contains(why, "on crossing") {
-		t.Error("piste sécante ignorée")
+		t.Error("crossing runway ignored")
 	}
 }
 
@@ -110,7 +110,7 @@ func TestNavaidPlanQueue(t *testing.T) {
 	}
 	r.hear("Batumi Ground, Colt 1-1, request taxi")
 	r.want("number 3 for departure, expect 4 minutes delay")
-	// Fréquences ILS plausibles partout.
+	// Plausible ILS frequencies everywhere.
 	n := 0
 	for _, f := range fields {
 		for k, x := range f.Ils {

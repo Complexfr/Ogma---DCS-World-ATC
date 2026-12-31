@@ -16,9 +16,9 @@ import (
 	"rsc.io/qr"
 )
 
-// Ogma sur un téléphone ou une tablette du même réseau. Fermé par défaut.
-// L'adresse contient un code secret ; seules les adresses privées sont servies,
-// et la page ne peut que lire l'état, écrire à l'ATC et suivre une checklist.
+// Ogma on a phone or tablet on the same network. Off by default. The address
+// contains a secret code; only private addresses are served, and the page can only
+// read the state, write to ATC and follow a checklist.
 
 //go:embed assets/phone.html
 var phoneHTML []byte
@@ -41,7 +41,7 @@ func newPhoneKey() string {
 	return string(b)
 }
 
-// setPhone ouvre ou ferme l'accès selon le réglage (verrou tenu).
+// setPhone opens or closes access according to the setting (lock held).
 func (a *App) setPhone() {
 	if a.phone.l != nil {
 		a.phone.l.Close()
@@ -58,7 +58,7 @@ func (a *App) setPhone() {
 	l, err := net.Listen("tcp4", fmt.Sprintf(":%d", phonePort))
 	if err != nil {
 		a.phone.err = "port 47813 déjà utilisé"
-		log.Print("téléphone : ", err)
+		log.Print("phone: ", err)
 		return
 	}
 	a.phone.l, a.phone.key = l, a.cfg.PhoneKey
@@ -121,7 +121,7 @@ func (a *App) phoneHandler(key string) http.Handler {
 	})
 }
 
-// phoneState ne garde de l'état que ce que la page montre.
+// phoneState keeps only the part of the state the page shows.
 func (a *App) phoneState(since int) map[string]any {
 	s := a.state(since)
 	out := map[string]any{}
@@ -131,9 +131,9 @@ func (a *App) phoneState(since int) map[string]any {
 	return out
 }
 
-// lanIP donne l'adresse de ce PC sur le réseau de la maison.
+// lanIP returns this PC's address on the home network.
 func lanIP() string {
-	// Aucun paquet n'est envoyé : Windows choisit seulement la carte réseau.
+	// No packet is sent: Windows only picks the network adapter.
 	if c, err := net.Dial("udp4", "192.0.2.1:9"); err == nil {
 		defer c.Close()
 		if ip := c.LocalAddr().(*net.UDPAddr).IP; ip.IsPrivate() {

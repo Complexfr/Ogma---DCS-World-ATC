@@ -7,10 +7,10 @@ import (
 	"time"
 )
 
-// Note de l'officier d'appontage : écarts moyens à trois moments de la passe. Le
-// brin accroché n'est pas connu, donc jamais annoncé.
+// Landing signal officer's grade: average deviations at three points of the pass.
+// The wire caught is not known, so it is never announced.
 type Pass struct {
-	glide, line [3]float64 // sommes, en degrés
+	glide, line [3]float64 // sums, in degrees
 	n           [3]int
 	start, end  time.Time
 }
@@ -35,7 +35,7 @@ func (s *Pass) sample(o *Track, d, c float64, now time.Time) {
 	s.n[i]++
 }
 
-// mark est la note seule, vide si la passe est trop peu mesurée.
+// mark is the grade alone, empty if the pass has too few measurements.
 func (s *Pass) mark() string {
 	_, g, _ := strings.Cut(s.grade(), "Paddles, ")
 	g, _, _ = strings.Cut(g, ",")

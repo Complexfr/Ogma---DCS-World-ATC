@@ -1,11 +1,11 @@
 package main
 
-// Caractères : chaque contrôleur a le sien, toujours le même au même poste.
-// Il change le débit et la politesse, jamais les consignes.
+// Personalities: each controller has their own, always the same at the same
+// position. It changes speaking rate and politeness, never the instructions.
 type persona struct {
 	Speed  float32
-	Hello  string // ajouté au premier contact
-	Strict bool   // reprend les écarts de phraséologie
+	Hello  string // added on first contact
+	Strict bool   // corrects phraseology slips
 }
 
 var personas = []persona{

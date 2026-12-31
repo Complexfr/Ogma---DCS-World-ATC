@@ -8,8 +8,8 @@ import (
 	"time"
 )
 
-// Organismes en route et régimes de vol. En France : CAG (civil, V ou I) et
-// CAM (militaire, V, I ou T). En anglais : GAT et OAT.
+// En-route units and flight regimes. In France: CAG (civil, V or I) and CAM
+// (military, V, I or T). In English: GAT and OAT.
 const (
 	svcCivil    = "control"
 	svcMilitary = "military"
@@ -22,7 +22,7 @@ const (
 
 func routeSvc(svc string) bool { return svc == svcCivil || svc == svcMilitary }
 
-// routeStation reconnaît "Rostov Control", "Kingpin" ou "Military" en tête.
+// routeStation recognises "Rostov Control", "Kingpin" or "Military" at the start.
 func routeStation(t []string, f *Airfield) ([]string, string) {
 	best, svc, used := 0.42, "", 0
 	for _, z := range zones {
@@ -33,7 +33,7 @@ func routeStation(t []string, f *Airfield) ([]string, string) {
 			w := strings.Fields(strings.ToLower(z.station(v)))
 			last := w[len(w)-1]
 			for n := 1; n <= 4 && n <= len(t); n++ {
-				if len(w) == 1 { // indicatif seul, comme "Kingpin"
+				if len(w) == 1 { // callsign alone, like "Kingpin"
 					if g := nameGap(strings.Join(t[:n], ""), last); n < 3 && g < min(best, 0.3) {
 						best, svc, used = g, v, n
 					}
@@ -76,7 +76,7 @@ var (
 	reCode = regexpMust(`\b[0-7]{4}\b`)
 )
 
-// regimeOf lit le régime et les règles de vol demandés.
+// regimeOf reads the requested regime and flight rules.
 func regimeOf(n string) (reg, rule string) {
 	switch {
 	case reCAG.MatchString(n) && !strings.Contains(n, "cancel cag") && !strings.Contains(n, "leaving cag"):
@@ -102,7 +102,7 @@ func regimeSvc(reg string) string {
 	return svcCivil
 }
 
-// regime passe du civil au militaire, ou change de règles de vol.
+// regime switches from civil to military, or changes flight rules.
 func (e *Engine) regime(p *Pilot, q Parsed) {
 	o, z := e.track(p), e.zone(p)
 	if z.Old {
@@ -132,7 +132,7 @@ func (e *Engine) regime(p *Pilot, q Parsed) {
 		p.IFR.Dest = d
 	}
 	if o != nil && o.Ground || o == nil && p.Phase == phNew {
-		// Au sol, le régime accompagne la clairance de départ.
+		// On the ground, the regime goes with the departure clearance.
 		p.Reg, p.Rule = reg, rule
 		if rule == "I" {
 			e.clearance(p, q)
@@ -204,7 +204,7 @@ func (e *Engine) regime(p *Pilot, q Parsed) {
 	e.say(p, "regime", "", "%s%s, %s%s", sq, z.regimeText(reg, rule), tail, e.trafficTail(p))
 }
 
-// routeText donne la route directe et le niveau d'un vol aux instruments.
+// routeText gives the direct route and the level of an IFR flight.
 func (e *Engine) routeText(p *Pilot, o *Track) string {
 	i := &p.IFR
 	if i.Level == 0 {
@@ -225,8 +225,8 @@ func (e *Engine) routeText(p *Pilot, o *Track) string {
 
 func (e *Engine) toField(f *Airfield) Vec { return e.F.Local(f.Geo(f.Center())) }
 
-// enroute traite une demande faite au contrôle civil ou militaire en route.
-// Faux : la réponse commune à toutes les positions convient.
+// enroute handles a request made to civil or military en-route control. False: the
+// reply common to all stations will do.
 func (e *Engine) enroute(p *Pilot, q Parsed) bool {
 	o := e.track(p)
 	if o != nil && o.Ground {
@@ -261,7 +261,7 @@ func (e *Engine) enroute(p *Pilot, q Parsed) bool {
 		}
 		seen := "identified, "
 		if strings.Contains(p.pre, "ident") {
-			seen = "" // déjà dit
+			seen = "" // already said
 		}
 		if reg == regCAM {
 			e.say(p, "", "", "%ssay V F R, I F R or tactical", seen)
@@ -307,7 +307,7 @@ func (e *Engine) enroute(p *Pilot, q Parsed) bool {
 	default:
 		return false
 	}
-	// Retour vers un terrain : l'approche prend la suite.
+	// Return to an airfield: approach takes over.
 	f := dest
 	if f == nil {
 		f = p.IFR.Dest
@@ -323,21 +323,21 @@ func (e *Engine) enroute(p *Pilot, q Parsed) bool {
 	return true
 }
 
-// toApproach transfère un vol en route à l'approche d'un terrain.
+// toApproach hands an en-route flight over to an airfield's approach.
 func (e *Engine) toApproach(p *Pilot, f *Airfield, pre string) {
 	p.IFR.Dest = f
 	e.transfer(p, svcApproach)
 	e.say(p, "contact", "", "%s%s", pre, e.contact(p, f.Name+" Approach", f.Freqs(svcApproach)))
 }
 
-// routeWatch suit un vol en route.
+// routeWatch follows an en-route flight.
 func (e *Engine) routeWatch(p *Pilot, o *Track, quiet bool) {
 	if !quiet || !routeSvc(p.Svc) && p.Svc != "" {
 		return
 	}
 	z := zoneOf[e.F]
 	if p.Zone != nil && z != p.Zone && !z.Old && p.sent == "" && routeSvc(p.Svc) && e.once(p, "frontière", 2*time.Minute) {
-		// Le pilote est passé dans la région voisine.
+		// The pilot has moved into the neighbouring region.
 		p.Zone, p.XP.Ided = z, false
 		p.want = &Parsed{Intent: "regime", Score: 1, Request: true, Norm: strings.ToLower(p.Reg)}
 		e.transfer(p, p.Svc)
@@ -364,7 +364,7 @@ func (e *Engine) routeWatch(p *Pilot, o *Track, quiet bool) {
 	}
 }
 
-// ---- Transpondeur ----------------------------------------------------------
+// ---- Transponder -----------------------------------------------------------
 
 func (e *Engine) alt(p *Pilot) float64 {
 	if o := e.track(p); o != nil {
@@ -373,7 +373,7 @@ func (e *Engine) alt(p *Pilot) float64 {
 	return 0
 }
 
-// squawkVFR rend le code commun à un vol qui quitte le service radar.
+// squawkVFR gives the common code back to a flight leaving radar service.
 func (e *Engine) squawkVFR(p *Pilot) string {
 	p.CodeBy = ""
 	if e.noXP(p) {
@@ -384,13 +384,13 @@ func (e *Engine) squawkVFR(p *Pilot) string {
 	return "squawk " + p.Code + ", "
 }
 
-// codeFor donne le code du régime : commun à vue, individuel sinon.
+// codeFor returns the code for the regime: common for VFR, individual otherwise.
 func (e *Engine) codeFor(p *Pilot) {
 	z := e.zone(p)
 	switch {
 	case e.noXP(p):
 		p.Code = ""
-	case routeSvc(p.Svc) && p.CodeBy == e.org(p) && p.Code != "" && !p.CodeV: // donné au premier contact
+	case routeSvc(p.Svc) && p.CodeBy == e.org(p) && p.Code != "" && !p.CodeV: // given on first contact
 	case p.Rule == "V":
 		if !p.CodeV {
 			p.Code, p.CodeV, p.CodeBy = z.vfrCode(e.alt(p)), true, e.org(p)
@@ -400,7 +400,7 @@ func (e *Engine) codeFor(p *Pilot) {
 	}
 }
 
-// Densité du trafic autour de l'avion.
+// Traffic density around the aircraft.
 const (
 	denLight = iota
 	denMedium
@@ -409,7 +409,7 @@ const (
 
 func (e *Engine) density(p *Pilot, o *Track) int {
 	if !e.Tr.SeesOthers {
-		return denLight // positions indisponibles : il est considéré comme seul
+		return denLight // positions unavailable: it is considered alone
 	}
 	n := 0
 	for _, t := range e.others(p) {
@@ -418,7 +418,7 @@ func (e *Engine) density(p *Pilot, o *Track) int {
 		}
 		switch d := t.Pos.Sub(o.Pos).Len(); {
 		case d < 5*nm:
-			n += 3 // deux échos proches prêtent à confusion
+			n += 3 // two close echoes are easily confused
 		case d < 40*nm:
 			n++
 		}
@@ -432,17 +432,17 @@ func (e *Engine) density(p *Pilot, o *Track) int {
 	return denLight
 }
 
-// XPDR suit le transpondeur d'un pilote.
+// XPDR tracks a pilot's transponder.
 type XPDR struct {
-	Ided  bool    // identifié
-	Wait  bool    // ident demandé, pas encore vu
-	Next  *Parsed // demande à reprendre après identification
+	Ided  bool    // identified
+	Wait  bool    // ident requested, not seen yet
+	Next  *Parsed // request to resume after identification
 	At    time.Time
 	Tries int
-	Check time.Time // vérifier le code affiché après cet instant
+	Check time.Time // check the displayed code after this time
 }
 
-// identify : vrai si l'ATC doit d'abord identifier le pilote par son transpondeur.
+// identify: true if ATC must first identify the pilot by transponder.
 func (e *Engine) identify(p *Pilot, q Parsed) bool {
 	o := e.track(p)
 	if o == nil || e.zone(p).Old || o.Ground || !(p.Svc == svcApproach || routeSvc(p.Svc)) {
@@ -452,12 +452,12 @@ func (e *Engine) identify(p *Pilot, q Parsed) bool {
 	case "ifr", "vectors", "hello", "airborne", "inbound", "overhead", "landing", "level", "holding", "follow", "crossing", "position":
 	case "regime":
 		if r, _ := regimeOf(q.Norm); r != "" && regimeSvc(r) != p.Svc {
-			return false // il change de fréquence tout de suite
+			return false // they change frequency right away
 		}
 	default:
 		return false
 	}
-	// Nouvel organisme : nouveau code et nouvelle identification.
+	// New unit: new code and new identification.
 	org := e.org(p)
 	if p.CodeBy != org {
 		p.XP, p.Code, p.CodeV = XPDR{}, "", false
@@ -496,7 +496,7 @@ func (e *Engine) identify(p *Pilot, q Parsed) bool {
 	return true
 }
 
-// identDone : l'ident est vu ou annoncé, la demande en attente reprend.
+// identDone: the ident is seen or announced, the pending request resumes.
 func (e *Engine) identDone(p *Pilot) {
 	n := p.XP.Next
 	p.XP = XPDR{Ided: true, Check: e.Now().Add(20 * time.Second)}
@@ -509,7 +509,7 @@ func (e *Engine) identDone(p *Pilot) {
 	p.pre = ""
 }
 
-// squawking traite ce que le pilote dit de son transpondeur.
+// squawking handles what the pilot says about their transponder.
 func (e *Engine) squawking(p *Pilot, q Parsed) {
 	if e.zone(p).Old {
 		e.say(p, "", "", "negative transponder in this area")
@@ -519,7 +519,7 @@ func (e *Engine) squawking(p *Pilot, q Parsed) {
 		e.say(p, "", "", "roger, negative transponder, identified by position")
 		return
 	}
-	q.Norm = reModeSaid.ReplaceAllString(strings.ReplaceAll(q.Norm, "mode 3 ", ""), "") // seul le mode 3 est comparé ici
+	q.Norm = reModeSaid.ReplaceAllString(strings.ReplaceAll(q.Norm, "mode 3 ", ""), "") // only mode 3 is compared here
 	if q.Request && !strings.Contains(q.Norm, "ident") || p.Code == "" {
 		o := e.track(p)
 		if p.Code == "" {
@@ -536,7 +536,7 @@ func (e *Engine) squawking(p *Pilot, q Parsed) {
 	if d := reNonNum.ReplaceAllString(q.Norm, ""); len(d) == 4 {
 		said = d
 	} else if m := reSaidCode.FindStringSubmatch(q.Norm); m != nil {
-		said = m[1] // pas le QNH de la même phrase
+		said = m[1] // not the QNH from the same phrase
 	} else if m := reCode.FindString(q.Norm); m != "" {
 		said = m
 	}
@@ -546,16 +546,16 @@ func (e *Engine) squawking(p *Pilot, q Parsed) {
 	}
 	if p.XP.Wait && (strings.Contains(q.Norm, "ident") || said == p.Code || strings.Contains(q.Norm, "squawk")) {
 		if e.XPOn() && e.XPIdent.Before(p.XP.At) {
-			return // SRS dira si l'ident est vraiment envoyé
+			return // SRS will tell whether the ident is really sent
 		}
 		e.identDone(p)
 	}
 }
 
-// XPOn : SRS transmet en ce moment l'état du transpondeur.
+// XPOn: SRS is currently sending the transponder state.
 func (e *Engine) XPOn() bool { return e.Now().Sub(e.XPAt) < 4*time.Second }
 
-// SetXP reçoit l'état du transpondeur : code mode 3 (négatif si éteint) et ident.
+// SetXP receives the transponder state: mode 3 code (negative if off) and ident.
 func (e *Engine) SetXP(code int, ident bool) {
 	e.XPCode, e.XPAt = code, e.Now()
 	if ident {
@@ -563,19 +563,19 @@ func (e *Engine) SetXP(code int, ident bool) {
 	}
 }
 
-// WantXP dit s'il est utile de lire le transpondeur maintenant.
+// WantXP tells whether it is useful to read the transponder now.
 func (e *Engine) WantXP() bool {
 	for _, p := range e.Pilots {
 		if p.XP.Wait || !p.XP.Check.IsZero() {
 			return true
 		}
 	}
-	// Coup d'oeil de 3 secondes toutes les 30 : codes 7700, 7600 et 7500.
+	// A 3-second look every 30: codes 7700, 7600 and 7500.
 	p, o := e.Pilots["own"], e.Tr.Own
 	return p != nil && p.contacted && o != nil && !o.Ground && e.Now().Unix()%30 < 3
 }
 
-// xpWatch attend l'ident, vérifie le code et redemande l'ident en trafic dense.
+// xpWatch waits for the ident, checks the code and asks for the ident again in dense traffic.
 func (e *Engine) xpWatch(p *Pilot, o *Track, quiet bool) {
 	now, x := e.Now(), &p.XP
 	if o.Ground || p.Phase == phLeft || e.noXP(p) {
@@ -588,7 +588,7 @@ func (e *Engine) xpWatch(p *Pilot, o *Track, quiet bool) {
 	if x.Wait {
 		switch {
 		case x.Next == nil && p.Phase == phCleared:
-			x.Wait, x.Ided = false, true // finale : ne plus déranger
+			x.Wait, x.Ided = false, true // on final: do not disturb any more
 		case !e.XPIdent.Before(x.At) && !e.XPIdent.IsZero():
 			if quiet || now.Sub(p.lastAt) > 3*time.Second {
 				e.identDone(p)
@@ -628,7 +628,7 @@ func (e *Engine) xpWatch(p *Pilot, o *Track, quiet bool) {
 		}
 		return
 	}
-	// Trafic dense et avion proche : nouvelle identification, cinq minutes au moins entre deux.
+	// Dense traffic and an aircraft close by: new identification, at least five minutes apart.
 	if x.Ided && quiet && (p.Svc == svcApproach || routeSvc(p.Svc)) && p.IFR.App == "" && !p.Vector && p.Phase != phPattern && p.Phase != phCleared && p.Rule != "T" && e.density(p, o) == denHeavy && now.Sub(p.lastAt) > 40*time.Second && e.once(p, "ident", 5*time.Minute) {
 		x.Ided, x.Wait, x.At, x.Tries, x.Next = false, true, now, 0, nil
 		e.say(p, "squawk", "", "squawk ident")

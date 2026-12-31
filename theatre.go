@@ -7,31 +7,31 @@ import (
 	"strings"
 )
 
-// Certaines cartes de DCS se recouvrent : Ramat David est sur Syrie et sur
-// Sinaï, avec des fréquences différentes. La position ne suffit donc pas pour
-// savoir sur quelle carte on vole. DCS la nomme dans la mission chargée ; à
-// défaut, la fréquence appelée départage.
+// Some DCS maps overlap: Ramat David is on both Syria and Sinai, with different
+// frequencies. The position is therefore not enough to know which map we are
+// flying on. DCS names it in the loaded mission; failing that, the frequency
+// called decides.
 
-// theatres traduit les noms de DCS (mission.theatre).
+// theatres translates the DCS names (mission.theatre).
 var theatres = map[string]string{
 	"Caucasus": "Caucase", "Nevada": "Nevada", "Normandy": "Normandie", "TheChannel": "La Manche", "PersianGulf": "Golfe Persique",
 	"Syria": "Syrie", "SinaiMap": "Sinaï", "Iraq": "Irak", "Falklands": "Atlantique Sud", "Kola": "Kola", "Afghanistan": "Afghanistan", "GermanyCW": "Allemagne",
 }
 
-// Theatre est la carte en cours. Sure : DCS l'a donnée ; sinon elle est déduite.
+// Theatre is the current map. Sure: DCS gave it; otherwise it is inferred.
 type Theatre struct {
 	Map  string
 	Sure bool
 }
 
-// À position égale et sans autre indice, la carte Syrie passe devant Sinaï et
-// Irak, dont ces terrains ne sont que le bord.
+// With equal positions and no other clue, the Syria map comes before Sinai and
+// Iraq, where these airfields are only on the edge.
 var mapRank = map[string]int{"Syrie": 1, "Normandie": 1}
 
 const sameSpot = 3 * nm
 
-// nearestMap cherche le terrain le plus proche sur la carte t. Sans elle, ou si
-// elle est loin de là, toutes les cartes comptent, et stay l'emporte à égalité.
+// nearestMap finds the nearest airfield on map t. Without it, or if it is far from
+// there, all maps count, and stay wins ties.
 func nearestMap(lat, lon float64, t, stay string) (*Airfield, float64) {
 	find := func(m string) (*Airfield, float64) {
 		var best *Airfield
@@ -69,7 +69,7 @@ func nearestMap(lat, lon float64, t, stay string) (*Airfield, float64) {
 	return best, bd
 }
 
-// at donne la position du joueur, ou celle du terrain.
+// at gives the position of the player, or that of the airfield.
 func (e *Engine) at() (lat, lon float64) {
 	if o := e.Tr.Own; o != nil {
 		return e.F.Geo(o.Pos)
@@ -86,8 +86,8 @@ func (e *Engine) busy() bool {
 	return false
 }
 
-// elsewhere cherche, au même endroit sur une autre carte, un terrain dont une
-// position écoute l'une des fréquences.
+// elsewhere looks, at the same spot on another map, for an airfield with a
+// position listening on one of the frequencies.
 func (e *Engine) elsewhere(tuned []float64) *Airfield {
 	lat, lon := e.at()
 	seen := map[string]bool{e.F.Map: true}
@@ -113,8 +113,8 @@ func (e *Engine) elsewhere(tuned []float64) *Airfield {
 	return nil
 }
 
-// remap change de carte quand personne n'écoute ici la fréquence appelée et
-// qu'elle est celle du même endroit sur une autre carte.
+// remap changes map when nobody here is listening on the frequency called and it
+// belongs to the same spot on another map.
 func (e *Engine) remap(tuned []float64) bool {
 	if e.Theatre.Sure || len(tuned) == 0 || e.busy() || len(e.listeners(tuned)) > 0 {
 		return false
@@ -123,26 +123,26 @@ func (e *Engine) remap(tuned []float64) bool {
 	if f == nil {
 		return false
 	}
-	log.Printf("carte : %s au lieu de %s, d'après la fréquence %s", f.Map, e.F.Map, mhz(tuned))
+	log.Printf("map: %s instead of %s, from frequency %s", f.Map, e.F.Map, mhz(tuned))
 	e.Theatre = Theatre{Map: f.Map}
 	e.SetField(f)
 	return true
 }
 
-// remap fait la même chose pour le joueur de ce PC, sauf si le terrain a été
-// choisi à la main (verrou tenu).
+// remap does the same for the player on this PC, unless the airfield was chosen by
+// hand (lock held).
 func (a *App) remap(tuned []float64) {
 	if a.cfg.Source == "dcs" && a.cfg.Field == "" && a.e.remap(tuned) {
 		a.fieldChanged()
 	}
 }
 
-// deaf explique pourquoi personne n'entend.
+// deaf explains why nobody hears.
 func (e *Engine) deaf(tuned []float64) string {
 	return "aucune station sur " + mhz(tuned)
 }
 
-// deafHelp ajoute sur quoi Ogma est réglé, et quoi faire (verrou tenu).
+// deafHelp adds what Ogma is set to, and what to do (lock held).
 func (a *App) deafHelp(tuned []float64) string {
 	f := a.e.F
 	s := fmt.Sprintf(". Ici %s, carte %s : Sol %s, Tour %s", f.Name, f.Map, f.FreqText(svcGround), f.FreqText(svcTower))
@@ -152,8 +152,8 @@ func (a *App) deafHelp(tuned []float64) string {
 	return s
 }
 
-// onTheatre reçoit la carte de la mission chargée, vide si elle est illisible
-// (verrou tenu).
+// onTheatre receives the map of the loaded mission, empty if it is unreadable
+// (lock held).
 func (a *App) onTheatre(name string) {
 	name = strings.TrimSpace(name)
 	m := theatres[name]
@@ -162,7 +162,7 @@ func (a *App) onTheatre(name string) {
 		return
 	}
 	if t := (Theatre{m, true}); a.e.Theatre != t {
-		log.Printf("carte : %s, d'après DCS", m)
+		log.Printf("map: %s, from DCS", m)
 		a.e.Theatre = t
 	}
 	if c, _, ok := strings.Cut(a.cfg.Field, "|"); ok && c != m && a.cfg.Source == "dcs" {

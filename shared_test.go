@@ -21,7 +21,7 @@ func TestVoicePacket(t *testing.T) {
 		t.Fatalf("%+v", x)
 	}
 	if _, ok := decodeVoice(make([]byte, 80)); ok {
-		t.Fatal("paquet faux accepté")
+		t.Fatal("bad packet accepted")
 	}
 }
 
@@ -50,7 +50,7 @@ func TestLearnCall(t *testing.T) {
 	}
 }
 
-// Deux joueurs au même terrain : l'ATC ne donne la piste qu'à l'un des deux.
+// Two players at the same airfield: ATC gives the runway to only one of them.
 func TestTwoPilots(t *testing.T) {
 	now := time.Now()
 	mk := func(name string) (*Engine, *Pilot, *string) {
@@ -84,11 +84,11 @@ func TestTwoPilots(t *testing.T) {
 	}
 }
 
-// Essai complet contre un vrai serveur SRS : OGMA_SRS_SERVER et OGMA_MODELS.
+// Full test against a real SRS server: OGMA_SRS_SERVER and OGMA_MODELS.
 func TestSharedSRS(t *testing.T) {
 	bin, d := os.Getenv("OGMA_SRS_SERVER"), os.Getenv("OGMA_MODELS")
 	if bin == "" || d == "" {
-		t.Skip("serveur SRS ou modèles absents")
+		t.Skip("SRS server or models missing")
 	}
 	srv := exec.Command(bin, "--port", "5992", "--coalitionSecurity", "true")
 	srv.Dir = t.TempDir()
@@ -156,14 +156,14 @@ func TestSharedSRS(t *testing.T) {
 		for {
 			select {
 			case s := <-p.got:
-				t.Logf("entendu : %s", s)
+				t.Logf("heard: %s", s)
 				if strings.Contains(strings.ToLower(s), want) {
 					return
 				}
 			case <-end:
 				a.mu.Lock()
 				defer a.mu.Unlock()
-				t.Errorf("%q jamais entendu ; %+v ; %+v", want, a.log, a.sh.view())
+				t.Errorf("%q never heard; %+v; %+v", want, a.log, a.sh.view())
 				return
 			}
 		}
@@ -173,7 +173,7 @@ func TestSharedSRS(t *testing.T) {
 	wait(bob, "viper")
 	say(ann, 1, batumi.Freqs(svcGround)[0], "Batumi Ground, Ann, request taxi.")
 	wait(ann, "holding point")
-	// Une personne tient le sol : Ogma se tait et propose, puis dit sur demande.
+	// A person holds ground: Ogma stays silent and suggests, then speaks on request.
 	a.mu.Lock()
 	a.controlCmd(`{"do":"hold","svc":"ground","on":true}`)
 	n := len(a.log)
@@ -183,14 +183,14 @@ func TestSharedSRS(t *testing.T) {
 	a.mu.Lock()
 	for _, x := range a.log[n:] {
 		if x.Who == "atc" {
-			t.Errorf("Ogma parle sur une position tenue : %s", x.Text)
+			t.Errorf("Ogma speaks on a held position: %s", x.Text)
 		}
 	}
 	if len(a.control.asks) == 0 {
-		t.Error("aucune proposition")
+		t.Error("no suggestion")
 	} else {
 		k := a.control.asks[0]
-		t.Logf("proposition : %s, %s", k.key, k.text)
+		t.Logf("suggestion: %s, %s", k.key, k.text)
 		if err := a.controlCmd(fmt.Sprintf(`{"do":"say","id":%d,"text":"Viper 2-1, hold position, a truck is crossing."}`, k.id)); err != nil {
 			t.Error(err)
 		}
@@ -200,13 +200,13 @@ func TestSharedSRS(t *testing.T) {
 	a.mu.Lock()
 	a.controlCmd(`{"do":"hold","svc":"ground","on":false}`)
 	a.mu.Unlock()
-	say(bob, 2, 251, "Fox two, fox two, splash one bandit.") // hors ATC : ignoré
+	say(bob, 2, 251, "Fox two, fox two, splash one bandit.") // not for ATC: ignored
 	time.Sleep(3 * time.Second)
 	a.mu.Lock()
 	for _, x := range a.log {
 		t.Logf("%s %s [%s] %s", x.Who, x.Text, x.Note, x.Lost)
 		if strings.Contains(strings.ToLower(x.Text), "splash") {
-			t.Error("message privé transcrit")
+			t.Error("private message transcribed")
 		}
 	}
 	t.Logf("%+v", a.sh.view())

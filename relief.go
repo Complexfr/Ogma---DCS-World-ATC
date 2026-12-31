@@ -10,9 +10,9 @@ import (
 	"time"
 )
 
-// Relief des théâtres : point haut de chaque maille de 0,05 degré, arrondi vers
-// le haut par pas de 40 m. Tiré des données publiques « Terrain Tiles » : DCS
-// peut s'en écarter, d'où les marges.
+// Terrain relief of the theatres: highest point of each 0.05 degree cell, rounded
+// up in 40 m steps. Taken from the public "Terrain Tiles" data: DCS may differ
+// from it, hence the margins.
 //
 //go:embed assets/relief.json
 var reliefJSON []byte
@@ -49,7 +49,7 @@ var reliefs = func() map[string]*reliefMap {
 	return m
 }()
 
-// at donne le point haut de la maille, en pieds.
+// at returns the highest point of the cell, in feet.
 func (r *reliefMap) at(lat, lon float64) (float64, bool) {
 	i, j := int(math.Floor((lat-r.lat)/reliefStep)), int(math.Floor((lon-r.lon)/reliefStep))
 	if i < 0 || j < 0 || i >= r.h || j >= r.w {
@@ -58,8 +58,8 @@ func (r *reliefMap) at(lat, lon float64) (float64, bool) {
 	return float64(r.cell[i*r.w+j]) * reliefUnit / ft, true
 }
 
-// high cherche le point haut dans un rectangle : de a à b mètres dans la
-// direction hdg depuis p, sur wide mètres de chaque côté.
+// high finds the highest point in a rectangle: from a to b metres in direction hdg
+// from p, over wide metres on each side.
 func (f *Airfield) high(p Vec, hdg, a, b, wide float64) (top float64, at Vec, ok bool) {
 	r := reliefs[f.Map]
 	if r == nil {
@@ -84,7 +84,7 @@ func (f *Airfield) high(p Vec, hdg, a, b, wide float64) (top float64, at Vec, ok
 	return
 }
 
-// around cherche le point haut autour d'une position.
+// around finds the highest point around a position.
 func (f *Airfield) around(p Vec, radius float64) (top float64, at Vec, ok bool) {
 	r := reliefs[f.Map]
 	if r == nil {
@@ -106,8 +106,8 @@ func (f *Airfield) around(p Vec, radius float64) (top float64, at Vec, ok bool) 
 	return
 }
 
-// clearFinal dit si le relief permet de guider vers une piste : autour des
-// étapes du guidage, sous le plan de descente et au palier d'interception.
+// clearFinal tells whether the relief allows vectoring to a runway: around the
+// vectoring legs, under the glide path and at the intercept level.
 func (f *Airfield) clearFinal(rwy string) bool {
 	hdg := norm360(f.RwyHdg(rwy) + 180)
 	thr := f.From(rwy, 0, 0)
@@ -127,7 +127,7 @@ func (f *Airfield) clearFinal(rwy string) bool {
 
 func up500(v float64) int { return int(math.Ceil(v/500) * 500) }
 
-// mva relève une altitude de guidage au-dessus du relief de la prochaine étape.
+// mva raises a vectoring altitude above the relief of the next leg.
 func (e *Engine) mva(o *Track, hdg float64, base int) int {
 	top, _, ok := e.F.high(o.Pos, hdg, -2*nm, 9*nm, 3*nm)
 	if !ok {
@@ -136,8 +136,8 @@ func (e *Engine) mva(o *Track, hdg float64, base int) int {
 	return max(base, up500(top+1000))
 }
 
-// intercept est le palier donné pour rejoindre l'axe : 2000 pieds au-dessus du
-// terrain, plus haut si le relief l'exige, toujours sous le plan de descente.
+// intercept is the level given to join the centreline: 2000 feet above the
+// airfield, higher if the relief requires it, always below the glide path.
 func (e *Engine) intercept(p *Pilot, o *Track) int {
 	alt := e.vecFt(2000)
 	d, _ := e.F.Rel(p.Rwy, o.Pos)
@@ -149,7 +149,7 @@ func (e *Engine) intercept(p *Pilot, o *Track) int {
 	return alt
 }
 
-// above relève une altitude au-dessus du relief voisin d'un point.
+// above raises an altitude above the relief near a point.
 func (e *Engine) above(p Vec, radius float64, base int) int {
 	if top, _, ok := e.F.around(p, radius); ok {
 		return max(base, up500(top+1000))
@@ -157,13 +157,13 @@ func (e *Engine) above(p Vec, radius float64, base int) int {
 	return base
 }
 
-// missedAlt est l'altitude de remise de gaz, du côté du circuit.
+// missedAlt is the go-around altitude, on the pattern side.
 func (e *Engine) missedAlt(rwy string) int {
 	c := e.F.Center().Add(dirVec(e.F.RwyHdg(rwy) + 90*float64(e.F.PatternSide(rwy))).Mul(5 * nm))
 	return e.above(c, 5*nm, e.vecFt(3000))
 }
 
-// lowest est l'altitude minimale autour d'un avion, avec 1000 pieds de marge.
+// lowest is the minimum altitude around an aircraft, with a 1000 foot margin.
 func (e *Engine) lowest(o *Track) int {
 	low := e.vecFt(1000)
 	if top, _, ok := e.F.around(o.Pos, 6*nm); ok && o.Pos.Sub(e.F.Center()).Len() > 6*nm {
@@ -172,7 +172,7 @@ func (e *Engine) lowest(o *Track) int {
 	return low
 }
 
-// safeAlt répond à une question sur le relief.
+// safeAlt answers a question about the relief.
 func (e *Engine) safeAlt(p *Pilot) {
 	pos, from := e.F.Center(), "of "+e.F.Name
 	if o := e.track(p); o != nil && !o.Ground {
@@ -187,21 +187,21 @@ func (e *Engine) safeAlt(p *Pilot) {
 	e.say(p, "", "", "minimum safe altitude %s within 25 miles %s, highest ground %d feet, %s %s", e.safeLvl(up500(top+1000)), from, round(top, 100), miles(v.Len()), cardinal(v.Hdg()))
 }
 
-// lowAlert prévient un avion guidé ou aux instruments qui descend vers le relief.
+// lowAlert warns a vectored or IFR aircraft descending towards the relief.
 func (e *Engine) lowAlert(p *Pilot, o *Track) {
 	if o.Ground || o.GS < 80 || !p.Vector && !p.IFR.Fix && !(p.IFR.On && (p.Phase == phEnroute || p.Phase == phInbound || p.Phase == phDep)) {
 		return
 	}
 	if o.Pos.Sub(e.F.Center()).Len() < 6*nm || p.IFR.Fix && e.onAxis(p, o, 1) {
-		return // au départ ou en finale
+		return // departing or on final
 	}
 	top, _, ok := e.F.high(o.Pos, o.Trk, 0, o.GS*kt*60, 300)
 	low := o.AltFt + math.Min(0, o.VS)*0.5
 	if e.Now().Sub(p.lastAt) < 25*time.Second {
-		low = o.AltFt // il est encore en train d'appliquer la dernière consigne
+		low = o.AltFt // it is still carrying out the last instruction
 	}
 	if v := float64(p.vecAlt) - 200; v > 0 && o.AltFt > v {
-		low = math.Max(low, v) // une descente demandée s'arrête à l'altitude donnée
+		low = math.Max(low, v) // a requested descent stops at the given altitude
 	}
 	if !ok || low > top+300 || !e.once(p, "low", time.Minute) {
 		return

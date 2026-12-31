@@ -7,10 +7,18 @@ import (
 	"testing"
 )
 
+func changelogEN(t *testing.T) string {
+	b, err := os.ReadFile("CHANGELOG.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
 func TestNews(t *testing.T) {
 	all := readNews(changelog)
 	if len(all) == 0 || all[0].Version != version || len(all[0].Parts) == 0 {
-		t.Fatalf("le journal ne commence pas par la version %s", version)
+		t.Fatalf("the changelog does not start with version %s", version)
 	}
 	for _, n := range all {
 		k := 0
@@ -18,42 +26,51 @@ func TestNews(t *testing.T) {
 			k += len(p.Items)
 		}
 		if k == 0 {
-			t.Error("version sans nouveauté :", n.Version)
+			t.Error("version without news:", n.Version)
+		}
+	}
+	en := readNews(changelogEN(t))
+	if len(en) != len(all) {
+		t.Fatalf("CHANGELOG.md has %d versions, CHANGELOG.fr.md %d", len(en), len(all))
+	}
+	for i := range en {
+		if en[i].Version != all[i].Version {
+			t.Errorf("CHANGELOG.md: version %s instead of %s", en[i].Version, all[i].Version)
 		}
 	}
 	load := func(dir string) *App { a := &App{dir: dir}; a.loadSeen(); return a }
 	show := func(a *App) (bool, int) { n := a.news(); return n["show"].(bool), len(n["list"].([]newsVersion)) }
 
-	d := t.TempDir() // première installation
+	d := t.TempDir() // first install
 	if s, _ := show(load(d)); s {
-		t.Error("annoncée à la première installation")
+		t.Error("announced on first install")
 	}
-	d = t.TempDir() // mise à jour depuis une version sans ce fichier
+	d = t.TempDir() // update from a version without this file
 	os.WriteFile(filepath.Join(d, "config.json"), []byte("{}"), 0o644)
 	a := load(d)
 	if s, n := show(a); !s || n != 1 {
-		t.Error("mise à jour non annoncée", s, n)
+		t.Error("update not announced", s, n)
 	}
 	if s, _ := show(load(d)); !s {
-		t.Error("oubliée avant d'avoir été vue")
+		t.Error("forgotten before being seen")
 	}
 	a.markSeen()
 	if s, n := show(load(d)); s || n != 1 {
-		t.Error("annoncée deux fois", s, n)
+		t.Error("announced twice", s, n)
 	}
-	os.WriteFile(a.seenFile(), []byte("0.31.0\n"), 0o644) // plusieurs versions sautées
+	os.WriteFile(a.seenFile(), []byte("0.31.0\n"), 0o644) // several versions skipped
 	if s, n := show(load(d)); !s || n < 3 {
-		t.Error("versions sautées absentes", s, n)
+		t.Error("skipped versions missing", s, n)
 	}
-	os.WriteFile(a.seenFile(), []byte("99.0.0\n"), 0o644) // retour à une version plus ancienne
+	os.WriteFile(a.seenFile(), []byte("99.0.0\n"), 0o644) // back to an older version
 	if s, _ := show(load(d)); s {
-		t.Error("annoncée après un retour en arrière")
+		t.Error("announced after a downgrade")
 	}
 }
 
 func TestWindowPage(t *testing.T) {
 	p := string(windowPage())
 	if !strings.Contains(p, "<title>"+winTitle+"</title>") || !strings.Contains(p, `id="ver">`+version+"<") {
-		t.Error("version absente de la fenêtre")
+		t.Error("version missing from the window")
 	}
 }

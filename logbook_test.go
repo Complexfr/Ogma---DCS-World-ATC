@@ -14,7 +14,7 @@ func logApp(t *testing.T) *App {
 	return a
 }
 
-// Un tour de piste complet, avec la radio, s'inscrit au carnet.
+// A complete traffic pattern, with the radio, goes into the logbook.
 func TestLogbookCircuit(t *testing.T) {
 	a := logApp(t)
 	a.e.Grade = func(p *Pilot, g Grade) { a.graded(g) }
@@ -42,14 +42,14 @@ func TestLogbookCircuit(t *testing.T) {
 	}
 	t.Logf("%+v", a.lb.l[0])
 	if b := loadLogbook(a.dir); len(b.l) != 1 {
-		t.Error("carnet non relu")
+		t.Error("logbook not read back")
 	}
 }
 
 func TestLogbookScores(t *testing.T) {
 	a := logApp(t)
-	a.logLanding("Batumi", -200, 3) // sans radio : rien
-	a.leg = leg{sum: 27, n: 3}      // sans autorisation
+	a.logLanding("Batumi", -200, 3) // no radio: nothing
+	a.leg = leg{sum: 27, n: 3}      // without clearance
 	a.logLanding("Batumi", -200, 3)
 	if len(a.lb.l) != 1 || a.lb.l[0].Score >= lbPass || !strings.Contains(a.lb.l[0].Text, "sans autorisation") {
 		t.Fatalf("%+v", a.lb.l)
@@ -58,7 +58,7 @@ func TestLogbookScores(t *testing.T) {
 		a.leg = leg{sum: 27, n: 3, clear: true}
 		a.logLanding("Batumi", -200, 3)
 		if a.lb.state(qualifs[0], time.Now()).Got != nil {
-			t.Fatal("validé sur un seul terrain, essai", i)
+			t.Fatal("qualified on a single airfield, attempt", i)
 		}
 	}
 	a.leg = leg{sum: 27, n: 3, clear: true}
@@ -72,14 +72,14 @@ func TestLogbookScores(t *testing.T) {
 		a.logLanding("Batumi", -300, 5)
 	}
 	if a.lb.state(qualifs[1], time.Now()).Got == nil {
-		t.Error("IFR non validé")
+		t.Error("IFR not qualified")
 	}
 	a.cfg.Source = "sim"
 	n := len(a.lb.l)
 	a.leg = leg{sum: 27, n: 3, clear: true}
 	a.logLanding("Batumi", -200, 3)
 	if len(a.lb.l) != n {
-		t.Error("la simulation compte")
+		t.Error("the simulation counts")
 	}
 	a.cfg.Source = "dcs"
 	for _, g := range []string{"O K pass", "fair pass", "no grade", ""} {
@@ -88,7 +88,7 @@ func TestLogbookScores(t *testing.T) {
 		t.Logf("%+v", a.lb.l[len(a.lb.l)-1])
 	}
 	if a.lb.state(qualifs[2], time.Now()).Done != 2 {
-		t.Error("appontages validés")
+		t.Error("carrier landings qualified")
 	}
 }
 
@@ -114,13 +114,13 @@ func TestLogbookTanker(t *testing.T) {
 		} else if x.n > 0 {
 			t.Logf("%+v", a.lb.l[0])
 			if a.lb.l[0].Score < 7 {
-				t.Error("note trop basse")
+				t.Error("grade too low")
 			}
 		}
 	}
 }
 
-// La note de Paddles se relit dans sa phrase.
+// Paddles' grade can be read back from the phrase.
 func TestPassMark(t *testing.T) {
 	s := Pass{start: time.Now(), end: time.Now().Add(16 * time.Second), n: [3]int{4, 4, 4}}
 	if m := s.mark(); m != "O K pass" {

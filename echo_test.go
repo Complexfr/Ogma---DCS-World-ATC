@@ -10,9 +10,9 @@ import (
 	"time"
 )
 
-// Avec OGMA_ECHO=1, le pilote des essais collationne chaque message de l'ATC,
-// de plusieurs façons. L'ATC doit se taire et rien ne doit changer : tous les
-// autres essais doivent donc encore passer.
+// With OGMA_ECHO=1, the test pilot reads back every ATC message, in several ways.
+// ATC must stay silent and nothing must change: all the other tests must therefore
+// still pass.
 var (
 	echoOn  = os.Getenv("OGMA_ECHO") != ""
 	echoMu  sync.Mutex
@@ -64,7 +64,7 @@ func echo(e *Engine, p *Pilot, keep *string) {
 	}
 }
 
-// Retour du vol du 27/12 : consigne répétée prise pour un compte rendu.
+// Feedback from the flight of 27/12: repeated instruction taken for a report.
 func TestReportEcho(t *testing.T) {
 	r := newRig(t, "inbound")
 	r.p.Svc, r.p.Phase = svcMilitary, phEnroute
@@ -105,7 +105,7 @@ func TestTransition(t *testing.T) {
 	r := newRig(t, "inbound")
 	r.e.QNH = 1013.25
 	if r.e.ta() != 7000 || r.e.tl() != 90 {
-		t.Error("Batoumi", r.e.ta(), r.e.tl())
+		t.Error("Batumi", r.e.ta(), r.e.tl())
 	}
 	for v, want := range map[int]string{5000: "5000 feet", 7000: "7000 feet", 8000: "flight level 090", 15000: "flight level 150"} {
 		if g := r.e.lvl(v); g != want {
@@ -118,7 +118,7 @@ func TestTransition(t *testing.T) {
 	}
 	r.hear("Colt 1-1, say transition level")
 	r.want("transition altitude 7000 feet, transition level 090, ")
-	// Pression basse : le niveau monte, et protège toujours du relief.
+	// Low pressure: the level goes up, and still protects from terrain.
 	r.e.QNH = 960
 	if r.e.tl() != 95 || r.e.safeLvl(10000) != "flight level 115" {
 		t.Error(r.e.tl(), r.e.safeLvl(10000))
@@ -129,13 +129,13 @@ func TestTransition(t *testing.T) {
 	pass := func(alt, vs float64) string { o.AltFt, o.VS = alt, vs; en, _ := r.e.transition(r.p); return en }
 	pass(3000, 2000)
 	if s := pass(7100, 2000); !strings.Contains(s, "set 29.92") {
-		t.Error("montée", s)
+		t.Error("climb", s)
 	}
 	if s := pass(9500, 2000); s != "" {
-		t.Error("répété", s)
+		t.Error("repeated", s)
 	}
 	if s := pass(8700, -2000); !strings.Contains(s, "set altimeter 29.92") {
-		t.Error("descente", s)
+		t.Error("descent", s)
 	}
 	o.AltFt = 15000
 	r.p.IFR.On = true
@@ -166,8 +166,8 @@ func TestTransition(t *testing.T) {
 	}
 }
 
-// Demandes d'information simples, telles que dites et telles qu'entendues,
-// auprès de chaque contrôleur (retour du vol du 27/12).
+// Simple information requests, as said and as heard, with each controller
+// (feedback from the flight of 27/12).
 func TestInfoAsks(t *testing.T) {
 	asks := map[string][]string{
 		"QNH 1013":         {"say QNH", "request QNH", "what's the QNH", "confirm QNH", "say again QNH", "say again the altimeter", "request altimeter", "give me the QNH please", "QNH", "say Queen H", "request Q and H", "request queen age", "requests cue n h", "can I have the QNH", "altimeter setting"},
@@ -188,7 +188,7 @@ func TestInfoAsks(t *testing.T) {
 				r.now = r.now.Add(time.Second)
 				r.last = ""
 				says := []string{"Colt 1-1, " + x}
-				if i%2 == 0 { // premier contact, puis en cours d'échange
+				if i%2 == 0 { // first contact, then mid-exchange
 					says = append(says, "Call twenty one, "+x)
 				}
 				for _, s := range says {
@@ -210,7 +210,7 @@ func TestInfoAsks(t *testing.T) {
 			}
 		}
 	}
-	// « Cultureman, confirm » répond bien à « confirm overhead break ».
+	// "Cultureman, confirm" does answer "confirm overhead break".
 	r := newRig(t, "inbound")
 	r.p.confirm = &Parsed{Intent: "overhead", Score: 1}
 	r.p.last = "confirm overhead break"

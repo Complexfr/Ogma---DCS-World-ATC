@@ -12,19 +12,19 @@ import (
 	"time"
 )
 
-// Mode Partagé : un ATC pour tous les joueurs d'un serveur SRS. Chaque joueur a
-// son moteur, qui voit les autres comme du trafic. Seul l'hôte lance Ogma.
+// Shared mode: one ATC for all the players of an SRS server. Each player has their
+// own engine, which sees the others as traffic. Only the host runs Ogma.
 
 type seat struct {
 	peer   srsPeer
-	id     string // identifiant de l'avion chez DCS, une fois trouvé
+	id     string // aircraft identifier in DCS, once found
 	eng    *Engine
-	unit   uint32    // numéro de l'avion chez DCS
-	mates  []srsPeer // autres joueurs du même avion
-	host   bool      // le joueur de ce PC : son moteur est celui de la fenêtre
-	on     tuning    // dernière fréquence employée
+	unit   uint32    // aircraft number in DCS
+	mates  []srsPeer // other players in the same aircraft
+	host   bool      // the player on this PC: their engine is the window's
+	on     tuning    // last frequency used
 	talked time.Time
-	chat   string // identifiant dans le chat du jeu
+	chat   string // identifier in the game chat
 	chatAt time.Time
 	missed time.Time
 }
@@ -32,7 +32,7 @@ type seat struct {
 type seenObs struct {
 	o    Obs
 	at   time.Time
-	link bool // position donnée par un autre Ogma
+	link bool // position given by another Ogma
 }
 
 type atisRun struct {
@@ -41,7 +41,7 @@ type atisRun struct {
 }
 
 type Shared struct {
-	verTold map[string]bool // Ogma d'une autre version déjà signalés
+	verTold map[string]bool // Ogmas of another version already reported
 	a       *App
 	net     *srsNet
 	seats   map[string]*seat
@@ -53,13 +53,13 @@ type Shared struct {
 	runs    map[tuning]*atisRun
 
 	vote   election
-	told   string   // dernier contrôleur annoncé
-	shared int      // avions connus par les autres Ogma
-	grp    *friends // mode entre amis, nil en Partagé
-	talks  []*Talk  // échanges des autres avions, à émettre
+	told   string   // last controller announced
+	shared int      // aircraft known by the other Ogmas
+	grp    *friends // with friends mode, nil in Shared
+	talks  []*Talk  // exchanges of the other aircraft, to be transmitted
 }
 
-// setShared ouvre ou ferme le mode Partagé selon les réglages (verrou tenu).
+// setShared opens or closes Shared mode according to the settings (lock held).
 func (a *App) setShared() {
 	if a.sh != nil {
 		a.sh.net.Close()
@@ -128,7 +128,7 @@ func (x *seat) is(o Obs) bool {
 
 func itoa(n uint32) string { return strconv.FormatUint(uint64(n), 10) }
 
-// names tire du pseudo les indicatifs acceptés : « Viper 1-1 | Bob » en a deux.
+// names extracts the accepted callsigns from the nickname: "Viper 1-1 | Bob" has two.
 func seatNames(name string) []string {
 	var l []string
 	for _, x := range append([]string{name}, strings.FieldsFunc(name, func(r rune) bool { return strings.ContainsRune("|/,;", r) })...) {
@@ -139,7 +139,7 @@ func seatNames(name string) []string {
 	if len(l) == 0 {
 		l = []string{"station"}
 	}
-	// « Viper 2-1 » avant « Bob » : l'ATC répond avec un indicatif.
+	// "Viper 2-1" before "Bob": ATC answers with a callsign.
 	slices.SortStableFunc(l, func(a, b string) int {
 		num := func(s string) int { return map[bool]int{true: 0, false: 1}[strings.ContainsAny(s, "0123456789")] }
 		return num(a) - num(b)
@@ -147,7 +147,7 @@ func seatNames(name string) []string {
 	return l
 }
 
-// seat donne la place d'un joueur, en la créant au premier message (verrou tenu).
+// seat returns a player's seat, creating it on the first message (lock held).
 func (s *Shared) seat(peer srsPeer) *seat {
 	k := s.key(peer)
 	if x := s.seats[k]; x != nil {
@@ -158,7 +158,7 @@ func (s *Shared) seat(peer srsPeer) *seat {
 		}
 		return x
 	}
-	if s.withHost(peer) { // dans l'avion de l'hôte, qui n'a pas encore parlé
+	if s.withHost(peer) { // in the host's aircraft, and has not spoken yet
 		x := s.hostSeat()
 		if h := s.key(x.peer); s.seats[h] != x {
 			s.seats[hostKey] = x
@@ -182,7 +182,7 @@ func (s *Shared) seat(peer srsPeer) *seat {
 	e := newEngine(f)
 	x.eng = e
 	n := seatNames(peer.Name)
-	for _, p := range x.mates { // un vrai indicatif, s'il y en a un à bord
+	for _, p := range x.mates { // a real callsign, if there is one on board
 		if l := seatNames(p.Name); !strings.ContainsAny(n[0], "0123456789") && strings.ContainsAny(l[0], "0123456789") {
 			n = append(l[:1:1], n...)
 		}
@@ -214,7 +214,7 @@ func (s *Shared) seat(peer srsPeer) *seat {
 	return x
 }
 
-// isHost reconnaît le joueur assis devant ce PC.
+// isHost recognises the player sitting at this PC.
 func (a *App) isHost(p srsPeer) bool {
 	named := func(p srsPeer) bool {
 		k := pilotKey(p.Name)
@@ -226,8 +226,8 @@ func (a *App) isHost(p srsPeer) bool {
 	if u := planeOf(p); u == 0 || u != a.ownPlane() {
 		return false
 	}
-	// Dans mon avion sous un autre nom : c'est moi, sauf si SRS m'a déjà trouvé
-	// ailleurs, ou si DCS y voit quelqu'un d'autre.
+	// In my aircraft under another name: it is me, unless SRS has already found me
+	// elsewhere, or DCS sees someone else in it.
 	k := pilotKey(p.Name)
 	return !slices.ContainsFunc(a.aboard, func(n string) bool { return pilotKey(n) == k }) && (a.sh == nil || !slices.ContainsFunc(a.sh.net.Peers(), named))
 }
@@ -240,7 +240,7 @@ func (s *Shared) feed(x *seat, o Obs, at time.Time) {
 	x.eng.Tr.Put(o, at)
 }
 
-// put distribue une position reçue de DCS à tous les joueurs (verrou tenu).
+// put distributes a position received from DCS to all players (lock held).
 func (s *Shared) put(o Obs, now time.Time, ship bool) {
 	if ship {
 		s.ships[o.ID] = seenObs{o: o, at: now}
@@ -259,7 +259,7 @@ func (s *Shared) put(o Obs, now time.Time, ship bool) {
 	}
 }
 
-// weather recopie le vent et la pression connus de l'hôte.
+// weather copies the wind and pressure known by the host.
 func (s *Shared) weather(e *Engine) {
 	m := s.a.e
 	e.Missions, e.Slips, e.Relief = m.Missions, m.Slips, m.Relief
@@ -272,7 +272,7 @@ func (s *Shared) weather(e *Engine) {
 	e.WindDir = norm360(m.WindDir + m.F.GridVar - e.F.GridVar)
 }
 
-// atcFreq dit si une fréquence appartient à l'ATC sur ce théâtre.
+// atcFreq tells whether a frequency belongs to ATC on this theatre.
 func atcFreq(e *Engine, mhz float64) bool {
 	m := e.F.Map
 	near := func(l []float64) bool {
@@ -315,7 +315,7 @@ var dcsCallsigns = strings.Fields("enfield springfield uzi colt dodge ford chevy
 
 var reSpokenCall = regexp.MustCompile(`\b([a-z]{3,12}) (\d)[ .]?(\d)?\b`)
 
-// learnCall retient un indicatif DCS dit à la radio par un autre joueur.
+// learnCall remembers a DCS callsign said on the radio by another player.
 func learnCall(text string) string {
 	var q Parsed
 	t := normalize(text, "", nil, &q)
@@ -331,7 +331,7 @@ func learnCall(text string) string {
 	return ""
 }
 
-// hear comprend un message vocal et le donne au moteur du joueur.
+// hear understands a voice message and passes it to the player's engine.
 func (s *Shared) hear(t talk) {
 	a := s.a
 	a.mu.Lock()
@@ -354,7 +354,7 @@ func (s *Shared) hear(t talk) {
 	for _, p := range s.net.Peers() {
 		if p.ClientGuid == t.guid && len(l) > 0 {
 			from = &p
-			// Hors de portée ou sur l'ATIS, personne n'écoute : ne rien transcrire.
+			// Out of range or on the ATIS, nobody is listening: do not transcribe anything.
 			x := s.seat(p)
 			s.remap(x, l)
 			if len(s.engine(x).listeners(l)) == 0 {
@@ -364,7 +364,7 @@ func (s *Shared) hear(t talk) {
 	}
 	a.mu.Unlock()
 	if from == nil || rec == nil || len(t.pcm) < srsRate*6/10 {
-		return // pas pour l'ATC : rien n'est transcrit ni gardé
+		return // not for ATC: nothing is transcribed or kept
 	}
 	start := time.Now()
 	text := strings.TrimSpace(rec.transcribe(t.pcm, srsRate))
@@ -376,7 +376,7 @@ func (s *Shared) hear(t talk) {
 	s.message(*from, text, note, l, on, "", &meta)
 }
 
-// message traite ce qu'un joueur a dit ou écrit.
+// message handles what a player said or wrote.
 func (s *Shared) message(p srsPeer, text, note string, l []float64, on tuning, chat string, m *voiceMeta) {
 	a := s.a
 	a.mu.Lock()
@@ -402,7 +402,7 @@ func (s *Shared) message(p srsPeer, text, note string, l []float64, on tuning, c
 	s.said(p, text, note, l, on, chat, m)
 }
 
-// used retient par où un joueur vient de parler.
+// used remembers where a player has just spoken from.
 func (s *Shared) used(x *seat, on tuning, chat string) {
 	x.talked = time.Now()
 	if on.Hz > 0 {
@@ -413,8 +413,8 @@ func (s *Shared) used(x *seat, on tuning, chat string) {
 	}
 }
 
-// remap met un joueur sur la bonne carte d'après sa fréquence. La carte trouvée
-// vaut pour tout le monde (verrou tenu).
+// remap puts a player on the right map based on their frequency. The map found
+// applies to everyone (lock held).
 func (s *Shared) remap(x *seat, l []float64) {
 	a := s.a
 	if x.host {
@@ -429,8 +429,8 @@ func (s *Shared) remap(x *seat, l []float64) {
 	}
 }
 
-// said donne au moteur d'un joueur ce qu'il a dit ; why dit pourquoi personne ne
-// l'a reçu (verrou tenu).
+// said passes what a player said to their engine; why tells why nobody received it
+// (lock held).
 func (s *Shared) said(p srsPeer, text, note string, l []float64, on tuning, chat string, m *voiceMeta) (why string) {
 	a, x := s.a, s.seat(p)
 	s.used(x, on, chat)
@@ -460,10 +460,10 @@ func (s *Shared) said(p srsPeer, text, note string, l []float64, on tuning, chat
 	return
 }
 
-// chat traite un message du chat du jeu écrit par un autre joueur.
+// chat handles a game chat message written by another player.
 func (s *Shared) chat(name, id, text string) {
 	if s.grp != nil {
-		return // chaque ami a son Ogma, les autres joueurs ne sont pas écoutés
+		return // each friend has their own Ogma, the other players are not listened to
 	}
 	p := srsPeer{Name: name}
 	var l []float64
@@ -478,7 +478,7 @@ func (s *Shared) chat(name, id, text string) {
 	s.message(p, text, "chat du jeu", l, tuning{}, id, nil)
 }
 
-// groupLoop traite les messages du groupe dès qu'ils arrivent.
+// groupLoop handles the group's messages as soon as they arrive.
 func (s *Shared) groupLoop() {
 	for {
 		select {
@@ -494,7 +494,7 @@ func (s *Shared) groupLoop() {
 	}
 }
 
-// tuned liste les fréquences de l'ATC réglées sur les radios d'un joueur.
+// tuned lists the ATC frequencies set on a player's radios.
 func (s *Shared) tuned(p srsPeer) (l []tuning) {
 	if p.RadioInfo == nil {
 		return nil
@@ -507,7 +507,7 @@ func (s *Shared) tuned(p srsPeer) (l []tuning) {
 	return
 }
 
-// svcFreqs donne toutes les fréquences de la position en contact.
+// svcFreqs returns all the frequencies of the station in contact.
 func (e *Engine) svcFreqs(p *Pilot) []float64 {
 	switch {
 	case sideSvc(p.Svc):
@@ -520,7 +520,7 @@ func (e *Engine) svcFreqs(p *Pilot) []float64 {
 	return e.F.Freqs(p.Svc)
 }
 
-// say émet la réponse de l'ATC à un joueur (verrou tenu).
+// say transmits the ATC reply to a player (lock held).
 func (s *Shared) say(x *seat, p *Pilot, text string) {
 	if s.grp != nil {
 		s.groupSay(x, p, text)
@@ -559,7 +559,7 @@ func (s *Shared) say(x *seat, p *Pilot, text string) {
 	})
 }
 
-// speak met un message en file sur une fréquence. done s'exécute verrou tenu.
+// speak queues a message on a frequency. done runs with the lock held.
 func (s *Shared) speak(side int, on tuning, text string, voice int, done func()) {
 	a := s.a
 	s.net.Say(side, on, func() []float32 {
@@ -580,13 +580,13 @@ func (s *Shared) speak(side int, on tuning, text string, voice int, done func())
 	})
 }
 
-// tick fait vivre les moteurs, une fois par seconde (verrou tenu).
+// tick keeps the engines running, once a second (lock held).
 func (s *Shared) tick(now time.Time) {
 	a := s.a
 	s.linkTick(now)
 	peers := s.peers()
 	if !s.active() {
-		peers = nil // un autre contrôle : aucune radio écoutée
+		peers = nil // another one is controlling: no radio listened to
 	}
 	s.crewTick(peers, now)
 	want := map[int][]tuning{}
@@ -607,7 +607,7 @@ func (s *Shared) tick(now time.Time) {
 	if s.grp == nil {
 		s.net.Listen(want)
 	} else {
-		clear(atis) // chacun l'entend de son propre Ogma
+		clear(atis) // everyone hears it from their own Ogma
 	}
 	for id, w := range s.world {
 		if now.Sub(w.at) > 15*time.Second {
@@ -619,7 +619,7 @@ func (s *Shared) tick(now time.Time) {
 			delete(s.ships, id)
 		}
 	}
-	// Ogma sur un serveur sans pilote : le théâtre vient du premier joueur vu.
+	// Ogma on a server without a pilot: the theatre comes from the first player seen.
 	if a.e.Tr.Own == nil && a.cfg.Source == "dcs" && a.cfg.Field == "" {
 		for _, w := range s.world {
 			if f, d := nearestMap(w.o.Lat, w.o.Lon, a.e.Theatre.Map, a.e.F.Map); f.Map != a.e.F.Map && d < 200*nm {
@@ -657,7 +657,7 @@ func (s *Shared) tick(now time.Time) {
 			e.Plan = a.enginePlan(f)
 		}
 		e.Tick()
-		if a.e.Theatre.Sure { // tout le monde vole sur la même carte
+		if a.e.Theatre.Sure { // everyone flies on the same map
 			e.Theatre = a.e.Theatre
 		} else if a.e.Tr.Own != nil {
 			e.Theatre = Theatre{Map: a.e.F.Map}
@@ -670,8 +670,8 @@ func (s *Shared) tick(now time.Time) {
 	}
 }
 
-// iaSeat laisse l'ATC d'un joueur commander les avions IA de la partie, quand
-// elle tourne sur ce PC (verrou tenu). airTalk fait entendre l'échange.
+// iaSeat lets a player's ATC command the game's AI aircraft, when the game runs on
+// this PC (lock held). airTalk makes the exchange heard.
 func (s *Shared) iaSeat(x *seat, e *Engine) {
 	e.Order, e.Human = nil, nil
 	if s.active() && s.a.iaMay() {
@@ -689,7 +689,7 @@ func later(a, b time.Time) time.Time {
 	return b
 }
 
-// atisOn lit l'ATIS en boucle tant qu'un joueur l'écoute.
+// atisOn reads the ATIS in a loop as long as a player is listening to it.
 func (s *Shared) atisOn(t tuning, side int, now time.Time) {
 	r := s.runs[t]
 	if r == nil {
@@ -713,15 +713,15 @@ func (s *Shared) atisOn(t tuning, side int, now time.Time) {
 	s.speak(side, t, text, e.voiceOf(&Pilot{Svc: "atis"}), func() { r.busy, r.next = false, time.Now().Add(4*time.Second) })
 }
 
-// view décrit le mode Partagé pour la fenêtre (verrou tenu).
+// view describes Shared mode for the window (lock held).
 func (s *Shared) view() map[string]any {
 	ok, err := s.net.State()
 	type pl struct {
 		Name string `json:"name"`
-		On   string `json:"on"`             // positions à l'écoute de ses radios
-		Seen bool   `json:"seen"`           // avion trouvé dans DCS
-		Hot  bool   `json:"hot"`            // en contact
-		With string `json:"with,omitempty"` // même avion que
+		On   string `json:"on"`             // stations listening to their radios
+		Seen bool   `json:"seen"`           // aircraft found in DCS
+		Hot  bool   `json:"hot"`            // in contact
+		With string `json:"with,omitempty"` // same aircraft as
 	}
 	l := []pl{}
 	for _, p := range s.peers() {
@@ -778,7 +778,7 @@ func (a *App) sharedView() any {
 	return v
 }
 
-// hostSeat est la place du joueur de ce PC (verrou tenu).
+// hostSeat is the seat of the player on this PC (lock held).
 func (s *Shared) hostSeat() *seat {
 	for _, x := range s.seats {
 		if x.host {
@@ -786,7 +786,7 @@ func (s *Shared) hostSeat() *seat {
 		}
 	}
 	for _, p := range s.net.Peers() {
-		if s.grp == nil && s.a.isHost(p) { // entre amis, le client SRS du joueur ne compte pas
+		if s.grp == nil && s.a.isHost(p) { // with friends, the player's SRS client does not count
 			return s.seat(p)
 		}
 	}

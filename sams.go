@@ -9,9 +9,9 @@ import (
 	"time"
 )
 
-// Menaces sol-air : portées de tir des unités de DCS (données publiques de
-// pydcs, en mètres), alerte avant l'entrée, puis route de contournement.
-// L'artillerie légère et les missiles portables restent inconnus de l'AWACS.
+// Surface-to-air threats: firing ranges of DCS units (public pydcs data, in
+// metres), warning before entry, then a route around. Light AAA and portable
+// missiles stay unknown to the AWACS.
 
 var samKinds = []struct {
 	key, name string
@@ -22,11 +22,11 @@ var samKinds = []struct {
 	{"Tor 9A331", "S A 15", 12000}, {"Osa 9A33 ln", "S A 8", 10300}, {"M48 Chaparral", "Chaparral", 8500}, {"2S6 Tunguska", "S A 19", 8000}, {"Roland ADS", "Roland", 8000}, {"rapier_fsa_launcher", "Rapier", 6800},
 }
 
-// Sam est un site : les lanceurs voisins du même système n'en font qu'un.
+// Sam is a site: neighbouring launchers of the same system count as one.
 type Sam struct {
 	Name  string
 	Pos   Vec
-	Reach float64 // mètres
+	Reach float64 // metres
 	id    string
 }
 
@@ -67,7 +67,7 @@ func (s Sam) text(e *Engine) string {
 	return fmt.Sprintf("%s bears %s, %s, threat range %s", s.Name, e.mag(v.Hdg()), miles(v.Len()), miles(s.Reach))
 }
 
-// samWatch prévient avant l'entrée dans une zone de tir, puis donne la sortie.
+// samWatch warns before entry into a firing zone, then gives the way out.
 func (e *Engine) samWatch(p *Pilot, quiet bool) bool {
 	o := e.Tr.Own
 	if !quiet || o == nil || o.Ground || o.GS < 60 || !e.Tr.SeesOthers {
@@ -84,7 +84,7 @@ func (e *Engine) samWatch(p *Pilot, quiet bool) bool {
 			}
 			continue
 		}
-		// Entrée prévue dans les 90 secondes sur la route actuelle.
+		// Entry expected within 90 seconds on the current track.
 		vel := dirVec(o.Trk).Mul(o.GS * kt)
 		tm := clamp(v.Dot(vel)/math.Max(1, vel.Dot(vel)), 0, 90)
 		if v.Sub(vel.Mul(tm)).Len() < s.Reach*1.05 && e.once(p, "sam"+s.id, 4*time.Minute) {
@@ -92,7 +92,7 @@ func (e *Engine) samWatch(p *Pilot, quiet bool) bool {
 			h, best := v.Hdg()+half, 400.0
 			for _, x := range []float64{v.Hdg() + half, v.Hdg() - half} {
 				c := math.Abs(angDiff(x, o.Trk))
-				for _, y := range l { // éviter un autre site
+				for _, y := range l { // avoid another site
 					if y.id != s.id && e.crosses(o.Pos, o.Pos.Add(dirVec(x).Mul(v.Len())), y.Pos, y.Reach) {
 						c += 200
 					}
@@ -108,7 +108,7 @@ func (e *Engine) samWatch(p *Pilot, quiet bool) bool {
 	return false
 }
 
-// crosses dit si le segment a-b passe dans un cercle.
+// crosses tells whether segment a-b passes through a circle.
 func (e *Engine) crosses(a, b, c Vec, r float64) bool {
 	d := b.Sub(a)
 	k := clamp(c.Sub(a).Dot(d)/math.Max(1, d.Dot(d)), 0, 1)
@@ -127,8 +127,9 @@ func (h gridHeap) Swap(i, j int)      { h[i], h[j] = h[j], h[i] }
 func (h *gridHeap) Push(x any)        { *h = append(*h, x.(gridNode)) }
 func (h *gridHeap) Pop() any          { o := *h; x := o[len(o)-1]; *h = o[:len(o)-1]; return x }
 
-// saferoute trouve une route qui évite les zones de tir. ok est faux si l'arrivée
-// ou toute route passe dans l'une d'elles : la moins exposée est alors rendue.
+// saferoute finds a route that avoids the firing zones. ok is false if the
+// destination or every route is inside one of them: the least exposed is then
+// returned.
 func (e *Engine) saferoute(from, to Vec, l []Sam) (route []Vec, ok bool) {
 	free := func(a, b Vec) bool {
 		for _, s := range l {
@@ -198,7 +199,7 @@ func (e *Engine) saferoute(from, to Vec, l []Sam) (route []Vec, ok bool) {
 		cells[i], cells[j] = cells[j], cells[i]
 	}
 	cells[0], cells[len(cells)-1] = from, to
-	// Garder le moins de virages possible.
+	// Keep as few turns as possible.
 	route = []Vec{from}
 	for i := 0; i < len(cells)-1; {
 		j := len(cells) - 1
@@ -208,7 +209,7 @@ func (e *Engine) saferoute(from, to Vec, l []Sam) (route []Vec, ok bool) {
 		route = append(route, cells[j])
 		i = j
 	}
-	if len(route) > 8 { // enfermé dans une zone : la route directe, déclarée dangereuse
+	if len(route) > 8 { // trapped inside a zone: the direct route, declared dangerous
 		return []Vec{from, to}, false
 	}
 	ok = true
@@ -218,7 +219,7 @@ func (e *Engine) saferoute(from, to Vec, l []Sam) (route []Vec, ok bool) {
 	return route, ok
 }
 
-// samAsk traite « any threats » et « safe route to… ».
+// samAsk handles "any threats" and "safe route to…".
 func (e *Engine) samAsk(p *Pilot, in, norm string) bool {
 	if in != "sams" && in != "saferoute" {
 		return false
@@ -278,7 +279,7 @@ func (e *Engine) samAsk(p *Pilot, in, norm string) bool {
 
 type geo struct{ Lat, Lon float64 }
 
-// routeTurn rappelle le virage au point suivant de la route sûre.
+// routeTurn calls the turn to the next point of the safe route.
 func (e *Engine) routeTurn(p *Pilot, quiet bool) bool {
 	o := e.Tr.Own
 	if len(e.Route) < 2 || e.routeMap != e.F.Map || o == nil || o.Ground {

@@ -1,6 +1,6 @@
 # Ogma：DCS World 语音空中交通管制员
 
-[Français](README.md) · [English](README.en.md) · [Deutsch](README.de.md) · [Español](README.es.md) · **中文**
+[English](README.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Español](README.es.md) · **中文**
 
 **你用无线电说话，Ogma 听懂并用语音回答。** 它负责地面、塔台、进近、航路管制、AWACS、JTAC 和航母，支持目视和仪表飞行。它引导你，让你与其他飞机保持间隔，并帮助你学习无线电用语。
 
@@ -132,4 +132,4 @@ Copyright (C) 2026 Complexfr 及贡献者。Ogma 是自由软件，采用 [GNU �
 
 ## 组件
 
-见 [assets/licences.txt](assets/licences.txt)。滑行图：资料取自 sivar2311 的 [DCS Aerodrome Charts](https://github.com/sivar2311/DCS-Aerodrome-Charts)，CC BY 4.0。其他滑行道：© [OpenStreetMap](https://www.openstreetmap.org/copyright) 贡献者，经由 Overture Maps，ODbL 1.0。Ogma 与 Eagle Dynamics 和 SRS 均无关联。DCS World 是 Eagle Dynamics 的商标。
+见 [assets/licenses.txt](assets/licenses.txt)。滑行图：资料取自 sivar2311 的 [DCS Aerodrome Charts](https://github.com/sivar2311/DCS-Aerodrome-Charts)，CC BY 4.0。其他滑行道：© [OpenStreetMap](https://www.openstreetmap.org/copyright) 贡献者，经由 Overture Maps，ODbL 1.0。Ogma 与 Eagle Dynamics 和 SRS 均无关联。DCS World 是 Eagle Dynamics 的商标。

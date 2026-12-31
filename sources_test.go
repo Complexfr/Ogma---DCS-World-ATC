@@ -15,7 +15,7 @@ import (
 
 func TestCRC(t *testing.T) {
 	if crc64we([]byte("123456789")) != 0x62ec59e3f1a4f00a {
-		t.Fatal("CRC-64/WE faux")
+		t.Fatal("wrong CRC-64/WE")
 	}
 }
 
@@ -41,15 +41,25 @@ func TestHook(t *testing.T) {
 	if strings.TrimSpace(string(b)) != orig || hookInstalled(d) {
 		t.Fatalf("%q", b)
 	}
-	if b, _ = os.ReadFile(f + ".avant-ogma"); string(b) != orig {
-		t.Fatal("sauvegarde absente")
+	if b, _ = os.ReadFile(f + ".before-ogma"); string(b) != orig {
+		t.Fatal("backup missing")
+	}
+
+	// The backup made up to 0.47.1 is renamed, not replaced by the current file.
+	os.Rename(f+".before-ogma", f+".avant-ogma")
+	os.WriteFile(f, []byte("changed since"), 0o644)
+	if err := installHook(d); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ = os.ReadFile(f + ".before-ogma"); string(b) != orig || exists(f+".avant-ogma") {
+		t.Fatalf("old backup lost: %q", b)
 	}
 }
 
-// Exécute le vrai script Lua avec de fausses fonctions DCS.
+// Runs the real Lua script with fake DCS functions.
 func TestExportLua(t *testing.T) {
 	if _, err := exec.LookPath("lua5.1"); err != nil {
-		t.Skip("lua5.1 absent")
+		t.Skip("lua5.1 missing")
 	}
 	got := make(chan exportMsg, 50)
 	c, err := listenExport(func(m exportMsg) { got <- m })
@@ -77,7 +87,7 @@ dofile("assets/OgmaExport.lua") LuaExportAfterNextFrame() assert(hits==1)`
 		case m := <-got:
 			return m
 		case <-time.After(2 * time.Second):
-			t.Fatal("rien reçu")
+			t.Fatal("nothing received")
 		}
 		return exportMsg{}
 	}
@@ -86,7 +96,7 @@ dofile("assets/OgmaExport.lua") LuaExportAfterNextFrame() assert(hits==1)`
 	if o.K != "o" || o.Lat != 41.6 || o.AGL != 2 || o.WE == nil || *o.WE != 5 || o.Pilot != "Cl em" {
 		t.Fatalf("%+v", o)
 	}
-	// Seul le char à moins de 60 milles est envoyé.
+	// Only the tank less than 60 miles away is sent.
 	if l, g := w.objects(); !*w.OK || len(g) != 1 || !g[0].Land || g[0].Side != "Enemies" || len(l) != 1 || l[0].Pilot != "Bob" || l[0].AltM != 900 {
 		t.Fatalf("%+v", w)
 	}
@@ -128,14 +138,14 @@ func TestTacview(t *testing.T) {
 			t.Fatalf("%+v", o)
 		}
 	case <-time.After(4 * time.Second):
-		t.Fatal("rien reçu")
+		t.Fatal("nothing received")
 	}
 	if s := <-hs; s != "XtraLib.Stream.0\nTacview.RealTimeTelemetry.0\nOgma\n0\x00" {
 		t.Fatalf("%q", s)
 	}
 }
 
-// Lignes relevées dans de vrais enregistrements DCS (Tacview 1.9.6).
+// Lines taken from real DCS recordings (Tacview 1.9.6).
 func TestTacviewReel(t *testing.T) {
 	var a acmi
 	for _, s := range []string{
@@ -151,17 +161,17 @@ func TestTacviewReel(t *testing.T) {
 	}
 	a.line("0,PlaybackDelay=600.000000")
 	if a.delay != 600 {
-		t.Fatal("retard ignoré")
+		t.Fatal("delay ignored")
 	}
 	p := newApp(t.TempDir())
 	if p.localTac(l, "Autre") || !p.localTac(l, a.author) || p.cfg.Source != "dcs" || !p.tacLive {
-		t.Fatal("avion du joueur mal reconnu")
+		t.Fatal("player's aircraft wrongly recognised")
 	}
 	if c, _, _ := p.dcsState(); c != "vert" {
 		t.Fatal(c)
 	}
 	p.dcsLive = true
 	if p.localTac(l, a.author) {
-		t.Fatal("la liaison Ogma doit rester prioritaire")
+		t.Fatal("the Ogma link must keep priority")
 	}
 }

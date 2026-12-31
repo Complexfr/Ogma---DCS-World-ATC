@@ -10,8 +10,8 @@ import (
 	"time"
 )
 
-// Raid à plusieurs : un objectif, une heure sur objectif, un créneau et une
-// tranche d'altitude par patrouille. Commun à tous les joueurs en Partagé.
+// Group raid: one target, one time on target, one slot and one altitude block per
+// flight. Common to all players in Shared mode.
 
 type Raid struct {
 	Map      string
@@ -26,17 +26,17 @@ type raidSlot struct {
 	e      *Engine
 	role   string
 	tot    time.Time
-	block  int // milliers de pieds, base de la tranche
+	block  int // thousands of feet, bottom of the block
 	pushed bool
 	done   bool
-	at     time.Time // dernier rappel
+	at     time.Time // last reminder
 }
 
 const raidGap = time.Minute
 
 var raidRoles = []struct {
 	name string
-	off  time.Duration // écart avec l'heure sur objectif
+	off  time.Duration // offset from the time on target
 	re   *regexp.Regexp
 }{
 	{"escort", -3 * time.Minute, regexp.MustCompile(`\b(escort|sweep|cap|fighter)\b`)},
@@ -46,8 +46,7 @@ var raidRoles = []struct {
 
 var reMinutes = regexp.MustCompile(`\b(?:in|target|tot|time) (\d{1,2})\b|\b(\d{1,2}) (?:minutes?|mikes?|mike)\b`)
 
-// strikePoint : l'objectif du raid, sinon celui du JTAC ou le groupe ennemi le
-// plus proche.
+// strikePoint: the raid target, otherwise the JTAC's or the nearest enemy group.
 func (e *Engine) strikePoint() (Vec, string, bool) {
 	if r := e.Air.raid; r != nil && !r.over && r.Map == e.F.Map {
 		return e.F.Local(r.Lat, r.Lon), "the target", true
@@ -61,7 +60,7 @@ func (e *Engine) strikePoint() (Vec, string, bool) {
 	return Vec{}, "", false
 }
 
-// nearFoe est le groupe ennemi au sol le plus proche, à toute distance connue.
+// nearFoe is the nearest enemy ground group, at any known distance.
 func (e *Engine) nearFoe() *cluster {
 	if c := e.target(); c != nil {
 		return c
@@ -99,7 +98,7 @@ func (e *Engine) slot() *raidSlot {
 	return nil
 }
 
-// raidAsk traite les demandes de raid faites à l'AWACS.
+// raidAsk handles raid requests made to the AWACS.
 func (e *Engine) raidAsk(p *Pilot, in, norm string) bool {
 	r := e.Air.raid
 	live := r != nil && !r.over && r.Map == e.F.Map
@@ -146,7 +145,7 @@ func (e *Engine) raidAsk(p *Pilot, in, norm string) bool {
 
 func (e *Engine) newRaid(lat, lon float64, minutes int, name string) {
 	t := e.Now().Add(time.Duration(minutes) * time.Minute)
-	if s := e.clock(t).Second(); s != 0 { // minute ronde à l'heure de la mission
+	if s := e.clock(t).Second(); s != 0 { // round minute in mission time
 		t = t.Add(time.Duration(60-s) * time.Second)
 	}
 	e.Air.raid = &Raid{Map: e.F.Map, Name: name, Lat: lat, Lon: lon, TOT: t}
@@ -172,8 +171,8 @@ func (e *Engine) raidJoin(p *Pilot, norm string) {
 	e.say(p, "", "", "%s", e.raidText(r, s))
 }
 
-// plan donne un créneau à chacun : l'escorte et la suppression avant les
-// attaquants, une minute entre deux patrouilles d'un même rôle.
+// plan gives everyone a slot: escort and suppression before the strikers, one
+// minute between two flights with the same role.
 func (r *Raid) plan() {
 	n := map[string]int{}
 	for _, s := range r.slots {
@@ -189,14 +188,14 @@ func (r *Raid) plan() {
 	}
 }
 
-// need est la vitesse sol nécessaire pour être à l'heure, en noeuds.
+// need is the ground speed required to be on time, in knots.
 func (e *Engine) raidSpeed(r *Raid, s *raidSlot) (dist, kts, left float64) {
 	dist = e.F.Local(r.Lat, r.Lon).Sub(e.Tr.Own.Pos).Len()
 	left = s.tot.Sub(e.Now()).Seconds()
 	return dist, dist / math.Max(left, 1) / kt, left
 }
 
-const raidCruise = 420.0 // vitesse sol de référence, noeuds
+const raidCruise = 420.0 // reference ground speed, knots
 
 func (e *Engine) raidText(r *Raid, s *raidSlot) string {
 	o := e.Tr.Own
@@ -232,7 +231,7 @@ func (e *Engine) raidStop() {
 	}
 }
 
-// raidWatch ordonne le départ, puis corrige la vitesse.
+// raidWatch orders the push, then corrects the speed.
 func (e *Engine) raidWatch(p *Pilot, quiet bool) bool {
 	r, s, o, now := e.Air.raid, e.slot(), e.Tr.Own, e.Now()
 	if r == nil || r.over || s == nil || s.done || r.Map != e.F.Map || o == nil || !quiet {
@@ -283,8 +282,8 @@ func (e *Engine) raidWatch(p *Pilot, quiet bool) bool {
 	return false
 }
 
-// raidCmd vient de la fenêtre : "x,y,minutes" en NM depuis le terrain, ou "stop"
-// (verrou tenu).
+// raidCmd comes from the window: "x,y,minutes" in NM from the airfield, or "stop"
+// (lock held).
 func (a *App) raidCmd(arg string) error {
 	e := a.e
 	if arg == "stop" {
@@ -311,14 +310,14 @@ func (a *App) raidCmd(arg string) error {
 	lat, lon := e.F.Geo(Vec{v[0] * nm, v[1] * nm})
 	old := e.Air.raid
 	e.newRaid(lat, lon, int(v[2]), "")
-	if old != nil && !old.over { // l'heure change : les patrouilles gardent leur place
+	if old != nil && !old.over { // the time changes: flights keep their place
 		e.Air.raid.slots = old.slots
 		e.Air.raid.plan()
 	}
 	return nil
 }
 
-// tacView donne à la carte les sites sol-air, la route sûre et le raid.
+// tacView gives the map the SAM sites, the safe route and the raid.
 func (a *App) tacView() map[string]any {
 	e := a.e
 	sams := []map[string]any{}

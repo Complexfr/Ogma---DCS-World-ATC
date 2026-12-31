@@ -16,7 +16,7 @@ func TestWakeAndFuel(t *testing.T) {
 	}
 	put()
 	if w := r.e.wake(&Pilot{Rwy: "31"}, true); w == "" {
-		t.Error("sillage oublié")
+		t.Error("wake forgotten")
 	}
 	r = newRig(t, "inbound")
 	r.hear("Batumi Tower, Colt 1-1, bingo fuel")

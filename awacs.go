@@ -10,8 +10,8 @@ import (
 	"time"
 )
 
-// AWACS : « bogey dope », « picture », « declare », caps de retour et alertes.
-// Formats : ALSSA Brevity et ACC, distances en nautiques, caps magnétiques.
+// AWACS: "bogey dope", "picture", "declare", headings home and alerts. Formats:
+// ALSSA Brevity and ACC, distances in nautical miles, magnetic headings.
 
 var awacsOrders = []order{
 	od("raidabort", `\b(abort|cancel|stop) (the |our )?(raid|strike|package)\b`, "abort the raid;cancel the raid"),
@@ -53,15 +53,15 @@ var awacsOrders = []order{
 	od("ack", `\b(roger|copy|copied|wilco|thanks|thank you|commit|committing|engaged|tally|visual|press|defending|looking|no joy|clean)\b`, "roger;copy;wilco"),
 }
 
-// group réunit des avions proches du même camp.
+// group gathers nearby aircraft of the same side.
 type group struct {
 	lead *Track
 	n    int
-	side string // "hostile", "bogey" ou "friendly"
+	side string // "hostile", "bogey" or "friendly"
 	dist float64
 }
 
-// sideOf classe un avion vu par le radar.
+// sideOf classifies an aircraft seen by the radar.
 func (e *Engine) sideOf(t *Track) string {
 	own := e.Tr.Own
 	switch {
@@ -75,7 +75,7 @@ func (e *Engine) sideOf(t *Track) string {
 	return "hostile"
 }
 
-// groups rassemble le trafic en vol, du plus proche au plus éloigné de ton avion.
+// groups gathers the airborne traffic, from nearest to furthest from your aircraft.
 func (e *Engine) groups(within float64) []group {
 	o := e.Tr.Own
 	if o == nil {
@@ -111,7 +111,7 @@ func thousands(ft float64) string {
 	return fmt.Sprintf("%d thousand", max(1, round(ft, 1000)/1000))
 }
 
-// aspect dit comment le groupe se présente à ton avion.
+// aspect says how the group presents itself to your aircraft.
 func aspect(t *Track, own Vec) string {
 	a := math.Abs(angDiff(t.Trk, own.Sub(t.Pos).Hdg()))
 	c := cardinal(t.Trk)
@@ -128,7 +128,7 @@ func aspect(t *Track, own Vec) string {
 
 var reExact = regexp.MustCompile(`(?i)^(mig|su|tu|f|jf|a|av|il|j|h|l)[-_ ]?(\d{1,3})`)
 
-// exactType nomme l'appareil avec son numéro quand le type le donne.
+// exactType names the aircraft with its number when the type gives it.
 func exactType(t string) string {
 	m := reExact.FindStringSubmatch(t)
 	if m == nil {
@@ -208,7 +208,7 @@ func (e *Engine) awacs(p *Pilot, in, norm string) {
 		return
 	}
 	if blind {
-		// Le serveur cache les positions : ne pas annoncer un ciel vide.
+		// The server hides positions: do not announce an empty sky.
 		e.say(p, "", "", "radar contact, no picture available, vector to home plate available")
 		return
 	}
@@ -230,7 +230,7 @@ func (e *Engine) awacs(p *Pilot, in, norm string) {
 			at, asked = o.Pos.Add(dirVec(b+e.F.MagVar).Mul(r*nm)), true
 		}
 		best, bd := -1, 10*nm
-		if !asked { // sans position : le groupe le plus proche devant
+		if !asked { // without a position: the nearest group ahead
 			bd = 60 * nm
 		}
 		for i, g := range all {
@@ -253,7 +253,7 @@ func (e *Engine) awacs(p *Pilot, in, norm string) {
 		}
 		e.say(p, "", "", "group %s", e.braa(foe[0]))
 		p.told["group"+foe[0].lead.ID] = e.Now()
-	default: // picture, arrivée sur la fréquence
+	default: // picture, check-in on the frequency
 		pre := ""
 		if in == "checkin" {
 			pre = "radar contact, "
@@ -270,7 +270,7 @@ func (e *Engine) awacs(p *Pilot, in, norm string) {
 	}
 }
 
-// awacsWatch annonce de lui-même une menace qui approche.
+// awacsWatch announces an approaching threat on its own.
 func (e *Engine) awacsWatch(p *Pilot, quiet bool) {
 	o := e.Tr.Own
 	if !quiet || o.Ground || !e.Tr.SeesOthers {

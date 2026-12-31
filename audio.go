@@ -8,7 +8,7 @@ import (
 
 const micRate = 16000
 
-// Mic garde 0,4 s d'avance pour ne pas couper le premier mot.
+// Mic keeps 0.4 s of lead-in so the first word is not cut.
 type Mic struct {
 	mu    sync.Mutex
 	ring  []float32
@@ -54,7 +54,7 @@ func (m *Mic) Stop() []float32 {
 	defer m.mu.Unlock()
 	r := m.rec
 	m.on, m.rec, m.ring = false, nil, nil
-	// Niveau normalisé : les micros de casque sont souvent faibles.
+	// Normalised level: headset microphones are often weak.
 	pk := float32(0)
 	for _, v := range r {
 		pk = max(pk, v, -v)
@@ -69,7 +69,7 @@ func (m *Mic) Stop() []float32 {
 
 func (m *Mic) Level() float64 { m.mu.Lock(); defer m.mu.Unlock(); return m.level }
 
-// radio donne au son la couleur d'une VHF : bande étroite, légère saturation, souffle.
+// radio gives the sound a VHF colour: narrow band, slight saturation, hiss.
 func radio(x []float32, rate int, vol float64, fx bool) []float32 {
 	if !fx {
 		o := make([]float32, len(x))
@@ -108,7 +108,7 @@ func radio(x []float32, rate int, vol float64, fx bool) []float32 {
 	o := make([]float32, len(in))
 	for i, v := range in {
 		n := (rand.Float64()*2 - 1) * 0.012
-		if i > len(in)-pad/2 { // fermeture du silencieux
+		if i > len(in)-pad/2 { // squelch closing
 			n *= 4
 		}
 		o[i] = float32(clamp((v*1.3+n)*vol, -1, 1))
@@ -116,12 +116,12 @@ func radio(x []float32, rate int, vol float64, fx bool) []float32 {
 	return o
 }
 
-// PTT décrit la touche ou le bouton d'émission.
+// PTT describes the transmit key or button.
 type PTT struct {
-	Key int `json:"key"` // code de touche Windows
-	Joy int `json:"joy"` // numéro du contrôleur + 1
+	Key int `json:"key"` // Windows key code
+	Joy int `json:"joy"` // controller number + 1
 	Btn int `json:"btn"`
-	// Contrôleur HID (tous les boutons) ; Joy ne sert qu'en secours.
+	// HID controller (all buttons); Joy is only a fallback.
 	Dev  string `json:"dev,omitempty"`
 	Name string `json:"name,omitempty"`
 }

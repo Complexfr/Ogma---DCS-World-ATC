@@ -2,9 +2,9 @@ package main
 
 import "time"
 
-// Ce que le serveur autorise à exporter. DCS le dit lui-même : les fonctions
-// LoIsOwnshipExportAllowed et LoIsObjectExportAllowed renvoient les réglages du
-// serveur, même chez un client.
+// What the server allows to be exported. DCS says so itself: the functions
+// LoIsOwnshipExportAllowed and LoIsObjectExportAllowed return the server's
+// settings, even on a client.
 
 type right struct {
 	v  bool
@@ -17,7 +17,7 @@ func (f *right) set(v *bool, now time.Time) {
 	}
 }
 
-// get : vrai en second si la valeur est récente.
+// get: second value true if the value is recent.
 func (f right) get(now time.Time) (v, known bool) {
 	return f.v, !f.at.IsZero() && now.Sub(f.at) < 10*time.Second
 }
@@ -33,8 +33,8 @@ func (r *rights) set(m exportMsg, now time.Time) {
 
 func (r *rights) ownOK(now time.Time) (ok, known bool) { return r.own.get(now) }
 
-// rightsView décrit le témoin de la fenêtre (verrou tenu). Rien en solo quand
-// tout est permis, ni sans donnée récente.
+// rightsView describes the window's indicator (lock held). Nothing in single
+// player when everything is allowed, nor without recent data.
 func (a *App) rightsView(now time.Time) map[string]any {
 	own, k1 := a.rights.own.get(now)
 	obj, k2 := a.rights.obj.get(now)

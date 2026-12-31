@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-// Phrases réellement transcrites pendant un vol, avec leurs erreurs d'écoute.
+// Phrases actually transcribed during a flight, with their recognition errors.
 func TestHeardInFlight(t *testing.T) {
 	for _, c := range []struct {
 		text, intent, rwy string
@@ -33,7 +33,7 @@ func TestHeardInFlight(t *testing.T) {
 	} {
 		p := parse(c.text, "Colt 1-1", nil, batumi)
 		if p.Intent != c.intent || p.Runway != c.rwy || p.Dist != c.dist {
-			t.Errorf("%q -> %s %.2f piste %q %.0f NM norm=%q ; attendu %s %q %.0f", c.text, p.Intent, p.Score, p.Runway, p.Dist, p.Norm, c.intent, c.rwy, c.dist)
+			t.Errorf("%q -> %s %.2f runway %q %.0f NM norm=%q; want %s %q %.0f", c.text, p.Intent, p.Score, p.Runway, p.Dist, p.Norm, c.intent, c.rwy, c.dist)
 		}
 	}
 }
@@ -71,23 +71,23 @@ func TestPlaces(t *testing.T) {
 			st = p.Station.Name
 		}
 		if st != c.station || p.Point != c.point || c.intent != "" && p.Intent != c.intent {
-			t.Errorf("%q -> terrain %q point %q %s norm=%q ; attendu %q %q %s", c.text, st, p.Point, p.Intent, p.Norm, c.station, c.point, c.intent)
+			t.Errorf("%q -> airfield %q point %q %s norm=%q; want %q %q %s", c.text, st, p.Point, p.Intent, p.Norm, c.station, c.point, c.intent)
 		}
 	}
-	// Chaque terrain et chaque point se comprend dans sa propre orthographe.
+	// Every airfield and every point is understood in its own spelling.
 	for _, f := range fields {
 		if p := parse(f.Name+" Tower, Colt 1-1, inbound for landing", "Colt 1-1", nil, f); p.Station != f && (p.Station == nil || p.Station.Name != f.Name) {
-			t.Errorf("%s (%s) non reconnu : %q", f.Name, f.Map, p.Norm)
+			t.Errorf("%s (%s) not recognised: %q", f.Name, f.Map, p.Norm)
 		}
 		for _, x := range f.Points {
 			if p := parse("Colt 1-1, over point "+x.Name, "Colt 1-1", nil, f); p.Point != x.Key {
-				t.Errorf("%s, point %s compris %q (%q)", f.Name, x.Name, p.Point, p.Norm)
+				t.Errorf("%s, point %s understood as %q (%q)", f.Name, x.Name, p.Point, p.Norm)
 			}
 		}
 	}
 }
 
-// fly prépare une séance sur un terrain et une piste donnés.
+// fly sets up a session at a given airfield and runway.
 func fly(t *testing.T, f *Airfield, rwy, place string) *rig {
 	r := &rig{t: t, e: newEngine(f), s: newSim(f), now: time.Unix(1e9, 0)}
 	r.e.Now = func() time.Time { return r.now }
@@ -99,7 +99,7 @@ func fly(t *testing.T, f *Airfield, rwy, place string) *rig {
 	return r
 }
 
-// Départ et arrivée par chaque point, sur les deux pistes de chaque terrain détaillé.
+// Departure and arrival through every point, on both runways of every detailed airfield.
 func TestEveryCaucasusField(t *testing.T) {
 	for _, f := range fields {
 		if f.Map != "Caucase" {
@@ -112,9 +112,9 @@ func TestEveryCaucasusField(t *testing.T) {
 				r.want("holding point")
 				r.want("runway " + rwy)
 				r.run(10)
-				r.until(400, "arrêt", func() bool { return r.stopped() && len(r.s.Own.q) == 0 })
+				r.until(400, "stop", func() bool { return r.stopped() && len(r.s.Own.q) == 0 })
 				if r.e.Tr.Own.onRunway(f) {
-					t.Error("point d'arrêt sur la piste")
+					t.Error("holding point on the runway")
 				}
 				r.hear("Colt 1-1 ready for departure")
 				r.cleared()
@@ -124,7 +124,7 @@ func TestEveryCaucasusField(t *testing.T) {
 						continue
 					}
 					r := fly(t, f, rwy, "inbound")
-					// 6 milles au-delà du point, vu du terrain.
+					// 6 miles beyond the point, seen from the airfield.
 					u := pt.Pos.Sub(f.Center())
 					r.s.Own.pos = pt.Pos.Add(u.Mul(6 * nm / u.Len()))
 					r.s.Own.q = []wp{{pt.Pos.Add(u.Mul(5 * nm / u.Len())), 1500, 200, "hold"}}
@@ -134,7 +134,7 @@ func TestEveryCaucasusField(t *testing.T) {
 					r.until(400, "point "+pt.Name, func() bool { return r.e.Tr.Own.Pos.Sub(pt.Pos).Len() < 1.2*nm })
 					r.hear("Colt 1-1, point " + pt.Name)
 					if strings.Contains(r.last, "via point") || !strings.Contains(r.last, "runway "+rwy) {
-						t.Errorf("au point %s : %q", pt.Name, r.last)
+						t.Errorf("at point %s: %q", pt.Name, r.last)
 					}
 					r.until(900, "clairance depuis "+pt.Name, r.said("cleared to land"))
 					r.until(300, "dégagement", r.said("report runway vacated"))
@@ -146,7 +146,7 @@ func TestEveryCaucasusField(t *testing.T) {
 
 func TestFieldsData(t *testing.T) {
 	if len(fields) < 250 {
-		t.Fatal(len(fields), "terrains")
+		t.Fatal(len(fields), "airfields")
 	}
 	for _, f := range fields {
 		n := 0
@@ -156,13 +156,13 @@ func TestFieldsData(t *testing.T) {
 			}
 		}
 		if d := math.Abs(angDiff(f.Course-f.MagVar, float64(n)*10)); d > 25 {
-			t.Errorf("%s : piste %s, cap magnétique %.0f", f.Name, f.RwyA, norm360(f.Course-f.MagVar))
+			t.Errorf("%s: runway %s, magnetic heading %.0f", f.Name, f.RwyA, norm360(f.Course-f.MagVar))
 		}
 		if f.Length < 300 || f.Length > 5500 || f.MaxFt < f.CircuitFt || float64(f.CircuitFt) < f.ElevFt+500 {
-			t.Errorf("%s : longueur %.0f, circuit %d, max %d, altitude %.0f", f.Name, f.Length, f.CircuitFt, f.MaxFt, f.ElevFt)
+			t.Errorf("%s: length %.0f, pattern %d, max %d, elevation %.0f", f.Name, f.Length, f.CircuitFt, f.MaxFt, f.ElevFt)
 		}
 		if f.Runway(f.RwyA) != f.RwyA || f.Runway(f.RwyB) != f.RwyB {
-			t.Errorf("%s : pistes %s %s confondues", f.Name, f.RwyA, f.RwyB)
+			t.Errorf("%s: runways %s %s mixed up", f.Name, f.RwyA, f.RwyB)
 		}
 	}
 }
@@ -176,21 +176,21 @@ func TestSwitchField(t *testing.T) {
 		t.Fatal(r.e.F.Name)
 	}
 	if a, b := r.e.F.Geo(r.e.Tr.Own.Pos); math.Abs(a-lat) > 0.002 || math.Abs(b-lon) > 0.002 {
-		t.Error("position déplacée", a-lat, b-lon)
+		t.Error("position shifted", a-lat, b-lon)
 	}
 	r.hear("Colt 1-1 request vectors runway 25")
 	r.want("unable vectors")
-	// Suivi automatique du terrain le plus proche, sans contact radio.
+	// Automatic tracking of the nearest airfield, without radio contact.
 	e := newEngine(batumi)
 	e.Pilot("own", "Colt 1-1")
 	k := fieldNamed("Caucase", "Kutaisi")
 	e.Tr.SetOwn(Obs{Lat: k.Lat, Lon: k.Lon, AltM: 50, AGLm: 1}, time.Now())
 	if !e.Follow() || e.F != k {
-		t.Error("terrain le plus proche non suivi :", e.F.Name)
+		t.Error("nearest airfield not tracked:", e.F.Name)
 	}
 }
 
-// Une clairance déjà donnée n'est pas répétée en entier.
+// A clearance already given is not repeated in full.
 func TestShortAnswers(t *testing.T) {
 	r := newRig(t, "downwind")
 	r.hear("downwind runway 13")
@@ -199,11 +199,11 @@ func TestShortAnswers(t *testing.T) {
 	r.want("cleared to land")
 	r.hear("Colt one one gear down")
 	if r.last != "" {
-		t.Error("réponse inutile :", r.last)
+		t.Error("needless answer:", r.last)
 	}
 	r.run(27)
 	r.hear("Colt one one landing runway one three")
 	if strings.Contains(r.last, "wind") {
-		t.Error("clairance répétée :", r.last)
+		t.Error("clearance repeated:", r.last)
 	}
 }

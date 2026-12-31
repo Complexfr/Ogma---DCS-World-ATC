@@ -7,17 +7,17 @@ import (
 	"time"
 )
 
-// Exercices notés : une situation de départ, des étapes à franchir et une note
-// tirée de la phraséologie et des étapes réussies.
+// Graded exercises: a starting situation, steps to complete and a grade based on
+// phraseology and completed steps.
 
 type goal struct {
 	Label string
-	Key   string // "p:" phase atteinte, "i:" demande comprise
+	Key   string // "p:" phase reached, "i:" request understood
 }
 
 type exercise struct {
 	ID, Title, About string
-	Place, Traffic   string // départ au simulateur
+	Place, Traffic   string // start in the simulator
 	Goals            []goal
 	Max              time.Duration
 }
@@ -43,7 +43,7 @@ var exercises = []exercise{
 		{"Appel à Marshal", "i:inbound"}, {"Entrée dans le circuit", "x:charlie"}, {"Balle annoncée", "i:ball"}, {"Sur le pont", "x:deck"}}, 25 * time.Minute},
 }
 
-// Run est l'exercice en cours.
+// Run is the current exercise.
 type Run struct {
 	ex     *exercise
 	done   map[string]bool
@@ -75,14 +75,14 @@ func (a *App) startExercise(id string) error {
 	return nil
 }
 
-// did retient une demande comprise, pour les exercices.
+// did remembers an understood request, for the exercises.
 func (e *Engine) did(in string) {
 	if e.Did != nil {
 		e.Did["i:"+in] = true
 	}
 }
 
-// watchExercise coche les étapes franchies et note à la fin (verrou tenu).
+// watchExercise ticks the completed steps and grades at the end (lock held).
 func (a *App) watchExercise(now time.Time) {
 	r := a.run
 	if r == nil || r.over {
@@ -124,7 +124,7 @@ func (a *App) endExercise(now time.Time, left int) {
 		talk = float64(r.sum) / float64(r.n)
 	}
 	n := len(r.ex.Goals)
-	// Moitié pour les étapes, moitié pour la phraséologie.
+	// Half for the steps, half for phraseology.
 	r.Score = int(math.Round(5*float64(n-left)/float64(n) + talk/2))
 	r.Result = fmt.Sprintf("Note %d sur 10. Étapes : %d sur %d. Phraséologie : %s sur 10, %d messages.", r.Score, n-left, n, french(talk), r.n)
 	if left > 0 {

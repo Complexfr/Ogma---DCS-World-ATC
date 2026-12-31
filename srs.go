@@ -12,19 +12,19 @@ import (
 	"time"
 )
 
-// Ogma lit les touches radio de SRS dans ses fichiers de réglages, sans jamais
-// les modifier. SRS n'a pas besoin d'être lancé.
+// Ogma reads the SRS radio keys from its settings files, without ever changing
+// them. SRS does not need to be running.
 
-// srsBtn est une touche décrite par SRS.
+// srsBtn is a key as described by SRS.
 type srsBtn struct {
-	Dev, Model string // nom du contrôleur, et VID/PID si Windows le connaît
-	Btn        int    // numéro à partir de 1
-	VK         int    // touche du clavier ou de la souris
-	Hat        bool   // chapeau : pas lu par Ogma
+	Dev, Model string // controller name, plus VID/PID if Windows knows it
+	Btn        int    // number, starting at 1
+	VK         int    // keyboard key or mouse button
+	Hat        bool   // hat: not read by Ogma
 }
 
-// srsBind relie une touche à une radio de l'avion. Radio 0 : émission sur la
-// dernière radio choisie.
+// srsBind ties a key to a radio of the aircraft. Radio 0: transmit on the last
+// selected radio.
 type srsBind struct {
 	Radio int
 	Main  srsBtn
@@ -33,7 +33,7 @@ type srsBind struct {
 
 type srsProfile struct {
 	Name      string
-	SwitchPTT bool // choisir une radio fait aussi émettre
+	SwitchPTT bool // selecting a radio also transmits
 	Binds     []srsBind
 }
 
@@ -59,7 +59,7 @@ func (b srsBind) label() string {
 	return b.Main.label()
 }
 
-// sections lit un fichier de réglages SRS.
+// sections reads an SRS settings file.
 func sections(b []byte) map[string]map[string]string {
 	m, cur := map[string]map[string]string{}, map[string]string{}
 	for _, l := range strings.Split(strings.TrimPrefix(string(b), "\ufeff"), "\n") {
@@ -112,7 +112,7 @@ func parseSRS(name string, b []byte) srsProfile {
 	return p
 }
 
-// dikScan donne, dans l'ordre, les codes des touches que SRS numérote.
+// dikScan gives, in order, the codes of the keys that SRS numbers.
 var dikScan = func() (l []int) {
 	add := func(a, b int) {
 		for ; a <= b; a++ {
@@ -133,7 +133,7 @@ func srsScan(i int) int {
 	return dikScan[i]
 }
 
-// loadSRS lit tous les profils du dossier Client de SRS, "default" en premier.
+// loadSRS reads all the profiles in the SRS Client folder, "default" first.
 func loadSRS(dir string) []srsProfile {
 	b, err := os.ReadFile(filepath.Join(dir, "global.cfg"))
 	if err != nil {
@@ -156,7 +156,7 @@ func loadSRS(dir string) []srsProfile {
 	return out
 }
 
-// srsStamp change dès qu'un réglage de SRS est enregistré.
+// srsStamp changes as soon as an SRS setting is saved.
 func srsStamp(dir string) (t time.Time) {
 	l, _ := filepath.Glob(filepath.Join(dir, "*.cfg"))
 	for _, f := range l {
@@ -169,8 +169,8 @@ func srsStamp(dir string) (t time.Time) {
 
 var reNotName = regexp.MustCompile(`[^a-z0-9]`)
 
-// profileFor choisit le profil comme le fait SRS : celui dont le nom est le
-// début du nom de l'avion, sinon "default", sinon le premier qui a des touches.
+// profileFor picks the profile the way SRS does: the one whose name is the start
+// of the aircraft name, else "default", else the first one that has keys.
 func profileFor(l []srsProfile, plane string) *srsProfile {
 	name := reNotName.ReplaceAllString(strings.ToLower(plane), "")
 	best, size := (*srsProfile)(nil), 0
@@ -189,8 +189,9 @@ func profileFor(l []srsProfile, plane string) *srsProfile {
 	return best
 }
 
-// keyed renvoie la radio commandée par les touches enfoncées, et si elle émet.
-// Comme dans SRS, une combinaison avec modificateur prime sur la touche seule.
+// keyed returns the radio selected by the keys held down, and whether it
+// transmits. As in SRS, a combination with a modifier takes precedence over the
+// key alone.
 func (p *srsProfile) keyed(down func(srsBtn) bool) (radio int, send bool) {
 	radio = -1
 	if p == nil {
@@ -239,15 +240,15 @@ func srsDown(b srsBtn) bool {
 	return joys.named(b.Dev, b.Model, b.Btn)
 }
 
-// ---- Radios de chaque avion ---------------------------------------------------
+// ---- Radios of each aircraft --------------------------------------------------
 
 type planeRadio struct {
-	Dev  int // numéro d'appareil dans DCS, 0 si illisible
+	Dev  int // device number in DCS, 0 if unreadable
 	Name string
 }
 
-// planeRadios donne les radios dans l'ordre des touches de SRS. Un avion absent
-// de la table utilise les radios trouvées, dans l'ordre des appareils.
+// planeRadios gives the radios in the order of the SRS keys. An aircraft missing
+// from the table uses the radios found, in device order.
 var planeRadios = func() map[string][]planeRadio {
 	m := map[string][]planeRadio{}
 	for _, l := range strings.Split(strings.TrimSpace(`
@@ -314,14 +315,14 @@ SK-60: 6 VHF
 
 type cockpitRadio struct {
 	Name string
-	Dev  int // numéro d'appareil dans DCS
+	Dev  int // device number in DCS
 	MHz  float64
 	On   bool
-	None bool // absente ou illisible
+	None bool // missing or unreadable
 }
 
-// cockpitRadios range les radios reçues de DCS : [appareil, Hz, marche], ou
-// [Hz, marche] avec la liaison des versions précédentes.
+// cockpitRadios sorts the radios received from DCS: [device, Hz, on], or [Hz, on]
+// with the link of earlier versions.
 func cockpitRadios(plane string, l [][]float64) (out []cockpitRadio) {
 	type got struct {
 		id, hz float64
@@ -356,13 +357,13 @@ func cockpitRadios(plane string, l [][]float64) (out []cockpitRadio) {
 	return out
 }
 
-// srsState est l'état que SRS envoie aux panneaux de contrôle de ce PC quand il
-// est connecté à un serveur.
+// srsState is the state SRS sends to the control panels on this PC when it is
+// connected to a server.
 type srsState struct {
 	RadioInfo struct {
 		IFF *struct {
-			Control int // 2 : transpondeur absent
-			Status  int // 0 éteint, 1 marche, 2 ident
+			Control int // 2: no transponder
+			Status  int // 0 off, 1 on, 2 ident
 			Mode1   int
 			Mode3   int
 			Mode4   bool
@@ -376,7 +377,7 @@ type srsState struct {
 	}
 }
 
-// radios donne les radios dans l'ordre des touches ; la première est l'interphone.
+// radios gives the radios in key order; the first one is the intercom.
 func (s srsState) radios() (out []cockpitRadio) {
 	for i, r := range s.RadioInfo.Radios {
 		if i == 0 {
@@ -386,7 +387,7 @@ func (s srsState) radios() (out []cockpitRadio) {
 		if name == "" {
 			name = "Radio " + strconv.Itoa(i)
 		}
-		// 2 interphone, 3 désactivée, 5 satellite, 6 MIDS
+		// 2 intercom, 3 disabled, 5 satellite, 6 MIDS
 		none := r.Modulation == 2 || r.Modulation == 3 || r.Modulation == 5 || r.Modulation == 6
 		out = append(out, cockpitRadio{Name: name, MHz: r.Freq / 1e6, On: !none && r.Freq > 1e6, None: none})
 	}
@@ -396,8 +397,8 @@ func (s srsState) radios() (out []cockpitRadio) {
 	return out
 }
 
-// watchSRSState écoute SRS seulement quand DCS ne donne pas les radios, pour
-// laisser le port aux autres programmes le reste du temps.
+// watchSRSState listens to SRS only when DCS does not give the radios, to leave
+// the port to other programs the rest of the time.
 func (a *App) watchSRSState() {
 	b := make([]byte, 65536)
 	for ; ; time.Sleep(time.Second) {
@@ -449,18 +450,18 @@ func (a *App) watchSRSState() {
 	}
 }
 
-// needSRS : en vol dans DCS, sans radio lue dans le cockpit (verrou tenu).
+// needSRS: flying in DCS, with no radio read from the cockpit (lock held).
 func (a *App) needSRS() bool {
 	return a.cfg.Source == "dcs" && time.Since(a.lastOwn) < 5*time.Second && time.Since(a.luaRadios) > 3*time.Second
 }
 
-// needXP : l'ATC attend un code ou un ident (verrou tenu). Le port n'est pris
-// que pendant cette attente, pour ne pas gêner les autres panneaux.
+// needXP: ATC is waiting for a code or an ident (lock held). The port is only
+// taken during that wait, so as not to get in the way of other panels.
 func (a *App) needXP() bool {
 	return a.cfg.Source == "dcs" && time.Since(a.lastOwn) < 5*time.Second && (a.e.WantXP() || a.follower() && time.Since(a.sh.grp.wantXP) < 4*time.Second)
 }
 
-// srsPortIn lit le port des panneaux dans les réglages de SRS.
+// srsPortIn reads the panel port from the SRS settings.
 func srsPortIn(dir string) int {
 	b, _ := os.ReadFile(filepath.Join(dir, "global.cfg"))
 	if n, err := strconv.Atoi(sections(b)["Network Settings"]["outgoingdcsudpother"]); err == nil && n > 1023 && n < 65536 {
@@ -469,7 +470,7 @@ func srsPortIn(dir string) int {
 	return 7082
 }
 
-// radioState dit d'où viennent les radios, ou pourquoi elles manquent (verrou tenu).
+// radioState tells where the radios come from, or why they are missing (lock held).
 func (a *App) radioState() (source, why string) {
 	switch {
 	case a.cfg.Source != "dcs":
@@ -488,7 +489,7 @@ func (a *App) radioState() (source, why string) {
 	return "", "Cet avion ne donne pas ses radios (c'est le cas des avions simplifiés). Connecte SRS à un serveur : Ogma y lira tes fréquences."
 }
 
-// planeName écrit le type d'avion comme on le lit.
+// planeName writes the aircraft type the way it is read.
 func planeName(t string) string {
 	n, ok := map[string]string{"FA-18C_hornet": "F/A-18C Hornet", "M-2000C": "Mirage 2000C", "F-16C_50": "F-16C Viper", "F-15ESE": "F-15E Strike Eagle", "AV8BNA": "AV-8B Harrier", "A-10C_2": "A-10C II",
 		"F-14B": "F-14B Tomcat", "F-4E-45MC": "F-4E Phantom II", "AH-64D_BLK_II": "AH-64D Apache", "CH-47Fbl1": "CH-47F Chinook", "Mi-24P": "Mi-24P Hind", "MiG-21Bis": "MiG-21bis", "AJS37": "AJS 37 Viggen", "OH58D": "OH-58D Kiowa"}[t]

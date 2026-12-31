@@ -7,13 +7,13 @@ import (
 	"unicode"
 )
 
-// Texte français vers phonèmes IPA, par règles : le vocabulaire de la radio est
-// court et le français s'écrit régulièrement. Les exceptions sont dans frWords.
+// French text to IPA phonemes, by rules: radio vocabulary is small and French
+// spelling is regular. Exceptions are in frWords.
 
 var frUnits = strings.Fields("zéro un deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize dix-sept dix-huit dix-neuf")
 var frTens = strings.Fields("- - vingt trente quarante cinquante soixante soixante quatre-vingt quatre-vingt")
 
-// frNumber écrit un nombre entier en toutes lettres.
+// frNumber writes an integer in words.
 func frNumber(n int) string {
 	switch {
 	case n < 0:
@@ -73,10 +73,10 @@ var (
 	reFrAcr    = regexp.MustCompile(`\b[A-Z]{1,4}\b`)
 )
 
-// frLetters épelle un sigle.
+// frLetters spells out an acronym.
 var frLetters = strings.Fields("a bé cé dé e effe gé ache i ji ka elle emme enne o pé cu erre esse té u vé doublevé ixe igrec zède")
 
-// frCodes : mots de code anglais, écrits comme un pilote français les dit.
+// frCodes: English code words, written the way a French pilot says them.
 var frCodes = map[string]string{
 	"braa": "bra", "hot": "hotte", "flank": "flanque", "beam": "bime", "drag": "drague", "bogey": "bogui", "tally": "tali", "shack": "chaque",
 	"clean": "cline", "angels": "énjeulse", "ball": "bôle", "bolter": "bolteur", "paddles": "padeulse", "marshal": "marchal", "warrior": "ouarior", "case": "quéïsse",
@@ -85,7 +85,7 @@ var frCodes = map[string]string{
 
 var frCode = regexp.MustCompile(`(?i)\b(braa|hot|flank|beam|drag|bogey|tally|shack|clean|angels|ball|bolter|paddles|marshal|warrior|case|charlie|platform|parrot|sweet|sour|declare|magic|overlord|wizard|darkstar)\b`)
 
-// spokenFr transforme le texte français affiché en texte à prononcer.
+// spokenFr turns the displayed French text into text to pronounce.
 func spokenFr(s string) string {
 	num := func(m string) string {
 		if len(m) > 1 && m[0] == '0' {
@@ -125,7 +125,7 @@ func spokenFr(s string) string {
 	return strings.Join(strings.Fields(strings.ReplaceAll(s, " ,", ",")), " ")
 }
 
-// frWords donne les mots que les règles liraient mal.
+// frWords gives the words the rules would misread.
 var frWords = map[string]string{
 	"un": "œ̃", "deux": "dø", "trois": "tʁwɑ", "quatre": "katʁ", "cinq": "sɛ̃k", "six": "sis", "sept": "sɛt", "huit": "ɥit", "neuf": "nœf", "dix": "dis",
 	"onze": "ɔ̃z", "douze": "duz", "vingt": "vɛ̃", "cent": "sɑ̃", "mille": "mil", "milles": "mil", "et": "e", "est": "ɛst", "ouest": "wɛst", "sud": "syd", "nord": "nɔʁ",
@@ -150,11 +150,11 @@ const (
 
 type frRule struct {
 	in, out string
-	next    string // "" : toujours ; "C" : consonne ou fin ; "$" : fin ; "V" : voyelle ; "F" : voyelle avant
-	prevV   bool   // seulement après une voyelle
+	next    string // "": always; "C": consonant or end; "$": end; "V": vowel; "F": front vowel
+	prevV   bool   // only after a vowel
 }
 
-// L'ordre compte : la première règle qui s'applique gagne.
+// Order matters: the first rule that applies wins.
 var frRules = []frRule{
 	{"eaux", "o", "$", false}, {"eau", "o", "", false}, {"aux", "o", "$", false}, {"au", "o", "", false},
 	{"ouill", "uj", "", false}, {"euill", "œj", "", false}, {"eill", "ɛj", "", false}, {"aill", "aj", "", false}, {"eil", "ɛj", "$", false}, {"ail", "aj", "$", false}, {"euil", "œj", "$", false},
@@ -179,14 +179,14 @@ var frRules = []frRule{
 
 func isIn(set string, r rune) bool { return strings.ContainsRune(set, r) }
 
-// frPhones donne les phonèmes d'un mot. name : nom propre, dont on prononce la fin.
+// frPhones returns the phonemes of a word. name: proper noun, whose ending is pronounced.
 func frPhones(w string, name bool) string {
 	if p, ok := frWords[w]; ok {
 		return p
 	}
 	r := []rune(w)
 	if !name {
-		// Lettres finales muettes.
+		// Silent final letters.
 		if n := len(r); n > 3 && strings.HasSuffix(w, "ent") && !strings.HasSuffix(w, "ment") && frVerbs[w] {
 			r = r[:n-3]
 			r = append(r, 'e')
@@ -201,7 +201,7 @@ func frPhones(w string, name bool) string {
 	var b strings.Builder
 	for i := 0; i < len(r); {
 		rest := string(r[i:])
-		// e muet ou sourd
+		// silent e or schwa
 		if r[i] == 'e' && !strings.HasPrefix(rest, "eau") {
 			end := i == len(r)-1
 			switch {
@@ -262,7 +262,7 @@ func frPhones(w string, name bool) string {
 			continue
 		}
 		if r[i] == 'e' {
-			// Devant deux consonnes ou une consonne finale : ouvert ; sinon sourd.
+			// Before two consonants or a final consonant: open; otherwise schwa.
 			c := 0
 			for j := i + 1; j < len(r) && !isIn(frVowels, r[j]); j++ {
 				c++
@@ -297,12 +297,12 @@ func hasVowel(r []rune) bool {
 	return false
 }
 
-// frVerbs : la finale -ent de ces mots est muette.
+// frVerbs: the -ent ending of these words is silent.
 var frVerbs = map[string]bool{"restent": true, "roulent": true, "suivent": true, "arrivent": true, "atterrissent": true, "prennent": true}
 
 const frNuclei = "aeiouyɑɔɛœøəɥɪ"
 
-// stressFr place l'accent sur la dernière voyelle pleine.
+// stressFr puts the stress on the last full vowel.
 func stressFr(p string) string {
 	r := []rune(p)
 	for i := len(r) - 1; i >= 0; i-- {
@@ -313,13 +313,13 @@ func stressFr(p string) string {
 	return p
 }
 
-// Petits mots collés au suivant : sans accent.
+// Small words attached to the next one: unstressed.
 var frWeak = map[string]bool{"de": true, "le": true, "la": true, "les": true, "des": true, "du": true, "à": true, "au": true, "aux": true, "en": true, "et": true, "ou": true, "un": true, "une": true, "sur": true, "par": true, "pour": true, "votre": true, "vous": true, "dans": true, "ne": true, "que": true, "se": true, "il": true, "ce": true}
 
-// Liaisons et élisions utiles à la radio.
+// Liaisons and elisions useful on the radio.
 var frLiaison = map[string]string{"les": "z", "des": "z", "vous": "z", "en": "n", "deux": "z", "trois": "z", "aux": "z", "dans": "z", "un": "n", "vingt": "t"}
 
-// phonemizeFr renvoie une suite de points de code par phrase.
+// phonemizeFr returns one sequence of code points per sentence.
 func phonemizeFr(text string) [][]int32 {
 	var out [][]int32
 	var cur strings.Builder
@@ -398,11 +398,11 @@ func phonemizeFr(text string) [][]int32 {
 	return out
 }
 
-// frPlain : mots courants écrits avec une majuscule dans un nom de station.
+// frPlain: common words written with a capital in a station name.
 var frPlain = map[string]bool{"approche": true, "tour": true, "sol": true, "radar": true, "contrôle": true, "piste": true, "nord": true, "sud": true, "est": true, "ouest": true, "pont": true, "lac": true, "mer": true, "noire": true, "militaire": true, "centre": true, "entrée": true, "pilote": true}
 
-// sayFr dit un texte français. Le modèle n'a que deux voix : une légère
-// transposition en tire six.
+// sayFr speaks a French text. The model only has two voices: a slight pitch shift
+// makes six of them.
 func (s *Synth) sayFr(text string, voice int, speed float32) ([]float32, int) {
 	var cps, lens []int32
 	for _, x := range phonemizeFr(spokenFr(text)) {

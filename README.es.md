@@ -1,6 +1,6 @@
 # Ogma, un controlador aéreo por voz para DCS World
 
-[Français](README.md) · [English](README.en.md) · [Deutsch](README.de.md) · **Español** · [中文](README.zh.md)
+[English](README.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · **Español** · [中文](README.zh.md)
 
 **Hablas por la radio, Ogma te entiende y te responde de viva voz.** Se encarga de rodadura, torre, aproximación, control en ruta, AWACS, JTAC y portaaviones, en vuelo visual y por instrumentos. Te guía, te separa de los demás aviones y te ayuda a aprender la fraseología.
 
@@ -132,4 +132,4 @@ Copyright (C) 2026 Complexfr y colaboradores. Ogma es software libre, bajo la [L
 
 ## Componentes
 
-Consulta [assets/licences.txt](assets/licences.txt). Planos de rodaje: datos tomados de [DCS Aerodrome Charts](https://github.com/sivar2311/DCS-Aerodrome-Charts) de sivar2311, CC BY 4.0. Otras calles: © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright), a través de Overture Maps, ODbL 1.0. Ogma no está vinculado a Eagle Dynamics ni a SRS. DCS World es una marca de Eagle Dynamics.
+Consulta [assets/licenses.txt](assets/licenses.txt). Planos de rodaje: datos tomados de [DCS Aerodrome Charts](https://github.com/sivar2311/DCS-Aerodrome-Charts) de sivar2311, CC BY 4.0. Otras calles: © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright), a través de Overture Maps, ODbL 1.0. Ogma no está vinculado a Eagle Dynamics ni a SRS. DCS World es una marca de Eagle Dynamics.

@@ -85,10 +85,10 @@ func devIndex(l []string, name string) uintptr {
 			return uintptr(i)
 		}
 	}
-	return uintptr(0xFFFFFFFF) // périphérique Windows par défaut
+	return uintptr(0xFFFFFFFF) // default Windows device
 }
 
-// block alloue une mémoire que le ramasse-miettes de Go ne déplace ni ne libère.
+// block allocates memory that Go's garbage collector neither moves nor frees.
 func block(n uintptr) uintptr { p, _, _ := globalAlloc.Call(0x40, n); return p }
 
 func ptr(p uintptr) unsafe.Pointer { return *(*unsafe.Pointer)(unsafe.Pointer(&p)) }
@@ -208,21 +208,21 @@ func pressed(p PTT) bool {
 func keysDown() map[int]bool {
 	m := map[int]bool{}
 	for k := 5; k < 255; k++ {
-		if (k < 0x10 || k > 0x12) && keyDown(k) { // Maj, Ctrl, Alt : préférer gauche ou droite
+		if (k < 0x10 || k > 0x12) && keyDown(k) { // Shift, Ctrl, Alt: prefer left or right
 			m[k] = true
 		}
 	}
 	return m
 }
 
-// scanKey attend une nouvelle touche du clavier ou de la souris.
+// scanKey waits for a new keyboard key or mouse button.
 func scanKey(end time.Time) (PTT, bool) {
 	was := keysDown()
 	for ; time.Now().Before(end); time.Sleep(15 * time.Millisecond) {
 		now := keysDown()
 		for k := range now {
 			if !was[k] {
-				return PTT{Key: k}, k != 0x1B // Échap annule
+				return PTT{Key: k}, k != 0x1B // Esc cancels
 			}
 		}
 		was = now
@@ -230,7 +230,7 @@ func scanKey(end time.Time) (PTT, bool) {
 	return PTT{}, false
 }
 
-// scanJoy attend qu'un bouton de joystick soit enfoncé puis relâché.
+// scanJoy waits for a joystick button to be pressed then released.
 func scanJoy(end time.Time) (PTT, bool) {
 	joys.capture(true)
 	defer joys.capture(false)
@@ -249,7 +249,7 @@ func scanJoy(end time.Time) (PTT, bool) {
 			b := joyButtons(i)
 			seen[i] |= b &^ was[i]
 			if off := seen[i] & was[i] &^ b; off != 0 {
-				// Secours si le contrôleur n'est pas vu par Raw Input.
+				// Fallback if Raw Input does not see the controller.
 				time.Sleep(150 * time.Millisecond)
 				if p, ok := joys.picked(); ok {
 					return p, true
@@ -310,7 +310,7 @@ func dataDir() string {
 	return filepath.Join(d, "Ogma")
 }
 
-// openWindow ouvre l'interface dans une fenêtre Edge sans barre d'adresse.
+// openWindow opens the interface in an Edge window without an address bar.
 func openWindow(url, dir, size string) {
 	edge := ""
 	for _, root := range []registry.Key{registry.CURRENT_USER, registry.LOCAL_MACHINE} {
@@ -323,7 +323,7 @@ func openWindow(url, dir, size string) {
 		}
 	}
 	if edge != "" {
-		c := exec.Command(edge, "--app="+url, "--user-data-dir="+filepath.Join(dir, "fenetre"), "--no-first-run", "--window-size="+size)
+		c := exec.Command(edge, "--app="+url, "--user-data-dir="+dataPath(dir, "window"), "--no-first-run", "--window-size="+size)
 		if c.Start() == nil {
 			go c.Wait()
 			return
@@ -334,7 +334,7 @@ func openWindow(url, dir, size string) {
 	c.Start()
 }
 
-// runSelf relance ce programme sans fenêtre, en priorité basse, et attend sa fin.
+// runSelf restarts this program without a window, at low priority, and waits for it to end.
 func runSelf(args ...string) error {
 	p, err := os.Executable()
 	if err != nil {
@@ -351,7 +351,7 @@ func fatalBox(s string) {
 	windows.MessageBox(0, t, c, 0x10)
 }
 
-// dcsRunning cherche le jeu dans la liste des processus, sans y toucher.
+// dcsRunning looks for the game in the process list, without touching it.
 func dcsRunning() bool {
 	h, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPPROCESS, 0)
 	if err != nil {
@@ -368,7 +368,7 @@ func dcsRunning() bool {
 	return false
 }
 
-// srsDirs donne les dossiers possibles du client SRS, le plus sûr d'abord.
+// srsDirs gives the possible folders of the SRS client, most reliable first.
 func srsDirs() []string {
 	var l []string
 	if k, err := registry.OpenKey(registry.CURRENT_USER, `SOFTWARE\DCS-SR-Standalone`, registry.QUERY_VALUE); err == nil {
@@ -380,13 +380,13 @@ func srsDirs() []string {
 	return append(l, filepath.Join(os.Getenv("ProgramFiles"), "DCS-SimpleRadio-Standalone", "Client"))
 }
 
-// dikToVK traduit un code DirectInput en touche Windows.
+// dikToVK translates a DirectInput code into a Windows key.
 func dikToVK(d int) int {
 	switch {
 	case d <= 0:
 		return 0
 	case d == 0x45:
-		return 0x90 // Verr. num.
+		return 0x90 // Num Lock
 	case d == 0xC5:
 		return 0x13 // Pause
 	case d >= 0x80:
@@ -396,7 +396,7 @@ func dikToVK(d int) int {
 	return int(v)
 }
 
-// controllerModel retrouve le modèle USB d'un contrôleur DirectInput.
+// controllerModel finds the USB model of a DirectInput controller.
 func controllerModel(guid string) string {
 	g, err := windows.GUIDFromString("{" + guid + "}")
 	if err != nil {
@@ -429,7 +429,7 @@ func controllerModel(guid string) string {
 	return ""
 }
 
-// sysLang : langue d'affichage de Windows, par exemple « fr-FR ».
+// sysLang: Windows display language, for example "fr-FR".
 var sysLang = sync.OnceValue(func() string {
 	l, err := windows.GetUserPreferredUILanguages(windows.MUI_LANGUAGE_NAME)
 	if err != nil || len(l) == 0 {
@@ -438,7 +438,7 @@ var sysLang = sync.OnceValue(func() string {
 	return l[0]
 })
 
-// plainPath rend le nom court d'un chemin qui a des accents, si Windows en a un.
+// plainPath returns the short name of a path that has accents, if Windows has one.
 func plainPath(p string) string {
 	if startPath.MatchString(p) {
 		return p

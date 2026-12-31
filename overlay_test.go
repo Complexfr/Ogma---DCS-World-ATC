@@ -18,10 +18,10 @@ func TestWrap(t *testing.T) {
 	}
 }
 
-// Le script d'affichage tourne dans un faux DCS et parle au vrai programme.
+// The display script runs in a fake DCS and talks to the real program.
 func TestOverlayLua(t *testing.T) {
 	if exec.Command("lua5.1", "-e", "require 'socket'").Run() != nil {
-		t.Skip("lua5.1 ou LuaSocket absent")
+		t.Skip("lua5.1 or LuaSocket missing")
 	}
 	a := newApp(t.TempDir())
 	a.cfg.Source = "dcs"
@@ -33,7 +33,7 @@ func TestOverlayLua(t *testing.T) {
 	}
 	defer c.Close()
 	out := filepath.Join(t.TempDir(), "vu")
-	cmd := exec.Command("lua5.1", "testdata/dcs/faux.lua", out, "assets")
+	cmd := exec.Command("lua5.1", "testdata/dcs/fake.lua", out, "assets")
 	var errs strings.Builder
 	cmd.Stderr = &errs
 	if err := cmd.Start(); err != nil {
@@ -68,7 +68,7 @@ func TestOverlayLua(t *testing.T) {
 	if strings.Join(got, ",") != "h:,m:,t:Caucasus,e:true false true false,UH-1H false [[251 264]] [305 251 127.5]\n,a:Overlord,FA-18C_hornet true [[305 264 0 256 254] [305 250]] [305 251 127.5]\n,y:Bob,c:request  taxi " {
 		t.Fatalf("%q", got)
 	}
-	// Zones de la mission : le camp rouge, un texte et « musique 1 » restent dehors.
+	// Mission zones: the red side, a text and "musique 1" stay out.
 	var kept []string
 	for _, m := range areas {
 		kept = append(kept, fmt.Sprintf("%s %.0f %d", m.Text, m.Radius, len(m.Pts)))
@@ -76,7 +76,7 @@ func TestOverlayLua(t *testing.T) {
 	if s := strings.Join(kept, ","); s != "NOFLY Bravo 9260 0,Bombing Range 0 4,Restricted area 0 4,Interdit 0 3" {
 		t.Error(s)
 	}
-	if p := areas[2].Pts; math.Abs((p[0][0]-42)*111000-8000) > 2 || math.Abs((p[0][1]-41)*83000-19000) > 2 { // rectangle tourné d'un quart
+	if p := areas[2].Pts; math.Abs((p[0][0]-42)*111000-8000) > 2 || math.Abs((p[0][1]-41)*83000-19000) > 2 { // rectangle rotated a quarter turn
 		t.Error(p)
 	}
 	a.mu.Lock()
@@ -93,7 +93,7 @@ func TestOverlayLua(t *testing.T) {
 	t.Log(s)
 	for _, w := range []string{"Batumi Tower|Colt 1-1", "Batumi Tower|essai|\n\n", "chat Colt 1-1"} {
 		if !strings.Contains(s, w) {
-			t.Errorf("%q absent", w)
+			t.Errorf("%q missing", w)
 		}
 	}
 }

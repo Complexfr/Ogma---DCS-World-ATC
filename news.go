@@ -10,13 +10,13 @@ import (
 	"strings"
 )
 
-// Après une mise à jour, la fenêtre s'ouvre une fois sur les nouveautés. Elles
-// viennent du journal livré avec le programme : rien n'est cherché en ligne.
+// After an update, the window opens once on the news. It comes from the changelog
+// shipped with the program: nothing is fetched online.
 
-//go:embed CHANGELOG.md
+//go:embed CHANGELOG.fr.md
 var changelog string
 
-// winTitle est le titre de la fenêtre ; tray_windows.go la retrouve par lui.
+// winTitle is the window title; tray_windows.go finds the window by it.
 const winTitle = "Ogma " + version
 
 type newsPart struct {
@@ -30,8 +30,8 @@ type newsVersion struct {
 	Parts   []newsPart `json:"parts"`
 }
 
-// readNews découpe le journal : « ## version — date », un titre par ligne
-// simple, un point par tiret.
+// readNews splits the changelog: "## version — date", one title per plain line,
+// one item per dash.
 func readNews(s string) []newsVersion {
 	var out []newsVersion
 	for _, l := range strings.Split(s, "\n") {
@@ -58,10 +58,10 @@ func readNews(s string) []newsVersion {
 	return out
 }
 
-func (a *App) seenFile() string { return filepath.Join(a.dir, "version-vue.txt") }
+func (a *App) seenFile() string { return dataPath(a.dir, "seen-version.txt") }
 
-// loadSeen lit la dernière version dont les nouveautés ont été vues. Une
-// première installation n'a rien à annoncer.
+// loadSeen reads the last version whose news has been seen. A first install has
+// nothing to announce.
 func (a *App) loadSeen() {
 	if b, err := os.ReadFile(a.seenFile()); err == nil {
 		a.seen = strings.TrimSpace(string(b))
@@ -75,12 +75,12 @@ func (a *App) loadSeen() {
 func (a *App) markSeen() {
 	a.seen = version
 	if err := os.WriteFile(a.seenFile(), []byte(version+"\n"), 0o644); err != nil {
-		log.Print("nouveautés : ", err)
+		log.Print("news: ", err)
 	}
 }
 
-// news donne les nouveautés depuis la dernière version vue, au moins celles de
-// la version en cours ; show dit s'il faut les montrer d'office (verrou tenu).
+// news returns the news since the last version seen, at least that of the current
+// version; show tells whether to display it unprompted (lock held).
 func (a *App) news() map[string]any {
 	list := []newsVersion{}
 	for _, n := range readNews(changelog) {
@@ -96,7 +96,7 @@ var (
 	nameTag  = regexp.MustCompile(`<h1>Ogma</h1>`)
 )
 
-// windowPage est la page principale, avec la version dans son titre et son nom.
+// windowPage is the main page, with the version in its title and name.
 func windowPage() []byte {
 	b := titleTag.ReplaceAll(uiHTML, []byte("<title>"+winTitle+"</title>"))
 	return bytes.Replace(b, nameTag.Find(b), []byte(`<h1>Ogma <small id="ver">`+version+`</small></h1>`), 1)

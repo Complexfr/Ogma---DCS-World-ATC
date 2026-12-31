@@ -13,8 +13,8 @@ import (
 	"time"
 )
 
-// bot est un pilote discipliné : il change de fréquence quand on le lui dit et
-// répète les consignes.
+// bot is a disciplined pilot: it changes frequency when told to and reads back
+// instructions.
 type bot struct {
 	f    *Airfield
 	e    *Engine
@@ -24,7 +24,7 @@ type bot struct {
 	freq float64
 	log  []string
 	bad  string
-	left string // mot anglais resté dans un message français
+	left string // English word left in a French message
 }
 
 var reFreq = regexp.MustCompile(`contact(?:ez)? .* (?:on|sur) (\d{2,3}\.\d+)`)
@@ -37,7 +37,7 @@ func newBot(f *Airfield, place, typ string) *bot {
 	b.e.Out = func(p *Pilot, x string) {
 		if b.e.French {
 			if m := leftover.FindString(strings.ReplaceAll(x, "contact radar", "")); m != "" {
-				b.left = m + " dans " + x
+				b.left = m + " in " + x
 			}
 		}
 		b.out, b.log = append(b.out, x), append(b.log, fmt.Sprintf("[%s %s] ATC %s", p.Svc, p.Phase, x))
@@ -60,13 +60,13 @@ func (b *bot) run(sec float64) {
 	}
 }
 
-// say parle, puis suit les changements de fréquence jusqu'à une vraie réponse.
+// say speaks, then follows frequency changes until a real answer.
 func (b *bot) say(s string) string {
 	for hop := 0; hop < 4; hop++ {
 		n := len(b.out)
 		b.log = append(b.log, fmt.Sprintf("PILOTE %s (%.3f)", s, b.freq))
 		if why := b.e.Receive(b.p(), s, []float64{b.freq}); why != "" {
-			b.bad = "non reçu : " + why
+			b.bad = "not received: " + why
 			return ""
 		}
 		if len(b.out) == n {
@@ -77,7 +77,7 @@ func (b *bot) say(s string) string {
 		if m := reFreq.FindStringSubmatch(x); m != nil && !strings.Contains(x, "when ready") && !strings.Contains(x, "when airborne") && !strings.Contains(x, "when vacated") && !strings.Contains(x, "une fois") && !strings.Contains(x, "après le") {
 			v, _ := strconv.ParseFloat(m[1], 64)
 			if math.Abs(v-b.freq) < 0.01 {
-				b.bad = "renvoyé sur la même fréquence : " + x
+				b.bad = "sent back to the same frequency: " + x
 				return x
 			}
 			b.freq = v
@@ -87,7 +87,7 @@ func (b *bot) say(s string) string {
 		}
 		return x
 	}
-	b.bad = "ballotté entre fréquences"
+	b.bad = "bounced between frequencies"
 	return ""
 }
 
@@ -97,7 +97,7 @@ func (b *bot) until(sec float64, f func() bool) bool {
 			return true
 		}
 		b.run(1)
-		if n := len(b.out); n > 0 { // transfert spontané
+		if n := len(b.out); n > 0 { // unprompted handoff
 			if m := reFreq.FindStringSubmatch(b.out[n-1]); m != nil {
 				if v, _ := strconv.ParseFloat(m[1], 64); math.Abs(v-b.freq) > 0.01 && b.p().sent != "" {
 					b.freq = v
@@ -110,7 +110,7 @@ func (b *bot) until(sec float64, f func() bool) bool {
 	return false
 }
 
-// Un départ et une arrivée complets sur chaque terrain, par vent au hasard.
+// A complete departure and arrival at every airfield, with random wind.
 func TestEveryField(t *testing.T) {
 	for i, f := range fields {
 		f := f
@@ -138,18 +138,18 @@ func TestEveryField(t *testing.T) {
 				if x == "départ" {
 					b.run(15)
 					if !b.until(400, func() bool { return b.s.Own.gnd && len(b.s.Own.q) == 0 }) {
-						fail(b, "roulage sans fin")
+						fail(b, "endless taxi")
 						return
 					}
 					b.freq = b.e.F.Freqs(svcTower)[0]
 					b.run(5)
 					b.say("Colt 1-1, ready for departure")
 					if !b.until(720, func() bool { return b.p().Phase == phTakeoff }) {
-						fail(b, "pas d'autorisation de décollage")
+						fail(b, "no takeoff clearance")
 						return
 					}
 					if !b.until(400, func() bool { return !b.e.Tr.Own.Ground && b.p().Phase == phDep }) {
-						fail(b, "pas d'envol")
+						fail(b, "never airborne")
 					}
 					continue
 				}
@@ -163,11 +163,11 @@ func TestEveryField(t *testing.T) {
 				}
 				b.say("Colt 1-1, on final, gear down")
 				if !b.until(120, func() bool { return b.p().Phase == phCleared || b.p().Phase == phRollout }) {
-					fail(b, "pas d'autorisation d'atterrissage")
+					fail(b, "no landing clearance")
 					return
 				}
 				if !b.until(900, func() bool { return b.e.Tr.Own.Ground && !b.e.Tr.Own.onRunway(b.e.F) }) {
-					fail(b, "piste jamais dégagée")
+					fail(b, "runway never vacated")
 					return
 				}
 				b.say("Colt 1-1, runway vacated")
@@ -180,7 +180,7 @@ func TestEveryField(t *testing.T) {
 	}
 }
 
-// Des messages abîmés de DCS, de SRS et de la fenêtre ne doivent rien casser.
+// Damaged messages from DCS, SRS and the window must not break anything.
 func TestGarbageInput(t *testing.T) {
 	a := newApp(t.TempDir())
 	a.cfg.Source = "dcs"
@@ -220,7 +220,7 @@ func TestGarbageInput(t *testing.T) {
 				a.e.atis()
 				a.mu.Unlock()
 				if _, err := json.Marshal(a.state(0)); err != nil {
-					t.Fatalf("état illisible par la fenêtre après %s : %v", b, err)
+					t.Fatalf("state unreadable by the window after %s: %v", b, err)
 				}
 			}
 		})
@@ -247,7 +247,7 @@ func TestGarbageInput(t *testing.T) {
 		try(string(b), func() {
 			a.command(b)
 			if _, err := json.Marshal(a.state(0)); err != nil {
-				t.Fatalf("état illisible après %s : %v", b, err)
+				t.Fatalf("state unreadable after %s: %v", b, err)
 			}
 			a.setup()
 		})
@@ -257,8 +257,8 @@ func TestGarbageInput(t *testing.T) {
 	}
 }
 
-// Arrivées guidées par l'approche, avec un avion et une demande au hasard : le
-// pilote doit finir posé, ou recevoir un refus clair.
+// Arrivals guided by approach, with a random aircraft and request: the pilot must
+// end up landed, or get a clear refusal.
 func TestApproachEverywhere(t *testing.T) {
 	types := []string{"FA-18C_hornet", "M-2000C", "F-16C_50", "A-10C_2", "MiG-21Bis", "Ka-50_3", "F-5E-3", "C-130J-30"}
 	asks := []string{"request ILS approach", "request radar approach", "request vectors to final", "request visual approach", "IFR, request approach"}
@@ -276,7 +276,7 @@ func TestApproachEverywhere(t *testing.T) {
 				ask := asks[r.Intn(len(asks))]
 				defer func() {
 					if b.left != "" {
-						t.Error("mal traduit : " + b.left)
+						t.Error("badly translated: " + b.left)
 					}
 				}()
 				x := b.say(fmt.Sprintf("%s Approach, Colt 1-1, %s", f.Name, ask))
@@ -284,7 +284,7 @@ func TestApproachEverywhere(t *testing.T) {
 					t.Errorf("%s : %s (%s)\n   %s", ask, what, b.bad, strings.Join(b.log[max(0, len(b.log)-9):], "\n   "))
 				}
 				if x == "" || b.bad != "" {
-					fail("sans réponse")
+					fail("no answer")
 					return
 				}
 				if strings.Contains(x, "unable") || strings.Contains(x, "impossible") {
@@ -305,7 +305,7 @@ func TestApproachEverywhere(t *testing.T) {
 					mu.Lock()
 					got[2]++
 					mu.Unlock()
-					fail("jamais posé")
+					fail("never landed")
 					return
 				}
 				mu.Lock()
@@ -314,11 +314,11 @@ func TestApproachEverywhere(t *testing.T) {
 			})
 		}
 	})
-	t.Logf("%d posés, %d refus, %d échecs", got[0], got[1], got[2])
+	t.Logf("%d landed, %d refused, %d failed", got[0], got[1], got[2])
 }
 
-// Positions de DCS, fenêtre et radio en même temps : aucune donnée ne doit être
-// lue pendant qu'un autre la change (à lancer avec -race).
+// DCS positions, window and radio at the same time: no data may be read while
+// another goroutine changes it (run with -race).
 func TestAllAtOnce(t *testing.T) {
 	a := newApp(t.TempDir())
 	a.cfg.Source = "dcs"

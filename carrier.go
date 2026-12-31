@@ -7,15 +7,15 @@ import (
 	"time"
 )
 
-// Porte-avions : Case I à vue, Case II (attente derrière le bateau, puis circuit
-// à vue), Case III de nuit ou par mauvais temps, guidé jusqu'aux trois quarts de
-// nautique. Repères : guide Supercarrier de DCS.
+// Carrier: Case I visual, Case II (hold behind the ship, then visual pattern),
+// Case III at night or in bad weather, guided down to three quarters of a mile.
+// Reference: DCS Supercarrier guide.
 
 const (
-	cvHold     = "hold"     // Case I : attente à la verticale
-	cvCharlie  = "charlie"  // Case I : autorisé dans le circuit
-	cvMarshal  = "marshal"  // Case II et III : attente derrière le bateau
-	cvApproach = "approach" // descente et guidage
+	cvHold     = "hold"     // Case I: holding overhead
+	cvCharlie  = "charlie"  // Case I: cleared into the pattern
+	cvMarshal  = "marshal"  // Case II and III: holding behind the ship
+	cvApproach = "approach" // descent and guidance
 	cvBall     = "ball"
 	cvBolter   = "bolter"
 	cvDeck     = "deck"
@@ -23,12 +23,12 @@ const (
 )
 
 type Boat struct {
-	pass   Pass // passe en cours, pour la note de l'officier d'appontage
+	pass   Pass // pass in progress, for the LSO's grade
 	Case   int
 	Phase  string
 	Angels int
 	Push   time.Time
-	said   int // dernier nautique annoncé
+	said   int // last mile called
 }
 
 var boatOrders = []order{
@@ -59,7 +59,7 @@ var (
 	reCase     = regexp.MustCompile(`\bcase (1|2|3|one|two|three|free|to|too)\b`)
 )
 
-// carrier renvoie le porte-avions ami le plus proche.
+// carrier returns the nearest friendly carrier.
 func (e *Engine) carrier() *Track {
 	o := e.Tr.Own
 	var best *Track
@@ -84,7 +84,7 @@ func shipHdg(t *Track) float64 {
 	return t.Hdg
 }
 
-// deckAngle : écart entre la route du bateau et la piste oblique, à gauche.
+// deckAngle: angle between the ship's course and the angled deck, to the left.
 func deckAngle(t *Track) float64 {
 	switch {
 	case reStraight.MatchString(t.Type):
@@ -95,14 +95,14 @@ func deckAngle(t *Track) float64 {
 	return 9
 }
 
-// astern place un avion par rapport à l'axe d'appontage : distance derrière le
-// bateau et écart à droite de l'axe.
+// astern places an aircraft relative to the landing centreline: distance behind
+// the ship and offset to the right of the centreline.
 func astern(ship *Track, p Vec, hdg float64) (d, c float64) {
 	v := p.Sub(ship.Pos)
 	return -v.Dot(dirVec(hdg)), v.Dot(dirVec(hdg + 90))
 }
 
-// deckWind est le vent sur le pont, en nœuds.
+// deckWind is the wind over the deck, in knots.
 func (e *Engine) deckWind(ship *Track) int {
 	v := dirVec(shipHdg(ship)).Mul(ship.GS)
 	if e.WindOK {
@@ -111,7 +111,7 @@ func (e *Engine) deckWind(ship *Track) int {
 	return int(math.Round(v.Len()))
 }
 
-// clock est l'heure de la mission, ou celle du PC si DCS ne la donne pas.
+// clock is the mission time, or the PC's if DCS does not give it.
 func (e *Engine) clock(t time.Time) time.Time {
 	if e.TODAt.IsZero() {
 		return t
@@ -127,7 +127,7 @@ func (e *Engine) night() bool {
 	return h < 7 || h >= 19
 }
 
-// boatOn transfère à une autre position du porte-avions.
+// boatOn hands off to another carrier position.
 func (e *Engine) boatOn(p *Pilot, svc string) string {
 	return e.contact(p, e.sideName(svc), e.stationFreqs(svc))
 }
@@ -256,7 +256,7 @@ func (e *Engine) boat(p *Pilot, in, text string) {
 
 var reClara = regexp.MustCompile(`\bcl[ea]ra\b`)
 
-// boatTraffic compte les autres avions amis en vol près du bateau.
+// boatTraffic counts the other friendly aircraft flying near the ship.
 func (e *Engine) boatTraffic(ship *Track, r float64) (n int) {
 	for _, t := range e.Tr.List() {
 		if d := t.Pos.Sub(ship.Pos).Len(); d < r && math.Abs(t.GS-ship.GS) > 40 && t.AltFt < 12000 && e.sideOf(t) != "hostile" {
@@ -266,7 +266,7 @@ func (e *Engine) boatTraffic(ship *Track, r float64) (n int) {
 	return
 }
 
-// recover répond à la première demande d'appontage.
+// recover answers the first carrier landing request.
 func (e *Engine) recover(p *Pilot, ship *Track, dist float64) {
 	b, o := &e.CV, e.Tr.Own
 	if p.Svc != svcMarshal {
@@ -296,7 +296,7 @@ func (e *Engine) recover(p *Pilot, ship *Track, dist float64) {
 	e.say(p, "", "", "case %s recovery, CV-1 approach, final bearing %s, %smarshal on the %s radial, %d miles, angels %d, expected approach time %02d, time now %02d, report established", map[int]string{2: "two", 3: "three"}[b.Case], e.mag(fb), e.qnhText(), e.mag(fb+180), dme, b.Angels, e.clock(b.Push).Minute(), c.Minute())
 }
 
-// onCourse donne le cap qui rejoint l'axe final.
+// onCourse gives the heading that joins the final bearing.
 func onCourse(fb, d, c float64) float64 {
 	return norm360(fb - clamp(math.Atan2(c, math.Max(d, nm))/rad*3, -35, 35))
 }
@@ -316,7 +316,7 @@ func lineup(d, c float64) string {
 	return "on course"
 }
 
-// deckGlide compare l'altitude à un plan de 3,5 degrés, pont à 20 mètres.
+// deckGlide compares the altitude with a 3.5 degree glide path, deck at 20 metres.
 func deckGlide(o *Track, d float64) string {
 	want := (math.Tan(3.5*rad)*d + 20) / ft
 	switch x, tol := o.AltFt-want, 40+d/nm*50; {
@@ -345,7 +345,7 @@ func (e *Engine) bolter(p *Pilot, fb, brc float64) {
 	e.say(p, "", "", "bolter, climb 600 feet, turn downwind when clear, report abeam")
 }
 
-// boatWatch guide l'approche et suit l'appontage.
+// boatWatch guides the approach and follows the carrier landing.
 func (e *Engine) boatWatch(p *Pilot, quiet bool) {
 	b, ship, o := &e.CV, e.carrier(), e.Tr.Own
 	if ship == nil || b.Phase == "" || b.Phase == cvLaunch || b.Phase == cvDeck {
@@ -378,7 +378,7 @@ func (e *Engine) boatWatch(p *Pilot, quiet bool) {
 		if quiet && in && d < 0.9*nm && d > 0.25*nm && e.once(p, "ball", 40*time.Second) {
 			e.say(p, "", "", "Paddles, call the ball")
 		}
-	case cvBolter: // Case III : vent arrière, puis nouvelle approche
+	case cvBolter: // Case III: downwind, then a new approach
 		switch {
 		case !quiet:
 		case d < -2*nm && e.once(p, "crosswind", 6*time.Minute):

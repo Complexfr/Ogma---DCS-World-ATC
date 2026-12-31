@@ -61,11 +61,11 @@ func TestIntents(t *testing.T) {
 	for _, c := range phrases {
 		p := parse(c.text, "Colt 1-1", nil, batumi)
 		if p.Intent != c.intent || p.Runway != c.rwy || p.Kind != c.kind {
-			t.Errorf("%q -> %s %.2f piste %q %q (2e %s %.2f) norm=%q ; attendu %s %q %q", c.text, p.Intent, p.Score, p.Runway, p.Kind, p.Alt, p.AltScore, p.Norm, c.intent, c.rwy, c.kind)
+			t.Errorf("%q -> %s %.2f runway %q %q (2nd %s %.2f) norm=%q; want %s %q %q", c.text, p.Intent, p.Score, p.Runway, p.Kind, p.Alt, p.AltScore, p.Norm, c.intent, c.rwy, c.kind)
 		}
 	}
 	if p := parse("my cat likes purple bananas", "Colt 1-1", nil, batumi); p.Score >= 0.55 {
-		t.Errorf("phrase hors sujet comprise : %+v", p)
+		t.Errorf("off-topic phrase understood: %+v", p)
 	}
 }
 
@@ -76,12 +76,12 @@ func TestSpoken(t *testing.T) {
 		"follow F-16 on 10 mile final, altimeter 29.92":            "follow F sixteen on ten mile final, altimeter two niner niner two",
 	} {
 		if g := spoken(in); g != want {
-			t.Errorf("%q\n  -> %q\n attendu %q", in, g, want)
+			t.Errorf("%q\n  -> %q\n want %q", in, g, want)
 		}
 	}
 }
 
-// rig fait voler le simulateur à temps accéléré.
+// rig flies the simulator in accelerated time.
 type rig struct {
 	t    *testing.T
 	e    *Engine
@@ -129,12 +129,12 @@ func (r *rig) hear(s string) {
 	echo(r.e, r.p, &r.last)
 }
 
-// cleared : « line up and wait », puis l'autorisation une fois dans l'axe.
+// cleared: "line up and wait", then the clearance once aligned.
 func (r *rig) cleared() {
 	r.t.Helper()
 	r.want("line up and wait")
 	ok := r.said("cleared for takeoff")
-	r.until(400, "autorisation de décollage", ok)
+	r.until(400, "takeoff clearance", ok)
 	for _, s := range r.out {
 		if strings.Contains(s, "cleared for takeoff") {
 			r.last = s
@@ -144,7 +144,7 @@ func (r *rig) cleared() {
 func (r *rig) want(sub string) {
 	r.t.Helper()
 	if !strings.Contains(r.last, sub) {
-		r.t.Errorf("réponse %q, attendu %q", r.last, sub)
+		r.t.Errorf("answer %q, want %q", r.last, sub)
 	}
 }
 func (r *rig) until(sec float64, what string, f func() bool) {
@@ -156,7 +156,7 @@ func (r *rig) until(sec float64, what string, f func() bool) {
 		r.step()
 	}
 	d, c := batumi.Rel("13", r.e.Tr.Own.Pos)
-	r.t.Fatalf("délai dépassé : %s (phase %s, d=%.1f c=%.1f)", what, r.p.Phase, d/nm, c/nm)
+	r.t.Fatalf("timed out: %s (phase %s, d=%.1f c=%.1f)", what, r.p.Phase, d/nm, c/nm)
 }
 func (r *rig) said(sub string) func() bool {
 	n := len(r.out)
@@ -183,16 +183,16 @@ func TestDepartureAndUnauthorised(t *testing.T) {
 	r.hear("runway 31 Colt 1-1")
 	r.want("")
 	if r.last != "" {
-		t.Error("collationnement non silencieux")
+		t.Error("readback not silent")
 	}
 	r.run(10)
-	r.until(200, "arrêt", r.stopped)
+	r.until(200, "stop", r.stopped)
 	r.hear("Colt 1-1 taking off")
 	r.cleared()
 	r.hear("taking off runway 31")
 	r.want("")
 	if r.last != "" {
-		t.Error("collationnement non silencieux")
+		t.Error("readback not silent")
 	}
 	r.until(250, "envol", func() bool { return r.p.Phase == phDep })
 	r.until(300, "sortie", r.said("frequency change approved"))
@@ -216,7 +216,7 @@ func TestHoldForFinal(t *testing.T) {
 		return false
 	})
 	if busy {
-		t.Error("autorisé avec du trafic")
+		t.Error("cleared with traffic")
 	}
 }
 
@@ -228,7 +228,7 @@ func TestArrivalLanding(t *testing.T) {
 	r.hear("Colt 1-1 final")
 	r.want("cleared to land")
 	r.until(300, "dégagement", r.said("vacate"))
-	r.until(120, "arrêt", func() bool { return !r.e.Tr.Own.onRunway(batumi) })
+	r.until(120, "stop", func() bool { return !r.e.Tr.Own.onRunway(batumi) })
 	r.hear("runway vacated")
 	r.want("taxi to parking")
 }
@@ -246,7 +246,7 @@ func TestRunwayBlockedGoAround(t *testing.T) {
 	r.until(200, "remise de gaz", r.said("go around"))
 	for _, s := range r.out {
 		if strings.Contains(s, "cleared to land") {
-			t.Error("autorisé sur piste occupée")
+			t.Error("cleared on an occupied runway")
 		}
 	}
 	r.hear("going around")
@@ -259,7 +259,7 @@ func TestTouchAndGo(t *testing.T) {
 	r.hear("final")
 	r.want("cleared touch and go")
 	r.until(200, "circuit", r.said("report downwind"))
-	r.until(200, "vent arrière", r.leg("downwind"))
+	r.until(200, "downwind", r.leg("downwind"))
 	r.hear("downwind, full stop")
 	r.want("report base")
 	r.until(300, "clairance automatique", r.said("cleared to land"))
@@ -270,8 +270,8 @@ func TestVectors(t *testing.T) {
 	r := newRig(t, "far")
 	r.hear("Batumi approach Colt 1-1 request vectors for visual approach")
 	r.want("radar contact")
-	r.until(600, "approche à vue", r.said("cleared visual approach"))
-	r.until(400, "atterrissage autorisé", r.said("cleared to land"))
+	r.until(600, "visual approach", r.said("cleared visual approach"))
+	r.until(400, "cleared to land", r.said("cleared to land"))
 }
 
 func TestOverhead(t *testing.T) {
@@ -289,7 +289,7 @@ func TestConflictAdvisory(t *testing.T) {
 	r.hear("inbound for landing")
 	r.run(10)
 	r.s.Scenario("conflict")
-	r.until(60, "trafic signalé", r.said("traffic"))
+	r.until(60, "traffic called", r.said("traffic"))
 	r.hear("looking")
 	r.want("traffic")
 	r.hear("traffic in sight")
@@ -305,7 +305,7 @@ func TestBusyPattern(t *testing.T) {
 	r.until(900, "atterrissage", r.said("vacate"))
 }
 
-// Sans aucune position, l'ATC guide quand même, d'après les annonces.
+// Without any position, ATC still guides, from the pilot's reports.
 func TestNoPosition(t *testing.T) {
 	r := newRig(t, "parking")
 	r.e.Tr.Own = nil
@@ -323,7 +323,7 @@ func TestNoPosition(t *testing.T) {
 	}
 }
 
-// Un avion bien placé en finale oblige à prolonger la vent arrière.
+// An aircraft established on final forces an extended downwind.
 func TestExtendDownwind(t *testing.T) {
 	r := newRig(t, "downwind")
 	r.s.Own.q = []wp{{batumi.From("13", 12*nm, 1.6*nm), 1500, 200, ""}}
@@ -333,7 +333,7 @@ func TestExtendDownwind(t *testing.T) {
 	r.want("extend downwind")
 	r.hear("extending downwind")
 	if r.last != "" {
-		t.Error("réponse inutile", r.last)
+		t.Error("needless reply", r.last)
 	}
 	r.until(200, "virage en base", r.said("turn base now"))
 }
@@ -371,8 +371,8 @@ func TestCorrections(t *testing.T) {
 	r.hear("request taxi for circuits")
 	r.want("holding point Alpha, runway 13, via Whiskey, expect backtrack")
 	r.run(20)
-	r.until(200, "arrêt", r.stopped)
+	r.until(200, "stop", r.stopped)
 	r.hear("ready")
 	r.want("backtrack approved")
-	r.until(600, "vent arrière", func() bool { return !r.e.Tr.Own.Ground && r.leg("downwind")() })
+	r.until(600, "downwind", func() bool { return !r.e.Tr.Own.Ground && r.leg("downwind")() })
 }

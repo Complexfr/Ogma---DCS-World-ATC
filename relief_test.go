@@ -7,12 +7,12 @@ import (
 )
 
 func TestRelief(t *testing.T) {
-	// Elbrouz, 5642 m, et la mer au large de Batoumi.
+	// Elbrus, 5642 m, and the sea off Batumi.
 	if h, _ := reliefs["Caucase"].at(43.353, 42.438); h < 17500 || h > 18800 {
-		t.Errorf("Elbrouz à %.0f pieds", h)
+		t.Errorf("Elbrus at %.0f feet", h)
 	}
 	if h, _ := reliefs["Caucase"].at(41.8, 41.2); h > 200 {
-		t.Errorf("mer à %.0f pieds", h)
+		t.Errorf("sea at %.0f feet", h)
 	}
 	n := map[string][3]int{}
 	for _, f := range fields {
@@ -26,10 +26,10 @@ func TestRelief(t *testing.T) {
 		}
 		n[f.Map] = c
 		if top, _, ok := f.around(f.Center(), 3*nm); !ok || top < f.ElevFt-150 {
-			t.Errorf("%s %s : relief %.0f sous le terrain %.0f (%v)", f.Map, f.Name, top, f.ElevFt, ok)
+			t.Errorf("%s %s: relief %.0f below the airfield %.0f (%v)", f.Map, f.Name, top, f.ElevFt, ok)
 		}
 		if f.Map == "Caucase" {
-			fmt.Printf("%s donné A=%v B=%v, relief A=%v B=%v\n", f.Name, f.VecA, f.VecB, f.clearFinal(f.RwyA), f.clearFinal(f.RwyB))
+			fmt.Printf("%s given A=%v B=%v, relief A=%v B=%v\n", f.Name, f.VecA, f.VecB, f.clearFinal(f.RwyA), f.clearFinal(f.RwyB))
 		}
 	}
 	fmt.Println(n)
@@ -48,8 +48,8 @@ func TestLowAlert(t *testing.T) {
 	r.until(40, "alerte", r.said("low altitude alert"))
 }
 
-// Sur chaque terrain guidé de chaque théâtre, l'avion guidé jusqu'à l'axe reste
-// au-dessus du relief.
+// At every vectored airfield of every theatre, an aircraft vectored to the
+// centreline stays above the relief.
 func TestVectorsAboveTerrain(t *testing.T) {
 	done, worst := 0, 1e9
 	for _, f := range fields {
@@ -81,20 +81,20 @@ func TestVectorsAboveTerrain(t *testing.T) {
 						limit = 150
 					}
 					if gap < limit {
-						t.Errorf("%s %s %s : %.0f pieds au-dessus du relief à %.1f milles, %q", f.Map, f.Name, rwy, gap, d/nm, r.last)
+						t.Errorf("%s %s %s: %.0f feet above the relief at %.1f miles, %q", f.Map, f.Name, rwy, gap, d/nm, r.last)
 						break
 					}
 					worst = min(worst, gap)
 				}
 				if !r.p.IFR.Est && !t.Failed() {
-					t.Errorf("%s %s %s : axe jamais rejoint, %q", f.Map, f.Name, rwy, r.last)
+					t.Errorf("%s %s %s: centreline never joined, %q", f.Map, f.Name, rwy, r.last)
 				}
 				if strings.Contains(strings.Join(r.out, "\n"), "low altitude alert") {
-					t.Errorf("%s %s %s : fausse alerte de relief", f.Map, f.Name, rwy)
+					t.Errorf("%s %s %s: false terrain alert", f.Map, f.Name, rwy)
 				}
 				done++
 			}
 		}
 	}
-	fmt.Printf("%d guidages, marge la plus faible %.0f pieds\n", done, worst)
+	fmt.Printf("%d vectors, lowest margin %.0f feet\n", done, worst)
 }

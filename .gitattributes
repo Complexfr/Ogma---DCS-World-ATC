@@ -1,5 +1,5 @@
-# Mêmes fins de ligne partout : les essais lisent ces fichiers, et le programme
-# les embarque. Sinon, Ogma.exe diffère selon le PC qui le compile.
+# Same line endings everywhere: the tests read these files and the program embeds
+# them. Otherwise Ogma.exe differs depending on the PC that builds it.
 * text=auto eol=lf
 *.gz binary
 *.ico binary

@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-// Voix les mieux comprises par un reconnaisseur, sur un essai de 181 voix.
+// Voices best understood by a recogniser, in a test of 181 voices.
 var clearVoices = []int{75, 90, 140, 175, 205, 270, 285, 300, 305, 335, 390, 395, 435, 450, 455, 475, 490, 495, 505, 550, 565, 570, 580, 585, 595, 625, 635, 680, 685, 690, 695, 700, 725, 745, 750, 775, 790, 900}
 
 func hash(s string) int {
@@ -19,7 +19,7 @@ func hash(s string) int {
 
 var voiceSlot = map[string]int{svcTower: 0, svcGround: 1, svcApproach: 2, svcCivil: 3, svcMilitary: 4, svcAwacs: 5, svcMarshal: 6, svcBoat: 7, svcBoatApp: 3, svcJtac: 9, svcRange: 10, "atis": 8}
 
-// voiceOf donne la voix d'une position ; négative, elle est française.
+// voiceOf returns the voice of a position; negative, it is French.
 func (e *Engine) voiceOf(p *Pilot) int {
 	if p != nil && e.speaksFrench(p.Svc) {
 		return -1 - e.seatVoice(p)%6
@@ -27,7 +27,7 @@ func (e *Engine) voiceOf(p *Pilot) int {
 	return e.seatVoice(p)
 }
 
-// seatVoice donne à chaque contrôleur sa propre voix, toujours la même.
+// seatVoice gives each controller their own voice, always the same.
 func (e *Engine) seatVoice(p *Pilot) int {
 	n := len(clearVoices)
 	if p == nil {
@@ -44,39 +44,39 @@ func (e *Engine) seatVoice(p *Pilot) int {
 	return clearVoices[(hash(seat)+voiceSlot[svc]*5+e.shiftOf(svc)*7)%n]
 }
 
-// Line est une phrase de l'ambiance radio.
+// Line is one phrase of the radio chatter.
 type Line struct {
-	Who   string // station ou indicatif
+	Who   string // station or callsign
 	Text  string
 	Pilot bool
 	Voice int
 }
 
-// Talk est un échange entre l'ATC et un autre avion, sur une fréquence.
+// Talk is an exchange between ATC and another aircraft, on one frequency.
 type Talk struct {
 	F     *Airfield
 	Svc   string
 	Lines []Line
-	At    time.Time // pas avant
-	busy  bool      // une phrase est en cours d'émission
-	next  time.Time // phrase suivante, pas avant
+	At    time.Time // not before
+	busy  bool      // a phrase is being transmitted
+	next  time.Time // next phrase, not before
 }
 
-// chatState suit ce qui a déjà été dit d'un autre avion.
+// chatState tracks what has already been said about another aircraft.
 type chatState struct {
 	stage  string
 	at     time.Time
 	call   string
 	parked Vec
-	still  time.Time // immobile depuis
-	rwy    string    // piste autorisée au décollage
+	still  time.Time // stationary since
+	rwy    string    // runway cleared for takeoff
 	seen   bool
 }
 
 var chatCalls = []string{"Enfield", "Springfield", "Uzi", "Dodge", "Ford", "Chevy", "Pontiac", "Hawk", "Viper", "Jedi"}
 
-// chatCall donne l'indicatif d'un avion : celui de DCS s'il se prononce, sinon
-// un indicatif stable tiré de son identifiant.
+// chatCall returns an aircraft's callsign: the DCS one if it can be pronounced,
+// otherwise a stable callsign derived from its identifier.
 func (e *Engine) chatCall(t *Track) string {
 	if c := learnCall(t.Pilot); c != "" {
 		return c
@@ -95,9 +95,9 @@ func (e *Engine) chatCall(t *Track) string {
 	return "Enfield 1-1"
 }
 
-// chatter compose les échanges de l'ATC avec les autres avions du terrain,
-// d'après ce qu'ils font vraiment. skip écarte les avions des joueurs, qui
-// parlent eux-mêmes ; idle ne garde que les ordres donnés aux avions IA.
+// chatter composes ATC's exchanges with the airfield's other aircraft, from what
+// they are really doing. skip leaves out the players' aircraft, who speak for
+// themselves; idle keeps only the orders given to AI aircraft.
 func (e *Engine) chatter(idle bool, skip func(*Track) bool) (out []*Talk) {
 	now := e.Now()
 	if e.chat == nil {
@@ -134,7 +134,7 @@ func (e *Engine) chatter(idle bool, skip func(*Track) bool) (out []*Talk) {
 	return
 }
 
-// chatOf donne les échanges dus à ce qu'un avion vient de faire.
+// chatOf returns the exchanges called for by what an aircraft has just done.
 func (e *Engine) chatOf(p *Pilot, t *Track, c *chatState) (out []*Talk) {
 	now := e.Now()
 	first := !c.seen
@@ -146,7 +146,7 @@ func (e *Engine) chatOf(p *Pilot, t *Track, c *chatState) (out []*Talk) {
 	was := c.stage
 	c.stage, c.at = stage, now
 	if first && stage != "final" && stage != "inbound" {
-		return // déjà dans cet état à notre arrivée
+		return // already in this state when we arrived
 	}
 	arr, dep := e.Runways()
 	var k *Talk
@@ -279,7 +279,7 @@ func (e *Engine) chatOf(p *Pilot, t *Track, c *chatState) (out []*Talk) {
 	return
 }
 
-// lineOf met une phrase dans la langue de la position.
+// lineOf puts a phrase in the position's language.
 func (e *Engine) lineOf(svc, who, call, text string, pilot bool, voice int) Line {
 	if e.speaksFrench(svc) {
 		if voice = -1 - voice%6; pilot {
@@ -291,7 +291,7 @@ func (e *Engine) lineOf(svc, who, call, text string, pilot bool, voice int) Line
 	return Line{Who: who, Text: text, Pilot: pilot, Voice: voice}
 }
 
-// legRwy donne la piste dont l'avion suit cette branche.
+// legRwy returns the runway whose leg the aircraft is flying.
 func (e *Engine) legRwy(t *Track, leg string) string {
 	arr, _ := e.Runways()
 	for _, r := range []string{arr, e.F.Other(arr)} {
@@ -302,8 +302,8 @@ func (e *Engine) legRwy(t *Track, leg string) string {
 	return ""
 }
 
-// runwayBlocked dit pourquoi un avion doit attendre. dep : piste de décollage,
-// vide pour un avion qui se pose.
+// runwayBlocked says why an aircraft must wait. dep: takeoff runway, empty for a
+// landing aircraft.
 func (e *Engine) runwayBlocked(p *Pilot, t *Track, dep string) string {
 	if e.runwayTaken(p, t) {
 		return "traffic on the runway"
@@ -325,7 +325,7 @@ func (e *Engine) runwayBlocked(p *Pilot, t *Track, dep string) string {
 
 func helo(typ string) bool { return spokenType(typ) == "helicopter" }
 
-// runwayTaken dit si la piste est promise à un autre, joueur compris.
+// runwayTaken says whether the runway is promised to another aircraft, the player included.
 func (e *Engine) runwayTaken(p *Pilot, t *Track) bool {
 	o := e.track(p)
 	if o != nil && (o.onRunway(e.F) || p.Phase == phTakeoff && o.Ground || p.Phase == phLineup) {
@@ -339,7 +339,7 @@ func (e *Engine) runwayTaken(p *Pilot, t *Track) bool {
 	return false
 }
 
-// chatStage résume ce que fait un avion ; "" : rien à dire.
+// chatStage sums up what an aircraft is doing; "": nothing to say.
 func (e *Engine) chatStage(t *Track, c *chatState) string {
 	onRwy, center := t.onRunway(e.F), e.F.Center()
 	dist := t.Pos.Sub(center).Len()
@@ -351,7 +351,7 @@ func (e *Engine) chatStage(t *Track, c *chatState) string {
 			c.still = e.Now()
 		}
 		if in("clear", "out") && !c.still.IsZero() && e.Now().Sub(c.still) > 3*time.Minute {
-			c.stage, c.parked, c.rwy = "", t.Pos, "" // garé : un autre vol peut suivre
+			c.stage, c.parked, c.rwy = "", t.Pos, "" // parked: another flight can follow
 		}
 		off := math.Abs(angDiff(t.Trk, e.F.Course))
 		_, dep := e.Runways()
@@ -405,19 +405,19 @@ func (e *Engine) chatStage(t *Track, c *chatState) string {
 	return ""
 }
 
-// ---- Côté application ----------------------------------------------------
+// ---- Application side ----------------------------------------------------
 
-const talkLife = 40 * time.Second // au-delà, l'échange n'a plus de sens
+const talkLife = 40 * time.Second // beyond this, the exchange no longer makes sense
 
-// talks met les nouveaux échanges à la suite et retire les anciens.
+// talks queues the new exchanges and removes the old ones.
 func talks(l, more []*Talk, now time.Time) []*Talk {
 	return slices.DeleteFunc(append(l, more...), func(k *Talk) bool {
 		return !k.busy && (len(k.Lines) == 0 || now.Sub(k.At) > talkLife)
 	})
 }
 
-// ambiance joue ces échanges quand la fréquence est libre. Un message pour le
-// joueur, ou sa propre émission, les coupe. En Partagé, voir airTalk.
+// ambiance plays these exchanges when the frequency is free. A message for the
+// player, or their own transmission, cuts them off. In Shared mode, see airTalk.
 func (a *App) ambiance() {
 	var wait []*Talk
 	for range time.Tick(time.Second) {
@@ -476,8 +476,8 @@ func (a *App) ambiance() {
 	}
 }
 
-// airTalk fait entendre à tous les joueurs les échanges des autres avions,
-// phrase par phrase, pour laisser la place à qui appelle (verrou tenu).
+// airTalk lets every player hear the other aircraft's exchanges, phrase by phrase,
+// to leave room for whoever is calling (lock held).
 func (s *Shared) airTalk(now time.Time) {
 	a := s.a
 	if !s.active() {
@@ -502,7 +502,7 @@ func (s *Shared) airTalk(now time.Time) {
 		s.talks = talks(s.talks, e.chatter(!a.cfg.Chatter || done[e.F], flesh), now)
 		done[e.F] = true
 	}
-	taken := map[string]bool{} // un seul échange à la fois par position
+	taken := map[string]bool{} // only one exchange at a time per position
 	for _, k := range s.talks {
 		seat := k.F.Name + k.Svc
 		if now.Before(k.At) || taken[seat] || len(k.Lines) == 0 {
@@ -516,13 +516,13 @@ func (s *Shared) airTalk(now time.Time) {
 	}
 }
 
-// inTalk dit si le joueur vient de parler avec cette position.
+// inTalk says whether the player has just been talking with this position.
 func (e *Engine) inTalk(svc string, now time.Time) bool {
 	p := e.Pilots["own"]
 	return p != nil && (p.Svc == svc || p.Svc == "" && svc == svcTower) && (now.Sub(p.lastAt) < 6*time.Second || now.Sub(p.talkAt) < 6*time.Second)
 }
 
-// airLine émet la phrase suivante sur les fréquences écoutées (verrou tenu).
+// airLine transmits the next phrase on the monitored frequencies (lock held).
 func (s *Shared) airLine(k *Talk, peers []srsPeer, now time.Time) {
 	x, fs := k.Lines[0], k.F.Freqs(k.Svc)
 	if s.grp != nil {
@@ -547,11 +547,11 @@ func (s *Shared) airLine(k *Talk, peers []srsPeer, now time.Time) {
 		}
 	}
 	if slices.ContainsFunc(to, func(c call) bool { return s.net.busy(c.on.Hz) || s.net.Queued(c.on) > 0 }) {
-		return // quelqu'un parle
+		return // someone is talking
 	}
 	k.Lines = k.Lines[1:]
 	if len(to) == 0 {
-		k.next = now.Add(4 * time.Second) // dit dans le vide, sans voix
+		k.next = now.Add(4 * time.Second) // said to nobody, without a voice
 		return
 	}
 	s.a.logLine("autre", x.Text, x.Who)

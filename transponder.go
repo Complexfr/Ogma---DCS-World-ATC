@@ -7,10 +7,10 @@ import (
 	"strings"
 )
 
-// Transpondeur de chaque avion : modes présents et, avec *, réglages que SRS lit
-// dans le cockpit. Avions marqués * : relevé dans les scripts de SRS. Les autres :
-// équipement de l'avion réel. « - » : aucun code à afficher, y compris les
-// avions soviétiques, dont l'IFF n'a pas les modes 1 à 4.
+// Transponder of each aircraft: modes present and, with *, settings that SRS reads
+// in the cockpit. Aircraft marked *: taken from the SRS scripts. The others:
+// equipment of the real aircraft. "-": no code to set, including Soviet aircraft,
+// whose IFF does not have modes 1 to 4.
 var planeModes = func() (l []planeMode) {
 	for _, s := range strings.Split(strings.TrimSpace(`
 1234*: FA-18, EA-18G, F-15E, F-4E, M-2000, Mirage-F1, AH-64, F-16, A-10C, F-14
@@ -27,7 +27,7 @@ var planeModes = func() (l []planeMode) {
 			l = append(l, planeMode{strings.ToUpper(t), strings.Trim(m, "*-"), strings.HasSuffix(m, "*")})
 		}
 	}
-	// Le nom le plus précis d'abord : MiG-29G avant MiG-29.
+	// The most specific name first: MiG-29G before MiG-29.
 	slices.SortStableFunc(l, func(a, b planeMode) int { return len(b.key) - len(a.key) })
 	return
 }()
@@ -37,7 +37,7 @@ type planeMode struct {
 	read       bool
 }
 
-// modesOf donne les modes d'un avion. Type inconnu : mode 3 seul, le plus courant.
+// modesOf gives the modes of an aircraft. Unknown type: mode 3 only, the most common.
 func modesOf(typ string) (modes string, read bool) {
 	u := strings.ToUpper(typ)
 	for _, x := range planeModes {
@@ -48,7 +48,7 @@ func modesOf(typ string) (modes string, read bool) {
 	return "3", false
 }
 
-// hasMode dit si l'avion du pilote peut afficher un mode, sauf panne annoncée.
+// hasMode tells whether the pilot's aircraft can set a mode, barring a reported failure.
 func (e *Engine) hasMode(p *Pilot, m string) bool {
 	modes := "3"
 	if o := e.track(p); o != nil {
@@ -57,11 +57,11 @@ func (e *Engine) hasMode(p *Pilot, m string) bool {
 	return strings.Contains(modes, m) && !strings.Contains(p.NoMode, m)
 }
 
-// noXP : ni code ni ident possibles, à cause de l'époque ou de l'avion.
+// noXP: neither code nor ident possible, because of the era or the aircraft.
 func (e *Engine) noXP(p *Pilot) bool { return e.zone(p).Old || !e.hasMode(p, "3") }
 
-// org nomme l'organisme qui suit le pilote. Sol, tour et approche d'un terrain
-// n'en font qu'un : ils se partagent le même code.
+// org names the agency tracking the pilot. Ground, tower and approach of an
+// airfield count as one: they share the same code.
 func (e *Engine) org(p *Pilot) string {
 	if routeSvc(p.Svc) {
 		return e.zone(p).station(p.Svc)
@@ -69,8 +69,8 @@ func (e *Engine) org(p *Pilot) string {
 	return e.F.Name
 }
 
-// milModes ajoute les modes militaires : 1 (mission, deux chiffres), 2 (avion,
-// réglé au sol) et 4 (chiffré, sans code). Vide pour un avion qui n'en a pas.
+// milModes adds the military modes: 1 (mission, two digits), 2 (aircraft, set on
+// the ground) and 4 (encrypted, no code). Empty for an aircraft that has none.
 func (e *Engine) milModes(p *Pilot, ground bool) string {
 	s := ""
 	if p.M1 = ""; e.hasMode(p, "1") {
@@ -86,7 +86,7 @@ func (e *Engine) milModes(p *Pilot, ground bool) string {
 	return s
 }
 
-// groundCode donne le code au sol, une fois par terrain. L'approche le garde.
+// groundCode gives the code on the ground, once per airfield. Approach keeps it.
 func (e *Engine) groundCode(p *Pilot) string {
 	if p.Code != "" && p.CodeBy == e.org(p) || e.noXP(p) {
 		return ""
@@ -101,7 +101,7 @@ var (
 	reModeSaid = regexpMust(`\bmode [1-4]( code \d+)?( \d{2}\b)?`)
 )
 
-// modeOut retient ce que le pilote dit ne pas avoir, et l'ATC ne le demande plus.
+// modeOut remembers what the pilot says they do not have, and ATC no longer asks for it.
 func (e *Engine) modeOut(p *Pilot, q Parsed) {
 	if m := reModeOnly.FindStringSubmatch(q.Norm); m != nil {
 		keep := m[1] + m[2]
@@ -123,7 +123,7 @@ func (e *Engine) modeOut(p *Pilot, q Parsed) {
 	}
 }
 
-// checkModes vérifie les modes militaires que SRS lit dans le cockpit.
+// checkModes checks the military modes that SRS reads in the cockpit.
 func (e *Engine) checkModes(p *Pilot, o *Track) {
 	if _, read := modesOf(o.Type); !read || p.Svc != svcMilitary {
 		return
@@ -136,13 +136,13 @@ func (e *Engine) checkModes(p *Pilot, o *Track) {
 	case p.M1 != "" && fmt.Sprintf("%02d", e.XPM1) != p.M1:
 		e.say(p, "", "", "confirm mode 1 code %s, I read %02d", p.M1, e.XPM1)
 	}
-	p.M1, p.M4 = "", false // une seule remarque par organisme
+	p.M1, p.M4 = "", false // only one remark per agency
 }
 
-// SetModes reçoit les modes 1 et 4 lus par SRS (mode 1 négatif s'il est éteint).
+// SetModes receives modes 1 and 4 as read by SRS (mode 1 negative if it is off).
 func (e *Engine) SetModes(m1 int, m4 bool) { e.XPM1, e.XPM4 = m1, m4 }
 
-// squawk tire un code que ce pilote n'a pas eu récemment.
+// squawk draws a code this pilot has not had recently.
 func (p *Pilot) squawk() string {
 	for {
 		s := newSquawk()

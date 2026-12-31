@@ -35,7 +35,7 @@ func TestTCPRemotes(t *testing.T) {
 		t.Error(l)
 	}
 	if tcpRemotes([]byte{9, 0, 0, 0, 1}, false, nil) != nil || tcpRemotes(nil, true, nil) != nil {
-		t.Error("table coupée")
+		t.Error("truncated table")
 	}
 }
 
@@ -72,12 +72,12 @@ func TestSRSFollow(t *testing.T) {
 		a.mu.Unlock()
 	}
 	find := srsServer
-	if runtime.GOOS == "windows" { // srsRemotes y lit les vraies connexions du PC
+	if runtime.GOOS == "windows" { // srsRemotes reads the PC's real connections there
 		find = func(string) string { return os.Getenv("OGMA_SRS_AT") }
 	}
 	click()
 	if a.srsFound(find(d)); a.sh != nil || a.sharedView() == nil {
-		t.Fatal("SRS absent : doit attendre")
+		t.Fatal("no SRS: must wait")
 	}
 	t.Setenv("OGMA_SRS_AT", "127.0.0.1:5993")
 	if a.srsFound(find(d)); a.sh == nil || a.cfg.SrsAddr != "127.0.0.1:5993" {
@@ -85,18 +85,18 @@ func TestSRSFollow(t *testing.T) {
 	}
 	was := a.sh
 	if a.srsFound("192.0.2.1:5002"); a.sh != was || a.cfg.SrsAddr != "127.0.0.1:5993" || a.sharedView().(map[string]any)["other"] == nil {
-		t.Error("a suivi SRS sans qu'on le demande")
+		t.Error("followed SRS without being asked")
 	}
 	click()
 	if a.srsFound("127.0.0.1:5994"); a.cfg.SrsAddr != "127.0.0.1:5994" {
-		t.Error("nouveau clic sans effet")
+		t.Error("new click had no effect")
 	}
 	a.mu.Lock()
 	a.cfg.SrsManual, a.cfg.SrsAddr = true, "127.0.0.1:5995"
 	a.mu.Unlock()
 	click()
 	if a.srsFound(""); a.sh == nil || a.cfg.SrsAddr != "127.0.0.1:5995" {
-		t.Error("adresse écrite à la main oubliée")
+		t.Error("address typed by hand forgotten")
 	}
 	a.mu.Lock()
 	a.cfg.Shared = false

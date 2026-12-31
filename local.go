@@ -12,15 +12,15 @@ import (
 	"time"
 )
 
-// Procédures locales : départs et retours à vue nommés, propres à une base.
+// Local procedures: named visual departures and recoveries, specific to a base.
 
 //go:embed assets/procedures.txt
 var localText string
 
 type localProc struct {
-	Name, Way string // Way : sens de piste, « 21 »
+	Name, Way string // Way: runway direction, "21"
 	Rec       bool
-	Report    string // point à rappeler, pour un retour
+	Report    string // point to report, for a recovery
 	Text      string
 	alts      []string
 }
@@ -29,7 +29,7 @@ type localField struct {
 	calm           string
 	tail           float64
 	circuit        int
-	points         [][3]any // nom, latitude, longitude
+	points         [][3]any // name, latitude, longitude
 	procs          []localProc
 	mapName, field string
 }
@@ -97,14 +97,14 @@ func parseLocal(s string) (l []localField) {
 	return
 }
 
-var reLocal = map[string]*regexp.Regexp{} // une expression par terrain
+var reLocal = map[string]*regexp.Regexp{} // one expression per airfield
 
 const localKind = `(?:low |north |west |one |two |three |four |five )?(departures?|recover(?:y|ies)|arrivals?|transition|route)`
 
 var reLocalList = regexp.MustCompile(`\b(what|which|say|list|available|any)\b.*\b(departures|departure are|recoveries|arrivals|local procedures?|vfr procedures?)\b`)
 
-// useLocal installe les procédures dans les terrains. À appeler une fois, avant
-// toute conversation.
+// useLocal installs the procedures in the airfields. Call it once, before any
+// conversation.
 func useLocal(text string) {
 	for _, l := range parseLocal(text) {
 		f := fieldNamed(l.mapName, l.field)
@@ -145,14 +145,14 @@ func useLocal(text string) {
 
 func init() { useLocal(localText) }
 
-// loadLocal ajoute ou remplace par le fichier du pilote.
+// loadLocal adds or replaces procedures from the pilot's file.
 func loadLocal(path string) {
 	if b, err := os.ReadFile(path); err == nil {
 		useLocal(string(b))
 	}
 }
 
-// localAsk cherche une procédure nommée dans un message.
+// localAsk looks for a named procedure in a message.
 func localAsk(f *Airfield, norm string) (name string, rec, ok bool) {
 	if f == nil {
 		return
@@ -162,7 +162,7 @@ func localAsk(f *Airfield, norm string) (name string, rec, ok bool) {
 		if m := re.FindStringSubmatch(norm); m != nil {
 			said := m[1] + m[3]
 			rec = strings.HasPrefix(m[2], "recover") || strings.HasPrefix(m[2], "arriv") || m[3] != "" && !strings.HasPrefix(m[0], "depart")
-			for _, want := range []bool{true, false} { // le genre demandé d'abord
+			for _, want := range []bool{true, false} { // the requested kind first
 				for _, p := range f.locals {
 					if slices.Contains(p.alts, said) && (p.Rec == rec) == want {
 						return p.Name, p.Rec, true
@@ -196,7 +196,7 @@ func (a *Airfield) localNames(rec bool, rwy string) string {
 	return strings.Join(l, " or ")
 }
 
-// local traite un départ ou un retour nommé. Vrai si le message est traité.
+// local handles a named departure or recovery. True if the message was handled.
 func (e *Engine) local(p *Pilot, q Parsed, o *Track) bool {
 	name, rec := q.Local, q.LocalRec
 	ground := o != nil && o.Ground
@@ -268,7 +268,7 @@ func (e *Engine) local(p *Pilot, q Parsed, o *Track) bool {
 	return true
 }
 
-// localTail rappelle le départ local dans l'autorisation de décollage.
+// localTail repeats the local departure in the takeoff clearance.
 func (e *Engine) localTail(p *Pilot) string {
 	pr := e.F.localFor(p.local, false, p.Rwy)
 	if p.local == "" || pr == nil {
@@ -277,8 +277,8 @@ func (e *Engine) localTail(p *Pilot) string {
 	return ", " + pr.Name + " departure, report airborne"
 }
 
-// calmTail : vent arrière admis avant de changer de piste.
+// calmTail: tailwind allowed before changing runway.
 func (a *Airfield) calmTail(d float64) float64 { return math.Max(d, a.tailMax) }
 
-// Noms de points écrits en code, tels qu'ils se prononcent.
+// Point names written as codes, the way they are pronounced.
 var localSpoken = strings.NewReplacer("STRYK", "Strike", "FYTTR", "Fighter", "ACTON", "Acton", "FLEX", "Flex", "DREAM", "Dream", "CRAIG", "Craig", " DME", " D M E")

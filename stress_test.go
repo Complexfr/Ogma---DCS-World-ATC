@@ -12,16 +12,15 @@ import (
 	"time"
 )
 
-// Essai destructeur : un pilote qui dit n'importe quoi, sur n'importe quelle
-// fréquence, avec n'importe quel avion, sur tous les terrains. OGMA_STRESS=n
-// multiplie la durée.
+// Destructive test: a pilot who says anything, on any frequency, in any aircraft,
+// at every airfield. OGMA_STRESS=n multiplies the duration.
 
 var badText = regexp.MustCompile(`%!|NaN|Inf\b|  |, ,|,,|\.\.|, ?\.|(^|[ ,])-\d|<nil>|, $| ,|runway ,|runway $`)
 
-// Mots anglais qui ne doivent pas rester dans un message traduit.
+// English words that must not remain in a translated message.
 var leftover = regexp.MustCompile(`(?i)\b(the|heading|runway|feet|report|miles?|turn|with|when|and|until|your|you|hold|short|final|cleared|contact|number|follow|via the|remain|at|on|is|knots|degrees|until|then|after|before|clear|below|above|left|right|north|south|east|west)\b`)
 
-// twice trouve un mot ou un membre de phrase dit deux fois de suite.
+// twice finds a word or phrase said twice in a row.
 func twice(s string) string {
 	for _, sep := range []string{", ", " "} {
 		w := strings.Split(strings.TrimSuffix(s, "."), sep)
@@ -35,7 +34,7 @@ func twice(s string) string {
 }
 
 func corpus(t testing.TB) (l []string) {
-	for _, f := range []string{"testdata/phrases.txt", "testdata/francais.txt", "testdata/francais-controle.txt"} {
+	for _, f := range []string{"testdata/english.txt", "testdata/french.txt", "testdata/french-control.txt"} {
 		b, err := os.ReadFile(f)
 		if err != nil {
 			t.Fatal(err)
@@ -111,21 +110,21 @@ func TestStressEngine(t *testing.T) {
 				next, _ = strconv.ParseFloat(m[1], 64)
 			}
 			if m := badText.FindString(strings.ReplaceAll(x, "mayday mayday", "mayday")); m != "" && len(bad) < 60 {
-				bad[fmt.Sprintf("%q dans %q (graine %d, après %q)", m, x, seed, hist[max(0, len(hist)-2)])]++
+				bad[fmt.Sprintf("%q in %q (seed %d, after %q)", m, x, seed, hist[max(0, len(hist)-2)])]++
 			}
 			if m := twice(x); m != "" {
-				bad["répété : "+m+" dans "+x]++
+				bad["repeated: "+m+" in "+x]++
 			}
 			if regexp.MustCompile(`\d`).MatchString(spoken(x)) {
-				bad["chiffre non prononcé : "+x]++
+				bad["unspoken digit: "+x]++
 			}
 			if !sideSvc(p.Svc) && !e.us() {
 				if y := strings.ReplaceAll(toFrench(x, p.Callsign, nil), "ontact radar", ""); leftover.MatchString(y) {
-					missed["mot anglais "+leftover.FindString(y)+" dans : "+y]++
+					missed["mot anglais "+leftover.FindString(y)+" in: "+y]++
 				}
 				toFrench(x, p.Callsign, func(s string) {
 					if regexp.MustCompile(`^[FL]-\d+$|^Kingpin$`).MatchString(s) {
-						return // se dit pareil
+						return // said the same way
 					}
 					missed[regexp.MustCompile(`\d+`).ReplaceAllString(s, "#")+"   ("+f.Name+")"]++
 				})
@@ -178,14 +177,14 @@ func TestStressEngine(t *testing.T) {
 				}
 			}
 			msg := mutate(r, words[r.Intn(len(words))], words)
-			if r.Intn(4) == 0 && len(hist) > 0 { // collationnement approximatif
+			if r.Intn(4) == 0 && len(hist) > 0 { // sloppy readback
 				msg = strings.TrimPrefix(hist[len(hist)-1], "ATC ")
 			}
 			hist = append(hist, "PILOTE "+msg)
 			func() {
 				defer func() {
 					if x := recover(); x != nil {
-						t.Errorf("graine %d, %s, %s : panique %v après %q", seed, f.Name, s.Own.typ, x, hist[max(0, len(hist)-5):])
+						t.Errorf("seed %d, %s, %s: panic %v after %q", seed, f.Name, s.Own.typ, x, hist[max(0, len(hist)-5):])
 						panic(x)
 					}
 				}()
@@ -208,6 +207,6 @@ func TestStressEngine(t *testing.T) {
 		t.Errorf("%dx %s", v, k)
 	}
 	for k, v := range missed {
-		t.Errorf("sans traduction, %dx %s", v, k)
+		t.Errorf("untranslated, %dx %s", v, k)
 	}
 }

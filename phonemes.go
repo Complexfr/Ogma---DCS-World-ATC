@@ -9,8 +9,8 @@ import (
 	"sync"
 )
 
-// Texte anglais vers phonèmes IPA, à partir du dictionnaire CMU (licence BSD).
-// Évite eSpeak NG (GPL), que l'application ne pourrait pas redistribuer librement.
+// English text to IPA phonemes, from the CMU dictionary (BSD licence). Avoids
+// eSpeak NG (GPL), which the application could not redistribute freely.
 
 //go:embed assets/cmudict.gz
 var cmuGz []byte
@@ -40,7 +40,7 @@ var cmu = sync.OnceValue(func() map[string]string {
 	return m
 })
 
-// placeNames donne la prononciation des terrains et des points du Caucase.
+// placeNames gives the pronunciation of the airfields and points of the Caucasus.
 var placeNames = map[string]string{
 	"batumi": "B AH0 T UW1 M IY0",
 	"anapa":  "AA0 N AA1 P AH0", "beslan": "B EH0 S L AA1 N", "gelendzhik": "G EH2 L EH0 N JH IH1 K", "gudauta": "G UW0 D AW1 T AH0", "kobuleti": "K OW2 B UW0 L EH1 T IY0",
@@ -104,7 +104,7 @@ func arpaToIPA(p string, unstressed bool) string {
 
 func isVowel(x string) bool { return x[len(x)-1] >= '0' && x[len(x)-1] <= '2' }
 
-// letterSounds sert de secours pour un indicatif absent du dictionnaire.
+// letterSounds is the fallback for a callsign missing from the dictionary.
 var letterSounds = map[string]string{
 	"ch": "CH", "sh": "SH", "th": "TH", "ph": "F", "ck": "K", "ee": "IY1", "oo": "UW1", "ou": "UW1", "ai": "EY1", "ay": "EY1", "au": "AO1", "qu": "K W",
 	"a": "AE1", "b": "B", "c": "K", "d": "D", "e": "EH1", "f": "F", "g": "G", "h": "HH", "i": "IH1", "j": "JH", "k": "K", "l": "L", "m": "M",
@@ -139,7 +139,7 @@ func guessPron(w string) string {
 	return strings.Join(out, " ")
 }
 
-// phonemize renvoie une suite de points de code par phrase.
+// phonemize returns one sequence of code points per sentence.
 func phonemize(text string) [][]int32 {
 	var out [][]int32
 	var cur strings.Builder

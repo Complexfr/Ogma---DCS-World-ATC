@@ -14,8 +14,8 @@ import (
 	"time"
 )
 
-// fakeSRS relaie l'état des clients comme le serveur SRS : liste à la
-// connexion, puis seulement ce qui change.
+// fakeSRS relays client state like the SRS server: full list on connection, then
+// only what changes.
 type fakeSRS struct {
 	mu sync.Mutex
 	l  net.Listener
@@ -93,11 +93,11 @@ func (s *fakeSRS) serve(c net.Conn) {
 	s.mu.Unlock()
 }
 
-// Trois Ogma sur le même serveur SRS : un seul contrôle, il voit les avions des
-// autres, et un autre prend le relais quand il s'arrête.
+// Three Ogmas on the same SRS server: only one controls, it sees the others'
+// aircraft, and another takes over when it stops.
 func TestLinkedOgmas(t *testing.T) {
 	addr := ""
-	if bin := os.Getenv("OGMA_SRS_SERVER"); bin != "" { // vrai serveur SRS
+	if bin := os.Getenv("OGMA_SRS_SERVER"); bin != "" { // real SRS server
 		srv := exec.Command(bin, "--port", "5993")
 		srv.Dir = t.TempDir()
 		if err := srv.Start(); err != nil {
@@ -171,16 +171,16 @@ func TestLinkedOgmas(t *testing.T) {
 			}
 		}
 		n, _ := who()
-		t.Fatalf("%s : %d Ogma contrôlent", what, n)
+		t.Fatalf("%s: %d Ogmas controlling", what, n)
 		return nil
 	}
 	first := settle("départ")
 	first.mu.Lock()
 	if n := len(first.e.Tr.Others); n != 2 || first.sh.shared != 2 {
-		t.Errorf("avions des autres : %d, %d", n, first.sh.shared)
+		t.Errorf("others' aircraft: %d, %d", n, first.sh.shared)
 	}
 	if p := first.sh.net.Peers(); len(p) != 0 {
-		t.Errorf("les autres Ogma sont pris pour des joueurs : %+v", p)
+		t.Errorf("the other Ogmas are taken for players: %+v", p)
 	}
 	t.Log(first.sh.linkView())
 	first.cfg.Shared = false
@@ -188,7 +188,7 @@ func TestLinkedOgmas(t *testing.T) {
 	first.mu.Unlock()
 	next := settle("relais")
 	if next == first {
-		t.Fatal("pas de relais")
+		t.Fatal("no takeover")
 	}
 	next.mu.Lock()
 	relay := false
@@ -196,23 +196,23 @@ func TestLinkedOgmas(t *testing.T) {
 		relay = relay || strings.Contains(x.Text, "relais du contrôle")
 	}
 	if !relay {
-		t.Errorf("relais non annoncé : %+v", next.log)
+		t.Errorf("takeover not announced: %+v", next.log)
 	}
 	next.mu.Unlock()
-	// Le premier revient : il ne reprend pas la main.
+	// The first one comes back: it does not take control again.
 	first.mu.Lock()
 	first.cfg.Shared = true
 	first.setShared()
 	first.mu.Unlock()
 	time.Sleep(5 * time.Second)
 	if x := settle("retour"); x != next {
-		t.Error("le premier a repris la main")
+		t.Error("the first one took control again")
 	}
 	if first.mu.Lock(); !first.standby() {
-		t.Error("le premier devrait attendre")
+		t.Error("the first one should be waiting")
 	}
 	first.mu.Unlock()
-	// Un plan déposé dans un Ogma arrive dans les autres, puis disparaît.
+	// A plan filed in one Ogma reaches the others, then disappears.
 	plan := func(a *App, arg string) {
 		t.Helper()
 		a.mu.Lock()
@@ -233,14 +233,14 @@ func TestLinkedOgmas(t *testing.T) {
 	plan(first, `{"do":"file","plan":{"call":"Viper 2-1","map":"Caucase","dep":"Batumi","dest":"Kutaisi","notes":"été | `+strings.Repeat("x", 300)+`"}}`)
 	time.Sleep(3 * time.Second)
 	if s := got(next); !strings.HasPrefix(s, "Viper 2-1 été | x") || !strings.HasSuffix(s, "Joueur "+first.player[7:]) {
-		t.Errorf("plan reçu : %q", s)
+		t.Errorf("plan received: %q", s)
 	}
 	plan(first, `{"do":"withdraw"}`)
 	time.Sleep(3 * time.Second)
 	if s := got(next); s != "" {
-		t.Errorf("plan retiré mais gardé : %q", s)
+		t.Errorf("plan withdrawn but kept: %q", s)
 	}
-	// Quelqu'un prend une position sur un Ogma en attente : il reçoit la main.
+	// Someone takes a position on a waiting Ogma: it is given control.
 	first.mu.Lock()
 	if err := first.controlCmd(`{"do":"hold","svc":"tower","on":true}`); err != nil {
 		t.Error(err)
@@ -248,12 +248,12 @@ func TestLinkedOgmas(t *testing.T) {
 	first.mu.Unlock()
 	time.Sleep(5 * time.Second)
 	if x := settle("contrôleur"); x != first {
-		t.Error("la personne qui contrôle n'a pas la main")
+		t.Error("the person controlling does not have control")
 	}
 }
 
-// L'élection sur un réseau lent, avec des pannes : jamais deux contrôleurs
-// longtemps, jamais aucun longtemps.
+// The election on a slow network, with failures: never two controllers for long,
+// never none for long.
 func TestElection(t *testing.T) {
 	for seed := range 300 {
 		r := rand.New(rand.NewSource(int64(seed)))
@@ -314,13 +314,13 @@ func TestElection(t *testing.T) {
 				none = 0
 			}
 			if two > 4 || none > 20 {
-				t.Fatalf("graine %d, seconde %d : %d contrôleurs", seed, s, lead)
+				t.Fatalf("seed %d, second %d: %d controllers", seed, s, lead)
 			}
 		}
 	}
 }
 
-// Un serveur qui ne lit plus rien ne doit pas retenir le verrou.
+// A server that no longer reads anything must not hold up the lock.
 func TestSRSStuck(t *testing.T) {
 	l, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -337,7 +337,7 @@ func TestSRSStuck(t *testing.T) {
 	fmt.Fprintln(c, `{"MsgType":2}`)
 	for end := time.Now().Add(5 * time.Second); !n.linked(); time.Sleep(5 * time.Millisecond) {
 		if time.Now().After(end) {
-			t.Fatal("pas de liaison")
+			t.Fatal("no link")
 		}
 	}
 	t0 := time.Now()
@@ -345,6 +345,6 @@ func TestSRSStuck(t *testing.T) {
 		n.tell(fmt.Sprint(i, strings.Repeat("x", 1<<16)), nil, time.Now())
 	}
 	if d := time.Since(t0); d > 3*time.Second {
-		t.Errorf("verrou tenu %v", d)
+		t.Errorf("lock held %v", d)
 	}
 }

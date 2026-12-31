@@ -1,19 +1,19 @@
-# Procédures locales, terrain par terrain. Copie modifiable : fichier
-# procedures.txt du dossier de données d'Ogma (relu au démarrage).
+# Local procedures, airfield by airfield. Editable copy: procedures.txt in
+# Ogma's data folder (read again at startup).
 #
 # [Carte | Terrain]
-# calm 21                 piste préférée par vent faible (sens)
-# tail 10                 vent arrière accepté avant de changer de piste, en noeuds
-# circuit 3500            hauteur du break, en pieds (altitude)
-# point NOM = latitude longitude
-# dep NOM = façons de le dire | sens de piste | consignes
-# rec NOM = façons de le dire | sens de piste | point à rappeler | consignes
+# calm 21                 preferred runway in light wind (direction)
+# tail 10                 tailwind accepted before changing runway, in knots
+# circuit 3500            break altitude, in feet
+# point NAME = latitude longitude
+# dep NAME = ways to say it | runway direction | instructions
+# rec NAME = ways to say it | runway direction | point to report | instructions
 #
-# Les consignes sont dites telles quelles, en anglais.
+# The instructions are spoken as written, in English.
 
 [Nevada | Nellis]
-# Sources publiques : instruction Nellis AFBI 11-250 (2022) et fiches des
-# escadrons virtuels vJaBoG32 (2014 à 2020). Pour DCS, pas pour le vol réel.
+# Public sources: Nellis instruction AFBI 11-250 (2022) and sheets from the virtual
+# squadron vJaBoG32 (2014 to 2020). For DCS, not for real flight.
 calm 21
 tail 10
 circuit 3500

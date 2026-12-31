@@ -1,5 +1,5 @@
-# Publie chaque nouvelle version d'Ogma dans Releases, avec Ogma.exe joint.
-name: Publier la version
+# Publishes each new version of Ogma in Releases, with Ogma.exe attached.
+name: Publish the release
 on:
   push:
     branches: [main]
@@ -21,11 +21,11 @@ jobs:
           U="https://github.com/$GH_REPO.git"
           git clone -q --depth 1 -b main "$U" src
           V=$(grep -oP 'version = "\K[0-9.]+' src/main.go | head -1)
-          # Ogma.exe arrive sur la branche telechargement juste après le code.
+          # Ogma.exe reaches the telechargement branch just after the code.
           for i in $(seq 40); do
             rm -rf dl; git clone -q --depth 1 -b telechargement "$U" dl
             [ "$(jq -r .version dl/version.json)" = "$V" ] && break
-            [ "$i" = 40 ] && { echo "Ogma.exe $V absent"; exit 1; }
+            [ "$i" = 40 ] && { echo "Ogma.exe $V missing"; exit 1; }
             sleep 15
           done
           echo "$(jq -r .sha256 dl/version.json)  dl/Ogma.exe" | sha256sum -c

@@ -51,10 +51,10 @@ func TestSRSKeys(t *testing.T) {
 	}{{p, []srsBtn{th(4)}, 1, true}, {p, []srsBtn{th(5)}, 2, true}, {p, []srsBtn{th(6)}, -1, false}, {nil, nil, -1, false},
 		{&l[2], []srsBtn{th(5)}, -1, false}, {&l[2], []srsBtn{th(5), x(8)}, 2, true}, {&l[2], []srsBtn{x(8)}, 3, true}, {&l[2], []srsBtn{x(1)}, 0, true}} {
 		if r, s := press(c.p, c.on...); r != c.radio || s != c.send {
-			t.Errorf("%v : radio %d %t", c.on, r, s)
+			t.Errorf("%v: radio %d %t", c.on, r, s)
 		}
 	}
-	// Sans l'option, la touche choisit la radio et Ptt émet.
+	// Without the option, the key selects the radio and Ptt transmits.
 	q := *p
 	q.SwitchPTT = false
 	if r, s := press(&q, th(5)); r != 2 || s {
@@ -64,10 +64,10 @@ func TestSRSKeys(t *testing.T) {
 	joys.report("a", 0, []int{4})
 	defer joys.remove("a")
 	if r, s := p.keyed(srsDown); r != 1 || !s {
-		t.Error("bouton du contrôleur :", r, s)
+		t.Error("controller button:", r, s)
 	}
 	if srsScan(1) != 1 || srsScan(84) != 86 || srsScan(85) != 87 {
-		t.Error("touches du clavier")
+		t.Error("keyboard keys")
 	}
 }
 
@@ -81,10 +81,10 @@ func TestHornetRadios(t *testing.T) {
 		a.mu.Lock()
 		defer a.mu.Unlock()
 		if _, on, why := a.keyRadio(radio); !on || why != want && !(strings.HasPrefix(want, "aucune") && strings.HasPrefix(why, want+". Ici ")) {
-			t.Errorf("radio %d : %t %q, attendu %q", radio, on, why, want)
+			t.Errorf("radio %d: %t %q, want %q", radio, on, why, want)
 		}
 	}
-	// L'ordre d'arrivée et les autres appareils ne comptent pas.
+	// Arrival order and other devices do not matter.
 	send("FA-18C_hornet", [][]float64{{12, 110e6, 1}, {39, 131e6, 1}, {38, 305e6, 1}})
 	check(1, "aucune station sur 305.000")
 	check(2, "")
@@ -102,13 +102,13 @@ func TestHornetRadios(t *testing.T) {
 	check(1, "COMM 1 est éteinte")
 	send("M-2000C", [][]float64{{19, 131e6, 1}, {20, 260e6, 1}})
 	check(1, "")
-	// Liaison des versions précédentes, puis avion inconnu.
+	// Link of earlier versions, then unknown aircraft.
 	send("FA-18C_hornet", [][]float64{{131e6, 1}, {305e6, 1}})
 	check(1, "")
 	check(2, "aucune station sur 305.000")
 	send("Avion inconnu", [][]float64{{4, 131e6, 1}})
 	check(1, "")
-	// FC3 : aucune radio lisible, toutes les positions entendent, sauf si SRS les donne.
+	// FC3: no readable radio, every position hears, unless SRS gives them.
 	a.radiosAt = time.Time{}
 	a.onExport(exportMsg{K: "o", ID: "2", Type: "F-15C", Lat: 41.6, Lon: 41.6})
 	if _, on, _ := a.keyRadio(1); on || a.cockpit() {
@@ -139,10 +139,10 @@ func TestHornetRadios(t *testing.T) {
 		a.mu.Unlock()
 	}
 	if !ok {
-		t.Errorf("SRS : %+v", a.radios)
+		t.Errorf("SRS: %+v", a.radios)
 	}
 	a.mu.Lock()
-	a.cfg.Source = "sim" // arrête l'écoute
+	a.cfg.Source = "sim" // stops listening
 	a.mu.Unlock()
 }
 
@@ -161,8 +161,8 @@ func TestMisheardBatumi(t *testing.T) {
 	}
 }
 
-// Le nom du terrain mal entendu ressemble à un autre : la fréquence tranche.
-// Un nom dit clairement garde son sens.
+// The misheard airfield name sounds like another one: the frequency decides. A
+// name said clearly keeps its meaning.
 func TestMisheardStation(t *testing.T) {
 	for say, ok := range map[string]bool{
 		"Pichimi Ground, Colt 1-1, request taxi": true, "Sukhumi Ground, Colt 1-1, request taxi": false, "Kobuleti Ground, Colt 1-1, request taxi": false,

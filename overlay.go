@@ -10,8 +10,8 @@ import (
 	"time"
 )
 
-// Sous-titres dans DCS et chat du jeu : un script dans Parties enregistrées\
-// Scripts\Hooks ouvre une fenêtre dans le jeu. Rien dans le dossier de DCS.
+// Subtitles in DCS and the in-game chat: a script in Saved Games\Scripts\Hooks
+// opens a window in the game. Nothing in the DCS folder.
 
 //go:embed assets/OgmaHook.lua
 var hookLua []byte
@@ -60,9 +60,10 @@ func uninstallOverlay(profile string) {
 		os.Remove(f)
 	}
 	os.Remove(startFile(profile))
+	os.Remove(oldStartFile(profile))
 }
 
-// wrap coupe un texte en lignes, sans couper les mots.
+// wrap splits a text into lines without cutting words.
 func wrap(s string, n int) (l []string) {
 	line := ""
 	for _, w := range strings.Fields(s) {
@@ -82,8 +83,8 @@ func wrap(s string, n int) (l []string) {
 
 var subSizes = map[string]int{"petit": 15, "moyen": 20, "grand": 27}
 
-// subTr traduit un texte d'Ogma pour les sous-titres. La police de DCS n'a pas
-// toujours les caractères chinois : l'anglais les remplace.
+// subTr translates an Ogma text for the subtitles. The DCS font does not always
+// have Chinese characters: English replaces them.
 func (a *App) subTr(s string) string {
 	l := a.uiLang()
 	if l == "zh" {
@@ -92,8 +93,8 @@ func (a *App) subTr(s string) string {
 	return trText(l, s)
 }
 
-// subtitle affiche un message dans le jeu : couleur a (ATC), w (toi),
-// r (non reçu) ou g (phrase soufflée).
+// subtitle shows a message in the game: colour a (ATC), w (you), r (not received)
+// or g (prompted phrase).
 func (a *App) subtitle(who, text string, kind byte, d time.Duration) {
 	c := a.cfg
 	if c.SubsOff || !a.overlayLive() || kind != 'a' && kind != 'g' && !c.SubsMe {
@@ -118,7 +119,7 @@ func (a *App) subtitle(who, text string, kind byte, d time.Duration) {
 	toOverlay(b.String())
 }
 
-// chatBack répond dans le chat du jeu, sur le PC du joueur seulement.
+// chatBack replies in the in-game chat, on the player's PC only.
 func chatBack(id, text string) {
 	toOverlay("C\t" + strings.Map(func(r rune) rune {
 		if r < '0' || r > '9' {
@@ -153,10 +154,10 @@ func (a *App) overlayText() string {
 	return "Prêts pour le prochain lancement de DCS."
 }
 
-// onOverlay traite les messages du script d'affichage ; vrai s'il en vient.
+// onOverlay handles messages from the display script; true if it was one of them.
 func (a *App) onOverlay(m exportMsg) bool {
-	// « w » et « b » servent aussi à OgmaExport.lua, pour les avions et les armes.
-	// Seuls ses messages portent une liste, même vide.
+	// "w" and "b" are also used by OgmaExport.lua, for aircraft and weapons. Only its
+	// messages carry a list, even an empty one.
 	if m.L != nil {
 		return false
 	}
@@ -166,7 +167,7 @@ func (a *App) onOverlay(m exportMsg) bool {
 		a.overlayAt, a.overlayOK = time.Now(), m.OK != nil && *m.OK
 		a.mu.Unlock()
 	case "c":
-		if m.Own == nil || !*m.Own { // autres joueurs : mode Partagé seulement
+		if m.Own == nil || !*m.Own { // other players: Shared mode only
 			a.mu.Lock()
 			sh := a.sh
 			a.mu.Unlock()

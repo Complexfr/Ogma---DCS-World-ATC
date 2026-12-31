@@ -9,20 +9,19 @@ import (
 	"unicode/utf8"
 )
 
-// Français en option : les contrôleurs des terrains et de l'en-route parlent
-// français, l'AWACS, le JTAC, le porte-avions et le champ de tir aussi, avec les
-// mots de code de l'OTAN en anglais.
+// Optional French: airfield and en-route controllers speak French, and so do the
+// AWACS, the JTAC, the carrier and the range, with NATO code words in English.
 
-//go:embed assets/francais.txt
+//go:embed assets/french.txt
 var frTable string
 
-//go:embed assets/francais-tac.txt
+//go:embed assets/french-tactical.txt
 var frTactical string
 
 type frLine struct {
 	re *regexp.Regexp
-	to []string // morceaux de texte ; un groupe s'intercale entre deux
-	in []byte   // nature de chaque groupe : # $ @
+	to []string // pieces of text; a group goes between two of them
+	in []byte   // kind of each group: # $ @
 }
 
 var frLines = sync.OnceValue(func() []frLine {
@@ -53,7 +52,7 @@ var frLines = sync.OnceValue(func() []frLine {
 	return out
 })
 
-// frTerms traduit les mots isolés d'un groupe $.
+// frTerms translates the single words of a $ group.
 var frTerms = map[string]string{
 	"north": "nord", "south": "sud", "east": "est", "west": "ouest", "or": "ou", "and": "et", "left": "gauche", "right": "droite", "ahead": "devant",
 	"tower": "Tour", "ground": "Sol", "approach": "Approche", "control": "Contrôle", "military": "Militaire", "center": "Centre", "radar": "Radar",
@@ -61,7 +60,7 @@ var frTerms = map[string]string{
 	"lake": "Lac", "bridge": "Pont", "sea": "Mer", "black": "Noire", "river": "Rivière", "tactical": "tactique", "x-ray": "X-ray",
 }
 
-// frNames : noms français des terrains et des pays, quand ils diffèrent.
+// frNames: French names of airfields and countries, when they differ.
 var frNames = []struct{ en, fr string }{
 	{"Batumi", "Batoumi"}, {"Kutaisi", "Koutaïssi"}, {"Kobuleti", "Kobouleti"}, {"Sukhumi", "Soukhoumi"}, {"Gudauta", "Goudaouta"}, {"Sochi", "Sotchi"}, {"Tbilisi", "Tbilissi"},
 	{"Nalchik", "Naltchik"}, {"Gelendzhik", "Guelendjik"}, {"Damascus", "Damas"}, {"Cairo", "Le Caire"}, {"Georgia", "Géorgie"}, {"Dunkirk", "Dunkerque"},
@@ -77,7 +76,7 @@ func frPlace(s string) string {
 	return s
 }
 
-// frWordsOf traduit mot à mot un nom ou une liste courte.
+// frWordsOf translates a name or a short list word for word.
 func frWordsOf(s string) string {
 	l := strings.Fields(frPhrases.Replace(frPlace(s)))
 	for i, w := range l {
@@ -92,7 +91,7 @@ func frWordsOf(s string) string {
 	return strings.Join(l, " ")
 }
 
-// frPart traduit un fragment ; ok est faux si la table ne le connaît pas.
+// frPart translates a fragment; ok is false if the table does not know it.
 func frPart(s string) (string, bool) {
 	for _, x := range frLines() {
 		m := x.re.FindStringSubmatch(s)
@@ -123,12 +122,12 @@ func frPart(s string) (string, bool) {
 
 var reAwacsName = regexp.MustCompile(`^(Magic|Overlord|Wizard|Focus|Darkstar)$`)
 
-// Suite d'une liste de voies : « via Papa, Uniform 2, Tango and Juliett ».
+// Rest of a list of taxiways: "via Papa, Uniform 2, Tango and Juliett".
 var reWays = regexp.MustCompile(`^(?:(?:Alpha|Bravo|Charlie|Delta|Echo|Foxtrot|Golf|Hotel|India|Juliett|Kilo|Lima|Mike|November|Oscar|Papa|Quebec|Romeo|Sierra|Tango|Uniform|Victor|Whiskey|Xray|X-ray|Yankee|Zulu|\d+|and)(?: |$))+$`)
 
 var reStationName = regexp.MustCompile(`^(.+) (Tower|Ground|Approach|Control|Military|Center|Radar)$`)
 
-// toFrench traduit un message de l'ATC. missed reçoit les fragments inconnus.
+// toFrench translates an ATC message. missed receives the unknown fragments.
 func toFrench(text, callsign string, missed func(string)) string {
 	var sentences []string
 	for _, s := range strings.Split(strings.TrimSuffix(text, "."), ". ") {
@@ -165,7 +164,7 @@ func toFrench(text, callsign string, missed func(string)) string {
 
 var frElide = regexp.MustCompile(`\b([dD]e|[jJ]e|[lL]e) ([AEIOUÉaeiouéH])`)
 
-// frTidy règle les élisions et les sens de « bonjour ».
+// frTidy handles elisions and the meanings of « bonjour ».
 func frTidy(s string) string {
 	s = strings.NewReplacer("de Le Caire", "du Caire", " au ouest", " à l'ouest", " au est", " à l'est").Replace(s)
 	s = frElide.ReplaceAllStringFunc(s, func(m string) string {
@@ -180,10 +179,10 @@ func frTidy(s string) string {
 	return s
 }
 
-// speaksFrench dit si une position parle français.
+// speaksFrench tells whether a position speaks French.
 func (e *Engine) speaksFrench(svc string) bool { return e.French }
 
-// french traduit un message quand la position parle français.
+// french translates a message when the position speaks French.
 func (e *Engine) french(svc, text, callsign string) string {
 	if !e.speaksFrench(svc) {
 		return text
@@ -191,7 +190,7 @@ func (e *Engine) french(svc, text, callsign string) string {
 	return toFrench(text, callsign, nil)
 }
 
-// english ramène à l'anglais ce que dit le pilote.
+// english turns what the pilot says back into English.
 func (e *Engine) english(text string) string {
 	e.said = ""
 	if !e.French {
@@ -201,7 +200,7 @@ func (e *Engine) english(text string) string {
 	return fromFrench(text)
 }
 
-// shown est le nom affiché d'une position.
+// shown is the displayed name of a position.
 func (e *Engine) shown(p *Pilot, svc string) string {
 	if e.speaksFrench(svc) {
 		return frWordsOf(e.station(p, svc))
@@ -211,11 +210,11 @@ func (e *Engine) shown(p *Pilot, svc string) string {
 
 var frTips = strings.NewReplacer("« request »", "« demande »", "« negative »", "« négatif »", "« Over and out »", "« Terminé »", "« yes » ni « OK »", "« oui » ni « OK »", "« no »", "« non »", ", going around »", ", remise de gaz »", "« affirm », « roger » ou « wilco »", "« affirm », « reçu » ou « wilco »")
 
-// frFirst met à la première personne ce que l'ATC ordonne.
+// frFirst puts what ATC orders into the first person.
 var frFirst = strings.NewReplacer("alignez-vous et attendez", "je m'aligne et j'attends", "descendez", "je descends", "montez", "je monte", "maintenez avant piste", "je maintiens avant piste", "maintenez position", "je maintiens position", "maintenez", "je maintiens",
 	"virez à", "je vire à", "roulez", "je roule", "transpondez", "je transponde", "remettez les gaz", "je remets les gaz", "traversez la", "je traverse la", "mise en route approuvée", "mise en route")
 
-// frSay traduit une phrase de pilote.
+// frSay translates a pilot phrase.
 func frSay(s, callsign string) string {
 	if s == "" {
 		return ""

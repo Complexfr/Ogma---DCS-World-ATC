@@ -12,8 +12,8 @@ import (
 	"time"
 )
 
-// Fenêtre d'Ogma dans DCS : station, dernier message, phrase à dire, fréquences
-// et boutons. OgmaPanel.lua l'affiche telle quelle ; tout se décide ici.
+// Ogma's window in DCS: station, last message, phrase to say, frequencies and
+// buttons. OgmaPanel.lua shows it as is; everything is decided here.
 
 type panelState struct {
 	file  string
@@ -21,20 +21,20 @@ type panelState struct {
 	dirty time.Time
 	sent  string
 	at    time.Time
-	noted time.Time // défaut signalé par le bouton
+	noted time.Time // defect reported with the button
 }
 
 func loadPanel(dir string) panelState {
 	s := panelState{X: -1, Y: -1}
-	b, _ := os.ReadFile(filepath.Join(dir, "fenetre-dcs.json"))
+	b, _ := os.ReadFile(dataPath(dir, "dcs-window.json"))
 	if json.Unmarshal(b, &s) != nil {
 		s = panelState{X: -1, Y: -1}
 	}
-	s.file = filepath.Join(dir, "fenetre-dcs.json")
+	s.file = dataPath(dir, "dcs-window.json")
 	return s
 }
 
-// on retient la place de la fenêtre (verrou tenu).
+// on remembers the window's position (lock held).
 func (s *panelState) on(m exportMsg) {
 	if m.K == "q" {
 		s.X, s.Y, s.dirty = int(m.X), int(m.Y), time.Now()
@@ -48,7 +48,7 @@ const (
 
 var panelSizes = map[string]int{"petit": 14, "moyen": 16, "grand": 21}
 
-// panelKeys sont les raccourcis proposés ; le nom est celui qu'attend DCS.
+// panelKeys are the shortcuts offered; the name is the one DCS expects.
 var panelKeys = []string{"Ctrl+Shift+o", "Ctrl+Shift+g", "Ctrl+Alt+o", "Ctrl+Alt+g", ""}
 
 func (a *App) panelTick(now time.Time) {
@@ -62,7 +62,7 @@ func (a *App) panelTick(now time.Time) {
 		return
 	}
 	size := panelSizes[a.cfg.SubsSize]
-	// Le 0 : la fenêtre reste fermée au lancement de DCS, le raccourci l'ouvre.
+	// The 0: the window stays closed when DCS starts, the shortcut opens it.
 	msg := fmt.Sprintf("W\t%s\t%d\t%d\t%d\t0\t%s\n", a.cfg.Panel, size, s.X, s.Y, a.subTr("Ogma est fermé."))
 	if a.cfg.Panel != "" {
 		msg += strings.Join(a.panelBody(now), "\n")
@@ -74,8 +74,8 @@ func (a *App) panelTick(now time.Time) {
 	toOverlay(msg)
 }
 
-// panelBody écrit les lignes de la fenêtre : une lettre de couleur, puis le
-// texte ; ou B, largeur, ordre, phrase et libellé d'un bouton (verrou tenu).
+// panelBody writes the window's lines: a colour letter, then the text; or B,
+// width, order, phrase and label of a button (lock held).
 func (a *App) panelBody(now time.Time) (l []string) {
 	clean := strings.NewReplacer("\t", " ", "\n", " ", "\r", " ")
 	line := func(c, s string, most int) {
@@ -127,7 +127,7 @@ func (a *App) panelBody(now time.Time) (l []string) {
 		line("w", atc, 6)
 	}
 	h := Hint{}
-	if !a.follower() { // sinon la situation est tenue par l'Ogma d'un ami
+	if !a.follower() { // otherwise a friend's Ogma holds the situation
 		h = a.e.Hint(p)
 	}
 	if h.Why != "" {
@@ -191,7 +191,7 @@ var panelFr = map[string]string{
 	"request taxi": "demande roulage", "ready for line-up": "prêt à m'aligner", "ready for departure": "prêt au départ",
 }
 
-// panelAsks sont les demandes courantes, selon la situation.
+// panelAsks are the common requests, depending on the situation.
 func (a *App) panelAsks(p *Pilot) []string {
 	o := a.e.Tr.Own
 	switch {
@@ -211,7 +211,7 @@ func (a *App) panelAsks(p *Pilot) []string {
 	return []string{"say again", "ready for line-up", "say altimeter", "say wind", "request taxi to parking", "radio check"}
 }
 
-// panelClick traite un bouton cliqué dans DCS.
+// panelClick handles a button clicked in DCS.
 func (a *App) panelClick(id, say string) {
 	switch say = strings.Join(strings.Fields(say), " "); {
 	case id == "say" && say != "" && len(say) < 400:
@@ -228,17 +228,23 @@ func (a *App) panelClick(id, say string) {
 	}
 }
 
-// ---- Démarrer avec DCS -----------------------------------------------------
+// ---- Start with DCS --------------------------------------------------------
 
 func startFile(profile string) string {
+	return filepath.Join(profile, "Scripts", "Ogma", "start.txt")
+}
+
+// oldStartFile was read by the script of versions up to 0.47.1.
+func oldStartFile(profile string) string {
 	return filepath.Join(profile, "Scripts", "Ogma", "demarrer.txt")
 }
 
-// startPath refuse un chemin que la ligne de commande pourrait mal lire. DCS
-// lit les fichiers sans connaître l'UTF-8 : il faut aussi un nom sans accent.
+// startPath refuses a path the command line could misread. DCS reads files without
+// knowing UTF-8: the name must also have no accents.
 var startPath = regexp.MustCompile(`^[A-Za-z]:\\[^"%&^<>|\x00-\x1f\x7f-\x{10FFFF}]+\.[eE][xX][eE]$`)
 
 func writeStart(profile string, on bool) error {
+	os.Remove(oldStartFile(profile))
 	f := startFile(profile)
 	if !on {
 		if err := os.Remove(f); err != nil && !errors.Is(err, os.ErrNotExist) {
@@ -264,7 +270,7 @@ func writeStartPath(f, exe string) error {
 	return replaceFile(f, []byte(exe+"\r\n"))
 }
 
-// setWithDCS applique la case « Démarrer Ogma avec DCS » (verrou tenu).
+// setWithDCS applies the "Start Ogma with DCS" checkbox (lock held).
 func (a *App) setWithDCS() (err error) {
 	for _, d := range dcsProfiles() {
 		if hookInstalled(d) || !a.cfg.WithDCS {

@@ -14,25 +14,25 @@ import (
 	"time"
 )
 
-// Canaux préréglés de l'avion. DCS ne les donne pas à l'export : ils viennent du
-// fichier de la mission chargée, lu par OgmaHook.lua. Un contrôleur militaire
-// envoie alors le pilote sur un canal, et non sur une fréquence.
+// Preset channels of the aircraft. DCS does not export them: they come from the
+// loaded mission file, read by OgmaHook.lua. A military controller then sends the
+// pilot to a channel rather than a frequency.
 
 type presetBook struct {
 	At     time.Time
-	Types  map[string][][]float64 // par type d'avion, quand tous ont les mêmes ; radio, puis canal
-	Own    [][]float64            // ceux de l'avion du joueur de ce PC, 0 si le canal est vide
+	Types  map[string][][]float64 // by aircraft type, when they all have the same ones; radio, then channel
+	Own    [][]float64            // those of the aircraft of the player on this PC, 0 if the channel is empty
 	Type   string
 	Src    string
-	Busy   []float64 // fréquences prises par les autres vols et navires de la mission
+	Busy   []float64 // frequencies used by the mission's other flights and ships
 	Side   map[string]float64
 	Mil    map[*Zone]float64
-	dealt  string // situation de la dernière distribution
+	dealt  string // situation at the last allocation
 	logged string
 }
 
-// noPresets : avions dont la numérotation du cockpit n'est pas confirmée.
-var noPresets = map[string]bool{"MiG-21Bis": true} // sélecteur de 0 à 19, mission de 1 à 20
+// noPresets: aircraft whose cockpit numbering is not confirmed.
+var noPresets = map[string]bool{"MiG-21Bis": true} // selector from 0 to 19, mission from 1 to 20
 
 func goodPresets(l [][]float64) bool {
 	return slices.ContainsFunc(l, func(r []float64) bool { return slices.ContainsFunc(r, func(f float64) bool { return f > 0 }) })
@@ -61,13 +61,13 @@ func (a *App) onPresets(m exportMsg) {
 		}
 		if s := fmt.Sprint(b.Type, " ", b.Src, " ", b.Own); s != b.logged {
 			b.logged = s
-			log.Printf("Presets : %s", s)
+			log.Printf("Presets: %s", s)
 		}
 	}
 	a.setBook()
 }
 
-// setBook donne les canaux au contrôle, ou les retire si l'option est coupée.
+// setBook gives the channels to control, or removes them if the option is off.
 func (a *App) setBook() {
 	a.e.Presets = nil
 	if a.cfg.Presets && a.cfg.Source == "dcs" && !a.presets.At.IsZero() {
@@ -83,8 +83,8 @@ func (a *App) stalePresets(now time.Time) {
 	}
 }
 
-// dtcPresets lit les canaux de la cartouche chargée au départ, rangée dans le
-// fichier de la mission. Rien si plusieurs cartouches conviennent.
+// dtcPresets reads the channels of the cartridge loaded at the start, stored in
+// the mission file. Nothing if several cartridges fit.
 func dtcPresets(file, plane string, names []string) (out [][]float64) {
 	z, err := zip.OpenReader(file)
 	if err != nil {
@@ -138,7 +138,7 @@ func dtcPresets(file, plane string, names []string) (out [][]float64) {
 	return out
 }
 
-// presets donne les canaux de l'avion du pilote ; nil si on ne les connaît pas.
+// presets returns the channels of the pilot's aircraft; nil if they are not known.
 func (e *Engine) presets() [][]float64 {
 	b, o := e.Presets, e.Tr.Own
 	if b == nil || o == nil {
@@ -152,7 +152,7 @@ func (e *Engine) presets() [][]float64 {
 
 func sameFreq(a, b float64) bool { return math.Abs(a-b) < 0.012 }
 
-// channelOf cherche un canal réglé sur l'une des fréquences.
+// channelOf looks for a channel set to one of the frequencies.
 func channelOf(pre [][]float64, freqs []float64, bad map[float64]bool) (radio, ch int, f float64) {
 	for r, l := range pre {
 		for i, x := range l {
@@ -164,9 +164,9 @@ func channelOf(pre [][]float64, freqs []float64, bad map[float64]bool) (radio, c
 	return 0, 0, 0
 }
 
-// dealChannels donne aux stations militaires les canaux libres de l'avion : leurs
-// fréquences sont un choix d'Ogma, une mission ne peut pas les prévoir. Les canaux
-// des terrains les plus proches restent aux tours.
+// dealChannels gives military stations the aircraft's free channels: their
+// frequencies are chosen by Ogma, a mission cannot plan for them. The channels of
+// the nearest airfields stay with the towers.
 func (e *Engine) dealChannels() {
 	b := e.Presets
 	if b == nil || e.Guest {
@@ -187,7 +187,7 @@ func (e *Engine) dealChannels() {
 	for _, r := range pre {
 	next:
 		for _, x := range r {
-			// AM, VHF ou UHF aéronautique ; jamais la détresse
+			// AM, aviation VHF or UHF; never guard
 			if x < 118 || x > 156 && x < 225 || x > 400 || math.Abs(x-121.5) < 0.1 || math.Abs(x-243) < 0.1 {
 				continue
 			}
@@ -229,7 +229,7 @@ func (e *Engine) dealChannels() {
 		l = l[1:]
 		return f
 	}
-	// L'essentiel d'abord : les canaux libres peuvent manquer.
+	// Essentials first: free channels may run out.
 	home := zoneOf[e.F]
 	if len(l) > 0 && !home.Old {
 		b.Mil[home] = take()
@@ -246,7 +246,7 @@ func (e *Engine) dealChannels() {
 	}
 }
 
-// zoneFreqs et stationFreqs : fréquences écoutées, canal de l'avion compris.
+// zoneFreqs and stationFreqs: frequencies listened to, including the aircraft's channel.
 func (e *Engine) zoneFreqs(z *Zone, svc string) []float64 {
 	l := z.freqs(svc)
 	if e.Presets != nil && svc == svcMilitary && e.Presets.Mil[z] > 0 {
@@ -263,13 +263,13 @@ func (e *Engine) stationFreqs(svc string) []float64 {
 	return l
 }
 
-// pushed est le dernier changement de fréquence demandé.
+// pushed is the last frequency change requested.
 type pushed struct {
 	name      string
 	at        time.Time
 	freq      string
-	mhz       float64 // fréquence du canal
-	radio, ch int     // 0 : donné en fréquence
+	mhz       float64 // frequency of the channel
+	radio, ch int     // 0: given as a frequency
 }
 
 func freqWords(f float64) string {
@@ -287,8 +287,8 @@ func (c *pushed) channel() string {
 	return fmt.Sprintf("channel %d", c.ch)
 }
 
-// contact dit de passer sur une autre position : par un canal si c'est un
-// contrôleur militaire qui parle et si l'avion en a un, sinon par la fréquence.
+// contact says to switch to another position: by channel if a military controller
+// is speaking and the aircraft has one, otherwise by frequency.
 func (e *Engine) contact(p *Pilot, name string, freqs []float64) string {
 	c := pushed{name: name, at: e.Now(), freq: freqWords(freqs[0])}
 	if p.Svc == svcMilitary || sideSvc(p.Svc) && p.Svc != svcGuard {
@@ -301,7 +301,7 @@ func (e *Engine) contact(p *Pilot, name string, freqs []float64) string {
 	return "contact " + name + " on " + c.freq
 }
 
-// dial dit au pilote, en français, quoi régler pour suivre le dernier transfert.
+// dial tells the pilot, in French, what to set to follow the last handoff.
 func (e *Engine) dial(name, freq string) string {
 	if c := &e.push; c.ch > 0 && c.name == name {
 		s := fmt.Sprintf("le canal %d (%s)", c.ch, freqWords(c.mhz))
@@ -333,8 +333,8 @@ func noAccents(s string) string {
 	}, s)
 }
 
-// saidChannel lit le numéro de canal dit par le pilote, 0 s'il n'y en a pas. Le
-// texte normalisé ne convient pas : l'indicatif y emporte les chiffres voisins.
+// saidChannel reads the channel number said by the pilot, 0 if there is none. The
+// normalised text will not do: the callsign takes the neighbouring digits with it.
 func saidChannel(text string) int {
 	w := strings.Fields(strings.NewReplacer(",", " , ", ".", " , ", "-", " ").Replace(strings.ToLower(text)))
 	for i := 1; i < len(w); i++ {
@@ -358,8 +358,8 @@ func saidChannel(text string) int {
 	return 0
 }
 
-// presetTalk traite les réponses à un changement de canal : collationnement,
-// canal faux, demande de la fréquence. Vrai si le message s'arrête là.
+// presetTalk handles replies to a channel change: readback, wrong channel, request
+// for the frequency. True if the message ends there.
 func (e *Engine) presetTalk(p *Pilot, norm, text, raw string) bool {
 	c := &e.push
 	if c.name == "" || e.Now().Sub(c.at) > 3*time.Minute {
@@ -395,7 +395,7 @@ func (e *Engine) presetTalk(p *Pilot, norm, text, raw string) bool {
 	return false
 }
 
-// channelList montre dans la fenêtre les canaux où une station écoute.
+// channelList shows in the window the channels where a station is listening.
 func (e *Engine) channelList() []map[string]any {
 	out, pre := []map[string]any{}, e.presets()
 	if pre == nil {

@@ -46,38 +46,38 @@ func TestOnlineUpdate(t *testing.T) {
 	if err != nil || v == nil || v.Version != "99.0.0" {
 		t.Fatal(v, err)
 	}
-	dst := filepath.Join(t.TempDir(), "Ogma-maj.exe")
+	dst := filepath.Join(t.TempDir(), "Ogma-update.exe")
 	if err := v.download(dst, func(int64) {}); err != nil {
 		t.Fatal(err)
 	}
 	if b, _ := os.ReadFile(dst); string(b) != string(exe) {
-		t.Fatal("contenu")
+		t.Fatal("content")
 	}
 	os.Remove(dst)
-	exe = []byte("MZ version trafiquée")
+	exe = []byte("MZ tampered version")
 	if v.download(dst, func(int64) {}) == nil {
-		t.Error("fichier modifié accepté")
+		t.Error("modified file accepted")
 	}
 	if l, _ := filepath.Glob(filepath.Dir(dst) + "/*"); len(l) != 0 {
-		t.Error("fichiers restants", l)
+		t.Error("leftover files", l)
 	}
 	tag = "v" + version
 	if v, err := lastRelease(); v != nil || err != nil {
-		t.Error("même version proposée", v, err)
+		t.Error("same version offered", v, err)
 	}
 	tag, digest = "v99.0.0", ""
 	if _, err := lastRelease(); err == nil {
-		t.Error("version sans empreinte acceptée")
+		t.Error("version without checksum accepted")
 	}
 	updateRepo = "absent/ogma"
 	if _, err := lastRelease(); err == nil {
-		t.Error("dépôt absent")
+		t.Error("repository missing")
 	}
 }
 
-// La version préparée suffit : rien à joindre à la main sur la page des versions.
+// The prepared version is enough: nothing to attach by hand on the releases page.
 func TestBranchUpdate(t *testing.T) {
-	exe := []byte("MZ version préparée")
+	exe := []byte("MZ prepared version")
 	sum := sha256.Sum256(exe)
 	commit := strings.Repeat("ab", 20)
 	json, tag, dead := "", "v99.0.0", false
@@ -90,7 +90,7 @@ func TestBranchUpdate(t *testing.T) {
 		case r.URL.Path == "/x/ogma/"+commit+"/Ogma.exe":
 			w.Write(exe)
 		case r.URL.Path == "/repos/x/ogma/releases/latest":
-			fmt.Fprintf(w, `{"tag_name":%q,"assets":[]}`, tag) // le cas du 27/12
+			fmt.Fprintf(w, `{"tag_name":%q,"assets":[]}`, tag) // the 27/12 case
 		default:
 			w.WriteHeader(404)
 		}
@@ -107,17 +107,17 @@ func TestBranchUpdate(t *testing.T) {
 	if err := a.lookOnline(); err != nil || a.online == nil || a.online.Version != "99.0.1" || a.upErr != "" {
 		t.Fatal(err, a.online, a.upErr)
 	}
-	dst := filepath.Join(t.TempDir(), "Ogma-maj.exe")
+	dst := filepath.Join(t.TempDir(), "Ogma-update.exe")
 	if err := a.online.download(dst, func(int64) {}); err != nil {
 		t.Fatal(err)
 	}
 	json = line("99.0.1", commit, strings.Repeat("0", 64))
 	if v, err := lastVersion(); err != nil || v.download(dst+"2", func(int64) {}) == nil {
-		t.Error("programme non conforme accepté", err)
+		t.Error("non-matching program accepted", err)
 	}
 	json = line(version, commit, good)
 	if v, err := lastVersion(); v != nil || err != nil {
-		t.Error("à jour :", v, err)
+		t.Error("up to date:", v, err)
 	}
 	for _, bad := range []string{"", "{", line("99.0.1", "../autre", good), line("99.0.1", commit, "")} {
 		json = bad
@@ -126,11 +126,11 @@ func TestBranchUpdate(t *testing.T) {
 			t.Errorf("%q : %q", bad, a.upErr)
 		}
 		if l, _ := a.onlineView()["link"].(string); !strings.HasSuffix(l, "/raw/telechargement/Ogma.exe") {
-			t.Error("lien direct", l)
+			t.Error("direct link", l)
 		}
 	}
 	dead = true
 	if a = (&App{}); a.lookOnline() == nil || a.upErr == "" {
-		t.Error("panne non signalée")
+		t.Error("failure not reported")
 	}
 }

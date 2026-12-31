@@ -16,11 +16,11 @@ import (
 	"time"
 )
 
-// Mise à jour en ligne : Ogma lit une fois par jour version.json sur la branche
-// « telechargement », et sinon la page des versions de GitHub. Rien n'est
-// envoyé, et rien ne s'installe sans un clic.
+// Online update: once a day Ogma reads version.json on the "telechargement"
+// branch, or failing that the GitHub releases page. Nothing is sent, and nothing
+// installs without a click.
 
-// updateRepo est le dépôt public, "compte/nom" ; vide, la recherche est coupée.
+// updateRepo is the public repository, "account/name"; empty, the check is off.
 var updateRepo = "Complexfr/Ogma---DCS-World-ATC"
 
 var (
@@ -35,7 +35,7 @@ const (
 
 var reCommit = regexpMust(`^[0-9a-f]{40}$`)
 
-// directLink télécharge toujours la dernière version, à la main.
+// directLink always downloads the latest version, by hand.
 func directLink() string {
 	return "https://github.com/" + updateRepo + "/raw/" + updateBranch + "/Ogma.exe"
 }
@@ -49,7 +49,7 @@ type release struct {
 	size    int64
 }
 
-// newer compare deux versions « 1.2.3 ».
+// newer compares two versions like "1.2.3".
 func newer(a, b string) bool {
 	x, y := strings.Split(strings.TrimPrefix(a, "v"), "."), strings.Split(strings.TrimPrefix(b, "v"), ".")
 	if len(x) != 3 || len(y) != 3 {
@@ -85,19 +85,19 @@ func getOnline(ctx context.Context, url string) (*http.Response, error) {
 	return r, nil
 }
 
-// lastVersion renvoie la version à installer, ou nil si celle-ci est à jour.
+// lastVersion returns the version to install, or nil if this one is up to date.
 func lastVersion() (*release, error) {
 	v, err := branchVersion()
 	if err == nil {
 		return v, nil
 	}
-	log.Print("version.json : ", err)
+	log.Print("version.json: ", err)
 	return lastRelease()
 }
 
-// branchVersion lit la dernière version préparée. Le programme est pris dans le
-// commit nommé par version.json : les deux vont toujours ensemble, même si
-// GitHub garde un moment l'ancien fichier en mémoire.
+// branchVersion reads the latest prepared version. The program is taken from the
+// commit named by version.json: the two always go together, even if GitHub keeps
+// the old file cached for a while.
 func branchVersion() (*release, error) {
 	ctx, stop := context.WithTimeout(context.Background(), 20*time.Second)
 	defer stop()
@@ -125,7 +125,7 @@ func branchVersion() (*release, error) {
 		url: updateRaw + "/" + updateRepo + "/" + j.Commit + "/Ogma.exe", sum: j.Sum, size: j.Size}, nil
 }
 
-// lastRelease renvoie la version publiée si elle est plus récente, sinon nil.
+// lastRelease returns the published version if it is newer, otherwise nil.
 func lastRelease() (*release, error) {
 	ctx, stop := context.WithTimeout(context.Background(), 20*time.Second)
 	defer stop()
@@ -160,7 +160,7 @@ func lastRelease() (*release, error) {
 	return nil, errors.New("la version " + strings.TrimPrefix(j.Tag, "v") + " existe, mais son programme manque sur GitHub")
 }
 
-// download écrit la nouvelle version dans dst après vérification de son empreinte.
+// download writes the new version to dst after verifying its checksum.
 func (v *release) download(dst string, progress func(int64)) error {
 	ctx, stop := context.WithTimeout(context.Background(), 15*time.Minute)
 	defer stop()
@@ -169,7 +169,7 @@ func (v *release) download(dst string, progress func(int64)) error {
 		return err
 	}
 	defer r.Body.Close()
-	tmp := dst + ".partiel"
+	tmp := dst + ".part"
 	f, err := os.Create(tmp)
 	if err != nil {
 		return errors.New("écriture impossible dans le dossier d'Ogma")
@@ -189,7 +189,7 @@ func (v *release) download(dst string, progress func(int64)) error {
 	return os.Rename(tmp, dst)
 }
 
-// watchOnline cherche une nouvelle version au lancement, puis chaque jour.
+// watchOnline looks for a new version at startup, then every day.
 func (a *App) watchOnline() {
 	for updateRepo != "" {
 		a.mu.Lock()
@@ -197,8 +197,8 @@ func (a *App) watchOnline() {
 		a.mu.Unlock()
 		if on {
 			if err := a.lookOnline(); err != nil {
-				log.Print("recherche de mise à jour : ", err)
-				time.Sleep(time.Hour) // hors ligne au lancement : réessayer plus tôt
+				log.Print("update check: ", err)
+				time.Sleep(time.Hour) // offline at startup: retry sooner
 				continue
 			}
 		}
@@ -224,7 +224,7 @@ func (a *App) lookOnline() error {
 	return nil
 }
 
-// upgrade télécharge la version trouvée, l'installe et relance Ogma.
+// upgrade downloads the version found, installs it and restarts Ogma.
 func (a *App) upgrade() error {
 	a.mu.Lock()
 	v, dst := a.online, updateFile()
@@ -254,7 +254,7 @@ func (a *App) upgrade() error {
 			exit()
 			return
 		}
-		log.Print("mise à jour : ", err)
+		log.Print("update: ", err)
 		a.mu.Lock()
 		a.upPart = 0
 		a.upErr = "Mise à jour impossible : " + err.Error() + "."
@@ -264,7 +264,7 @@ func (a *App) upgrade() error {
 	return nil
 }
 
-// onlineView décrit la mise à jour pour la fenêtre (verrou tenu).
+// onlineView describes the update for the window (lock held).
 func (a *App) onlineView() map[string]any {
 	return map[string]any{"on": updateRepo != "", "version": version, "new": a.online, "looked": a.looked, "part": a.upPart, "err": a.upErr, "link": directLink()}
 }

@@ -29,7 +29,7 @@ func TestSquadCard(t *testing.T) {
 	}
 	code := a.myCard(now).code()
 	if len(code) > 1200 {
-		t.Error("fiche trop longue :", len(code))
+		t.Error("card too long:", len(code))
 	}
 	if err := b.squadDo("add", "Voici ma fiche : "+code+" à plus", now); err != nil {
 		t.Fatal(err)
@@ -39,24 +39,24 @@ func TestSquadCard(t *testing.T) {
 		t.Errorf("%+v", c)
 	}
 	if a.squadDo("add", code, now) == nil {
-		t.Error("sa propre fiche acceptée")
+		t.Error("own card accepted")
 	}
 	old := a.myCard(now.Add(-time.Hour)).code()
 	if b.squadDo("add", old, now) == nil {
-		t.Error("fiche plus ancienne acceptée")
+		t.Error("older card accepted")
 	}
 	if b.squadDo("add", a.myCard(now.Add(time.Minute)).code(), now); len(b.squad.Members) != 1 {
-		t.Error("pilote en double")
+		t.Error("duplicate pilot")
 	}
 	if l := loadSquad(b.dir); len(l.Members) != 1 || l.ID != b.squad.ID {
-		t.Error("escadrille non gardée")
+		t.Error("squadron not saved")
 	}
 	if b.squadDo("remove", c.ID, now); len(b.squad.Members) != 0 {
-		t.Error("fiche non retirée")
+		t.Error("card not removed")
 	}
 }
 
-// Une fiche vient d'un inconnu : rien n'y est pris au mot.
+// A card comes from a stranger: nothing in it is taken at face value.
 func TestSquadHostile(t *testing.T) {
 	now := time.Now()
 	a := squadApp(t, "Viper")
@@ -71,31 +71,31 @@ func TestSquadHostile(t *testing.T) {
 	x.ID = "../../x"
 	for _, s := range []string{"", "bonjour", cardTag, cardTag + "AAAA", cardTag + strings.Repeat("A", 9000), x.code()} {
 		if _, err := readCard(s, now); err == nil {
-			t.Error("accepté :", s[:min(len(s), 40)])
+			t.Error("accepted:", s[:min(len(s), 40)])
 		}
 	}
 }
 
-// Entre amis, la fiche ne part et ne se garde que si chacun l'a choisi.
+// With friends, the card is only sent and kept if each of them chose to.
 func TestSquadShare(t *testing.T) {
 	now := time.Now()
 	a, b := squadApp(t, "Viper"), squadApp(t, "Hawk")
 	if a.squadCast(now) != "" {
-		t.Fatal("partagée sans accord")
+		t.Fatal("shared without consent")
 	}
 	a.squadDo("share", "1", now)
 	code := a.squadCast(now)
 	if code == "" {
-		t.Fatal("rien ne part")
+		t.Fatal("nothing is sent")
 	}
 	if b.squadHear("a", code, now); len(b.squad.Members) != 0 {
-		t.Error("gardée sans accord")
+		t.Error("kept without consent")
 	}
 	b.squadDo("share", "1", now)
 	if b.squadHear("a", code, now); len(b.squad.Members) != 1 {
-		t.Error("fiche perdue")
+		t.Error("card lost")
 	}
 	if a.squadDo("share", "0", now); a.squadCast(now) != "" {
-		t.Error("part encore")
+		t.Error("still being sent")
 	}
 }

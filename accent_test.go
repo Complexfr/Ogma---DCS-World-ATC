@@ -11,11 +11,11 @@ import (
 	"time"
 )
 
-// Banc d'essai avec accent français : des voix françaises lisent les phrases
-// avec les sons du français (r, h muet, th en z ou s...). Les transcriptions
-// sont gardées dans un fichier pour régler la compréhension sans tout refaire.
+// Test bench with a French accent: French voices read the phrases with French
+// sounds (r, silent h, th as z or s...). The transcripts are kept in a file so
+// that understanding can be tuned without redoing everything.
 
-// frSounds rapproche chaque son anglais de celui qu'emploie un francophone.
+// frSounds maps each English sound to the one a French speaker uses.
 var frSounds = [2]map[string]string{
 	{"AA": "ɔ", "AE": "a", "AH": "œ", "AO": "ɔ", "AW": "au", "AY": "aj", "EH": "ɛ", "ER": "œʁ", "EY": "ɛj", "IH": "i", "IY": "i", "OW": "o", "OY": "ɔj", "UH": "u", "UW": "u",
 		"B": "b", "CH": "tʃ", "D": "d", "DH": "z", "F": "f", "G": "ɡ", "HH": "", "JH": "dʒ", "K": "k", "L": "l", "M": "m", "N": "n", "NG": "nɡ", "P": "p", "R": "ʁ", "S": "s", "SH": "ʃ", "T": "t", "TH": "s", "V": "v", "W": "w", "Y": "j", "Z": "z", "ZH": "ʒ"},
@@ -64,7 +64,7 @@ type heardCase struct {
 }
 
 func loadCases(t testing.TB) []spokenCase {
-	b, err := os.ReadFile("testdata/phrases.txt")
+	b, err := os.ReadFile("testdata/english.txt")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -90,9 +90,9 @@ func loadCases(t testing.TB) []spokenCase {
 }
 
 func TestAccentTranscribe(t *testing.T) {
-	d, out := os.Getenv("OGMA_MODELS"), os.Getenv("OGMA_BANC")
+	d, out := os.Getenv("OGMA_MODELS"), os.Getenv("OGMA_BENCH")
 	if d == "" || out == "" {
-		t.Skip("modèles absents")
+		t.Skip("models missing")
 	}
 	if err := loadSherpa(d + "/lib"); err != nil {
 		t.Fatal(err)
@@ -170,7 +170,7 @@ func TestAccentTranscribe(t *testing.T) {
 				}
 				res = append(res, heardCase{c.i, c.v, filepath.Base(m) + " " + v, x})
 			}
-			t.Log(m, v, "vides", empty, "sur", len(clips), time.Since(t0))
+			t.Log(m, v, "empty", empty, "of", len(clips), time.Since(t0))
 			sh.destroyRec(r.h)
 		}
 	}
@@ -178,11 +178,11 @@ func TestAccentTranscribe(t *testing.T) {
 	os.WriteFile(out, b, 0o644)
 }
 
-// TestAccentScore compte les messages compris d'après les transcriptions.
+// TestAccentScore counts the messages understood from the transcripts.
 func TestAccentScore(t *testing.T) {
-	b, err := os.ReadFile(os.Getenv("OGMA_BANC"))
+	b, err := os.ReadFile(os.Getenv("OGMA_BENCH"))
 	if err != nil {
-		t.Skip("banc absent")
+		t.Skip("bench missing")
 	}
 	var res []heardCase
 	json.Unmarshal(b, &res)
@@ -199,7 +199,7 @@ func TestAccentScore(t *testing.T) {
 			p.Rwy = "13"
 		}
 		q := parse(h.Heard, "Colt 1-1", e.prior(p), f)
-		k := h.STT + map[bool]string{true: " réglage", false: " contrôle"}[c.Dev]
+		k := h.STT + map[bool]string{true: " tuning", false: " held out"}[c.Dev]
 		if sum[k] == nil {
 			sum[k] = &n{}
 		}
@@ -226,11 +226,11 @@ func TestAccentScore(t *testing.T) {
 		default:
 			s.wrong++
 		}
-		if !good && (c.Dev || os.Getenv("OGMA_TOUT") != "") && (os.Getenv("OGMA_VOIR") == "" || strings.Contains(h.STT, os.Getenv("OGMA_VOIR"))) {
-			t.Logf("%-5s %q entendu %q -> %s %.2f rwy=%s pt=%s [%s]", h.Voice, c.Text, h.Heard, q.Intent, q.Score, q.Runway, q.Point, q.Norm)
+		if !good && (c.Dev || os.Getenv("OGMA_ALL") != "") && (os.Getenv("OGMA_SHOW") == "" || strings.Contains(h.STT, os.Getenv("OGMA_SHOW"))) {
+			t.Logf("%-5s %q heard %q -> %s %.2f rwy=%s pt=%s [%s]", h.Voice, c.Text, h.Heard, q.Intent, q.Score, q.Runway, q.Point, q.Norm)
 		}
 	}
 	for k, s := range sum {
-		t.Logf("RESULTAT %-60s compris %d+%d/%d (%.0f %%), mal compris %d, question à côté %d, répéter %d", k, s.ok, s.conf, s.all, 100*float64(s.ok+s.conf)/float64(s.all), s.wrong, s.wconf, s.miss)
+		t.Logf("RESULT %-60s understood %d+%d/%d (%.0f%%), misunderstood %d, wrong question %d, say again %d", k, s.ok, s.conf, s.all, 100*float64(s.ok+s.conf)/float64(s.all), s.wrong, s.wconf, s.miss)
 	}
 }

@@ -7,11 +7,11 @@ import (
 	"time"
 )
 
-// ---- Patrouille --------------------------------------------------------------
+// ---- Formation ---------------------------------------------------------------
 
-// wingmen reconnaît les ailiers annoncés : même type, les plus proches du
-// leader, à moins de 1,5 mille en vol ou de 400 m au sol. Après un décollage
-// l'un derrière l'autre, ils ont quelques minutes pour se rassembler.
+// wingmen recognises the announced wingmen: same type, closest to the leader,
+// within 1.5 miles in flight or 400 m on the ground. After taking off one behind
+// the other, they have a few minutes to join up.
 func (e *Engine) wingmen(p *Pilot) map[string]bool {
 	o := e.track(p)
 	if p.Flight < 2 || p.Split || o == nil {
@@ -39,7 +39,7 @@ func (e *Engine) wingmen(p *Pilot) map[string]bool {
 	return m
 }
 
-// flightTail complète une autorisation donnée à toute la patrouille.
+// flightTail completes a clearance given to the whole flight.
 func (e *Engine) flightTail(p *Pilot, what string) string {
 	if p.Flight < 2 || p.Split {
 		return ""
@@ -53,7 +53,7 @@ func (e *Engine) flightTail(p *Pilot, what string) string {
 	return fmt.Sprintf(", flight of %s", small(p.Flight))
 }
 
-// split sépare la patrouille pour des approches individuelles.
+// split separates the flight for individual approaches.
 func (e *Engine) split(p *Pilot, o *Track) {
 	switch {
 	case p.Flight < 2:
@@ -67,15 +67,15 @@ func (e *Engine) split(p *Pilot, o *Track) {
 	}
 }
 
-// ---- Ravitaillement ------------------------------------------------------------
+// ---- Refuelling ----------------------------------------------------------------
 
-// tanker cherche le ravitailleur ami le plus proche.
+// tanker finds the nearest friendly tanker.
 func (e *Engine) tanker(id string) *Track {
 	o := e.Tr.Own
 	if o == nil {
 		return nil
 	}
-	for _, t := range e.Tr.List() { // seul le premier compte sans identifiant
+	for _, t := range e.Tr.List() { // only the first one counts without an identifier
 		if id != "" && t.ID != id {
 			continue
 		}
@@ -95,7 +95,7 @@ func (e *Engine) tanker(id string) *Track {
 	return nil
 }
 
-// cutoff est le cap qui rejoint un avion en mouvement à ta vitesse actuelle.
+// cutoff is the heading that intercepts a moving aircraft at your current speed.
 func cutoff(o, t *Track) float64 {
 	v := t.Pos.Sub(o.Pos)
 	spd := math.Max(o.GS, 250) * kt
@@ -104,7 +104,7 @@ func cutoff(o, t *Track) float64 {
 		at = v.Add(dirVec(t.Trk).Mul(t.GS * kt * at.Len() / spd))
 	}
 	if at.Len() > 3*v.Len() {
-		return v.Hdg() // poursuite : l'avance n'a pas de sens
+		return v.Hdg() // tail chase: leading makes no sense
 	}
 	return at.Hdg()
 }
@@ -114,7 +114,7 @@ func (e *Engine) tankerText(o, t *Track) string {
 	return fmt.Sprintf("tanker bears %s, %s, %s, tracking %s, %d knots", e.mag(v.Hdg()), miles(v.Len()), thousands(t.AltFt), cardinal(t.Trk), round(t.GS, 10))
 }
 
-// join commence le rendez-vous avec le ravitailleur.
+// join starts the rendezvous with the tanker.
 func (e *Engine) join(p *Pilot) {
 	o, t := e.Tr.Own, e.tanker("")
 	if t == nil {
@@ -127,8 +127,8 @@ func (e *Engine) join(p *Pilot) {
 	e.say(p, "", "", "%s, steer %s, approach 1000 feet below", e.tankerText(o, t), e.mag(h))
 }
 
-// joinWatch corrige le cap et prévient avant l'arrivée. Le ravitailleur de DCS
-// garde sa propre radio : lui seul donne l'autorisation de contact.
+// joinWatch corrects the heading and warns before arrival. The DCS tanker keeps
+// its own radio: only it clears you for contact.
 func (e *Engine) joinWatch(p *Pilot, quiet bool) bool {
 	if p.tank == "" {
 		return false
@@ -172,11 +172,11 @@ func (e *Engine) joinWatch(p *Pilot, quiet bool) bool {
 	return false
 }
 
-// ---- Piste occupée à tort ----------------------------------------------------
+// ---- Runway wrongly occupied -------------------------------------------------
 
-// beside : un avion du même type, arrêté sur la piste à côté ou derrière le
-// pilote, est un compagnon qui attend de décoller avec lui, même si le pilote
-// n'a pas annoncé de patrouille. Devant lui, il gêne le décollage.
+// beside: an aircraft of the same type, stopped on the runway next to or behind
+// the pilot, is a companion waiting to take off with them, even if the pilot did
+// not announce a formation. Ahead of them, it blocks the take-off.
 func (e *Engine) beside(p *Pilot, t *Track, rwy string) bool {
 	o := e.track(p)
 	if o == nil || p.Split || !o.Ground || !o.onRunway(e.F) || t.GS > 5 || o.Type == "" || spokenType(t.Type) != spokenType(o.Type) || e.peerIn(t, phLineup, phTakeoff, phRollout) {
@@ -187,7 +187,7 @@ func (e *Engine) beside(p *Pilot, t *Track, rwy string) bool {
 	if mine-his > 100 || t.Pos.Sub(o.Pos).Len() > 1000 {
 		return false
 	}
-	p.mates[t.ID] = e.Now().Add(-time.Minute) // et il reste un compagnon une fois en l'air
+	p.mates[t.ID] = e.Now().Add(-time.Minute) // and it stays a companion once airborne
 	return true
 }
 
@@ -199,9 +199,9 @@ var (
 	reTrafOnly  = regexpMust(`\bclear(?:ed)? of (?:all |any )?traffic\b`)
 )
 
-// runwayClear : le pilote dit que la piste est libre alors que l'ATC le fait
-// attendre pour un avion arrêté dessus. Il la voit, l'ATC le croit ; un avion qui
-// bouge, ou qu'il contrôle, compte toujours.
+// runwayClear: the pilot says the runway is clear while ATC is holding them for an
+// aircraft stopped on it. They can see it, ATC believes them; an aircraft that
+// moves, or that ATC controls, always counts.
 func (e *Engine) runwayClear(p *Pilot, q Parsed) bool {
 	o := e.track(p)
 	norm := reTrafOnly.ReplaceAllString(q.Norm, "clear")
@@ -217,7 +217,7 @@ func (e *Engine) runwayClear(p *Pilot, q Parsed) bool {
 		return true
 	}
 	if reWillClear.MatchString(norm) {
-		return true // collationnement de « report runway clear »
+		return true // readback of "report runway clear"
 	}
 	if !reAskClear.MatchString(norm) {
 		for _, t := range e.others(p) {

@@ -9,8 +9,8 @@ import (
 	"time"
 )
 
-// Opérations : contrôleur aérien avancé, champ de tir, alerte, retour et
-// recherche des équipages éjectés.
+// Operations: forward air controller, range, alert, return to base and search for
+// ejected crews.
 const (
 	svcRange = "range"
 	svcJtac  = "jtac"
@@ -51,11 +51,11 @@ var rangeOrders = []order{
 	od("ack", `\b(roger|copy|copied|wilco|thanks|thank you)\b`, "roger;copy;wilco"),
 }
 
-// ---- Contrôleur aérien avancé -------------------------------------------------
+// ---- Forward air controller ---------------------------------------------------
 
-// Cas est l'attaque en cours avec le contrôleur avancé.
+// Cas is the attack in progress with the forward air controller.
 type Cas struct {
-	ids  []string // véhicules visés
+	ids  []string // targeted vehicles
 	pos  Vec
 	desc string
 	n    int
@@ -68,7 +68,7 @@ type cluster struct {
 	list []*Track
 }
 
-// ground renvoie les véhicules au sol d'un camp, ennemi ou ami.
+// ground returns the ground vehicles of one side, enemy or friendly.
 func (e *Engine) ground(foe bool) []*Track {
 	var l []*Track
 	for _, t := range e.Tr.Ships {
@@ -80,7 +80,7 @@ func (e *Engine) ground(foe bool) []*Track {
 	return l
 }
 
-// target choisit le groupe ennemi le plus proche, à moins de 40 milles.
+// target picks the nearest enemy group, within 40 miles.
 func (e *Engine) target() *cluster {
 	o := e.Tr.Own
 	l := e.ground(true)
@@ -134,7 +134,7 @@ func landName(t string) string {
 	return "vehicle"
 }
 
-// describe résume un groupe : « 3 tanks and 2 trucks ».
+// describe sums up a group: "3 tanks and 2 trucks".
 func (c *cluster) describe() string {
 	n, order := map[string]int{}, []string{}
 	for _, t := range c.list {
@@ -159,7 +159,7 @@ func (c *cluster) describe() string {
 	return strings.Join(l, "")
 }
 
-// degMin dicte une coordonnée en degrés et minutes décimales.
+// degMin speaks a coordinate in degrees and decimal minutes.
 func degMin(v float64, pos, neg string) string {
 	w := pos
 	if v < 0 {
@@ -170,7 +170,7 @@ func degMin(v float64, pos, neg string) string {
 	return fmt.Sprintf("%s %d degrees %06.3f", w, int(d), m-d*60)
 }
 
-// friends : véhicules amis les plus proches de l'objectif.
+// friends: friendly vehicles closest to the target.
 func (e *Engine) friends(at Vec) (string, float64) {
 	bd := math.Inf(1)
 	var b *Track
@@ -211,7 +211,7 @@ func (e *Engine) jtac(p *Pilot, in string) {
 		return
 	}
 	if !e.Tr.SeesOthers {
-		e.say(p, "", "", "no eyes on target, unable to control") // le serveur cache les unités
+		e.say(p, "", "", "no eyes on target, unable to control") // the server hides the units
 		return
 	}
 	if e.cas == nil || in == "nine" {
@@ -270,12 +270,12 @@ func (e *Engine) jtac(p *Pilot, in string) {
 		}
 	case "tally":
 		e.say(p, "", "", "that is your target, %s, report in", e.cas.desc)
-	default: // où, rien en vue, reprise de contact
+	default: // where, no joy, contact regained
 		e.say(p, "", "", "from your position target bears %s, %s, %s, elevation as passed, report tally", e.mag(v.Hdg()), miles(v.Len()), e.cas.desc)
 	}
 }
 
-// ---- Champ de tir -------------------------------------------------------------
+// ---- Range --------------------------------------------------------------------
 
 func (e *Engine) rangeZone() *NoFly {
 	o := e.Tr.Own
@@ -292,7 +292,7 @@ func (e *Engine) rangeZone() *NoFly {
 	return b
 }
 
-// intruders compte les autres avions dans le champ de tir, hors patrouille.
+// intruders counts the other aircraft in the range, outside the flight.
 func (e *Engine) intruders(z *NoFly) int {
 	n, w := 0, map[string]bool{}
 	if p := e.Pilots["own"]; p != nil {
@@ -343,7 +343,7 @@ func (e *Engine) rangeCtl(p *Pilot, in string) {
 		e.sayScore(p)
 	case "off":
 		if e.Now().Sub(p.spotAt) < 8*time.Second {
-			return // impact déjà annoncé
+			return // impact already called
 		}
 		e.say(p, "", "", "roger, next pass at your discretion, call in, or report complete")
 	default:
@@ -360,7 +360,7 @@ func (e *Engine) rangeCtl(p *Pilot, in string) {
 	}
 }
 
-// rangeWatch prévient si quelqu'un entre pendant ton passage.
+// rangeWatch warns if someone enters during your pass.
 func (e *Engine) rangeWatch(p *Pilot, quiet bool) {
 	if z := e.rangeZone(); p.ranged && z != nil && quiet {
 		if n := e.intruders(z); n > 0 && e.once(p, "intruder", time.Minute) {
@@ -369,7 +369,7 @@ func (e *Engine) rangeWatch(p *Pilot, quiet bool) {
 	}
 }
 
-// ---- Alerte, retour et vérification du transpondeur ------------------------------
+// ---- Alert, return to base and transponder check ---------------------------------
 
 func (e *Engine) foes(within float64) (l []group) {
 	for _, g := range e.groups(within) {
@@ -392,7 +392,7 @@ func (e *Engine) scramble(p *Pilot, g group) {
 	e.say(p, "", "", "scramble, scramble, scramble, vector %s, climb %s, target %s%s", e.mag(v.Hdg()), thousands(math.Max(20000, g.lead.AltFt)), "group "+e.braa(g), go1)
 }
 
-// alertWatch déclenche le décollage quand une menace approche d'un avion d'alerte.
+// alertWatch orders the scramble when a threat approaches an alert aircraft.
 func (e *Engine) alertWatch(p *Pilot, quiet bool) {
 	if !p.alert || !quiet || !e.Tr.SeesOthers {
 		return
@@ -465,7 +465,7 @@ func (e *Engine) ops(p *Pilot, in, norm string) bool {
 	return true
 }
 
-// parrot dit ce que le radar reçoit de ton transpondeur, s'il est lisible.
+// parrot says what the radar receives from your transponder, if it can be read.
 func (e *Engine) parrot() string {
 	if o := e.Tr.Own; o != nil {
 		if m, _ := modesOf(o.Type); m == "" {
@@ -479,7 +479,7 @@ func (e *Engine) parrot() string {
 		return "parrot sour, check transponder on"
 	}
 	s := fmt.Sprintf("parrot sweet, mode 3 %04d", e.XPCode)
-	if o := e.Tr.Own; o != nil { // India : mode 4
+	if o := e.Tr.Own; o != nil { // India: mode 4
 		if m, read := modesOf(o.Type); read && strings.Contains(m, "4") {
 			s += map[bool]string{true: ", india sweet", false: ", india sour, check mode 4"}[e.XPM4]
 		}
@@ -487,9 +487,9 @@ func (e *Engine) parrot() string {
 	return s
 }
 
-// ---- Équipages éjectés -----------------------------------------------------------
+// ---- Ejected crews ---------------------------------------------------------------
 
-// Down est une position signalée, commune à tous les joueurs en mode Partagé.
+// Down is a reported position, common to all players in Shared mode.
 type Down struct {
 	Map      string
 	Lat, Lon float64

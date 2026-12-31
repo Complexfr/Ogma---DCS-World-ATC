@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// Prêt à s'aligner au point d'arrêt, prêt au départ une fois aligné.
+// Ready for line-up at the holding point, ready for departure once lined up.
 func TestReadyWords(t *testing.T) {
 	r := newRig(t, "parking")
 	r.hear("Batumi Ground, Colt 1-1, request taxi")
@@ -14,9 +14,9 @@ func TestReadyWords(t *testing.T) {
 	r.run(2)
 	r.hear("taxi to holding point Delta runway 31, will report ready for line up, Colt 1-1")
 	if r.last != "" {
-		t.Errorf("collationnement : %q", r.last)
+		t.Errorf("readback: %q", r.last)
 	}
-	for _, s := range []string{"ready for line-up", "ready for departure", "ready to line up"} { // les deux se disent encore
+	for _, s := range []string{"ready for line-up", "ready for departure", "ready to line up"} { // both are still in use
 		r = newRig(t, "hold")
 		r.hear("Batumi Tower, Colt 1-1, " + s)
 		r.want("line up and wait")
@@ -27,22 +27,22 @@ func TestReadyWords(t *testing.T) {
 		r.run(2)
 		r.hear("lining up and wait runway " + r.p.Rwy + ", Colt 1-1")
 		if r.last != "" {
-			t.Errorf("collationnement : %q", r.last)
+			t.Errorf("readback: %q", r.last)
 		}
 		for i := 0; i < 300 && !r.e.aligned(r.p); i++ {
 			r.run(1)
 		}
 		r.run(2)
 		if r.last != "" {
-			t.Errorf("trop tôt : %q", r.last)
+			t.Errorf("too early: %q", r.last)
 		}
 		if h := r.e.Hint(r.p); !strings.Contains(h.Say, "ready for departure") {
-			t.Errorf("phrase soufflée : %+v", h)
+			t.Errorf("prompted phrase: %+v", h)
 		}
 		r.hear("Colt 1-1, ready for departure")
 		r.want("cleared for takeoff")
 	}
-	// Sans rien dire, l'autorisation finit par venir.
+	// Without a word from the pilot, the clearance comes in the end.
 	r = newRig(t, "hold")
 	r.hear("Batumi Tower, Colt 1-1, ready for line-up")
 	for i := 0; i < 300 && !r.e.aligned(r.p); i++ {

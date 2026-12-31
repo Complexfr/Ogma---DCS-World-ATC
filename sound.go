@@ -6,14 +6,14 @@ import (
 	"sync"
 )
 
-// Rattrapage par le son. Quand une phrase n'est pas comprise, chaque groupe de
-// mots est comparé, phonème par phonème, aux expressions de la radio. Les sons
-// qu'un francophone confond (th et z, h muet, r et w, voyelles longues et
-// brèves) coûtent peu.
+// Recovery by sound. When a phrase is not understood, each group of words is
+// compared, phoneme by phoneme, with radio expressions. The sounds a French
+// speaker confuses (th and z, silent h, r and w, long and short vowels) cost
+// little.
 
 type sound byte
 
-// Classes de sons : même classe, écart faible.
+// Sound classes: same class, small gap.
 var soundClass = map[string]struct {
 	id    byte
 	vowel bool
@@ -101,7 +101,7 @@ func soundsOf(w string) []sound {
 
 var sayDigit = map[string]string{"0": "zero", "1": "one", "2": "two", "3": "three", "4": "four", "5": "five", "6": "six", "7": "seven", "8": "eight", "9": "nine", "10": "ten", "18": "eighteen"}
 
-// soundGap renvoie l'écart entre deux suites de sons, rapporté à la longueur.
+// soundGap returns the gap between two sound sequences, relative to the length.
 func soundGap(a, b []sound) float64 {
 	if len(a) == 0 || len(b) == 0 {
 		return 1
@@ -126,11 +126,11 @@ func soundGap(a, b []sound) float64 {
 
 type saying struct {
 	text   string
-	intent string // pour tenir compte de la phase
+	intent string // to take the phase into account
 	s      []sound
 }
 
-// sayings réunit les expressions attendues à la radio, écrites comme parse les lit.
+// sayings gathers the expressions expected on the radio, written the way parse reads them.
 var sayings = sync.OnceValue(func() []saying {
 	var l []saying
 	for in, t := range map[string]string{
@@ -199,8 +199,8 @@ var sayings = sync.OnceValue(func() []saying {
 	return l
 })
 
-// repair réécrit une phrase avec les expressions les plus proches par le son.
-// Renvoie aussi l'écart de son de la meilleure expression retenue.
+// repair rewrites a phrase with the closest expressions by sound. Also returns the
+// sound gap of the best expression kept.
 func repair(words []string, prior map[string]float64, extra []saying) (string, float64) {
 	n := len(words)
 	if n == 0 || n > 40 {
@@ -219,7 +219,7 @@ func repair(words []string, prior map[string]float64, extra []saying) (string, f
 	}
 	best := make([]step, n+1)
 	for i := 1; i <= n; i++ {
-		// Garder le mot : gratuit s'il appartient à la radio, sinon coûteux.
+		// Keep the word: free if it belongs to the radio, otherwise costly.
 		w := words[i-1]
 		keep := 0.42 * float64(len(ws[i-1]))
 		if vocabSet[w] || w[0] >= '0' && w[0] <= '9' {
@@ -282,7 +282,7 @@ const sureScore = 0.72
 
 var nameCache sync.Map
 
-// namesFor donne l'indicatif du pilote et les noms du terrain et de ses points.
+// namesFor returns the pilot's callsign and the names of the airfield and its points.
 func namesFor(callsign string, f *Airfield) []saying {
 	key := callsign
 	if f != nil {
@@ -333,7 +333,7 @@ func namesFor(callsign string, f *Airfield) []saying {
 	return l
 }
 
-// short pénalise les expressions brèves : elles ressemblent à trop de mots.
+// short penalises brief expressions: they resemble too many words.
 func short(n int, g float64) float64 {
 	if n < 7 && g > 0.05 {
 		return g + 0.12

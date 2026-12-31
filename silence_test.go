@@ -6,11 +6,11 @@ import (
 	"testing"
 )
 
-// Un appui à vide ne doit rien faire dire au modèle.
+// Pressing the key without speaking must not make the model say anything.
 func TestSilence(t *testing.T) {
 	d := os.Getenv("OGMA_MODELS")
 	if d == "" {
-		t.Skip("modèles absents")
+		t.Skip("models missing")
 	}
 	if err := loadSherpa(d + "/lib"); err != nil {
 		t.Fatal(err)
@@ -29,7 +29,7 @@ func TestSilence(t *testing.T) {
 				a[i] = float32(lo)
 			}
 			if x := r.Transcribe(a, 16000); x != "" {
-				t.Errorf("%.1f s, bruit %.3f : %q", sec, g, x)
+				t.Errorf("%.1f s, noise %.3f: %q", sec, g, x)
 			}
 		}
 	}

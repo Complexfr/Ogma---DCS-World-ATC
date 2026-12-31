@@ -11,10 +11,10 @@ import (
 	"time"
 )
 
-// La fenêtre dans un faux DCS : ouverture, contenu, déplacement, clic, fermeture.
+// The window in a fake DCS: opening, content, moving, click, closing.
 func TestPanelLua(t *testing.T) {
 	if exec.Command("lua5.1", "-e", "require 'socket'").Run() != nil {
-		t.Skip("lua5.1 ou LuaSocket absent")
+		t.Skip("lua5.1 or LuaSocket missing")
 	}
 	a := newApp(t.TempDir())
 	a.cfg.Source, a.cfg.RealFreq, a.cfg.UI, a.e.Slips = "dcs", false, "fr", false
@@ -28,7 +28,7 @@ func TestPanelLua(t *testing.T) {
 	}
 	defer c.Close()
 	out := filepath.Join(t.TempDir(), "vu")
-	cmd := exec.Command("lua5.1", "testdata/dcs/faux.lua", out, "assets")
+	cmd := exec.Command("lua5.1", "testdata/dcs/fake.lua", out, "assets")
 	var errs strings.Builder
 	cmd.Stderr = &errs
 	if err := cmd.Start(); err != nil {
@@ -54,7 +54,7 @@ func TestPanelLua(t *testing.T) {
 	t.Log(s)
 	for _, w := range []string{"FENETRE 1432 448 true", "R  Batumi Tower", "B Say altimeter", "B Signaler un défaut", "FERMEE 10 false false"} {
 		if !strings.Contains(s, w) {
-			t.Errorf("%q absent", w)
+			t.Errorf("%q missing", w)
 		}
 	}
 	a.mu.Lock()
@@ -63,12 +63,12 @@ func TestPanelLua(t *testing.T) {
 		t.Errorf("%+v", a.panel)
 	}
 	if !slices.ContainsFunc(a.log, func(e entry) bool { return e.Who == "moi" && strings.Contains(e.Text, "say altimeter") }) {
-		t.Errorf("clic perdu : %+v", a.log)
+		t.Errorf("click lost: %+v", a.log)
 	}
 }
 
-// « w » et « b » sont émis par OgmaExport.lua et par la fenêtre : les objets de
-// DCS vont au moteur, l'ouverture et les clics à la fenêtre.
+// "w" and "b" are sent by both OgmaExport.lua and the window: DCS objects go to
+// the engine, opening and clicks go to the window.
 func TestPanelExportKinds(t *testing.T) {
 	a := newApp(t.TempDir())
 	get := func(s string) {
@@ -83,20 +83,20 @@ func TestPanelExportKinds(t *testing.T) {
 	get(`{"k":"w","ok":true,"l":[["2","F-16C_50","Uzi 1-1",41.7,41.7,1000.0,"Allies",1,90.0],["3","Stennis","CVN-74",41.8,41.4,0.0,"Allies",3,0.0]]}`)
 	get(`{"k":"b","l":[["4","Mk-82",41.61,41.61,900.0,10.0,5]]}`)
 	if !a.worldOK || len(a.e.Tr.Others) != 1 || len(a.e.Tr.Ships) != 1 || len(a.fire.shots) != 1 {
-		t.Errorf("objets de DCS perdus : permis %t, %d avion, %d navire, %d arme", a.worldOK, len(a.e.Tr.Others), len(a.e.Tr.Ships), len(a.fire.shots))
+		t.Errorf("DCS objects lost: allowed %t, %d aircraft, %d ship, %d weapon", a.worldOK, len(a.e.Tr.Others), len(a.e.Tr.Ships), len(a.fire.shots))
 	}
-	get(`{"k":"w","ok":true}`) // la fenêtre s'ouvre : rien à voir avec les droits du serveur
+	get(`{"k":"w","ok":true}`) // the window opens: nothing to do with the server's permissions
 	get(`{"k":"b","id":"say","text":"say altimeter"}`)
 	if !slices.ContainsFunc(a.log, func(e entry) bool { return e.Who == "moi" && strings.Contains(e.Text, "say altimeter") }) {
-		t.Errorf("clic perdu : %+v", a.log)
+		t.Errorf("click lost: %+v", a.log)
 	}
-	get(`{"k":"w","ok":false,"l":[]}`) // le serveur cache les autres avions
+	get(`{"k":"w","ok":false,"l":[]}`) // the server hides the other aircraft
 	if a.worldOK {
-		t.Error("refus du serveur ignoré")
+		t.Error("server refusal ignored")
 	}
 }
 
-// Chaque demande proposée par un bouton doit être comprise, dans les deux langues.
+// Every request offered by a button must be understood, in both languages.
 func TestPanelAsks(t *testing.T) {
 	a := newApp(t.TempDir())
 	p := a.own()
@@ -109,7 +109,7 @@ func TestPanelAsks(t *testing.T) {
 			p.Phase = ph
 			l := a.panelAsks(p)
 			if len(l) > panelButtons-2 {
-				t.Errorf("%s : %d demandes", ph, len(l))
+				t.Errorf("%s: %d requests", ph, len(l))
 			}
 			for _, s := range l {
 				seen[s] = true
@@ -125,13 +125,13 @@ func TestPanelAsks(t *testing.T) {
 		f := parse(fromFrench(fr), p.accepted(), nil, a.e.F)
 		t.Log(s, "|", q.Intent, q.Score, "|", fr, "|", f.Intent)
 		if q.Intent == "" || q.Score < sureScore || f.Intent != q.Intent {
-			t.Errorf("%q : %q %.2f, français %q", s, q.Intent, q.Score, f.Intent)
+			t.Errorf("%q: %q %.2f, French %q", s, q.Intent, q.Score, f.Intent)
 		}
 	}
 }
 
 func TestStartPath(t *testing.T) {
-	f := filepath.Join(t.TempDir(), "demarrer.txt")
+	f := filepath.Join(t.TempDir(), "start.txt")
 	for p, ok := range map[string]bool{
 		`C:\Users\bob\Desktop\DCS\Ogma\Ogma.exe`: true, `D:\Mes jeux (1)\Ogma.exe`: true, `C:\Users\RMI~1\Ogma.exe`: true,
 		`C:\Users\Rémi\Ogma.exe`: false, `C:\a" & calc\Ogma.exe`: false, `C:\%TEMP%\Ogma.exe`: false, `\\serveur\Ogma.exe`: false, `C:\Ogma.bat`: false,
@@ -140,7 +140,7 @@ func TestStartPath(t *testing.T) {
 			t.Errorf("%s : %v", p, err)
 		}
 		if _, err := os.Stat(f); (err == nil) != ok {
-			t.Errorf("%s : fichier", p)
+			t.Errorf("%s: file", p)
 		}
 	}
 }

@@ -9,9 +9,9 @@ import (
 	"time"
 )
 
-// Mode école : la prochaine phrase à dire, puis la note de ce qui a été dit.
+// School mode: the next phrase to say, then the grade for what was said.
 
-// reItem relève ce qu'un pilote doit répéter dans une consigne.
+// reItem picks out what a pilot must read back from an instruction.
 var reItem = regexp.MustCompile(`start-up approved|taxi to (?:holding point \w+|parking|\w+)|hold short|hold position|line up and wait|cross runway|` +
 	`cleared (?:for takeoff|to land|touch and go|low approach|(?:for the )?option|[\w ]+ approach|to [A-Z][\w-]+(?: [A-Z][\w-]+)*)|go around|` +
 	`runway (?:in use )?\d\d[LRC]?|(?:turn (?:left|right) )?(?:fly )?heading \d{3}|(?:climb and maintain|descend and maintain|climb|descend|maintain|altitude) (?:\d+ feet|flight level \d+)|` +
@@ -21,18 +21,18 @@ var reIdle = regexp.MustCompile(`^report (?:ready|runway vacated|leaving|when|es
 
 var rePressItem = regexp.MustCompile(`^(?:QNH|QFE|altimeter) `)
 
-// readbackText est le collationnement attendu d'un message de l'ATC.
+// readbackText is the readback expected for an ATC message.
 func readbackText(last string) string {
 	var l []string
 	rwy, press := false, false
 	for _, x := range reItem.FindAllString(stripAgain(last), -1) {
 		if strings.HasPrefix(x, "report ") {
-			continue // un « wilco » suffit
+			continue // a "wilco" is enough
 		}
 		if strings.HasPrefix(x, "contact ") {
 			x = strings.TrimPrefix(x, "contact ")
 		}
-		if rePressItem.MatchString(x) { // une seule unité suffit
+		if rePressItem.MatchString(x) { // a single unit is enough
 			if press {
 				continue
 			}
@@ -51,21 +51,21 @@ func readbackText(last string) string {
 	return strings.Join(l, ", ")
 }
 
-// Hint est la phrase soufflée au pilote.
+// Hint is the phrase prompted to the pilot.
 type Hint struct {
-	Say string `json:"say"` // en anglais, vide s'il n'y a rien à dire
-	Why string `json:"why"` // en français
+	Say string `json:"say"` // in English, empty if there is nothing to say
+	Why string `json:"why"` // in French
 }
 
-// Due est vrai quand le dernier message de l'ATC attend un collationnement.
+// Due is true when the last ATC message expects a readback.
 func (p *Pilot) due(now time.Time) bool {
 	return p.lastKind != "" && !p.lastAt.Before(p.talkAt) && now.Sub(p.lastAt) < 45*time.Second && readbackText(p.last) != ""
 }
 
-// Hint propose la prochaine phrase, dans la langue de la position.
+// Hint suggests the next phrase, in the position's language.
 func (e *Engine) Hint(p *Pilot) Hint {
 	if h, ok := e.sideHint(); ok {
-		return h // en anglais
+		return h // in English
 	}
 	h := e.fieldHint(p)
 	if e.French {
@@ -204,7 +204,7 @@ func (e *Engine) fieldHint(p *Pilot) Hint {
 
 var reReport = regexp.MustCompile(`report (downwind|base|final|\d+ mile final|5 mile initial|initial|10 miles|high key|low key|established)`)
 
-// reportHint reprend le compte rendu demandé par l'ATC.
+// reportHint repeats the report requested by ATC.
 func reportHint(last string, call func(string) string, rwy string) (Hint, bool) {
 	m := reReport.FindStringSubmatch(last)
 	if m == nil {
@@ -232,7 +232,7 @@ func reportHint(last string, call func(string) string, rwy string) (Hint, bool) 
 	return Hint{call(s), why}, true
 }
 
-// sideHint souffle la suite avec le porte-avions ou l'AWACS.
+// sideHint prompts what comes next with the carrier or the AWACS.
 func (e *Engine) sideHint() (Hint, bool) {
 	p := e.Side[svcBoat]
 	ship, o := e.carrier(), e.Tr.Own
@@ -248,7 +248,7 @@ func (e *Engine) sideHint() (Hint, bool) {
 			}
 			return Hint{"Carrier Tower, " + cs + ", request launch", "Demande le catapultage."}, true
 		}
-		// En mer, loin d'un terrain : on revient au bateau.
+		// At sea, far from any airfield: we return to the boat.
 		if own := e.Pilots["own"]; own.contacted || o.Ground || d > 60*nm || o.Pos.Sub(e.F.Center()).Len() < d {
 			return Hint{}, false
 		}
@@ -281,16 +281,16 @@ func (e *Engine) sideHint() (Hint, bool) {
 	return Hint{}, true
 }
 
-// ---- Note de phraséologie --------------------------------------------------
+// ---- Phraseology grade -----------------------------------------------------
 
-// Grade note un message du pilote, sur 10.
+// Grade marks a pilot message, out of 10.
 type Grade struct {
 	Score int      `json:"score"`
 	Tips  []string `json:"tips"`
-	Keys  []string `json:"keys"`            // catégories, pour le bilan
-	Echo  bool     `json:"echo,omitempty"`  // réponse à une consigne
-	First bool     `json:"first,omitempty"` // premier appel
-	Again bool     `json:"again,omitempty"` // demande de répéter
+	Keys  []string `json:"keys"`            // categories, for the debriefing
+	Echo  bool     `json:"echo,omitempty"`  // reply to an instruction
+	First bool     `json:"first,omitempty"` // first call
+	Again bool     `json:"again,omitempty"` // request to say again
 }
 
 func (g *Grade) lose(n int, key, tip string) {
@@ -303,7 +303,7 @@ var faultNames = map[string]string{
 	"collationnement": "Collationnement incomplet", "mots": "Mots non standard", "long": "Message trop long",
 }
 
-// Mots courants à remplacer. Repères : Manuel de radiotéléphonie de l'OACI.
+// Common words to replace. Reference: ICAO Manual of Radiotelephony.
 var looseWords = []struct {
 	re  *regexp.Regexp
 	tip string
@@ -316,12 +316,12 @@ var looseWords = []struct {
 	{regexpMust(`\b(um+|uh+|euh|er)\b`), "Prépare ta phrase avant d'appuyer sur le bouton."},
 }
 
-// digitsOf garde les éléments à répéter obligatoirement.
+// digitsOf keeps the items whose readback is mandatory.
 var reMust = regexp.MustCompile(`runway (\d\d[LRC]?)|heading (\d{3})|(?:climb and maintain|descend and maintain|climb|descend|maintain|altitude) (?:flight level )?(\d+)|squawk (\d{4})`)
 
 var reTen = strings.NewReplacer("runway ", "piste ", "heading ", "cap ", "squawk ", "code ", "climb ", "altitude ", "descend ", "altitude ", "maintain ", "altitude ", "flight level", "niveau")
 
-// grade note text ; last est la consigne à répéter, vide s'il n'y en a pas.
+// grade marks text; last is the instruction to read back, empty if there is none.
 func (p *Pilot) grade(text string, q Parsed, last string, first bool) Grade {
 	g := Grade{Score: 10, Echo: last != "" && !q.Request && q.Intent != "sayagain", First: first, Again: q.Intent == "sayagain"}
 	t := plainText(text)

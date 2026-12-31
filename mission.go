@@ -7,8 +7,8 @@ import (
 	"time"
 )
 
-// Missions à la radio, demandées à l'AWACS : sauvetage, convoyage, passager,
-// reconnaissance. Tirées au hasard autour de l'avion ; désactivables.
+// Radio missions, requested from AWACS: rescue, ferry, passenger, reconnaissance.
+// Picked at random around the aircraft; can be turned off.
 
 const (
 	misRescue = "rescue"
@@ -17,14 +17,14 @@ const (
 	misRecon  = "recon"
 )
 
-// Mission est la tâche en cours ou proposée.
+// Mission is the current or offered task.
 type Mission struct {
 	Kind  string
-	At    Vec // dans le repère du terrain de référence
+	At    Vec // in the frame of the reference airfield
 	base  *Airfield
-	Dest  *Airfield // terrain d'arrivée
-	From  *Airfield // passager à prendre
-	Step  int       // 0 proposée, 1 en route, 2 deuxième étape
+	Dest  *Airfield // arrival airfield
+	From  *Airfield // passenger to pick up
+	Step  int       // 0 offered, 1 under way, 2 second stage
 	since time.Time
 	limit time.Time
 	near  time.Time
@@ -38,7 +38,7 @@ func (e *Engine) rnd(n int) int {
 	return hash(fmt.Sprint(e.Now().UnixNano(), n, e.lastPos)) % n
 }
 
-// fieldsWithin donne les terrains utilisables à cette distance.
+// fieldsWithin returns the usable airfields within this distance.
 func (e *Engine) fieldsWithin(from Vec, lo, hi float64, helo bool) (l []*Airfield) {
 	for _, f := range fields {
 		if f.Map != e.F.Map || !helo && f.Length < 1800 {
@@ -83,7 +83,7 @@ func (e *Engine) newMission(kind string) *Mission {
 			}
 		}
 	default:
-		// Autour d'un terrain proche : évite de tomber loin en mer.
+		// Around a nearby airfield: avoids ending up far out at sea.
 		at := e.F.Center()
 		if l := e.fieldsWithin(o.Pos, 12*nm*k, 70*nm*k, true); len(l) > 0 {
 			at = e.fieldPos(l[e.rnd(len(l))])
@@ -115,7 +115,7 @@ func (e *Engine) missionBrief(m *Mission) string {
 	return fmt.Sprintf("ferry flight, deliver your aircraft to %s, %s, full stop", m.Dest.Name, e.bears(e.fieldPos(m.Dest)))
 }
 
-// missionAsk traite « request tasking » et les réponses. Vrai si c'en était une.
+// missionAsk handles "request tasking" and the replies. True if it was one.
 func (e *Engine) missionAsk(p *Pilot, in, norm string) bool {
 	switch in {
 	case "tasking":
@@ -176,7 +176,7 @@ func (e *Engine) parkedAt(f *Airfield) bool {
 	return o.Ground && o.GS < 5 && e.fieldPos(f).Sub(o.Pos).Len() < 5000
 }
 
-// missionTick juge la mission et en propose parfois une.
+// missionTick judges the mission and sometimes offers one.
 func (e *Engine) missionTick(p *Pilot, quiet bool) {
 	o, now := e.Tr.Own, e.Now()
 	if e.CampSay != "" && quiet {
@@ -185,7 +185,7 @@ func (e *Engine) missionTick(p *Pilot, quiet bool) {
 		return
 	}
 	if e.Camp != nil {
-		e.Mission = nil // la campagne passe avant les missions tirées au sort
+		e.Mission = nil // the campaign comes before randomly picked missions
 		return
 	}
 	m := e.Mission

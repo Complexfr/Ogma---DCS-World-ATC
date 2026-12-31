@@ -8,13 +8,13 @@ import (
 	"time"
 )
 
-// Stations sans terrain : AWACS et porte-avions. Leur contact est indépendant de
-// celui de l'ATC : on parle à la tour sur une radio, à l'AWACS sur l'autre.
+// Stations without an airfield: AWACS and carrier. Their contact is independent of
+// the ATC one: you talk to the tower on one radio, to the AWACS on the other.
 const (
 	svcAwacs   = "awacs"
 	svcMarshal = "marshal"
-	svcBoat    = "boat"   // tour du porte-avions, puis officier d'appontage
-	svcBoatApp = "catcca" // approche du porte-avions, Case II et III
+	svcBoat    = "boat"   // carrier tower, then LSO
+	svcBoatApp = "catcca" // carrier approach, Case II and III
 )
 
 var sideSvcs = []string{svcAwacs, svcMarshal, svcBoat, svcBoatApp, svcJtac, svcRange}
@@ -23,7 +23,7 @@ var sideNames = map[string]string{svcAwacs: "Magic", svcMarshal: "Marshal", svcB
 
 func sideSvc(svc string) bool { return sideNames[svc] != "" }
 
-// sideFreqs : fréquences choisies par Ogma, à l'écart des autres sur chaque théâtre.
+// sideFreqs: frequencies chosen by Ogma, clear of the others on each theatre.
 var sideFreqs = func() map[string]map[string][]float64 {
 	m := map[string]map[string][]float64{}
 	for _, z := range zones {
@@ -39,7 +39,7 @@ var sideFreqs = func() map[string]map[string][]float64 {
 	return m
 }()
 
-// sideListener cherche la station sans terrain qui écoute l'une des fréquences.
+// sideListener finds the station without an airfield listening on one of the frequencies.
 func (e *Engine) sideListener(tuned []float64) string {
 	for _, svc := range append(slices.Clip(sideSvcs), svcGuard) {
 		for _, x := range e.stationFreqs(svc) {
@@ -63,8 +63,8 @@ func plainText(s string) string {
 	return strings.TrimSpace(strings.Join(strings.Fields(reClean.ReplaceAllString(reDot.ReplaceAllString(strings.ToLower(s), " $1"), " ")), " "))
 }
 
-// addressed dit à quelle station sans terrain s'adresse un message, quand les
-// fréquences ne comptent pas.
+// addressed tells which station without an airfield a message is for, when
+// frequencies do not count.
 func (e *Engine) addressed(text string) string {
 	if sideFreqs[e.F.Map] == nil {
 		return ""
@@ -119,7 +119,7 @@ func (e *Engine) names() string {
 	return ""
 }
 
-// order est une demande faite à une station sans terrain.
+// order is a request made to a station without an airfield.
 type order struct {
 	intent string
 	re     *regexp.Regexp
@@ -151,8 +151,8 @@ func ordersOf(svc string) []order {
 	return boatOrders
 }
 
-// pickOrder reconnaît une demande par ses mots, puis par le son. limit est
-// l'écart de son toléré ; 0 : les mots seulement.
+// pickOrder recognises a request by its words, then by sound. limit is the
+// tolerated sound gap; 0: words only.
 func pickOrder(l []order, t string, limit float64) string {
 	for _, o := range l {
 		if o.re.MatchString(t) {
@@ -180,12 +180,12 @@ func pickOrder(l []order, t string, limit float64) string {
 	return in
 }
 
-// ownStation : station sans porte-avions, avec son propre contact.
+// ownStation: a station without a carrier, with its own contact.
 func ownStation(svc string) bool {
 	return svc == svcAwacs || svc == svcGuard || svc == svcJtac || svc == svcRange
 }
 
-// sidePilot donne le contact avec une station sans terrain.
+// sidePilot returns the contact with a station without an airfield.
 func (e *Engine) sidePilot(svc string) *Pilot {
 	id := svcBoat
 	if ownStation(svc) {
@@ -205,9 +205,9 @@ func (e *Engine) sidePilot(svc string) *Pilot {
 	return p
 }
 
-// HearSide traite un message fait à une station sans terrain. Renvoie une
-// explication si elle n'existe pas dans cette mission.
-// infoAsk : informations que n'importe quelle station peut donner.
+// HearSide handles a message made to a station without an airfield. Returns an
+// explanation if it does not exist in this mission. infoAsk: information any
+// station can give.
 var infoAsk = map[string]bool{"altimeter": true, "wind": true, "info": true, "transq": true, "freqq": true}
 
 var reInfoAsk = regexpMust(`^(?:say|says|request\w*|what\w*|which|confirm|give|can|need)\b.*\b(?:altimeter|runway|wind|weather|visibility|transition|frequency|information)\b|^runway in use$`)
@@ -258,7 +258,7 @@ func (e *Engine) HearSide(svc, text string) string {
 	}
 	if r := parse(text, p.accepted(), nil, e.F); (in == "" || ownStation(svc) && reInfoAsk.MatchString(r.Norm)) && svc != svcGuard && infoAsk[r.Intent] && r.Score >= sureScore && (r.Request || len(strings.Fields(r.Norm)) < 12) && !(e.Now().Sub(p.lastAt) < 40*time.Second && reDigits.MatchString(r.Norm)) {
 		p.misses = 0
-		e.act(p, r) // QNH, vent, piste, fréquence : toutes les stations les donnent
+		e.act(p, r) // QNH, wind, runway, frequency: every station gives them
 		return ""
 	}
 	if q.Score = 1; in == "" && !(e.Now().Sub(p.lastAt) < 20*time.Second && p.last != "") {
@@ -273,10 +273,10 @@ func (e *Engine) HearSide(svc, text string) string {
 		e.Miss(p, text, q.Norm)
 		e.notGot(p, q.Norm)
 		if e.Now().Sub(p.lastAt) < 20*time.Second && p.last != "" && p.misses < 2 {
-			return "" // collationnement
+			return "" // readback
 		}
 		if svc == svcGuard {
-			return "" // fréquence partagée : ne répondre qu'à une détresse reconnue
+			return "" // shared frequency: answer only a recognised distress call
 		}
 		switch svc {
 		case svcJtac:

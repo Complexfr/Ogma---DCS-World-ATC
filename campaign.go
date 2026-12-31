@@ -10,16 +10,14 @@ import (
 	"log"
 	"math"
 	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"time"
 )
 
-// Campagne : des missions qui s'enchaînent. Le résultat de l'une change la
-// suivante : force de l'ennemi, terrain de départ, avions restants, ligne de
-// front. Ogma écrit chaque mission, regarde le vol et propose un résultat ; le
-// pilote le confirme.
+// Campaign: missions that follow one another. The result of one changes the next:
+// enemy strength, departure airfield, remaining aircraft, front line. Ogma writes
+// each mission, watches the flight and suggests a result; the pilot confirms it.
 
 //go:embed assets/campaign.html
 var campaignHTML []byte
@@ -40,7 +38,7 @@ type campAsk struct {
 	Seats, Level, Len      int
 }
 
-// campSeen est ce qu'Ogma a vu pendant le vol.
+// campSeen is what Ogma saw during the flight.
 type campSeen struct {
 	Flown   bool   `json:"flown"`
 	Kills   int    `json:"kills"`
@@ -56,15 +54,15 @@ type campMission struct {
 	To    string   `json:"to"`
 	Foes  int      `json:"foes"`
 	Foe   string   `json:"foe"`
-	Az    float64  `json:"az"` // cap vrai vers l'ennemi
+	Az    float64  `json:"az"` // true heading towards the enemy
 	Dist  float64  `json:"dist"`
-	Why   string   `json:"why"` // conséquence de la mission d'avant
+	Why   string   `json:"why"` // consequence of the previous mission
 	Time  string   `json:"time"`
 	Sky   int      `json:"sky"`
 	Made  bool     `json:"made"`
 	Path  string   `json:"path"`
 	Brief string   `json:"brief"`
-	Lat   float64  `json:"lat"` // colonne ennemie
+	Lat   float64  `json:"lat"` // enemy column
 	Lon   float64  `json:"lon"`
 	Seen  campSeen `json:"seen"`
 }
@@ -82,13 +80,13 @@ type campPast struct {
 type Campaign struct {
 	ID    string      `json:"id"`
 	Ask   campAsk     `json:"ask"`
-	Base  string      `json:"base"`  // terrain actuel
-	Az    float64     `json:"az"`    // direction de l'ennemi
-	Front int         `json:"front"` // 0 : tout est perdu, 100 : tout est gagné
+	Base  string      `json:"base"`  // current airfield
+	Az    float64     `json:"az"`    // direction of the enemy
+	Front int         `json:"front"` // 0: all is lost, 100: all is won
 	Jets  int         `json:"jets"`
-	Cut   int         `json:"cut"`   // avions ennemis cloués au sol par les frappes
-	Hurt  bool        `json:"hurt"`  // terrain touché par le dernier raid
-	Moved int         `json:"moved"` // -1 replié, 1 avancé
+	Cut   int         `json:"cut"`   // enemy aircraft grounded by the strikes
+	Hurt  bool        `json:"hurt"`  // airfield hit by the last raid
+	Moved int         `json:"moved"` // -1 fallen back, 1 moved forward
 	Next  campMission `json:"next"`
 	Past  []campPast  `json:"past"`
 	End   string      `json:"end"` // "", "gagnee", "perdue", "nulle"
@@ -98,7 +96,7 @@ type Campaign struct {
 }
 
 func loadCampaign(dir string) *Campaign {
-	c := &Campaign{path: filepath.Join(dir, "campagne.json")}
+	c := &Campaign{path: dataPath(dir, "campaign.json")}
 	if b, err := os.ReadFile(c.path); err == nil && json.Unmarshal(b, c) != nil {
 		*c = Campaign{path: c.path}
 	}
@@ -108,21 +106,21 @@ func loadCampaign(dir string) *Campaign {
 func (c *Campaign) save() {
 	b, _ := json.Marshal(c)
 	if err := replaceFile(c.path, b); err != nil {
-		log.Print("campagne : ", err)
+		log.Print("campaign: ", err)
 	}
 }
 
 func (c *Campaign) on() bool { return c.ID != "" && c.End == "" }
 
-// tag marque les unités de la mission en cours.
+// tag marks the units of the current mission.
 func (c *Campaign) tag() string { return fmt.Sprintf("OG%s.%d", c.ID, c.Next.N) }
 
-// dice tire un nombre qui ne dépend que de la campagne et de la mission.
+// dice draws a number that depends only on the campaign and the mission.
 func (c *Campaign) dice(what string, n int) int { return hash(fmt.Sprint(c.ID, c.Next.N, what)) % n }
 
-// ---- Géographie -----------------------------------------------------------------
+// ---- Geography -----------------------------------------------------------------
 
-// campFields donne les terrains où l'avion peut se poser et stationner.
+// campFields returns the airfields where the aircraft can land and park.
 func campFields(m, plane string) (l []*Airfield) {
 	t := mizAll().Maps[m]
 	p := mizAll().plane(plane)
@@ -137,7 +135,7 @@ func campFields(m, plane string) (l []*Airfield) {
 	return
 }
 
-// sector compte ou choisit les terrains autour d'une direction.
+// sector counts or picks the airfields around a direction.
 func sector(l []*Airfield, from *Airfield, az, half, lo, hi float64) (out []*Airfield) {
 	for _, f := range l {
 		v := from.Local(f.Lat, f.Lon)
@@ -167,7 +165,7 @@ func newCampaign(path string, q campAsk) (*Campaign, error) {
 	b := make([]byte, 2)
 	rand.Read(b)
 	c := &Campaign{path: path, ID: hex.EncodeToString(b), Ask: q, Base: q.Base, Front: 55 - 5*q.Level, Jets: 5 - q.Level, Past: []campPast{}}
-	// L'ennemi tient le côté où il y a le plus de terrains.
+	// The enemy holds the side with the most airfields.
 	best := -1
 	for az := 0; az < 360; az += 30 {
 		if n := len(sector(l, l[i], float64(az), 45, 20, 160))*10 + hash(c.ID+fmt.Sprint(az))%10; n > best {
@@ -178,9 +176,9 @@ func newCampaign(path string, q campAsk) (*Campaign, error) {
 	return c, nil
 }
 
-// ---- Mission suivante -------------------------------------------------------------
+// ---- Next mission -------------------------------------------------------------
 
-// campFoes : du plus vieux au plus moderne, selon le niveau.
+// campFoes: from oldest to most modern, depending on the level.
 func (c *Campaign) foe() string {
 	if c.Ask.Map == "Normandie" || c.Ask.Map == "La Manche" {
 		return map[string]string{"blue": "Bf-109K-4", "red": "P-51D"}[c.Ask.Side]
@@ -188,7 +186,7 @@ func (c *Campaign) foe() string {
 	return map[string][]string{"blue": {"MiG-21Bis", "MiG-29S", "Su-27"}, "red": {"F-5E-3", "F-16C_50", "F-15C"}}[c.Ask.Side][c.Ask.Level]
 }
 
-// plan décide de la mission suivante d'après la situation.
+// plan decides the next mission from the situation.
 func (c *Campaign) plan(why string) {
 	l := campFields(c.Ask.Map, c.Ask.Plane)
 	base := l[max(0, slices.IndexFunc(l, func(f *Airfield) bool { return f.Name == c.Base }))]
@@ -213,13 +211,13 @@ func (c *Campaign) plan(why string) {
 		c.Moved = 1
 		return
 	}
-	// Jamais deux fois la même à la suite.
+	// Never the same one twice in a row.
 	kinds := []string{cpPatrol, cpStrike, cpDefend}
 	m.Kind = kinds[(n-1+hash(c.ID)%3)%3]
 	if len(c.Past) > 0 && c.Past[len(c.Past)-1].Kind == m.Kind {
 		m.Kind = kinds[(slices.Index(kinds, m.Kind)+1)%3]
 	}
-	if c.Hurt { // le terrain est touché : on part du voisin
+	if c.Hurt { // the airfield is hit: depart from the neighbouring one
 		if x := sector(l, base, c.Az+180, 180, 5, 80); len(x) > 0 {
 			m.From, m.To = x[0].Name, x[0].Name
 		}
@@ -236,13 +234,13 @@ func (c *Campaign) plan(why string) {
 		m.Dist = 30 + float64(c.dice("distance", 4)*5)
 		m.Foes = max(0, min(4, m.Foes-1))
 		if m.Sky == 3 {
-			m.Sky = 1 // il faut voir la cible
+			m.Sky = 1 // the target has to be visible
 		}
 	}
 	c.Cut = 0
 }
 
-// ask traduit la mission en réglages du créateur.
+// ask translates the mission into mission maker settings.
 func (c *Campaign) ask() mizAsk {
 	m := &c.Next
 	day := map[bool]string{true: "1944-06-10", false: "2016-06-21"}[c.Ask.Map == "Normandie" || c.Ask.Map == "La Manche"]
@@ -279,8 +277,8 @@ func (c *Campaign) ask() mizAsk {
 	return q
 }
 
-// target trouve un terrain plat pour la colonne ; à défaut, la frappe devient
-// une patrouille.
+// target finds flat ground for the column; failing that, the strike becomes a
+// patrol.
 func (c *Campaign) target() mizAsk {
 	if c.Next.Kind != cpStrike {
 		return c.ask()
@@ -299,9 +297,9 @@ func (c *Campaign) target() mizAsk {
 	return c.ask()
 }
 
-// ---- Résultat -------------------------------------------------------------------
+// ---- Result -------------------------------------------------------------------
 
-// guess propose un résultat ; vide : pas assez vu.
+// guess suggests a result; empty: not enough seen.
 func (m *campMission) guess() string {
 	s := m.Seen
 	if !s.Flown {
@@ -340,7 +338,7 @@ func (m *campMission) guess() string {
 	return ""
 }
 
-// settle applique le résultat confirmé et prépare la suite.
+// settle applies the confirmed result and prepares what comes next.
 func (c *Campaign) settle(result string) error {
 	if !c.on() || !slices.Contains([]string{cpOK, cpPartial, cpFail}, result) {
 		return errors.New("Aucune mission à valider.")
@@ -396,15 +394,15 @@ func (c *Campaign) settle(result string) error {
 	return nil
 }
 
-// ---- Vol en cours ------------------------------------------------------------------
+// ---- Flight in progress ------------------------------------------------------------------
 
-// campWatch suit les unités de la mission. Une unité disparue alors que DCS
-// montre encore les autres est détruite.
+// campWatch tracks the mission's units. A unit that disappears while DCS still
+// shows the others is destroyed.
 type campWatch struct {
-	seen  map[string]time.Time // dernière fois où chaque unité a été vue
-	near  map[string]bool      // assez proche du joueur pour être encore exportée
+	seen  map[string]time.Time // last time each unit was seen
+	near  map[string]bool      // close enough to the player to still be exported
 	ownAt time.Time
-	air   bool // en vol à la dernière mesure
+	air   bool // airborne at the last measurement
 	upAt  time.Time
 	gndAt time.Time
 	told  string
@@ -413,7 +411,7 @@ type campWatch struct {
 
 const campGone = 20 * time.Second
 
-// campTick observe la mission, une fois par seconde (verrou tenu).
+// campTick watches the mission, once per second (lock held).
 func (a *App) campTick(now time.Time) {
 	c := a.camp
 	if c == nil {
@@ -427,7 +425,7 @@ func (a *App) campTick(now time.Time) {
 	if w.seen == nil {
 		w.seen, w.near = map[string]time.Time{}, map[string]bool{}
 	}
-	var last time.Time // dernière image du monde
+	var last time.Time // last picture of the world
 	here := 0
 	o := tr.Own
 	for _, l := range []map[string]*Track{tr.Others, tr.Ships} {
@@ -440,7 +438,7 @@ func (a *App) campTick(now time.Time) {
 			}
 			here++
 			if old := w.seen[t.Pilot]; !old.IsZero() && t.Seen.Sub(old) > campGone {
-				// Revenue : la mission a été relancée.
+				// Back again: the mission was restarted.
 				*w = campWatch{seen: map[string]time.Time{}, near: map[string]bool{}}
 				m.Seen = campSeen{}
 			}
@@ -449,7 +447,7 @@ func (a *App) campTick(now time.Time) {
 		}
 	}
 	if len(w.seen) == 0 {
-		return // une autre mission
+		return // another mission
 	}
 	live := now.Sub(last) < 4*time.Second && (here > 0 || o != nil)
 	was := m.Seen
@@ -499,7 +497,7 @@ func (a *App) campTick(now time.Time) {
 	a.campRadio(m, w, now)
 }
 
-// campOrder est la mission dite par l'AWACS, vue de l'avion qui la demande.
+// campOrder is the mission told by the AWACS, seen from the aircraft asking for it.
 func campOrder(e *Engine, m *campMission) string {
 	if e.Tr.Own == nil {
 		return ""
@@ -507,7 +505,7 @@ func campOrder(e *Engine, m *campMission) string {
 	return campText(e, m, e.bears)
 }
 
-// campText dit la mission ; where situe un point pour celui qui écoute.
+// campText tells the mission; where locates a point for the listener.
 func campText(e *Engine, m *campMission, where func(Vec) string) string {
 	from := fieldNamed(e.F.Map, m.From)
 	if from == nil {
@@ -532,7 +530,7 @@ func campText(e *Engine, m *campMission, where func(Vec) string) string {
 	return ""
 }
 
-// campSpoken est le briefing à écouter dans la page, vu du terrain de départ.
+// campSpoken is the briefing to listen to on the page, seen from the departure airfield.
 func (a *App) campSpoken(m *campMission) string {
 	from := fieldNamed(a.camp.Ask.Map, m.From)
 	if from == nil {
@@ -547,7 +545,7 @@ func (a *App) campSpoken(m *campMission) string {
 	return e.french(svcAwacs, "tasking, "+s, "")
 }
 
-// campRadio annonce les étapes : l'AWACS en vol, la tour au sol.
+// campRadio announces the steps: the AWACS in flight, tower on the ground.
 func (a *App) campRadio(m *campMission, w *campWatch, now time.Time) {
 	e, o := a.e, a.e.Tr.Own
 	if o == nil || !m.Seen.Flown {
@@ -600,7 +598,7 @@ func (a *App) campView() map[string]any {
 	return v
 }
 
-// campDo exécute une action de la page (sans verrou).
+// campDo runs a page action (without the lock).
 func (a *App) campDo(do, arg string) (map[string]any, error) {
 	switch do {
 	case "new":

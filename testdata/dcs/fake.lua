@@ -1,4 +1,4 @@
--- Faux jeu pour essayer OgmaHook.lua hors de DCS.
+-- Fake game to test OgmaHook.lua outside DCS.
 local out, dir = arg[1], arg[2]
 local real, load = dofile, loadfile
 function loadfile(f) return load(dir .. "/" .. f:match("[^\\/]+$")) end
@@ -66,7 +66,7 @@ while socket.gettime() - t0 < 2.5 do
   local s = ""
   for i = 1, 6 do local r = win["Line" .. i] if r.vis and r.text then s = s .. r.text .. "|" end end
   if s ~= seen then f:write(s, "\n") seen = s end
-  -- Le joueur ouvre la fenêtre, la déplace, clique, puis la ferme.
+  -- The player opens the window, moves it, clicks, then closes it.
   if pan and pan.keys then
     step = (step or 0) + 1
     if step == 3 then pan.keys["Ctrl+Shift+o"]() end

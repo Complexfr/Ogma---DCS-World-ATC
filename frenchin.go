@@ -6,12 +6,12 @@ import (
 	"strings"
 )
 
-// Phrases du pilote en français, ramenées aux mots anglais que nlu.go comprend.
-// L'anglais passe sans changement : on peut mélanger.
+// Pilot phrases in French, turned into the English words nlu.go understands.
+// English passes through unchanged: the two can be mixed.
 
 var frPlainText = strings.NewReplacer("à", "a", "â", "a", "ä", "a", "é", "e", "è", "e", "ê", "e", "ë", "e", "î", "i", "ï", "i", "ô", "o", "ö", "o", "ù", "u", "û", "u", "ü", "u", "ç", "c", "œ", "oe", "’", "'", "-", " ")
 
-// Mots qui n'existent qu'en français : un seul suffit à reconnaître la langue.
+// Words that only exist in French: one is enough to recognise the language.
 var reFrench = regexp.MustCompile(`\b(piste|je|j'\w*|l'\w+|d'\w+|n'\w+|s'\w+|qu'\w+|tu|vous|nous|est|pour|de|du|des|la|le|les|au|aux|avec|sol|tour|approche|demande\w*|pret|autorise|autorisation|roul\w+|decoll\w*|atterri\w*|vent|arriere|finale|degage\w*|cap|mont\w+|descen\w+|recu|compris|repet\w+|negatif|affirmatif|oui|non|bonjour|bonsoir|au revoir|trafic|en vue|nord|ouest|sud|nautiques?|pieds|milles?|essai|remise|remets|urgence|panne|carburant|mise en route|point|transpond\w*|affiche|annule\w*|quitte\w*|merci|deux|trois|quatre|cinq|sept|huit|neuf|dix|on|passe\w*|bonne|voudr\w+|xdecolle|train|verts?|onze|douze|treize|quinze|seize|vingt|trente|quarante|cinquante|soixante|cent|mille|zero|un|attente|parking|verticale|base|etabli\w*|toucher|passage|guidage|meteo|pression|vol|attend\w*|une|minute|patiente\w*|maintiens|contacte|munition|desarmement|freinage|brin|crosse|givrage|oiseaux?|cisaillement|forte|legere)\b`)
 var reEnglish = regexp.MustCompile(`\b(the|request|ready|for|runway|cleared|tower|ground|to|inbound|landing|turning|downwind|squawk|report|wilco|with|you|have|miles|feet|taxi|takeoff|airborne|leaving|say|is|of|north|south|east|west|heading|vacated|going|around|one|two|three|four|five|nine|and)\b`)
 
@@ -22,7 +22,7 @@ func looksFrench(t string) bool {
 var frNumWords = map[string]int{"zero": 0, "un": 1, "une": 1, "unite": 1, "deux": 2, "trois": 3, "quatre": 4, "cinq": 5, "six": 6, "sept": 7, "huit": 8, "neuf": 9, "dix": 10, "onze": 11, "douze": 12, "treize": 13,
 	"quatorze": 14, "quinze": 15, "seize": 16, "vingt": 20, "vingts": 20, "trente": 30, "quarante": 40, "cinquante": 50, "soixante": 60, "septante": 70, "octante": 80, "huitante": 80, "nonante": 90}
 
-// frNumbers écrit en chiffres les nombres dits en français.
+// frNumbers writes numbers spoken in French as digits.
 func frNumbers(t []string) []string {
 	var out []string
 	num := func(i int) (int, bool) {
@@ -32,7 +32,7 @@ func frNumbers(t []string) []string {
 		n, ok := frNumWords[t[i]]
 		return n, ok
 	}
-	// under100 lit un nombre de 0 à 99 à partir de i.
+	// under100 reads a number from 0 to 99 starting at i.
 	under100 := func(i int) (n, next int, ok bool) {
 		n, ok = num(i)
 		if !ok {
@@ -104,7 +104,7 @@ func frNumbers(t []string) []string {
 			out, i = append(out, t[i]), i+1
 			continue
 		}
-		// « cinq mille pieds » est une altitude ; « cinq milles nord », une distance.
+		// « cinq mille pieds » is an altitude; « cinq milles nord », a distance.
 		if j < len(t) && t[j] == "mille" && n > 0 && n < 100 && !(j+1 < len(t) && regexpMust(`^(nord|sud|est|ouest|en|de|du|dans|nautiques?|a|finale)$`).MatchString(t[j+1])) && j+1 < len(t) {
 			n, j = n*1000, j+1
 			if x, y, ok := hundred(j); ok {
@@ -123,18 +123,18 @@ type frRewrite struct {
 
 func frRe(s, to string) frRewrite { return frRewrite{regexp.MustCompile(`\b(?:` + s + `)\b`), to} }
 
-// L'ordre compte : les expressions longues d'abord.
+// Order matters: long expressions first.
 var frIn = []frRewrite{
-	// Entendus de travers
+	// Misheard
 	frRe(`(cols?|cole|colle|colte?|call|troll) (a|un|ta|en|au) (main|mains|un|an)`, "colt 1 1"), frRe(`an impie`, "piste"), frRe(`i f r`, "ifr"), frRe(`i l s|irr?eles|il est l'?esse`, "ils"), frRe(`v f r`, "vfr"),
 	frRe(`(vent|vend|ventre) (a |en )?(rayar|yar|l'air|arrier\w*|ariere|ailleurs)`, "vent arriere"), frRe(`(autorise\w*|request) (des |de )?collages?`, "$1 decollage"), frRe(`(col|cole|colle|colte?) (un |1 )?nain`, "colt 1 1"),
-	// Tournures sans valeur
+	// Filler phrases
 	frRe(`s'il (vous|te) plait|svp|bonjour|bonsoir|messieurs|monsieur|madame`, " "),
 	frRe(`(je|on|nous) (suis|sommes|est|serai|serons|vais|allons|va) (de|a|en train de )?`, " "),
 	frRe(`(est ce que )?(je|on|nous) (peux|peut|pouvons|voudrais|voudrait|voudrions|aimerais|aimerait|aimerions|veux|veut|souhaite|souhaiterais|souhaitons|aurais besoin d'?e?)( avoir)?|(puis|peut) (je|on)|j'aimerais|je voudrais`, "request "),
 	frRe(`(je |on |nous )?(demande|demandes|demandons|demander|demandant|requiers|sollicite)( (a|de|la|le|les|une?))*( l'| d')?`, "request "),
 	frRe(`autorisation|permission|clairance`, "request"),
-	// Procédures particulières
+	// Special procedures
 	frRe(`(munition|bombe|missile|roquette|charge|emport)s? (\w+ )?(coincee?s?|bloquee?s?|non larguee?s?|accrochee?s?)`, "hung ordnance"),
 	frRe(`desarmement (est )?(termine|fini|effectue)|(munitions?|armement) securisee?s?`, "dearm complete"),
 	frRe(`brin,? brin,? brin`, "cable cable cable"), frRe(`(dans|pris) le brin|brin accroche`, "in the cable"), frRe(`brin (degage|libere)|degage du brin`, "clear of the cable"),
@@ -144,7 +144,7 @@ var frIn = []frRewrite{
 	frRe(`givrage (fort|severe)`, "severe icing"), frRe(`givrage leger`, "light icing"), frRe(`givrage( modere)?`, "moderate icing"), frRe(`(severe|light) moderate (turbulence|icing)`, "$1 $2"), frRe(`cisaillement( de vent)?`, "wind shear"),
 	frRe(`freinage (bon|moyen|mauvais|nul)`, "braking action $1"), frRe(`action bon`, "action good"), frRe(`action moyen`, "action medium"), frRe(`action mauvais`, "action poor"), frRe(`action nul`, "action nil"),
 	frRe(`(sans|panne de la) radio`, "no radio"), frRe(`signaux lumineux`, "light signals"),
-	// Urgences
+	// Emergencies
 	frRe(`mayday|me'?aidez|m'aider|detresse|declare urgence|declar\w+ (une |l')?urgence|urgence|panne (de |du )?(moteur|reacteur)|moteur (coupe|en panne|en feu)|feu (moteur|reacteur|a bord)|perte (de |du )?(moteur|reacteur)`, "mayday"),
 	frRe(`panne (seche|de carburant)|plus de (carburant|petrole|kerosene|fuel)`, "out of fuel"),
 	frRe(`(carburant|petrole|kerosene|fuel) (minimum|minimal|mini|bas|faible|limite|critique)|(minimum|court|limite|bas|peu|bingo)( de| en)? (carburant|petrole|kerosene|fuel)`, "minimum fuel"),
@@ -154,7 +154,7 @@ var frIn = []frRewrite{
 	frRe(`(train) (bloque|non sorti|pas sorti|ne sort pas)`, "gear failure"),
 	frRe(`hydrauliques? failure`, "hydraulic failure"), frRe(`electrique failure`, "electrical failure"), frRe(`train failure`, "gear failure"), frRe(`volets failure`, "flaps failure"), frRe(`verriere failure`, "canopy failure"), frRe(`commandes failure`, "flight control failure"), frRe(`freins? failure`, "brakes failure"), frRe(`moteur failure`, "mayday"),
 	frRe(`(deroutement|me deroute|deroute|degagement|terrain (le )?plus proche|aeroport (le )?plus proche|autre terrain|terrain de degagement)`, "divert"),
-	// Collationnement et réponses
+	// Readback and answers
 	frRe(`(vous pouvez |peux tu |pouvez vous |peux |tu peux )?(repet\w+|redites?|redis)|(pas|rien) (compris|recu|entendu|copie)|j'ai pas (compris|entendu)`, "say again"),
 	frRe(`affirm\w*|oui|c'est (bien )?(ca|exact|correct)|exact|correct|positif`, "affirm"),
 	frRe(`negatif|non`, "negative"),
@@ -167,11 +167,11 @@ var frIn = []frRewrite{
 	frRe(`(annul\w+|abandon\w*|interromp\w+|j'arrete) (le |la |l'|mon |ma |du |de )*(approche|atterrissage|guidage)`, "abort approach"),
 	frRe(`laisse(z)? tomber|oublie(z)?( ca)?|annule(z)? (la |ma )?(demande|derniere demande|derniere)|ignorez`, "disregard"),
 	frRe(`(essai|test|controle|verification) (de la |de )?radio|comment (me |vous me |tu me |m'|vous m'|vous )?(recevez|recois|entendez|entends)( vous| tu)?( moi)?|(vous me |tu me )(recevez|recois)`, "radio check"),
-	// Remise des gaz avant « gaz »
+	// Go-around before « gaz »
 	frRe(`(je |on )?(remise?|remets|remettons|remet) (de |des |les )?(gaz|gants?|gars|gazes?|gorges?|gores?)|approche interrompue`, "going around"),
 	frRe(`(nouveau|autre|rate|manque|perdu|reporter|decaler) (le |mon |un )?(creneau|creneaux)|(creneau|creneaux) (rate|manque|perdu|impossible)`, "request new slot"),
 	frRe(`((quel est|donne\w*( moi)?|demande|confirme\w*) )?(mon |le |un )?creneaux?( de (depart|decollage))?|heure d'approche( prevue)?`, "request slot"),
-	// Sol
+	// Ground
 	frRe(`au parking (?:avec |l'information \w+ )?pret`, "pret"),
 	frRe(`(mise? en route|mettre en route|mets en route|demarrage|demarrer|demarre|allumer)( (le|les|des|du|de) (moteurs?|reacteurs?))?`, "startup"),
 	frRe(`(pret|prets|prete) (a |au |pour )*(la |le |l' ?)?startup`, "request startup"),
@@ -189,7 +189,7 @@ var frIn = []frRewrite{
 	frRe(`(au |le |a )?point d'(attente|arret)|(au |le )?seuil de piste|au point`, "holding point"),
 	frRe(`(je )?(m'|nous )?(align\w+)( et (j'|on )?(attends|attend|attendons|attendez))?|(entrer|penetrer) (sur )?(la )?piste|remont\w+ (de |la )*piste|remonter`, "lineup"),
 	frRe(`(je )?travers\w* (la )?piste`, "crossing runway"),
-	// Piste et circuit
+	// Runway and pattern
 	frRe(`autorise\w* (au |a |pour (le |un )?)?(decollage|decoller)`, "cleared for takeoff"),
 	frRe(`autorise\w* (a l'|a |pour (l'|un )?)?(atterrissage|atterrir|poser|se poser|me poser)`, "cleared to land"),
 	frRe(`autorise\w* (au |pour (un |le )?)?(toucher|touch and go|touche)`, "cleared touch and go"),
@@ -214,9 +214,9 @@ var frIn = []frRewrite{
 	frRe(`(approche |arrivee |entree )?directe|longue directe`, "straight in"),
 	frRe(`(encadrement|verticale moteur coupe|moteur reduit|moteur coupe simule)`, "sfo"),
 	frRe(`(a la )?verticale`, "overhead"),
-	// Plan de vol
+	// Flight plan
 	frRe(`(ferme[rz]?|cloture[rz]?|annule[rz]?|cloturons|fermons) (le |mon |notre )?plan de vol`, "close flight plan"), frRe(`(active[rz]?|ouvre[rz]?|ouvrir|activons) (le |mon |notre )?plan de vol`, "activate flight plan"), frRe(`(depose[rz]?|deposons) (le |mon |notre |un )?plan de vol`, "file flight plan"),
-	// Approches
+	// Approaches
 	frRe(`(approche|vol|depart|arrivee|clairance|request|plan de vol) (ifr|aux instruments|instruments|instrument)|aux instruments`, "request ifr"),
 	frRe(`(mon |le |notre )?plan de vol`, "flight plan"),
 	frRe(`(approche |request )?(ils)( piste)?`, "ils approach runway"),
@@ -226,16 +226,16 @@ var frIn = []frRewrite{
 	frRe(`(monter|montee|monte|montons)( (au|a|vers|le|en))*`, "climb"), frRe(`(descendre|descente|descends|descendons)( (au|a|vers|le|en))*`, "descend"),
 	frRe(`(maintiens|maintenons|maintien|maintenir)`, "maintain"),
 	frRe(`(circuit d')?attente|attendre( en l'air)?|hippodrome`, "holding"), frRe(`(un )?(360|orbite|trois cent soixante)`, "orbit"),
-	// Transpondeur, régimes
+	// Transponder, flight rules
 	frRe(`(transpond\w*|squawk|code|affiche|j'affiche|affichage|transpondeur)( code)?`, "squawk"), frRe(`idents?|identification`, "ident"),
 	frRe(`(transfert|passer|bascul\w+|passage) (vers |avec |sur |chez |en |au )*(les |le |la )?(controle )?(militaires?|civile?s?|tactique)`, "request $5 control"), frRe(`militaires?`, "military"), frRe(`civile?s?`, "civil"), frRe(`tactique`, "tactical"),
 	frRe(`fin (des |de la |de |d')?(evolutions?|mission|exercice|travail|operations?)|(evolutions?|mission|exercice|travail) (termine\w*|finie?s?)`, "operations complete"),
-	// Arrivée, départ, transit
+	// Arrival, departure, transit
 	frRe(`(pour |en )?(rejoindre|integrer|integration|integre|rejoins|entrer|entree|penetrer|rentrer|rentre|retour|arrivee|approchons|inbound|rejoignons)( (a|la|le|le terrain|dans|la zone|le circuit|circuits|zone|de|votre|vos|terrain))*`, "inbound "),
 	frRe(`(transit\w*|a travers|traverser|traversee|travers\w*)( (de|la|votre|le|zone))*`, "transit zone"),
 	frRe(`(je |on |nous )?(quitte|quittons|quitter|sortie de|sors de|sort de|change|changer|changement)( (de|la|le|votre|vos))* (zone|frequence)|(je |on )?(quitte|sors)|au revoir|bonne (journee|soiree|nuit)|a (plus|bientot|la prochaine)|salut|adieu`, "leaving frequency"),
 	frRe(`vol pour`, "destination"),
-	// Informations
+	// Information
 	frRe(`(niveau|altitude|couche) de transition`, "transition level"),
 	frRe(`(donne|donnez|dites|dis|quelle est|rappelle|rappelez|confirme|confirmez|je veux|il me faut)( moi)? (la |une )?frequence( (de|du|des|la|le|d'))*`, "say frequency for"),
 	frRe(`(je |on |nous )?(ne |n')?(le |l'|les )?(vois|voit|voyons|ai|a|avons)( toujours| encore)? (pas|rien|aucun)( (le |de |du |en )*(trafic|visuel|contact|vue))?`, "negative contact"),
@@ -254,7 +254,7 @@ var frIn = []frRewrite{
 	frRe(`(je |nous |on )?(rappelle|rappeller\w+|rappelons|rappelle(z)?|rappeler|rappel|reporte|annoncerai)`, "will report"),
 	frRe(`(je |on )?(continue|continuons|poursuis|poursuivons)`, "continue"), frRe(`numero`, "number"), frRe(`(je |on )?(suis|suit) (le|la|l')`, "following"),
 	frRe(`(je )?(contacte|passe (sur|avec)|contactons|avec)`, "contact"),
-	// Mots
+	// Words
 	frRe(`batoumi`, "batumi"), frRe(`koutais+i`, "kutaisi"), frRe(`kobouleti`, "kobuleti"), frRe(`soukhoumi`, "sukhumi"), frRe(`goudaouta`, "gudauta"), frRe(`sotchi`, "sochi"), frRe(`tbilissi`, "tbilisi"), frRe(`naltchik`, "nalchik"), frRe(`guelendjik`, "gelendzhik"), frRe(`georgie`, "georgia"),
 	frRe(`(la )?tour`, "tower"), frRe(`(le )?sol`, "ground"), frRe(`(l')?approche`, "approach"), frRe(`controle`, "control"),
 	frRe(`(au |du |le )?point`, "point"), frRe(`mer noire`, "black sea"), frRe(`nord est`, "north east"), frRe(`nord ouest`, "north west"), frRe(`sud est`, "south east"), frRe(`sud ouest`, "south west"),
@@ -268,10 +268,10 @@ var frIn = []frRewrite{
 
 var reFrSpace = regexp.MustCompile(`[^a-z0-9.']+`)
 
-// fromFrench ramène une phrase française à l'anglais de la radio.
+// fromFrench turns a French phrase into radio English.
 func fromFrench(text string) string {
 	t := strings.ToLower(text)
-	t = strings.ReplaceAll(t, "décollé", "xdecolle") // participe : déjà en l'air
+	t = strings.ReplaceAll(t, "décollé", "xdecolle") // participle: already airborne
 	t = frPlainText.Replace(t)
 	t = reDot.ReplaceAllString(t, " $1")
 	t = strings.TrimSpace(reFrSpace.ReplaceAllString(t, " "))
@@ -286,7 +286,7 @@ func fromFrench(text string) string {
 	return strings.Join(strings.Fields(strings.ReplaceAll(t, " ' ", " ")), " ")
 }
 
-// isFrench reconnaît la langue d'une phrase affichée.
+// isFrench recognises the language of a displayed phrase.
 func isFrench(text string) bool {
 	return looksFrench(reFrSpace.ReplaceAllString(frPlainText.Replace(strings.ToLower(text)), " "))
 }

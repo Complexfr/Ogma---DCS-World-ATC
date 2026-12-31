@@ -14,7 +14,7 @@ func TestPlanRead(t *testing.T) {
 	}
 	l, err := readPlans("salut !\n" + p.code() + "\net le mien " + Plan{Call: "Uzi 2", Map: "Syrie", Dest: "Incirlik"}.code() + " merci")
 	if err != nil || len(l) != 2 || l[0] != p || l[1].Call != "Uzi 2" {
-		t.Errorf("codes : %+v %v", l, err)
+		t.Errorf("codes: %+v %v", l, err)
 	}
 	b, _ := json.Marshal(struct {
 		Ogma string `json:"ogma"`
@@ -25,11 +25,11 @@ func TestPlanRead(t *testing.T) {
 	q.Ogma = planTag
 	b, _ = json.Marshal(q)
 	if l, err := readPlans("\ufeff" + string(b)); err != nil || l[0] != p {
-		t.Errorf("fichier : %+v %v", l, err)
+		t.Errorf("file: %+v %v", l, err)
 	}
 	for _, x := range []string{"", "{}", `{"ogma":"x"}`, planCode, planCode + "abc", p.code()[:60], `{"ogma":"` + planTag + `","call":"a"}`, `{"ogma":"` + planTag + `","call":"a","map":"Lune","dep":"b"}`, strings.Repeat("a", 1<<19)} {
 		if l, err := readPlans(x); err == nil {
-			t.Errorf("accepté : %.40q %+v", x, l)
+			t.Errorf("accepted: %.40q %+v", x, l)
 		}
 	}
 }
@@ -47,33 +47,33 @@ func TestPlanFlight(t *testing.T) {
 	file(`{"do":"file","plan":{"call":"Colt 1-1","map":"Caucase","dep":"Batumi","dest":"Kutaisi","off":"14:30","level":18000,"route":"DCT","n":2,"rules":"IFR"}}`)
 	r.want(r.say("Batumi Ground, Colt 1-1, request start-up"), "flight plan received")
 	if x := r.say("Colt 1-1, request taxi"); strings.Contains(x, "received") {
-		t.Errorf("accusé deux fois : %s", x)
+		t.Errorf("acknowledged twice: %s", x)
 	}
 	if a.own().Flight != 2 {
-		t.Error("nombre d'avions ignoré")
+		t.Error("number of aircraft ignored")
 	}
 	x := r.say("Colt 1-1, confirm flight plan on file")
 	r.want(x, "flight plan on file to Kutaisi, flight level 180, estimated off-block time 1430")
 	r.want(r.say("Colt 1-1, request IFR clearance"), "cleared to Kutaisi via flight planned route")
 	r.want(r.say("Colt 1-1, close flight plan"), "flight plan closed at")
 	if a.plans.Mine.Closed == "" {
-		t.Error("pas clôturé")
+		t.Error("not closed")
 	}
-	// Relu au lancement suivant.
+	// Read back on the next launch.
 	b := newApp(a.dir)
 	if b.plans.Mine == nil || b.plans.Mine.Closed == "" || b.e.Plan.Dest == nil || b.e.Plan.Dest.Name != "Kutaisi" {
-		t.Errorf("après relance : %+v", b.plans.Mine)
+		t.Errorf("after restart: %+v", b.plans.Mine)
 	}
-	// Un plan pour une autre carte ne gêne pas.
+	// A plan for another map does not interfere.
 	file(`{"do":"file","plan":{"call":"Colt 1-1","map":"Syrie","dest":"Incirlik"}}`)
 	r.want(r.say("Colt 1-1, confirm flight plan"), "no flight plan on file")
 
-	// Décollage, puis arrivée à destination.
+	// Take-off, then arrival at the destination.
 	file(`{"do":"file","plan":{"call":"Colt 1-1","map":"Caucase","dep":"Kutaisi","dest":"Batumi"}}`)
 	p, f := a.own(), a.plans.Mine
 	a.e.planTick(p, &Track{AltFt: 3000, GS: 250, Pos: Vec{9000, 9000}}, true)
 	if f.Active == "" {
-		t.Error("pas activé en vol")
+		t.Error("not activated in flight")
 	}
 	p.Phase = phRollout
 	stop := &Track{Ground: true, GS: 10, Pos: a.e.F.Parking}
@@ -82,7 +82,7 @@ func TestPlanFlight(t *testing.T) {
 	a.e.planTick(p, stop, true)
 	a.e.planTick(p, stop, true)
 	if s := r.heard(); strings.Count(s, "flight plan closed at") != 1 || f.Closed == "" {
-		t.Errorf("clôture : %q", s)
+		t.Errorf("closing: %q", s)
 	}
 }
 
@@ -104,44 +104,44 @@ func TestPlanBook(t *testing.T) {
 	m.plans = cast(p2) + ",zut," + strings.Repeat("a", planSize+1)
 	a.planHear(m)
 	if len(a.plans.Got) != 1 || a.plans.Got[0].Plan.Level != 9000 || a.plans.Got[0].From != "Bob" {
-		t.Fatalf("plan corrigé : %+v", a.plans.Got)
+		t.Fatalf("corrected plan: %+v", a.plans.Got)
 	}
 	if f := a.plans.planOf("Caucase", []string{"[ESC] Bob"}); f == nil {
-		t.Error("joueur non reconnu par son pseudo")
+		t.Error("player not recognised by name")
 	}
 	if f := a.plans.planOf("Caucase", []string{"Zoe", "viper 1"}); f == nil {
-		t.Error("joueur non reconnu par son indicatif")
+		t.Error("player not recognised by callsign")
 	}
 	if a.plans.planOf("Syrie", []string{"Bob"}) != nil || a.plans.planOf("Caucase", []string{"Zoe"}) != nil {
-		t.Error("plan donné au mauvais joueur")
+		t.Error("plan given to the wrong player")
 	}
 	if a.planCast() != "" {
-		t.Error("un plan reçu par SRS est renvoyé")
+		t.Error("a plan received through SRS is sent back")
 	}
 	if _, err := a.planCmd(`{"do":"import","text":"` + (Plan{Call: "Uzi 3", Map: "Caucase", Dep: "Batumi"}).code() + `"}`); err != nil {
 		t.Fatal(err)
 	}
 	if a.planCast() == "" {
-		t.Error("un plan reçu en fichier doit suivre")
+		t.Error("a plan received as a file must be passed on")
 	}
 	m.plans = ""
 	a.planHear(m)
 	if len(a.plans.Got) != 1 || a.plans.Got[0].Plan.Call != "Uzi 3" {
-		t.Errorf("retrait : %+v", a.plans.Got)
+		t.Errorf("withdrawal: %+v", a.plans.Got)
 	}
 	a.plans.Got[0].At = time.Now().Add(-20 * time.Hour)
 	a.savePlans()
 	if b := newApp(a.dir); len(b.plans.Got) != 0 {
-		t.Error("vieux plan gardé")
+		t.Error("old plan kept")
 	}
-	// Le formulaire des copains ne contient rien de personnel et reste du HTML valide.
+	// The friends' form contains nothing personal and remains valid HTML.
 	a.cfg.Callsign, a.cfg.Pilot = "Secret 9", "MonPseudo"
 	a.planCmd(`{"do":"file","plan":{"call":"Secret 9","pilot":"MonPseudo","map":"Caucase","dep":"Batumi","notes":"privé"}}`)
 	h := string(a.planPage(false))
 	if strings.Contains(h, "Secret 9") || strings.Contains(h, "MonPseudo") || strings.Contains(h, "privé") || strings.Contains(h, "/*DONNEES*/") || !strings.Contains(h, `"Kutaisi"`) {
-		t.Error("formulaire")
+		t.Error("form")
 	}
 	if !strings.Contains(string(a.planPage(true)), "Secret 9") {
-		t.Error("page d'Ogma non préremplie")
+		t.Error("Ogma page not prefilled")
 	}
 }

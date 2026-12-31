@@ -7,8 +7,8 @@ import (
 	"time"
 )
 
-// Boucle complète sous Windows : voix, sortie audio, micro, reconnaissance.
-// Demande une sortie audio rebouclée sur l'entrée.
+// Full loop on Windows: voice, audio output, microphone, recognition. Needs an
+// audio output looped back to the input.
 func TestWindowsAudio(t *testing.T) {
 	d := os.Getenv("OGMA_WIN")
 	if d == "" {
@@ -43,9 +43,9 @@ func TestWindowsAudio(t *testing.T) {
 		time.Sleep(400 * time.Millisecond)
 		pcm := m.Stop()
 		g := r.Transcribe(pcm, micRate)
-		t.Logf("radio=%v durée %.1fs, lecture %v, capté %.1fs : %q", fx, float64(len(x))/float64(rate), el.Round(10*time.Millisecond), float64(len(pcm))/micRate, g)
+		t.Logf("radio=%v duration %.1fs, playback %v, captured %.1fs: %q", fx, float64(len(x))/float64(rate), el.Round(10*time.Millisecond), float64(len(pcm))/micRate, g)
 		if !strings.Contains(strings.ToLower(g), "takeoff") && !strings.Contains(strings.ToLower(g), "take off") {
-			t.Error("phrase non reconnue")
+			t.Error("phrase not recognised")
 		}
 	}
 	m.Close()

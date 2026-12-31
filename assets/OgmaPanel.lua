@@ -1,5 +1,5 @@
--- Ogma : fenêtre dans DCS. Elle montre ce qu'Ogma lui envoie et lui renvoie les
--- boutons cliqués, sur ce PC seulement. Ne lit rien et ne change rien dans le jeu.
+-- Ogma: window in DCS. It shows what Ogma sends and sends back the buttons clicked,
+-- on this PC only. Reads nothing and changes nothing in the game.
 return function(send)
   local lfs = require("lfs")
   local dxgui = require("dxgui")
@@ -38,7 +38,7 @@ return function(send)
     for l in (text .. "\n"):gmatch("([^\n]*)\n") do
       local kind = l:sub(1, 1)
       if kind == "B" and b < BUTTONS then
-        -- B, large ou non, ordre, texte à dire, libellé
+        -- B, wide or not, order, text to say, label
         local wide, id, say, label = l:match("^B(%d)\t([^\t]*)\t([^\t]*)\t(.*)$")
         if wide then
           b = b + 1
@@ -74,7 +74,7 @@ return function(send)
     for i = 1, BUTTONS do buttons[i]:setVisible(false) end
     window:setSkin(small)
     window:setHasCursor(false)
-    window:setSize(10, 10) -- une fenêtre rendue invisible est détruite par DCS
+    window:setSize(10, 10) -- DCS destroys a window made invisible
     drawn = ""
   end
 
@@ -122,7 +122,7 @@ return function(send)
     hide()
   end
 
-  -- W, touche, taille, x, y, 0, puis une ligne par rangée ou par bouton.
+  -- W, key, size, x, y, 0, then one line per row or per button.
   function P.update(part, text)
     if failed then return end
     size = math.max(10, math.min(40, tonumber(part[3]) or 16))
@@ -131,7 +131,7 @@ return function(send)
       local ok, err = pcall(create, tonumber(part[4]) or -1, tonumber(part[5]) or -1)
       if not ok then
         failed = true
-        net.log("[Ogma] fenêtre d'Ogma : " .. tostring(err))
+        net.log("[Ogma] Ogma window: " .. tostring(err))
         return
       end
       body = text

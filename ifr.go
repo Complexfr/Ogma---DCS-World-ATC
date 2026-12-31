@@ -9,12 +9,12 @@ import (
 	"time"
 )
 
-// Vol aux instruments : clairance, départ, arrivée, attente, approche ILS ou
-// approche au radar jusqu'au seuil, approche interrompue. Phraséologie OACI,
-// guidage de précision selon l'usage militaire.
+// Instrument flight: clearance, departure, arrival, holding, ILS approach or radar
+// approach down to the threshold, missed approach. ICAO phraseology, precision
+// guidance following military practice.
 
-// ils donne la fréquence de l'ILS par piste au Caucase. Ailleurs, elle vient des
-// balises de DCS, rangées avec les terrains.
+// ils gives the ILS frequency by runway in the Caucasus. Elsewhere, it comes from
+// the DCS beacons, stored with the airfields.
 var ils = map[string]string{
 	"Batumi 13": "110.3", "Kobuleti 07": "111.5", "Senaki 09": "108.9", "Kutaisi 07": "109.75", "Vaziani 13": "108.75", "Vaziani 31": "108.75",
 	"Tbilisi 13R": "110.3", "Tbilisi 31L": "108.9", "Mineralnye Vody 12": "111.7", "Mineralnye Vody 30": "109.3", "Nalchik 24": "110.5", "Beslan 10": "110.5", "Sochi 06": "111.1",
@@ -27,7 +27,7 @@ func (a *Airfield) ILS(rwy string) string {
 	return ils[a.Name+" "+rwy]
 }
 
-// Appareils sans récepteur ILS utilisable à terre : guidage radar d'office.
+// Aircraft with no ILS receiver usable on land: radar guidance by default.
 var noILS = []string{"FA-18", "F-14", "F-5", "F-86", "F-4E", "AV8", "MiG-", "Su-", "J-11", "JF-17", "L-39", "AJS37", "Mi-", "Ka-", "UH-", "SA342", "AH-", "OH-", "P-", "Bf", "FW-", "Spit", "Mosq", "I-16", "TF-"}
 
 func hasILS(typ string) bool {
@@ -44,23 +44,23 @@ const (
 	appRadar = "radar"
 )
 
-// IFR est l'état du vol aux instruments d'un pilote.
+// IFR is the state of a pilot's instrument flight.
 type IFR struct {
 	On      bool
 	Dest    *Airfield
-	Level   int    // altitude demandée, en pieds
-	App     string // approche en cours : appILS, appRadar ou ""
-	Fix     bool   // axe donné, en attente de "established"
-	Est     bool   // établi
-	Talk    bool   // guidage continu en finale
+	Level   int    // requested altitude, in feet
+	App     string // approach in progress: appILS, appRadar or ""
+	Fix     bool   // final course given, waiting for "established"
+	Est     bool   // established
+	Talk    bool   // continuous guidance on final
 	Hold    bool
 	badRB   int
 	talkAt  time.Time
 	talkMi  int
-	descent int // 0 : palier, 1 : approche du plan, 2 : descente
+	descent int // 0: level, 1: approaching the glidepath, 2: descending
 	dh      bool
 	turnHdg string
-	out     time.Time // approche interrompue : s'éloigner jusque-là
+	out     time.Time // missed approach: fly outbound until then
 }
 
 var (
@@ -71,7 +71,7 @@ var (
 	reNonNum = regexpMust(`[^0-9]+`)
 )
 
-// levelOf lit une altitude ou un niveau demandé, en pieds.
+// levelOf reads a requested altitude or level, in feet.
 func levelOf(n string) int {
 	num := func(s string) int { v, _ := strconv.Atoi(reNonNum.ReplaceAllString(s, "")); return v }
 	if m := reFL.FindStringSubmatch(n); m != nil {
@@ -93,7 +93,7 @@ func levelOf(n string) int {
 	return 0
 }
 
-// destOf cherche le terrain cité dans la demande, autre que celui appelé.
+// destOf looks for the airfield named in the request, other than the one called.
 func destOf(n string, f *Airfield) *Airfield {
 	for _, w := range strings.Fields(n) {
 		if x := fieldKeys()[w]; x != nil && x != f && x.Map == f.Map {
@@ -103,7 +103,7 @@ func destOf(n string, f *Airfield) *Airfield {
 	return nil
 }
 
-// anyDest accepte aussi le terrain actif, pour un avion déjà en vol.
+// anyDest also accepts the active airfield, for an aircraft already airborne.
 func anyDest(n string, f *Airfield) *Airfield {
 	if d := destOf(n, f); d != nil {
 		return d
@@ -123,7 +123,7 @@ func newSquawk() string {
 	}
 }
 
-// ---- Clairance -------------------------------------------------------------
+// ---- Clearance -------------------------------------------------------------
 
 func (e *Engine) clearance(p *Pilot, q Parsed) {
 	i := &p.IFR
@@ -135,7 +135,7 @@ func (e *Engine) clearance(p *Pilot, q Parsed) {
 	if dest != nil {
 		i.Dest = dest
 	} else if i.Dest == nil && e.Plan.Dest != nil && e.Plan.Dest.Map == e.F.Map && e.Plan.Dest != e.F.main() {
-		i.Dest = e.Plan.Dest // plan de vol déposé dans Ogma
+		i.Dest = e.Plan.Dest // flight plan filed in Ogma
 	}
 	if lvl > 0 {
 		i.Level = lvl
@@ -176,10 +176,10 @@ func (e *Engine) clearance(p *Pilot, q Parsed) {
 	e.say(p, "clearance", p.Rwy, "%scleared to %s, runway %s, %s, climb %s%s%s", as, limit, p.Rwy, e.depRoute(p.Rwy), e.lvl(first), expect, sq)
 }
 
-// firstLevel est l'altitude initiale au départ.
+// firstLevel is the initial altitude on departure.
 func (e *Engine) firstLevel() int { return e.vecFt(5000) }
 
-// depRoute : dans l'axe si le relief le permet, sinon du côté du circuit.
+// depRoute: straight ahead if the terrain allows it, otherwise on the pattern side.
 func (e *Engine) depRoute(rwy string) string {
 	if e.F.Flat || e.F.CanVector(e.F.Other(rwy)) {
 		return "after departure climb runway heading"
@@ -188,7 +188,7 @@ func (e *Engine) depRoute(rwy string) string {
 	return fmt.Sprintf("after departure turn %s heading %s, maintain own terrain separation", sideWord(e.F.PatternSide(rwy)), e.mag(h))
 }
 
-// clearanceReadback contrôle le collationnement de la clairance.
+// clearanceReadback checks the clearance readback.
 func (e *Engine) clearanceReadback(p *Pilot, q *Parsed) bool {
 	i := &p.IFR
 	said := reNonNum.ReplaceAllString(q.Norm, "")
@@ -202,7 +202,7 @@ func (e *Engine) clearanceReadback(p *Pilot, q *Parsed) bool {
 	case strings.Contains(said, p.Code):
 		e.say(p, "", "", "readback correct, report ready for start-up")
 	case i.badRB > 0:
-		e.say(p, "", "", "squawk %s, report ready for start-up", p.Code) // une correction suffit
+		e.say(p, "", "", "squawk %s, report ready for start-up", p.Code) // one correction is enough
 	case len(said) >= 4:
 		i.badRB++
 		e.say(p, "clearance", p.Rwy, "negative, squawk %s, confirm squawk", p.Code)
@@ -215,7 +215,7 @@ func (e *Engine) clearanceReadback(p *Pilot, q *Parsed) bool {
 	return true
 }
 
-// ---- Départ et croisière ---------------------------------------------------
+// ---- Departure and cruise --------------------------------------------------
 
 func (e *Engine) ifrDepart(p *Pilot, o *Track) {
 	i := &p.IFR
@@ -236,7 +236,7 @@ func (e *Engine) ifrDepart(p *Pilot, o *Track) {
 	e.say(p, "", "", "identified, %s%s", lv, route)
 }
 
-// level traite une demande de changement d'altitude.
+// level handles a request to change altitude.
 func (e *Engine) level(p *Pilot, q Parsed, o *Track) {
 	v := levelOf(q.Norm)
 	if o == nil || o.Ground {
@@ -273,9 +273,9 @@ func (e *Engine) level(p *Pilot, q Parsed, o *Track) {
 	e.say(p, "", "", "%s%s %s%s%s", own, verb, e.lvl(v), e.down(p, o, v), e.trafficTail(p))
 }
 
-// ---- Arrivée et approche ---------------------------------------------------
+// ---- Arrival and approach --------------------------------------------------
 
-// approachFor choisit l'approche : celle demandée, sinon selon l'appareil.
+// approachFor picks the approach: the one requested, or else according to the aircraft.
 func (e *Engine) approachFor(p *Pilot, q Parsed, o *Track) string {
 	n := " " + q.Norm + " "
 	switch {
@@ -290,8 +290,8 @@ func (e *Engine) approachFor(p *Pilot, q Parsed, o *Track) string {
 	return appRadar
 }
 
-// tailMax : vent arrière accepté pour une approche guidée vers la piste opposée
-// à celle en service. Plus large quand le temps empêche de finir à vue.
+// tailMax: tailwind accepted for a guided approach to the runway opposite the one
+// in use. Higher when the weather rules out finishing visually.
 func (e *Engine) tailMax() float64 {
 	if e.imc() {
 		return 10
@@ -299,7 +299,7 @@ func (e *Engine) tailMax() float64 {
 	return 5
 }
 
-// guidable passe à la piste opposée si elle seule permet le guidage radar.
+// guidable switches to the opposite runway if it is the only one that allows radar guidance.
 func (e *Engine) guidable(p *Pilot, q Parsed) {
 	other := e.F.Other(p.Rwy)
 	if q.Runway == "" && !e.F.CanVector(p.Rwy) && e.F.CanVector(other) && e.tail(other) <= e.tailMax() {
@@ -323,7 +323,7 @@ func (e *Engine) wantIFR(p *Pilot, q Parsed) {
 	}
 	i := &p.IFR
 	if d := destOf(q.Norm, e.F); d != nil {
-		i.On, i.Dest = true, d // plan déposé en vol
+		i.On, i.Dest = true, d // plan filed in flight
 		if v := levelOf(q.Norm); v > 0 {
 			i.Level = v
 		} else if i.Level == 0 {
@@ -348,7 +348,7 @@ func (e *Engine) wantIFR(p *Pilot, q Parsed) {
 		e.guidable(p, q)
 	}
 	if app == appRadar && !e.F.CanVector(p.Rwy) && e.F.ILS(p.Rwy) == "" {
-		e.wantVectors(p, Parsed{Intent: "vectors", Request: true, Runway: p.Rwy}) // explique le refus et propose l'entrée à vue
+		e.wantVectors(p, Parsed{Intent: "vectors", Request: true, Runway: p.Rwy}) // explains the refusal and offers a visual entry
 		return
 	}
 	*i = IFR{On: true, Dest: i.Dest, Level: i.Level, App: app, out: i.out}
@@ -389,7 +389,7 @@ func (e *Engine) ilsText(p *Pilot) string {
 	return ", frequency " + e.F.ILS(p.Rwy)
 }
 
-// holding donne une attente dans l'axe d'arrivée, là où le relief est sûr.
+// holding gives a hold on the arrival course, where the terrain is safe.
 func (e *Engine) holding(p *Pilot, q Parsed, o *Track) {
 	if o == nil || o.Ground {
 		e.say(p, "hold", "", "hold position")
@@ -407,7 +407,7 @@ func (e *Engine) holding(p *Pilot, q Parsed, o *Track) {
 	e.say(p, "", "", "hold at 10 mile final runway %s, heading %s, %s, inbound track %s, %s turns, 1 minute legs, maintain %s, no delay expected, report ready for approach", p.Rwy, e.mag(v.Hdg()), miles(v.Len()), e.mag(e.F.RwyHdg(p.Rwy)), sideWord(e.F.PatternSide(p.Rwy)), e.safeLvl(e.above(fix, 8*nm, e.vecFt(4000))))
 }
 
-// ifrFix donne le dernier cap vers l'axe.
+// ifrFix gives the last heading to the final course.
 func (e *Engine) ifrFix(p *Pilot, o *Track, h float64) {
 	p.Vector, p.IFR.Fix = false, true
 	p.vecHdg = h
@@ -423,7 +423,7 @@ func (e *Engine) onAxis(p *Pilot, o *Track, wide float64) bool {
 	return d > 0.5*nm && d < 14*nm && math.Abs(c) < wide*nm && math.Abs(c) < 0.15*d+0.1*nm && math.Abs(angDiff(o.Trk, e.F.RwyHdg(p.Rwy))) < 40
 }
 
-// established : l'avion est sur l'axe, annoncé par le pilote ou constaté.
+// established: the aircraft is on the final course, reported by the pilot or observed.
 func (e *Engine) established(p *Pilot, o *Track, said bool) {
 	i := &p.IFR
 	if !e.onAxis(p, o, 1) {
@@ -450,7 +450,7 @@ func (e *Engine) established(p *Pilot, o *Track, said bool) {
 	e.say(p, "contact", "", "%s", e.handoff(p, svcTower, ""))
 }
 
-// ifrWatch suit une approche aux instruments. Vrai si rien d'autre n'est à faire.
+// ifrWatch follows an instrument approach. True if there is nothing else to do.
 func (e *Engine) ifrWatch(p *Pilot, o *Track, quiet bool) bool {
 	i := &p.IFR
 	if i.App == "" {
@@ -480,7 +480,7 @@ func (e *Engine) ifrWatch(p *Pilot, o *Track, quiet bool) bool {
 			return true
 		}
 		if d, c := e.F.Rel(p.Rwy, o.Pos); e.F.CanVector(p.Rwy) && quiet && d < 4*nm && math.Abs(c) > 1*nm {
-			// Axe manqué : nouvelle présentation.
+			// Final course missed: another approach.
 			i.Fix = false
 			p.Phase, p.Vector, p.vecStage, p.vecAlt, p.vecHdg, p.vecAt = phInbound, true, 0, 0, -1, time.Time{}
 			e.vector(p, o, "you have missed the final approach course, vectors for another approach, ")
@@ -492,15 +492,15 @@ func (e *Engine) ifrWatch(p *Pilot, o *Track, quiet bool) bool {
 
 const glide = 3.0
 
-// talkdown donne le cap, la position sur le plan et la distance, sans attendre
-// de réponse.
+// talkdown gives the heading, the position on the glidepath and the distance,
+// without waiting for a reply.
 func (e *Engine) talkdown(p *Pilot, o *Track) {
 	i, now := &p.IFR, e.Now()
 	d, c := e.F.Rel(p.Rwy, o.Pos)
 	mi := d / nm
 	h := o.AltFt - e.F.ElevFt
 	path := d/ft*math.Tan(glide*rad) + 50
-	off := math.Atan2(c, d+0.15*nm) / rad // écart angulaire, positif à droite
+	off := math.Atan2(c, d+0.15*nm) / rad // angular deviation, positive to the right
 	dev := math.Atan2((h-path)*ft, d) / rad
 	if mi < 0.35 {
 		i.Talk = false
@@ -519,7 +519,7 @@ func (e *Engine) talkdown(p *Pilot, o *Track) {
 		return
 	}
 	if p.Phase != phCleared && mi < 4 {
-		// L'approche a obtenu l'accord de la tour, ou l'avion remet les gaz.
+		// The approach has the tower's agreement, or the aircraft goes around.
 		_, a, gap := e.sequence(p, p.Rwy, d)
 		if busy := e.runwayBusy(p); busy == nil && e.headOn(p) == nil && (a == nil || gap > 2.5*nm) {
 			p.Phase, p.Pending, p.touched = phCleared, "", false
@@ -542,7 +542,7 @@ func (e *Engine) talkdown(p *Pilot, o *Track) {
 		i.talkMi = int(math.Round(mi))
 		l = append(l, miles(d)+" from touchdown")
 	}
-	// Cap : ramener vers l'axe et corriger le vent.
+	// Heading: bring back to the final course and correct for wind.
 	crs := e.F.RwyHdg(p.Rwy)
 	wca := 0.0
 	if e.WindOK && o.GS > 80 {
@@ -578,12 +578,12 @@ func (e *Engine) talkdown(p *Pilot, o *Track) {
 			l = append(l, w+"left of course")
 		}
 	}
-	// Plan de descente.
-	below := (path - h) * ft // il reste à parcourir ce palier avant le plan
+	// Glidepath.
+	below := (path - h) * ft // still to fly at this level before the glidepath
 	toGo := below / math.Tan(-glide*rad) * -1
 	switch {
 	case i.descent < 2 && toGo > 0 && (mi < 4 || o.VS < -350 && toGo < 3*nm):
-		i.descent = 2 // déjà en descente sous le plan
+		i.descent = 2 // already descending below the glidepath
 	case i.descent == 0 && toGo > 1*nm+o.GS*kt*6:
 	case i.descent == 0 && toGo > o.GS*kt*6:
 		i.descent = 1
@@ -611,14 +611,14 @@ func (e *Engine) talkdown(p *Pilot, o *Track) {
 	}
 	t := strings.Join(l, ", ")
 	if i.descent == 0 && len(l) == 1 && l[0] == "on course" && now.Sub(p.lastAt) < 14*time.Second {
-		return // en palier et sur l'axe : une annonce de temps en temps suffit
+		return // level and on course: a call now and then is enough
 	}
 	i.talkAt = now.Add(2500*time.Millisecond + time.Duration(len(spoken(t))*62)*time.Millisecond)
 	p.greeted = true
 	e.say(p, "", "", "%s", t)
 }
 
-// missed : approche interrompue, du côté où le relief est sûr.
+// missed: missed approach, on the side where the terrain is safe.
 func (e *Engine) missed(p *Pilot, pre string) {
 	i := &p.IFR
 	rad := i.App == appRadar && p.Svc != svcTower
@@ -630,7 +630,7 @@ func (e *Engine) missed(p *Pilot, pre string) {
 	next := *p.want0("ifr", i.App)
 	tail := ""
 	if p.Svc == "" || rad {
-		// Même position : le guidage reprend tout seul.
+		// Same position: the guidance resumes by itself.
 		if e.F.CanVector(p.Rwy) {
 			p.Vector, p.vecStage, p.vecAlt, p.vecHdg, p.vecAt = true, 0, e.missedAlt(p.Rwy), h, e.Now().Add(25*time.Second)
 			tail = ", expect vectors for another approach"
@@ -654,7 +654,7 @@ func (p *Pilot) want0(intent, app string) *Parsed {
 	return &Parsed{Intent: intent, Score: 1, Request: true, Runway: p.Rwy, Norm: n}
 }
 
-// stopIFR abandonne l'approche en cours ; keep garde le plan de vol.
+// stopIFR drops the approach in progress; keep retains the flight plan.
 func (p *Pilot) stopIFR(keep bool) {
 	i := p.IFR
 	p.IFR = IFR{}

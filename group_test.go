@@ -20,22 +20,22 @@ func TestGroupCode(t *testing.T) {
 	c, _ := newGroup("ABCDEFGHIK")
 	u := a.lock("moi", groupState{Pilot: "Bob"})
 	if st, ok := b.open("moi", u); !ok || st.Pilot != "Bob" {
-		t.Error("même code refusé")
+		t.Error("same code refused")
 	}
 	if _, ok := b.open("autre", u); ok {
-		t.Error("annonce recopiée par une autre connexion acceptée")
+		t.Error("announcement copied by another connection accepted")
 	}
 	if _, ok := c.open("moi", u); ok || strings.Contains(u, "Bob") {
-		t.Error("lisible sans le code")
+		t.Error("readable without the code")
 	}
 	for _, x := range []string{"", groupTag + "|1|", groupTag + "|1|%%", groupTag + "|2|" + u, u[:len(u)-5]} {
 		if _, ok := a.open("moi", x); ok {
-			t.Error("accepté :", x)
+			t.Error("accepted:", x)
 		}
 	}
 }
 
-// Trois amis et un inconnu sur le serveur SRS d'un autre.
+// Three friends and a stranger on someone else's SRS server.
 func TestGroup(t *testing.T) {
 	addr := ""
 	if bin := os.Getenv("OGMA_SRS_SERVER"); bin != "" {
@@ -50,8 +50,8 @@ func TestGroup(t *testing.T) {
 	} else {
 		addr = newFakeSRS(t).l.Addr().String()
 	}
-	// L'inconnu voit tout ce que le serveur SRS relaie.
-	spy := newSRSNet(addr, func(talk) { t.Error("une voix est passée par SRS") })
+	// The stranger sees everything the SRS server relays.
+	spy := newSRSNet(addr, func(talk) { t.Error("a voice went through SRS") })
 	spy.all = true
 	defer spy.Close()
 	stop := make(chan struct{})
@@ -65,7 +65,7 @@ func TestGroup(t *testing.T) {
 		a.cfg.GroupCode = "ABCDE-FGHIJ"
 		a.cfg.Callsign = fmt.Sprintf("Viper %d-1", i+1)
 		if i == 3 {
-			a.cfg.GroupCode = "ZZZZZ-ZZZZZ" // un autre groupe
+			a.cfg.GroupCode = "ZZZZZ-ZZZZZ" // another group
 		}
 		a.player, a.ownID = fmt.Sprint("Joueur ", i+1), fmt.Sprint(100+i)
 		a.radios = []cockpitRadio{{Name: "COMM 1", MHz: batumi.Freqs(svcGround)[0], On: true}}
@@ -105,24 +105,24 @@ func TestGroup(t *testing.T) {
 		a.mu.Lock()
 		if a.sh.active() {
 			if lead >= 0 {
-				t.Error("deux contrôles")
+				t.Error("two in control")
 			}
 			lead = i
 		}
 		a.mu.Unlock()
 	}
 	if lead < 0 {
-		t.Fatal("aucun contrôle")
+		t.Fatal("none in control")
 	}
 	boss, me, pal := l[lead], l[(lead+1)%3], l[(lead+2)%3]
 	boss.mu.Lock()
 	if n := len(boss.e.Tr.Others); n != 2 {
-		t.Errorf("avions connus : %d", n)
+		t.Errorf("known aircraft: %d", n)
 	}
 	t.Log(boss.sh.linkView(), boss.sh.view())
 	boss.mu.Unlock()
 	if l[3].mu.Lock(); !l[3].sh.active() || len(l[3].e.Tr.Others) != 0 || !strings.Contains(l[3].sh.linkView()["text"].(string), "même code") {
-		t.Error("groupes mélangés :", l[3].sh.linkView())
+		t.Error("groups mixed up:", l[3].sh.linkView())
 	}
 	l[3].mu.Unlock()
 
@@ -139,7 +139,7 @@ func TestGroup(t *testing.T) {
 	for _, a := range l {
 		drain(a)
 	}
-	pal.mu.Lock() // l'ami est sur la tour, il n'entend pas le sol
+	pal.mu.Lock() // the friend is on tower, they do not hear ground
 	pal.radios[0].MHz = batumi.Freqs(svcTower)[0]
 	pal.mu.Unlock()
 	time.Sleep(3 * time.Second)
@@ -152,26 +152,26 @@ func TestGroup(t *testing.T) {
 	}
 	if len(got) == 0 {
 		me.mu.Lock()
-		t.Fatalf("pas de réponse : %+v", me.log)
+		t.Fatalf("no answer: %+v", me.log)
 	}
-	t.Log("réponse en", time.Since(start).Round(time.Millisecond), ":", got[0].who, ":", got[0].text)
+	t.Log("answer in", time.Since(start).Round(time.Millisecond), ":", got[0].who, ":", got[0].text)
 	if !strings.Contains(got[0].text, me.cfg.Callsign) || !strings.Contains(strings.ToLower(got[0].text), "taxi") || !got[0].mine {
 		t.Errorf("%+v", got[0])
 	}
 	time.Sleep(500 * time.Millisecond)
-	if s := drain(boss); len(s) != 1 || s[0].mine { // même fréquence : il l'entend une fois
-		t.Errorf("le contrôle entend %d messages", len(s))
+	if s := drain(boss); len(s) != 1 || s[0].mine { // same frequency: they hear it once
+		t.Errorf("the one in control hears %d messages", len(s))
 	}
 	if s := drain(pal); len(s) != 0 {
-		t.Errorf("l'ami sur une autre fréquence entend %+v", s)
+		t.Errorf("the friend on another frequency hears %+v", s)
 	}
-	// Celui dont l'Ogma contrôle parle aussi, et les autres l'entendent.
+	// The one whose Ogma is in control talks too, and the others hear them.
 	boss.hear("Batumi Ground, "+boss.cfg.Callsign+", request taxi", "essai")
 	time.Sleep(time.Second)
 	if a, b := drain(boss), drain(me); len(a) != 1 || len(b) != 1 || a[0].text != b[0].text || b[0].mine {
-		t.Errorf("réponse au contrôle : %+v / %+v", a, b)
+		t.Errorf("answer to the one in control: %+v / %+v", a, b)
 	}
-	// Une fréquence sans personne : la raison revient au pilote.
+	// A frequency with nobody on it: the reason gets back to the pilot.
 	me.hearOn("hello", "essai", []float64{99.5}, true)
 	time.Sleep(time.Second)
 	me.mu.Lock()
@@ -182,10 +182,10 @@ func TestGroup(t *testing.T) {
 		}
 	}
 	if lost == "" {
-		t.Error("raison non rendue")
+		t.Error("reason not returned")
 	}
 	me.mu.Unlock()
-	// Relais, puis la conversation continue.
+	// Takeover, then the conversation goes on.
 	boss.mu.Lock()
 	boss.cfg.Shared = false
 	boss.setShared()
@@ -195,16 +195,16 @@ func TestGroup(t *testing.T) {
 	me.mu.Lock()
 	pal.mu.Lock()
 	if me.sh.active() == pal.sh.active() {
-		t.Error("relais : pas un seul contrôle")
+		t.Error("takeover: not exactly one in control")
 	}
 	pal.mu.Unlock()
 	me.mu.Unlock()
 	me.hear("Batumi Ground, "+me.cfg.Callsign+", request taxi", "essai")
 	time.Sleep(time.Second)
 	if s := drain(me); len(s) != 1 {
-		t.Errorf("après le relais : %+v", s)
+		t.Errorf("after the takeover: %+v", s)
 	}
-	// Ce que voit le serveur SRS : des connexions sans radio, rien de lisible.
+	// What the SRS server sees: connections without a radio, nothing readable.
 	spy.mu.Lock()
 	defer spy.mu.Unlock()
 	seen := 0
@@ -214,20 +214,20 @@ func TestGroup(t *testing.T) {
 		}
 		seen++
 		if s := fmt.Sprintf("%+v %+v", *p, *p.RadioInfo); strings.Contains(s, "Joueur") || strings.Contains(s, "Viper") || p.Pos["lat"] != 0 || p.Name != groupName {
-			t.Error("le serveur en voit trop :", s)
+			t.Error("the server sees too much:", s)
 		}
 		for _, r := range p.RadioInfo.Radios {
 			if r.Mod != modOff {
-				t.Error("une radio est annoncée")
+				t.Error("a radio is announced")
 			}
 		}
 	}
 	if seen != 3 {
-		t.Errorf("%d connexions vues", seen)
+		t.Errorf("%d connections seen", seen)
 	}
 }
 
-// En Partagé, l'Ogma de l'hôte de la partie passe devant, sauf si une personne contrôle.
+// In Shared mode, the Ogma of the game host goes first, unless a person is controlling.
 func TestHostLeads(t *testing.T) {
 	now := time.Unix(1e9, 0)
 	run := func(n int, vs map[string]*election) (lead string) {
@@ -260,22 +260,22 @@ func TestHostLeads(t *testing.T) {
 	}
 	vs["b"].host = true
 	if x := run(15, vs); x != "b" {
-		t.Error("hôte :", x)
+		t.Error("host:", x)
 	}
 	vs["a"].want = true
 	if x := run(15, vs); x != "a" {
-		t.Error("personne :", x)
+		t.Error("person:", x)
 	}
 	if x := run(30, vs); x != "a" {
-		t.Error("la personne perd la main :", x)
+		t.Error("the person loses control:", x)
 	}
 	vs["a"].want = false
 	if x := run(15, vs); x != "b" {
-		t.Error("retour à l'hôte :", x)
+		t.Error("back to the host:", x)
 	}
 }
 
-// Avions IA : commandés en Solo et en Partagé, jamais entre amis.
+// AI aircraft: commanded in Solo and Shared, never in Friends only.
 func TestAIModes(t *testing.T) {
 	c, sent := iaRig(t)
 	a := c.a
@@ -288,15 +288,15 @@ func TestAIModes(t *testing.T) {
 	a.sh = &Shared{a: a, net: &srsNet{}, vote: election{role: roleATC}}
 	x := &seat{peer: srsPeer{Name: "Ami"}, eng: newEngine(a.e.F)}
 	if a.sh.iaSeat(x, x.eng); !on() || x.eng.Order == nil {
-		t.Error("partagé, hôte de la partie")
+		t.Error("shared, game host")
 	}
 	a.sh.vote.role = roleReady
 	if a.sh.iaSeat(x, x.eng); on() || x.eng.Order != nil {
-		t.Error("un autre Ogma contrôle")
+		t.Error("another Ogma controls")
 	}
 	a.sh.vote.role, a.sh.grp = roleATC, &friends{}
 	if a.sh.iaSeat(x, x.eng); on() || x.eng.Order != nil || a.iaMay() {
-		t.Error("entre amis")
+		t.Error("friends only")
 	}
 	*sent = nil
 	a.escortHear("escort, attack")
@@ -304,12 +304,12 @@ func TestAIModes(t *testing.T) {
 	a.sh.iaSeat(x, x.eng)
 	a.escortHear("escort, attack")
 	if on() || x.eng.Order != nil || strings.Contains(strings.Join(*sent, ","), "order") {
-		t.Error("serveur d'un autre :", *sent)
+		t.Error("someone else's server:", *sent)
 	}
 }
 
-// Celui qui contrôle est aussi connecté à SRS avec son propre client : il ne doit
-// pas devenir son propre ami et entendre l'ATC deux fois.
+// The one in control is also connected to SRS with their own client: they must not
+// become their own friend and hear ATC twice.
 func TestGroupOnce(t *testing.T) {
 	srv := newFakeSRS(t)
 	srv.cl["client-srs"] = &srsPeer{ClientGuid: "client-srs", Name: "Complex", RadioInfo: &srsInfo{UnitID: 42, Unit: "Su-25"}}
@@ -346,7 +346,7 @@ func TestGroupOnce(t *testing.T) {
 	}
 	if n != 1 || len(a.speech) != 1 || len(s.seats) != 1 || !s.hostSeat().host {
 		t.Log(a.log)
-		t.Errorf("messages %d, voix %d, places %d", n, len(a.speech), len(s.seats))
+		t.Errorf("messages %d, voices %d, seats %d", n, len(a.speech), len(s.seats))
 	}
 	a.cfg.Shared = false
 	a.setShared()

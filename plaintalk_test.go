@@ -36,7 +36,7 @@ func TestPlainTalk(t *testing.T) {
 		r := newRig(t, x[0])
 		r.hear("Batumi Tower, Colt 1-1, " + x[1])
 		if !strings.Contains(r.last, x[2]) || x[2] == "" && r.last != "" {
-			t.Errorf("%s : %q, attendu %q", x[1], r.last, x[2])
+			t.Errorf("%s: %q, want %q", x[1], r.last, x[2])
 		}
 	}
 }

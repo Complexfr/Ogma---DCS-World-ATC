@@ -13,8 +13,8 @@ import (
 	"time"
 )
 
-// L'équipe qui te parle sans radio : le copilote, le chef de piste et le
-// lecteur de checklists. Ils répondent quelle que soit la fréquence.
+// The crew that talks to you without radio: the copilot, the crew chief and the
+// checklist reader. They answer whatever the frequency.
 
 const (
 	byCopilot = "Copilote"
@@ -22,15 +22,15 @@ const (
 )
 
 const (
-	copRead = "collationne" // répète les consignes de l'ATC
-	copAll  = "tout"        // fait aussi les annonces attendues
+	copRead = "collationne" // repeats ATC instructions
+	copAll  = "tout"        // also makes the expected calls
 )
 
 type crewState struct {
-	said    map[string]time.Time // phrases déjà émises par le copilote
-	phrase  string               // phrase attendue, et depuis quand
+	said    map[string]time.Time // phrases already transmitted by the copilot
+	phrase  string               // expected phrase, and since when
 	since   time.Time
-	quiet   bool // le message en cours vient du copilote : pas de note
+	quiet   bool // the current message comes from the copilot: no grade
 	run     *checkRun
 	runAt   time.Time
 	marshal bool
@@ -47,7 +47,7 @@ var (
 	reCheckOK = regexp.MustCompile(`\b(check\w*|set|done|complete\w*|next|ok|okay|verifie\w*|fait\w*|regle\w*|suivant\w*|affirm\w*|roger)\b`)
 )
 
-// bord fait parler l'équipe, dans la langue de l'ATC (verrou tenu).
+// bord makes the crew speak, in the ATC language (lock held).
 func (a *App) bord(who, en, fr string) {
 	t := en
 	if a.frenchOn() {
@@ -63,7 +63,7 @@ func (a *App) bord(who, en, fr string) {
 	}
 }
 
-// crewVoice donne à chacun sa voix, distincte de celles de l'ATC.
+// crewVoice gives each one a voice, distinct from the ATC ones.
 func crewVoice(by string, french bool) int {
 	if french {
 		return -1 - hash(by)%6
@@ -71,8 +71,8 @@ func crewVoice(by string, french bool) int {
 	return clearVoices[hash(by)%len(clearVoices)]
 }
 
-// crewHear traite ce qui s'adresse à l'équipe. Vrai si le message n'est pas
-// pour la radio (verrou tenu).
+// crewHear handles what is addressed to the crew. True if the message is not for
+// the radio (lock held).
 func (a *App) crewHear(text string) bool {
 	t := strings.TrimSpace(reFrSpace.ReplaceAllString(frPlainText.Replace(strings.ToLower(text)), " "))
 	if reCheckL.MatchString(t) {
@@ -96,7 +96,7 @@ func (a *App) crewHear(text string) bool {
 	return false
 }
 
-// ---- Copilote ------------------------------------------------------------------
+// ---- Copilot -------------------------------------------------------------------
 
 func (a *App) copilotAsk(t string) {
 	has := func(re string) bool { return regexpHas(re, t) }
@@ -138,7 +138,7 @@ func (a *App) setCopilot(m string) {
 	a.save()
 }
 
-// callUp met la station et l'indicatif devant une demande.
+// callUp puts the station and the callsign before a request.
 func (a *App) callUp(s string) string {
 	p, e := a.own(), a.e
 	svc := p.Svc
@@ -150,7 +150,7 @@ func (a *App) callUp(s string) string {
 			}
 		}
 	}
-	if l, on := a.tuned(); on { // la position qui écoute la fréquence affichée
+	if l, on := a.tuned(); on { // the position listening on the displayed frequency
 		if h := e.listeners(l); len(h) > 0 {
 			svc = h[0].Svc
 		}
@@ -162,7 +162,7 @@ func (a *App) callUp(s string) string {
 	return st + ", " + p.Callsign + ", " + s
 }
 
-// copilotSay émet à ta place, sur la fréquence affichée.
+// copilotSay transmits for you, on the displayed frequency.
 func (a *App) copilotSay(text string) {
 	l, on := a.tuned()
 	a.add("moi", text, "copilote")
@@ -178,7 +178,7 @@ func (a *App) copilotSay(text string) {
 	a.crew.quiet = false
 }
 
-// Le copilote laisse au pilote l'initiative de ces demandes.
+// The copilot leaves these requests to the pilot.
 var rePilotOnly = regexp.MustCompile(`(?i)request start-up|request taxi|inbound for landing|leaving your|demande mise en route|demande la mise en route|demande (le )?roulage|quitte votre|quittons|pour atterrissage`)
 
 func (a *App) copilotTick(now time.Time) {
@@ -215,7 +215,7 @@ func (a *App) copilotTick(now time.Time) {
 	if now.Sub(c.since) < wait || now.Sub(c.said[h.Say]) < 90*time.Second && !(due && c.said[h.Say].Before(p.lastAt)) {
 		return
 	}
-	// Une autre fréquence : c'est au pilote de la régler.
+	// Another frequency: it is up to the pilot to tune it.
 	if l, on := a.tuned(); on && p.sent != "" && p.sent != p.Svc && !due {
 		if !slices.ContainsFunc(a.e.listeners(l), func(x Heard) bool { return x.Svc == p.sent }) {
 			if a.e.once(p, "copfreq", time.Minute) {
@@ -242,7 +242,7 @@ func (a *App) copilotTick(now time.Time) {
 
 var reMileCall = regexp.MustCompile(`(?i)(\d+) (?:mile|nautiques?|milles?) (?:en )?(final|initial)`)
 
-// reached dit si l'avion est bien là où la phrase l'annonce.
+// reached tells whether the aircraft really is where the phrase says.
 func (e *Engine) reached(p *Pilot, s string) bool {
 	o := e.Tr.Own
 	if o == nil || p.Rwy == "" {
@@ -263,7 +263,7 @@ func (e *Engine) reached(p *Pilot, s string) bool {
 	return true
 }
 
-// ---- Chef de piste ----------------------------------------------------------------
+// ---- Crew chief -------------------------------------------------------------------
 
 func (a *App) chiefAsk(t string) {
 	has := func(re string) bool { return regexpHas(re, t) }
@@ -312,7 +312,7 @@ func (a *App) chiefAsk(t string) {
 	}
 }
 
-// marshalTick guide jusqu'à la place de parking.
+// marshalTick guides to the parking spot.
 func (a *App) marshalTick(now time.Time) {
 	c, p, o := &a.crew, a.own(), a.e.Tr.Own
 	if !c.marshal {
@@ -413,7 +413,7 @@ func parseChecks(s string) (l []checkPlane) {
 	return
 }
 
-// checks donne les listes de l'avion : les siennes, puis les listes générales.
+// checks returns the aircraft's lists: its own, then the general ones.
 func (a *App) checks() []checkList {
 	if a.crew.lists == nil {
 		if b, err := os.ReadFile(filepath.Join(a.dir, "checklists.txt")); err == nil {
@@ -479,7 +479,7 @@ func (a *App) checkAsk(t string) {
 			break
 		}
 	}
-	if id == "" { // selon la phase
+	if id == "" { // depending on the phase
 		o, ph := a.e.Tr.Own, a.own().Phase
 		switch {
 		case o == nil || o.Ground && (ph == phNew || ph == ""):
@@ -515,7 +515,7 @@ func checkLine(i checkItem, fr bool) string {
 	return i.En + ", " + i.EnOK + "."
 }
 
-// checkReply avance dans la liste quand la réponse correspond au point lu.
+// checkReply moves on in the list when the answer matches the item read.
 func (a *App) checkReply(t string) bool {
 	r := a.crew.run
 	if r == nil || time.Since(a.crew.runAt) > 3*time.Minute || len(strings.Fields(t)) > 6 {
@@ -547,7 +547,7 @@ func (a *App) checkNext() {
 	a.bord(byCopilot, checkLine(i, false), checkLine(i, true))
 }
 
-// checkCmd vient de la fenêtre ou du téléphone.
+// checkCmd comes from the window or the phone.
 func (a *App) checkCmd(id string) {
 	switch id {
 	case "+":
@@ -590,5 +590,5 @@ func (a *App) checkView() map[string]any {
 	return out
 }
 
-// remindsTransition : le rappel de calage vient du copilote. S'il se tait, rien.
+// remindsTransition: the altimeter reminder comes from the copilot. If they are silent, nothing.
 func (a *App) remindsTransition() bool { return a.cfg.Transit && a.cfg.Copilot != "" && !a.paused }

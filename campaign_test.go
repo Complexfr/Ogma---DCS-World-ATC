@@ -8,19 +8,19 @@ import (
 )
 
 func campNew(t *testing.T, q campAsk) *Campaign {
-	c, err := newCampaign(filepath.Join(t.TempDir(), "campagne.json"), q)
+	c, err := newCampaign(filepath.Join(t.TempDir(), "campaign.json"), q)
 	if err != nil {
 		t.Fatal(q, err)
 	}
 	return c
 }
 
-// Chaque campagne va au bout, chaque mission s'écrit, et le résultat compte.
+// Every campaign runs to its end, every mission gets written, and the result counts.
 func TestCampaignPlays(t *testing.T) {
 	same := func(s string) string { return s }
 	for _, q := range []campAsk{{"Caucase", "Batumi", "FA-18C_hornet", "blue", 1, 1, 6}, {"Syrie", "Incirlik", "F-16C_50", "blue", 3, 2, 8}, {"Normandie", "", "P-51D", "blue", 1, 0, 4}, {"Nevada", "Nellis", "F-15ESE", "red", 1, 1, 6}, {"Caucase", "Kobuleti", "Ka-50_3", "red", 2, 0, 4}, {"Golfe Persique", "", "FA-18C_hornet", "blue", 1, 2, 10}} {
 		if mizAll().Maps[q.Map] == nil {
-			t.Fatal("carte", q.Map)
+			t.Fatal("map", q.Map)
 		}
 		if q.Base == "" {
 			q.Base = campFields(q.Map, q.Plane)[0].Name
@@ -30,7 +30,7 @@ func TestCampaignPlays(t *testing.T) {
 			kinds := map[string]int{}
 			for i := 0; c.on(); i++ {
 				if i > q.Len {
-					t.Fatal("sans fin")
+					t.Fatal("never ends")
 				}
 				a := c.target()
 				b, brief, _, err := makeMiz(a, same)
@@ -56,7 +56,7 @@ func TestCampaignPlays(t *testing.T) {
 				t.Error(q, how, c.End)
 			}
 			if l := loadCampaign(filepath.Dir(c.path)); l.End != c.End || len(l.Past) != len(c.Past) {
-				t.Error("non gardée")
+				t.Error("not saved")
 			}
 		}
 	}
@@ -67,7 +67,7 @@ func TestCampaignConsequences(t *testing.T) {
 	c.Next.Kind, c.Next.Made = cpDefend, true
 	c.settle(cpFail)
 	if c.Next.Kind != cpFerry && c.Next.From == "Kutaisi" {
-		t.Error("terrain touché, départ inchangé")
+		t.Error("airfield hit, departure unchanged")
 	}
 	c = campNew(t, campAsk{"Caucase", "Kutaisi", "F-16C_50", "blue", 1, 1, 8})
 	c.Next.Kind = cpStrike
@@ -76,16 +76,16 @@ func TestCampaignConsequences(t *testing.T) {
 	c.settle(cpOK)
 	n.settle(cpFail)
 	if c.Next.Kind != cpFerry && c.Next.Kind == n.Next.Kind && c.Next.Foes >= n.Next.Foes && n.Next.Foes > 1 {
-		t.Error("la frappe ne change rien :", c.Next.Foes, n.Next.Foes)
+		t.Error("the strike changes nothing:", c.Next.Foes, n.Next.Foes)
 	}
 	jets := c.Jets
 	c.Next.Seen = campSeen{Flown: true, Lost: true}
 	if c.settle(cpFail); c.Jets != jets-1 {
-		t.Error("avion perdu non compté")
+		t.Error("lost aircraft not counted")
 	}
 }
 
-// Un vol entier : décollage, chasseurs détruits, retour, annonces.
+// A whole flight: takeoff, fighters destroyed, return, announcements.
 func TestCampaignFlight(t *testing.T) {
 	r := newRig(t, "parking")
 	q := campAsk{"Caucase", "Batumi", "F-16C_50", "blue", 1, 1, 6}
@@ -117,11 +117,11 @@ func TestCampaignFlight(t *testing.T) {
 	up, down := batumi.From("13", 20*nm, 0), batumi.From("13", -1000, 0)
 	fly(10, down, 0, 0)
 	if c.Next.Seen.Flown || r.e.Camp == nil {
-		t.Fatal("au sol :", c.Next.Seen)
+		t.Fatal("on the ground:", c.Next.Seen)
 	}
 	fly(40, up, 15000, 350)
 	if s := r.e.Camp(r.e); !strings.Contains(s, "2 hostile fighters inbound to Batumi") {
-		t.Error("mission dite :", s)
+		t.Error("mission told:", s)
 	}
 	alive["Hostile 1 "+tag+"-1"] = false
 	fly(35, up, 15000, 350)
@@ -138,20 +138,20 @@ func TestCampaignFlight(t *testing.T) {
 	if c.Next.Seen.Landed != "Batumi" || len(r.e.talks) != 1 || !strings.Contains(r.e.talks[0].Lines[0].Text, "2 of 2 hostile fighters destroyed") {
 		t.Fatalf("%+v %v", c.Next.Seen, r.e.talks)
 	}
-	// Mission relancée : tout repart de zéro.
+	// Mission restarted: everything starts from scratch.
 	for n := range alive {
 		alive[n] = true
 	}
 	if fly(3, down, 0, 0); c.Next.Seen != (campSeen{}) {
-		t.Errorf("relance : %+v", c.Next.Seen)
+		t.Errorf("restart: %+v", c.Next.Seen)
 	}
-	// Avion perdu en vol, le monde continue.
+	// Aircraft lost in flight, the world goes on.
 	fly(40, up, 15000, 350)
 	fly(25, Vec{}, -1, 0)
 	if !c.Next.Seen.Lost || c.Next.guess() != cpFail {
-		t.Errorf("perte : %+v", c.Next.Seen)
+		t.Errorf("loss: %+v", c.Next.Seen)
 	}
-	// Mission quittée d'un coup : rien n'est compté.
+	// Mission quit abruptly: nothing is counted.
 	k := campNew(t, q)
 	a.camp, k.Next = k, c.Next
 	k.Next.Seen, k.ID = campSeen{}, c.ID
@@ -161,7 +161,7 @@ func TestCampaignFlight(t *testing.T) {
 	}
 	fly(60, Vec{}, -1, 0)
 	if s := k.Next.Seen; s.Lost || s.Kills != 0 {
-		t.Errorf("mission quittée : %+v", s)
+		t.Errorf("mission quit: %+v", s)
 	}
 }
 

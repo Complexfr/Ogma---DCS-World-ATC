@@ -1,7 +1,7 @@
-# Messages de l'ATC, anglais | français. # : nombre ou piste ; $ : texte, traduit à son tour ; @ : nom, gardé tel quel.
+# ATC messages, English | French. #: number or runway; $: text, translated in turn; @: name, kept as is.
 confirm a frequency | confirmez une fréquence
 confirm the transition level | confirmez le niveau de transition
-# La première ligne qui correspond gagne.
+# The first matching line wins.
 # hostile fighters inbound to @ | # chasseurs hostiles vers @
 # hostile fighter inbound to @ | # chasseur hostile vers @
 # hostile fighters on patrol | # chasseurs hostiles en patrouille

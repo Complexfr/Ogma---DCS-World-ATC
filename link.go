@@ -8,38 +8,38 @@ import (
 	"time"
 )
 
-// Liaison entre plusieurs Ogma : ils se retrouvent sur le serveur SRS, sans
-// autre réglage. Un seul contrôle, les autres attendent, lui donnent la position
-// de leur avion et prennent le relais s'il disparaît.
+// Link between several Ogmas: they find each other on the SRS server, with no
+// other setting. Only one controls; the others wait, send it their aircraft's
+// position and take over if it disappears.
 //
-// Chaque Ogma garde sur le serveur une connexion sans radio, dont le champ
-// « unit » dit son état, et la position celle de son avion.
+// Each Ogma keeps a connection without a radio on the server: its "unit" field
+// gives the Ogma's state, and its position is that of the Ogma's aircraft.
 
 const (
-	linkTag = "Ogma-lien" // début du champ « unit » de la connexion de liaison
-	atcTag  = "Ogma-voix" // connexions qui portent la voix de l'ATC
-	oldTag  = "Ogma"      // versions sans liaison, avant la 0.22.0
+	linkTag = "Ogma-lien" // start of the "unit" field of the link connection
+	atcTag  = "Ogma-voix" // connections that carry the ATC voice
+	oldTag  = "Ogma"      // versions without the link, before 0.22.0
 
-	roleATC   = "atc"    // contrôle
-	roleReady = "pret"   // peut prendre le relais
-	roleWant  = "veut"   // un contrôleur humain est ici : il demande la main
-	roleHost  = "hote"   // la partie tourne ici : cet Ogma peut commander les avions IA
-	roleBusy  = "attend" // voix ou reconnaissance pas encore chargées
+	roleATC   = "atc"    // controls
+	roleReady = "pret"   // can take over
+	roleWant  = "veut"   // a human controller is here: it asks for control
+	roleHost  = "hote"   // the game runs here: this Ogma can command the AI aircraft
+	roleBusy  = "attend" // voices or speech recognition not loaded yet
 
-	linkBeat = 5 * time.Second  // un signe de vie, même sans avion
-	linkDead = 22 * time.Second // au-delà, l'autre Ogma ne répond plus
-	linkWait = 3 * time.Second  // laisser les autres se faire connaître
+	linkBeat = 5 * time.Second  // a sign of life, even without an aircraft
+	linkDead = 22 * time.Second // beyond this, the other Ogma no longer responds
+	linkWait = 3 * time.Second  // let the others make themselves known
 )
 
-// mate est un autre Ogma du même serveur.
+// mate is another Ogma on the same server.
 type mate struct {
 	guid, role, typ, pilot, id string
-	ver                        string // « 0.34.3 » ; vide avant cette version
-	claim                      bool   // demande la main pour sa version, sans personne aux commandes
+	ver                        string // "0.34.3"; empty before that version
+	claim                      bool   // asks for control because of its version, with no person controlling
 	pos                        map[string]float64
-	plans                      string // plans de vol déposés, codés
+	plans                      string // filed flight plans, encoded
 	side                       string
-	agl                        float64 // hauteur, négative si inconnue
+	agl                        float64 // height, negative if unknown
 	seen                       time.Time
 }
 
@@ -75,8 +75,8 @@ func parseMate(p *srsPeer) (m mate, ok bool) {
 	return m, true
 }
 
-// verOf garde un numéro de version valable. Avant la 0.34.3, rien n'était annoncé.
-// Un « + » dit que cet Ogma demande la main pour sa version.
+// verOf keeps a valid version number. Before 0.34.3, nothing was announced. A "+"
+// means that this Ogma asks for control because of its version.
 func verOf(s string) (ver string, claim bool) {
 	if s, claim = strings.CutSuffix(s, "+"); !newer(s, "0.0.0") {
 		return "", false
@@ -84,7 +84,7 @@ func verOf(s string) (ver string, claim bool) {
 	return s, claim
 }
 
-// tag annonce notre version.
+// tag announces our version.
 func (v *election) tag() string {
 	if v.claim {
 		return version + "+"
@@ -92,20 +92,20 @@ func (v *election) tag() string {
 	return version
 }
 
-// before dit si cet Ogma est plus ancien que la version v.
+// before tells whether this Ogma is older than version v.
 func (m mate) before(v string) bool { return newer(v, "0.0.0") && (m.ver == "" || newer(v, m.ver)) }
 
-// ogma dit si cette connexion est celle d'un Ogma, et non d'un joueur.
+// ogma tells whether this connection belongs to an Ogma, not to a player.
 func (p *srsPeer) ogma() bool {
 	return p.RadioInfo != nil && (strings.HasPrefix(p.RadioInfo.Unit, oldTag+"-") || p.old())
 }
 
-// old reconnaît un Ogma trop ancien pour se partager le contrôle.
+// old recognises an Ogma too old to share control.
 func (p *srsPeer) old() bool {
 	return p.RadioInfo != nil && p.RadioInfo.Unit == oldTag && strings.HasPrefix(p.Name, "Ogma ATC")
 }
 
-// mates donne les autres Ogma en vie, et dit si une version ancienne contrôle.
+// mates returns the other live Ogmas, and tells whether an old version is controlling.
 func (n *srsNet) mates(now time.Time) (l []mate, old bool) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
@@ -123,7 +123,7 @@ func (n *srsNet) mates(now time.Time) (l []mate, old bool) {
 	return
 }
 
-// tell annonce notre état et la position de notre avion (nil : pas d'avion).
+// tell announces our state and our aircraft's position (nil: no aircraft).
 func (n *srsNet) tell(text string, own *Obs, now time.Time) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
@@ -143,7 +143,7 @@ func (n *srsNet) tell(text string, own *Obs, now time.Time) {
 		c.send(msgRadio)
 	case moved || now.Sub(c.beatAt) > linkBeat:
 		c.pos = pos
-		c.beat = (c.beat + 1) % 10 // change toujours : le serveur ne relaie que ce qui change
+		c.beat = (c.beat + 1) % 10 // always changes: the server only relays what changes
 		c.send(msgUpdate)
 	default:
 		return
@@ -151,21 +151,21 @@ func (n *srsNet) tell(text string, own *Obs, now time.Time) {
 	c.beatAt = now
 }
 
-// election décide qui contrôle parmi les Ogma d'un même serveur.
+// election decides who controls among the Ogmas on one server.
 type election struct {
-	role  string          // "" : pas encore connecté
-	lead  string          // qui contrôle, quand ce n'est pas nous
-	old   bool            // une version ancienne contrôle déjà
-	since time.Time       // début de l'attente en cours
-	want  bool            // une personne tient une position ici
-	host  bool            // la partie tourne sur ce PC, et ses avions IA obéissent
-	ver   string          // notre version ; vide : ne pas comparer
-	claim bool            // nous demandons la main à un Ogma plus ancien
-	firm  map[string]bool // plus anciens qui gardent la main : une personne ou l'hôte y contrôle
+	role  string          // "": not connected yet
+	lead  string          // who controls, when it is not us
+	old   bool            // an old version is already controlling
+	since time.Time       // start of the current wait
+	want  bool            // a person holds a position here
+	host  bool            // the game runs on this PC, and its AI aircraft obey
+	ver   string          // our version; empty: do not compare
+	claim bool            // we are asking an older Ogma for control
+	firm  map[string]bool // older ones that keep control: a person or the host controls there
 }
 
-// step fait avancer l'élection. took est vrai quand nous prenons le contrôle,
-// relay quand c'est à la place d'un Ogma disparu.
+// step advances the election. took is true when we take control, relay when it is
+// in place of an Ogma that disappeared.
 func (v *election) step(me string, on, ready bool, l []mate, old bool, now time.Time) (took, relay bool) {
 	if !on {
 		v.role, v.since = "", time.Time{}
@@ -174,9 +174,9 @@ func (v *election) step(me string, on, ready bool, l []mate, old bool, now time.
 	if v.since.IsZero() {
 		v.since = now
 	}
-	// Un Ogma plus ancien peut avoir des défauts corrigés depuis : le plus récent
-	// demande la main, comme le ferait une personne, ce que l'ancien sait céder.
-	// Celui où une personne ou l'hôte de la partie contrôle la garde.
+	// An older Ogma may have defects fixed since: the most recent one asks for
+	// control, as a person would, which the older one knows how to yield to. An Ogma
+	// where a person or the game host controls keeps it.
 	stale, led := false, false
 	for _, m := range l {
 		if !m.before(v.ver) {
@@ -209,17 +209,17 @@ func (v *election) step(me string, on, ready bool, l []mate, old bool, now time.
 			mine = roleWant
 		}
 	}
-	// Une personne qui contrôle passe avant l'hôte de la partie, et lui avant les autres.
+	// A person who controls comes before the game host, and the host before the others.
 	asked := slices.ContainsFunc(l, func(m mate) bool {
 		if m.claim && (v.want || v.host || v.role == roleATC && !newer(m.ver, v.ver)) {
-			return false // une demande de version ne passe ni une personne, ni l'hôte, ni un égal qui contrôle
+			return false // a version request does not override a person, the host, or an equal that is controlling
 		}
 		return m.role == roleWant && (!want || m.guid < me) || m.role == roleHost && !want && (!v.host || m.guid < me)
 	})
 	i := slices.IndexFunc(l, func(m mate) bool { return m.role == roleATC })
 	if v.role == roleATC {
-		// Deux à la fois : le premier dans l'ordre des identifiants garde la main.
-		// Une personne qui veut contrôler passe avant un Ogma seul.
+		// Two at once: the first in identifier order keeps control. A person who wants to
+		// control comes before an Ogma on its own.
 		if ready && (i < 0 || me < l[i].guid) && (v.want || !asked) {
 			return
 		}
@@ -240,7 +240,7 @@ func (v *election) step(me string, on, ready bool, l []mate, old bool, now time.
 	case want || v.host:
 		took = now.Sub(v.since) >= linkWait
 	case !ready || slices.ContainsFunc(l, func(m mate) bool { return m.role == roleReady && m.guid < me }):
-		// Un autre passe avant nous. Il a le temps de se déclarer, pas plus.
+		// Another one comes before us. It has time to declare itself, no more.
 		if ready && now.Sub(v.since) > 3*linkWait {
 			took = true
 		}
@@ -261,13 +261,13 @@ func (m mate) name() string {
 	return "un autre joueur"
 }
 
-// active dit si c'est cet Ogma qui contrôle (verrou tenu).
+// active tells whether this Ogma is the one controlling (lock held).
 func (s *Shared) active() bool { return s.vote.role == roleATC }
 
-// standby dit si un autre Ogma contrôle à notre place (verrou tenu).
+// standby tells whether another Ogma controls in our place (lock held).
 func (a *App) standby() bool { return a.sh != nil && !a.sh.active() }
 
-// linkTick entretient la liaison, une fois par seconde (verrou tenu).
+// linkTick maintains the link, once per second (lock held).
 func (s *Shared) linkTick(now time.Time) {
 	a := s.a
 	l, old := s.mates(now)
@@ -299,7 +299,7 @@ func (s *Shared) linkTick(now time.Time) {
 	s.linkPlanes(l, now)
 }
 
-// versions signale une fois chaque Ogma d'une autre version (verrou tenu).
+// versions reports each Ogma of a different version once (lock held).
 func (s *Shared) versions(l []mate) {
 	for _, m := range l {
 		k := m.guid + "|" + m.ver
@@ -325,7 +325,7 @@ func (s *Shared) versions(l []mate) {
 	}
 }
 
-// whom nomme ceux que cet Ogma contrôle.
+// whom names those this Ogma controls.
 func (s *Shared) whom() string {
 	if s.grp != nil {
 		return "ton groupe"
@@ -333,7 +333,7 @@ func (s *Shared) whom() string {
 	return "tout le monde"
 }
 
-// linkTell annonce notre avion aux autres (verrou tenu).
+// linkTell announces our aircraft to the others (lock held).
 func (s *Shared) linkTell(now time.Time) {
 	a := s.a
 	var own *Obs
@@ -349,7 +349,7 @@ func (s *Shared) linkTell(now time.Time) {
 	s.net.tell(text, own, now)
 }
 
-// linkPlanes ajoute les avions des autres, quand DCS ne nous les montre pas.
+// linkPlanes adds the others' aircraft, when DCS does not show them to us.
 func (s *Shared) linkPlanes(l []mate, now time.Time) {
 	a := s.a
 	s.shared = 0
@@ -374,7 +374,7 @@ func (s *Shared) linkPlanes(l []mate, now time.Time) {
 	}
 }
 
-// begin prend le contrôle : tout repart à zéro, les joueurs rappellent.
+// begin takes control: everything starts from scratch, the players call again.
 func (s *Shared) begin(relay bool) {
 	a := s.a
 	s.seats = map[string]*seat{}
@@ -397,7 +397,7 @@ func (s *Shared) begin(relay bool) {
 		s.groupPlay(m, true)
 		return
 	}
-	// Prévenir une fois sur chaque fréquence de tour, sol, approche ou en-route réglée.
+	// Give notice once on each tuned tower, ground, approach or en-route frequency.
 	done := map[tuning]bool{}
 	for _, p := range s.net.Peers() {
 		for _, t := range s.tuned(p) {
@@ -419,7 +419,7 @@ func (n *srsNet) linked() bool {
 
 func (n *srsNet) linkGuid() string { return n.link.guid }
 
-// linkView résume la liaison pour la fenêtre (verrou tenu).
+// linkView summarises the link for the window (lock held).
 func (s *Shared) linkView() map[string]any {
 	l, _ := s.mates(time.Now())
 	names := []string{}

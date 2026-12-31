@@ -22,16 +22,16 @@ func talksText(l []*Talk) (s string) {
 	return
 }
 
-// Coupés par défaut, et rien ne se passe avant l'heure.
+// Off by default, and nothing happens before the due time.
 func TestSurpriseOff(t *testing.T) {
 	if defaults().Surprise {
-		t.Fatal("cochés par défaut")
+		t.Fatal("ticked by default")
 	}
 	r := newRig(t, "inbound")
 	r.hear("Batumi Tower, Colt 1-1, inbound for landing")
 	r.run(3600)
 	if r.e.Air.sur.kind != "" || r.e.shut(r.e.F) != nil {
-		t.Error("imprévu alors que l'option est coupée")
+		t.Error("surprise although the option is off")
 	}
 }
 
@@ -40,11 +40,11 @@ func TestSurpriseTiming(t *testing.T) {
 	r.run(2)
 	d := r.e.Air.sur.next.Sub(r.now)
 	if d < 9*time.Minute || d > 31*time.Minute {
-		t.Error("échéance :", d)
+		t.Error("due time:", d)
 	}
 	r.run(40 * 60)
 	if r.e.Air.sur.kind != "" {
-		t.Error("imprévu au parking, sans contact")
+		t.Error("surprise at parking, without contact")
 	}
 }
 
@@ -59,7 +59,7 @@ func TestSurpriseKinds(t *testing.T) {
 			said := talksText(r.e.chatter(true, nil))
 			t.Log(k, said)
 			if (k == "detresse") != strings.Contains(strings.ToLower(said), "mayday mayday mayday") {
-				t.Error(k, "appel de détresse :", said)
+				t.Error(k, "distress call:", said)
 			}
 			n := len(r.out)
 			r.run(40)
@@ -68,7 +68,7 @@ func TestSurpriseKinds(t *testing.T) {
 				t.Errorf("%s : %q", k, all)
 			}
 			if r.e.shutView() == "" || !strings.HasSuffix(r.e.shutView(), "Imprévu d'Ogma.") {
-				t.Error("fenêtre :", r.e.shutView())
+				t.Error("window:", r.e.shutView())
 			}
 			if k == "ferme" {
 				if !fr {
@@ -83,16 +83,16 @@ func TestSurpriseKinds(t *testing.T) {
 			}
 			r.run(10)
 			if r.e.shut(r.e.F) != nil || !slices.ContainsFunc(r.out, func(s string) bool { return strings.Contains(s, "resume approach") || strings.Contains(s, "reprenez") }) {
-				t.Error(k, "piste non rendue :", r.out[n:])
+				t.Error(k, "runway not given back:", r.out[n:])
 			}
 			if r.e.Air.sur.next.Sub(r.now) < 5*time.Minute {
-				t.Error("deux imprévus d'affilée")
+				t.Error("two surprises in a row")
 			}
 		}
 	}
 }
 
-// Un vrai problème du pilote, ou un vrai avion qui se pose, passe avant.
+// A real problem of the pilot, or a real aircraft landing, comes first.
 func TestSurpriseYields(t *testing.T) {
 	for _, say := range []string{"mayday mayday mayday, engine failure", "minimum fuel", "pan pan pan"} {
 		r := surRig(t, "inbound")
@@ -102,11 +102,11 @@ func TestSurpriseYields(t *testing.T) {
 		r.run(10)
 		r.hear("Batumi Tower, Colt 1-1, " + say)
 		if r.e.shut(r.e.F) != nil || r.e.Air.sur.kind != "" {
-			t.Error("piste encore fermée après", say)
+			t.Error("runway still closed after", say)
 		}
 		r.run(5)
 		if r.e.surprisable() != nil {
-			t.Error("nouvel imprévu pendant une urgence")
+			t.Error("new surprise during an emergency")
 		}
 	}
 	r := surRig(t, "inbound")
@@ -117,23 +117,23 @@ func TestSurpriseYields(t *testing.T) {
 	r.s.npc("F-16C_50", r.s.F.From(r.s.F.ArrCalm, 2.5*nm, 0), 800, 150, r.s.npcLand(2.5*nm)...)
 	r.run(8)
 	if r.e.shut(r.e.F) != nil {
-		t.Error("un avion se pose sur une piste fermée")
+		t.Error("an aircraft is landing on a closed runway")
 	}
 }
 
-// Personne n'est surpris en courte finale, à l'alignement ou au décollage.
+// Nobody is surprised on short final, when lining up or on takeoff.
 func TestSurpriseWhen(t *testing.T) {
 	r := surRig(t, "inbound")
 	r.hear("Batumi Tower, Colt 1-1, inbound for landing")
 	r.run(12)
 	if r.e.surprisable() == nil {
-		t.Fatal("arrivée non retenue")
+		t.Fatal("arrival not selected")
 	}
 	r.p.Phase = phCleared
 	r.s.Own.pos, r.s.Own.hdg = batumi.From(r.p.Rwy, 2*nm, 0), batumi.RwyHdg(r.p.Rwy)
 	r.run(2)
 	if r.e.surprisable() != nil {
-		t.Error("en courte finale")
+		t.Error("on short final")
 	}
 }
 
@@ -148,7 +148,7 @@ func TestSurpriseFrench(t *testing.T) {
 	}
 }
 
-// « Hold » répond à « say intentions, hold or divert ».
+// "Hold" answers "say intentions, hold or divert".
 func TestClosedWait(t *testing.T) {
 	for _, s := range []string{"we will hold", "holding", "hold", "I'll wait", "roger, holding", fromFrench("j'attends"), fromFrench("on patiente")} {
 		r := surRig(t, "inbound")

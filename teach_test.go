@@ -41,7 +41,7 @@ func TestGrade(t *testing.T) {
 	try("left heading two five zero, descend three thousand, Colt 1-1", 10, "")
 }
 
-// Un élève qui ne dit que la phrase soufflée doit faire un vol complet.
+// A student who only says the prompted phrase must complete a full flight.
 func TestSchoolFlight(t *testing.T) {
 	for _, place := range []string{"parking", "inbound", "far"} {
 		now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
@@ -79,7 +79,7 @@ func TestSchoolFlight(t *testing.T) {
 			}
 			e.Tick()
 			h := e.Hint(p)
-			if o := e.Tr.Own; o != nil && !p.due(now) { // chaque chose à son moment
+			if o := e.Tr.Own; o != nil && !p.due(now) { // everything in its own time
 				leg, d := o.Leg(e.F, p.Rwy)
 				ok := true
 				switch {
@@ -103,9 +103,9 @@ func TestSchoolFlight(t *testing.T) {
 				done = strings.Contains(h.Say, "vacated") && place != "parking" || strings.Contains(h.Say, "leaving")
 			}
 		}
-		t.Logf("%s : %d messages, moyenne %.1f\n%s", place, n, float64(sum)/float64(max(n, 1)), strings.Join(log, "\n"))
+		t.Logf("%s: %d messages, average %.1f\n%s", place, n, float64(sum)/float64(max(n, 1)), strings.Join(log, "\n"))
 		if !done {
-			t.Errorf("%s : vol inachevé", place)
+			t.Errorf("%s: flight not completed", place)
 		}
 	}
 }
@@ -120,12 +120,12 @@ func TestAtis(t *testing.T) {
 	t.Log(s)
 	e.QNH = 1013.2
 	if x, _ := e.atis(); x != l {
-		t.Fatal("lettre changée sans raison")
+		t.Fatal("letter changed for no reason")
 	}
 	e.QNH = 1009
 	x, _ := e.atis()
 	if x == l {
-		t.Fatal("lettre inchangée")
+		t.Fatal("letter unchanged")
 	}
 	p := e.Pilot("own", "Colt 1-1")
 	var out string
@@ -147,7 +147,7 @@ func TestAtisFreqs(t *testing.T) {
 			for _, svc := range []string{svcTower, svcGround, svcApproach} {
 				for _, y := range f.Freqs(svc) {
 					if x-y < 0.05 && y-x < 0.05 {
-						t.Errorf("%s : ATIS %.3f = %s", f.Name, x, svc)
+						t.Errorf("%s: ATIS %.3f = %s", f.Name, x, svc)
 					}
 				}
 			}

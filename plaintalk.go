@@ -1,7 +1,7 @@
 package main
 
-// Phrases de tous les jours, relevées en essayant une centaine de tournures :
-// l'ATC y répondait à côté.
+// Everyday phrases, collected by trying about a hundred wordings: ATC gave
+// off-target answers to them.
 var plainRules = []rule{
 	rl("hello", 0.93, `\b(good (morning|evening|afternoon)|checking in|hello)\b`),
 	rl("mayday", 1.2, `\b(have|having|got|is|with) (an |a )?emergency\b|\b(im|we are|were|am|i am|aircraft is|is) on fire\b|\b(going to |about to |im |we are )?(eject|ejecting|bailing out|bail out|punching out)\b|\bgoing down\b`),
@@ -26,7 +26,7 @@ var plainRules = []rule{
 
 func init() { rules = append(rules, plainRules...) }
 
-// plainTalk répond à ces demandes. Vrai si le message est traité.
+// plainTalk answers these requests. True if the message is handled.
 func (e *Engine) plainTalk(p *Pilot, q Parsed, o *Track) bool {
 	ground := o != nil && o.Ground
 	switch q.Intent {

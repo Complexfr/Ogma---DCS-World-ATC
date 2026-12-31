@@ -8,28 +8,28 @@ import (
 	"time"
 )
 
-// Track est un aéronef suivi par l'ATC.
+// Track is an aircraft tracked by ATC.
 type Track struct {
 	ID, Pilot, Type string
-	Side            string  // camp, vide si inconnu
-	Hdg             float64 // cap vrai, navires seulement
+	Side            string  // side, empty if unknown
+	Hdg             float64 // true heading, ships only
 	Pos             Vec
 	AltFt           float64
-	GS              float64 // noeuds
-	Trk             float64 // route vraie
+	GS              float64 // knots
+	Trk             float64 // true track
 	VS              float64 // ft/min
 	Ground          bool
-	Land            bool // véhicule
+	Land            bool // vehicle
 	Seen            time.Time
 	hist            []sample
-	airAt           time.Time // dernière fois en vol
-	gndAt           time.Time // dernière fois au sol
-	axis            float64   // axe de piste constaté, terrain à position approchée
+	airAt           time.Time // last time in flight
+	gndAt           time.Time // last time on the ground
+	axis            float64   // observed runway axis, airfield with approximate position
 	axisOf          *Airfield
-	stuckAt         time.Time // arrêté sur une piste depuis
+	stuckAt         time.Time // stopped on a runway since
 	raw             [3]float64
-	rawAt           time.Time // dernier changement de la position reçue
-	step            float64   // vitesse à ce moment, en nœuds
+	rawAt           time.Time // last change of the received position
+	step            float64   // speed at that moment, in knots
 }
 
 type sample struct {
@@ -38,14 +38,14 @@ type sample struct {
 	alt float64
 }
 
-// Obs est une position brute reçue de DCS, de Tacview ou du simulateur.
+// Obs is a raw position received from DCS, Tacview or the simulator.
 type Obs struct {
 	ID, Pilot, Type string
 	Side            string
 	Hdg             float64
 	Lat, Lon, AltM  float64
-	AGLm            float64 // négatif si inconnu
-	Land            bool    // véhicule, rangé avec les navires
+	AGLm            float64 // negative if unknown
+	Land            bool    // vehicle, filed with the ships
 }
 
 func (t *Track) update(a *Airfield, o Obs, now time.Time) {
@@ -94,7 +94,7 @@ func (t *Track) update(a *Airfield, o Obs, now time.Time) {
 			}
 		}
 	}
-	// L'origine d'un avion au sol se trouve à quelques mètres de hauteur.
+	// The origin of an aircraft on the ground is a few metres up.
 	if t.Ground = agl < 18; !t.Ground {
 		t.airAt = now
 	} else {
@@ -102,7 +102,7 @@ func (t *Track) update(a *Airfield, o Obs, now time.Time) {
 	}
 }
 
-// touching : au-dessus de la piste sans être posé, ou posé juste avant le seuil.
+// touching: above the runway without having landed, or landed just short of the threshold.
 func (t *Track) touching(a *Airfield, rwy string) bool {
 	d, c := a.Rel(rwy, t.Pos)
 	if math.Abs(c) > 200 || math.Abs(angDiff(t.Trk, a.RwyHdg(rwy))) > 30 {
@@ -114,7 +114,7 @@ func (t *Track) touching(a *Airfield, rwy string) bool {
 	return d <= 0 && -d < a.Length && t.agl(a) < 400 && t.VS < 300
 }
 
-// moving décrit un avion qui roule vite sur la piste.
+// moving describes an aircraft rolling fast on the runway.
 func (t *Track) moving() string {
 	if t.Ground && t.Seen.Sub(t.airAt) < time.Minute {
 		return spokenType(t.Type) + " landing"
@@ -125,7 +125,7 @@ func (t *Track) moving() string {
 func (t *Track) onRunway(a *Airfield) bool {
 	d, c := a.Rel(a.RwyA, t.Pos)
 	if a.rough {
-		// Position approchée : l'axe est celui où l'avion roule vite.
+		// Approximate position: the axis is the one along which the aircraft rolls fast.
 		off := math.Abs(angDiff(t.Trk, a.Course))
 		if t.Ground && t.GS > 40 && math.Abs(c) < 500 && min(off, 180-off) < 15 {
 			t.axis, t.axisOf = c, a
@@ -139,8 +139,8 @@ func (t *Track) onRunway(a *Airfield) bool {
 
 func (t *Track) agl(a *Airfield) float64 { return t.AltFt - a.ElevFt }
 
-// Leg situe un aéronef en vol dans le circuit d'une piste.
-// dist est la distance restant à parcourir jusqu'au seuil, en mètres.
+// Leg places an aircraft in flight in a runway's traffic pattern. dist is the
+// distance left to fly to the threshold, in metres.
 func (t *Track) Leg(a *Airfield, rwy string) (leg string, dist float64) {
 	if t.Ground || t.agl(a) > 4500 {
 		return "", 0
@@ -162,7 +162,7 @@ func (t *Track) Leg(a *Airfield, rwy string) (leg string, dist float64) {
 
 func (t *Track) eta(dist float64) float64 { return dist / (math.Max(t.GS, 60) * kt) }
 
-// Traffic contient la situation aérienne.
+// Traffic holds the air situation.
 type Traffic struct {
 	F          *Airfield
 	Own        *Track
@@ -170,7 +170,7 @@ type Traffic struct {
 	Ships      map[string]*Track
 	SeesOthers bool
 	OwnPilot   string
-	Crew       []string // autres joueurs du même avion
+	Crew       []string // other players in the same aircraft
 }
 
 func newTraffic(f *Airfield) *Traffic {
@@ -193,7 +193,7 @@ func (tr *Traffic) Put(o Obs, now time.Time) {
 	t.update(tr.F, o, now)
 }
 
-// PutShip suit un navire.
+// PutShip tracks a ship.
 func (tr *Traffic) PutShip(o Obs, now time.Time) {
 	t := tr.Ships[o.ID]
 	if t == nil {
@@ -203,9 +203,9 @@ func (tr *Traffic) PutShip(o Obs, now time.Time) {
 	t.update(tr.F, o, now)
 }
 
-// frozen : passé d'un coup de sa vitesse de vol à l'arrêt complet, et plus un
-// centimètre depuis. DCS peut garder ainsi l'avion d'un joueur parti ; un vrai
-// avion ralentit d'abord.
+// frozen: went straight from flying speed to a dead stop, and not a centimetre
+// since. DCS can leave the aircraft of a departed player like this; a real
+// aircraft slows down first.
 func (t *Track) frozen() bool {
 	return t.step > 60 && t.Seen.Sub(t.rawAt) > 15*time.Second
 }
@@ -226,14 +226,14 @@ func (tr *Traffic) Prune(now time.Time) {
 	}
 }
 
-// mine dit si un nom est celui du joueur ou de son équipage : DCS et Tacview
-// nomment l'avion d'après un seul de ses occupants.
+// mine tells whether a name is that of the player or their crew: DCS and Tacview
+// name the aircraft after only one of its occupants.
 func (tr *Traffic) mine(name string) bool {
 	return name != "" && (strings.EqualFold(name, tr.OwnPilot) || slices.ContainsFunc(tr.Crew, func(n string) bool { return pilotKey(n) == pilotKey(name) }))
 }
 
-// List renvoie les autres aéronefs, du plus proche au plus éloigné du terrain,
-// sans le double du joueur que deux sources peuvent produire.
+// List returns the other aircraft, from nearest to farthest from the airfield,
+// without the duplicate of the player that two sources can produce.
 func (tr *Traffic) List() []*Track {
 	var l []*Track
 	for _, t := range tr.Others {
@@ -246,7 +246,7 @@ func (tr *Traffic) List() []*Track {
 			}
 			lag := math.Abs(o.Seen.Sub(t.Seen).Seconds()) + 0.7
 			if t.Pilot != "" && o.Pilot != "" && !strings.EqualFold(t.Pilot, o.Pilot) {
-				l = append(l, t) // autre joueur, même en patrouille serrée
+				l = append(l, t) // another player, even in close formation
 				continue
 			}
 			if t.Type == o.Type && o.Type != "" && t.Pos.Sub(o.Pos).Len() < 12+o.GS*kt*lag*0.6 && math.Abs(t.AltFt-o.AltFt) < 60 && math.Abs(t.GS-o.GS) < 15 {

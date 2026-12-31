@@ -7,11 +7,11 @@ import (
 	"testing"
 )
 
-// Mesure l'effet des mots favorisés, y compris les mots ajoutés à tort.
+// Measures the effect of boosted words, including words added by mistake.
 func TestExpect(t *testing.T) {
 	d := os.Getenv("OGMA_MODELS")
 	if d == "" {
-		t.Skip("modèles absents")
+		t.Skip("models missing")
 	}
 	if err := loadSherpa(d + "/lib"); err != nil {
 		t.Fatal(err)
@@ -39,7 +39,7 @@ func TestExpect(t *testing.T) {
 		{"Colt one one, going around.", "goaround", "", "", ""},
 		{"Colt one one, runway vacated.", "vacated", "", "", ""},
 		{"Colt one one, holding short runway two seven, ready for departure.", "ready", "", "", "27"},
-		// Sans aucun nom de lieu ni indicatif : rien ne doit être ajouté.
+		// No place name or callsign at all: nothing must be added.
 		{"say wind please", "wind", "", "", ""},
 		{"we are heading out to the mission area", "leave", "", "", ""},
 		{"any traffic around the field", "trafficq", "", "", ""},
@@ -64,7 +64,7 @@ func TestExpect(t *testing.T) {
 		}
 	}
 	try := []float64{0, hotName}
-	if os.Getenv("OGMA_ESSAIS") != "" {
+	if os.Getenv("OGMA_RUNS") != "" {
 		try = []float64{0, 1, 1.5, 2, 2.5}
 	}
 	for _, hotName = range try {
@@ -86,12 +86,12 @@ func TestExpect(t *testing.T) {
 			if (l.intent == "" || p.Intent == l.intent) && st == l.station && p.Point == l.point && e.F.Runway(p.Runway) == l.rwy {
 				ok++
 			} else {
-				t.Logf("favorisés=%.1f %q entendu %q -> %s %q %q %q", hotName, l.text, x, p.Intent, st, p.Point, p.Runway)
+				t.Logf("boosted=%.1f %q heard %q -> %s %q %q %q", hotName, l.text, x, p.Intent, st, p.Point, p.Runway)
 			}
 			if c.i >= 12 && strings.Contains(strings.ToLower(x), "colt") {
-				t.Errorf("mot ajouté à tort : %q", x)
+				t.Errorf("word added by mistake: %q", x)
 			}
 		}
-		t.Logf("RESULTAT favorisés=%.1f : %d sur %d", hotName, ok, len(clips))
+		t.Logf("RESULT boosted=%.1f: %d of %d", hotName, ok, len(clips))
 	}
 }

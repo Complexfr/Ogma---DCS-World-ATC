@@ -7,8 +7,8 @@ import (
 	"time"
 )
 
-// Fréquence de détresse : 121,5 et 243,0 MHz, écoutée partout, même loin de tout
-// terrain.
+// Distress frequency: 121.5 and 243.0 MHz, monitored everywhere, even far from any
+// airfield.
 const svcGuard = "guard"
 
 var guardFreqs = []float64{121.5, 243}
@@ -53,14 +53,14 @@ func (e *Engine) guard(p *Pilot, in string) {
 	}
 }
 
-// toField donne la position d'un terrain dans le repère du terrain actif.
+// toField returns the position of an airfield in the active airfield's coordinates.
 func (e *Engine) fieldPos(f *Airfield) Vec {
 	lat, lon := f.Geo(f.Center())
 	return e.F.Local(lat, lon)
 }
 
-// divert choisit le terrain le plus proche dont la piste suffit à un chasseur.
-// not est le terrain à éviter.
+// divert picks the nearest airfield with a runway long enough for a fighter. not
+// is the airfield to avoid.
 func (e *Engine) divert(o *Track, not *Airfield) (*Airfield, float64) {
 	var best *Airfield
 	bd := math.Inf(1)
@@ -86,7 +86,7 @@ func (e *Engine) divertText(f *Airfield, o *Track) string {
 		f.Name, e.mag(v.Hdg()), miles(v.Len()), f.RwyA, f.RwyB, round(f.Length/ft, 100), f.Name, mhz(f.Freqs(svcApproach)[:1]))
 }
 
-// wantDivert : le pilote ne peut pas ou ne veut pas se poser ici.
+// wantDivert: the pilot cannot or will not land here.
 func (e *Engine) wantDivert(p *Pilot, q Parsed, o *Track) {
 	if o == nil || o.Ground {
 		e.say(p, "", "", "say your request")
@@ -110,9 +110,9 @@ func (e *Engine) wantDivert(p *Pilot, q Parsed, o *Track) {
 	e.say(p, "contact", "", "diversion approved, %s", e.divertText(f, o))
 }
 
-// ---- Codes d'urgence et panne radio ----------------------------------------
+// ---- Emergency codes and radio failure -------------------------------------
 
-// emergencyCode réagit à 7700, 7600 et 7500, lus sur le transpondeur.
+// emergencyCode reacts to 7700, 7600 and 7500, read from the transponder.
 func (e *Engine) emergencyCode(p *Pilot, o *Track, quiet bool) {
 	if !e.XPOn() || !quiet || o.Ground {
 		return
@@ -130,7 +130,7 @@ func (e *Engine) emergencyCode(p *Pilot, o *Track, quiet bool) {
 		e.say(p, "", "", "confirm squawking 7500")
 	case 7700:
 		if p.Phase == phCleared {
-			return // urgence déjà traitée
+			return // emergency already handled
 		}
 		arr, _ := e.Runways()
 		e.say(p, "", "", "I observe your emergency squawk, runway %s is available, say nature of emergency and intentions", arr)
@@ -139,7 +139,7 @@ func (e *Engine) emergencyCode(p *Pilot, o *Track, quiet bool) {
 	}
 }
 
-// nordo : panne radio. L'ATC émet en l'air et autorise d'office.
+// nordo: radio failure. ATC transmits blind and clears the pilot without being asked.
 func (e *Engine) nordo(p *Pilot, o *Track) {
 	arr, _ := e.Runways()
 	p.stopIFR(false)
@@ -148,7 +148,7 @@ func (e *Engine) nordo(p *Pilot, o *Track) {
 	e.say(p, "", "", "transmitting in the blind, radio failure observed, field heading %s, %s, runway %s, %s%scleared to land, if you read, ident", e.mag(v.Hdg()), miles(v.Len()), arr, e.windText(), e.qnhText())
 }
 
-// ---- Pannes annoncées à la voix ----------------------------------------------
+// ---- Failures reported by voice ----------------------------------------------
 
 var faults = []struct{ key, name string }{
 	{"gear", "landing gear problem"}, {"brake", "brake failure"}, {"hydraulic", "hydraulic failure"}, {"electric", "electrical failure"},
@@ -192,7 +192,7 @@ func (e *Engine) fault(p *Pilot, q Parsed, o *Track) {
 	e.say(p, "join", p.Rwy, "roger %s, priority landing runway %s, %s, do you declare an emergency", name, p.Rwy, tail)
 }
 
-// gearText dit ce que la tour voit du train, quand DCS le donne.
+// gearText says what the tower sees of the landing gear, when DCS provides it.
 func (e *Engine) gearText() string {
 	if !e.gearSeen || e.Now().Sub(e.GearAt) > 5*time.Second {
 		return ""
@@ -206,15 +206,15 @@ func (e *Engine) gearText() string {
 	return "gear appears partially down"
 }
 
-// SetGear reçoit la position du train : 0 rentré, 1 sorti.
+// SetGear receives the gear position: 0 up, 1 down.
 func (e *Engine) SetGear(v float64) {
 	e.Gear, e.GearAt = v, e.Now()
 	if o := e.Tr.Own; o != nil && o.Ground && v > 0.95 {
-		e.gearSeen = true // la valeur est fiable sur cet avion
+		e.gearSeen = true // the value is reliable on this aircraft
 	}
 }
 
-// gearWatch prévient un avion qui se présente train rentré.
+// gearWatch warns an aircraft on approach with its gear up.
 func (e *Engine) gearWatch(p *Pilot, o *Track) {
 	if e.gearText() != "gear appears up" || o.Ground || p.Phase != phCleared || p.Kind != "stop" {
 		return

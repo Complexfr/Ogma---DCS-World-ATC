@@ -8,7 +8,7 @@ import (
 
 var heavyTypes = []string{"C-17", "IL-76", "IL-78", "A-50", "E-3", "KC-", "KC1", "B-52", "B-1B", "TU-", "AN-30", "YAK-40", "C-5", "C-135"}
 
-// heavy : appareils dont la turbulence de sillage gêne un chasseur.
+// heavy: aircraft whose wake turbulence bothers a fighter.
 func (t *Track) heavy() bool {
 	u := strings.ToUpper(t.Type)
 	for _, h := range heavyTypes {
@@ -19,8 +19,8 @@ func (t *Track) heavy() bool {
 	return false
 }
 
-// wake ajoute l'avertissement de turbulence derrière un gros porteur qui vient
-// de partir ou qui se pose devant.
+// wake adds the turbulence warning behind a heavy that has just departed or is
+// landing ahead.
 func (e *Engine) wake(p *Pilot, dep bool) string {
 	o := e.track(p)
 	for _, t := range e.others(p) {
@@ -42,8 +42,8 @@ func (e *Engine) wake(p *Pilot, dep bool) string {
 	return ""
 }
 
-// minFuel : carburant minimum. Ce n'est pas une urgence : pas de priorité
-// d'office, mais aucun détour.
+// minFuel: minimum fuel. This is not an emergency: no automatic priority, but no
+// detour either.
 func (e *Engine) minFuel(p *Pilot, q Parsed, o *Track) {
 	if o != nil && o.Ground {
 		e.say(p, "", "", "roger, say your intentions")

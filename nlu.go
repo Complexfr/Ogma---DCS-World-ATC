@@ -8,32 +8,32 @@ import (
 	"sync"
 )
 
-// Compréhension : on cherche l'intention, pas une phrase exacte.
-// 1. normalisation (nombres, homophones, fautes de reconnaissance) ;
-// 2. motifs pondérés ; 3. ressemblance avec des phrases types ;
-// 4. la situation du vol, fournie par le moteur, départage.
+// Understanding: we look for the intent, not an exact phrase. 1. normalisation
+// (numbers, homophones, recognition errors); 2. weighted patterns; 3. similarity
+// to typical phrases; 4. the flight situation, provided by the engine, breaks
+// ties.
 
 type Parsed struct {
-	Local    string // départ ou retour local nommé
+	Local    string // named local departure or return
 	LocalRec bool
-	Repaired string // phrase relue par le son, sinon vide
+	Repaired string // phrase re-read by sound, otherwise empty
 	Intent   string
 	Score    float64
-	Alt      string // deuxième intention la plus probable
+	Alt      string // second most likely intent
 	AltScore float64
-	Runway   string // dernière piste citée
-	Kind     string // "tg", "low", "stop" ou ""
+	Runway   string // last runway mentioned
+	Kind     string // "tg", "low", "stop" or ""
 	Circuits bool
-	Dist     float64 // milles, 0 si absent
+	Dist     float64 // miles, 0 if absent
 	Dir      string
-	Point    string    // clé du point de report cité
-	Station  *Airfield // terrain appelé au début du message
+	Point    string    // key of the reporting point mentioned
+	Station  *Airfield // airfield called at the start of the message
 	Request  bool
-	Svc      string // position appelée : sol, tour ou approche
-	Callsign string // indicatif employé, parmi ceux acceptés
+	Svc      string // position called: ground, tower or approach
+	Callsign string // callsign used, among the accepted ones
 	Norm     string
-	Learned  bool // comprise grâce à une phrase apprise
-	Guess    bool // question posée d'après la phase, pas d'après les mots
+	Learned  bool // understood thanks to a learned phrase
+	Guess    bool // question asked because of the phase, not the words
 }
 
 var numWords = map[string]string{
@@ -86,7 +86,7 @@ var rewrites = []struct {
 	{regexp.MustCompile(`\b(going|go|goin) ?(around|a round|round)\b`), "goaround"},
 	{regexp.MustCompile(`\b(down|don|town) ?(wind|win|when|went|wins|winds)\b`), "downwind"},
 	{regexp.MustCompile(`\bcross ?(wind|win)\b`), "crosswind"},
-	// Relevé dans un vrai vol.
+	// Seen in a real flight.
 	{regexp.MustCompile(`\btake a go(ff|f|of)\b`), "takeoff"},
 	{regexp.MustCompile(`\b(hombaz+|hom ?baz+|(on|or|own|home) baz+)\b`), "on base"},
 	{regexp.MustCompile(`\bkissing (off|of)\b`), "breaking"},
@@ -112,7 +112,7 @@ var rewrites = []struct {
 	{regexp.MustCompile(`\b(batoumi|batoomi|patumi|batum|but to me|bathumi|vatumi|batu me|batsumi)\b`), "batumi"},
 	{regexp.MustCompile(`\b(say it again|come again|repeat|please repeat)\b`), "say again"},
 	{regexp.MustCompile(`\b(will comply|wilko|will co|willco|we'll co)\b`), "wilco"},
-	// « runway in use » et « QNH », tels que la reconnaissance les a écrits en vol.
+	// "runway in use" and "QNH", as recognition wrote them in flight.
 	{regexp.MustCompile(`\b(?:run ?ways?|anyway|renewing|rain ?way|one ?way|runaway|railway|run away|on way|runny) (?:in |and |is |en |a |of )?(?:news|nuse|youth|used|use|yews|hues|views)\b`), "runway in use"},
 	{regexp.MustCompile(`\bin (?:news|nuse|yews)\b`), "in use"},
 	{regexp.MustCompile(`\b(?:active runway|runway active|the active)$`), "runway in use"},
@@ -187,7 +187,7 @@ func fixWord(w string) string {
 		return w
 	}
 	if len(w) < 7 && english(w) {
-		return w // vrai mot anglais court : ne pas le déformer
+		return w // real short English word: do not distort it
 	}
 	best, bd := w, 1+len(w)/8+1
 	for _, v := range vocab {
@@ -228,7 +228,7 @@ func normalize(s, callsign string, f *Airfield, p *Parsed) string {
 				w = "3"
 			}
 		}
-		// "three won" -> 31, "one free" -> 13 après "runway"
+		// "three won" -> 31, "one free" -> 13 after "runway"
 		if len(t) > 1 && t[len(t)-2] == "runway" && reNumTk.MatchString(t[len(t)-1]) {
 			switch w {
 			case "won", "want":
@@ -246,7 +246,7 @@ func normalize(s, callsign string, f *Airfield, p *Parsed) string {
 		}
 		t = append(t, w)
 	}
-	// Après "runway", une piste a deux chiffres : le reste est une altitude.
+	// After "runway", a runway has two digits: the rest is an altitude.
 	for i := 1; i < len(t); i++ {
 		if t[i-1] == "runway" && len(t[i]) >= 4 && reNumTk.MatchString(t[i]) {
 			t = append(t[:i:i], append([]string{t[i][:2], t[i][2:]}, t[i+1:]...)...)
@@ -265,8 +265,8 @@ func normalize(s, callsign string, f *Airfield, p *Parsed) string {
 			p.Callsign = c
 		}
 	}
-	// "Colt 1-1, Batumi Tower, ..." : terrain appelé après l'indicatif. Suivi
-	// d'une fréquence, c'est un collationnement et non un appel.
+	// "Colt 1-1, Batumi Tower, ...": airfield called after the callsign. Followed by a
+	// frequency, it is a readback and not a call.
 	for i := 0; f != nil && p.Callsign != "" && p.Station == nil && p.Svc == "" && i < 2 && i+1 < len(t); i++ {
 		if fieldKeys()[t[i]] != nil && stationWords[t[i+1]] && (i+2 == len(t) || t[i+2] != "on" && !reNumTk.MatchString(t[i+2])) {
 			t, p.Station, p.Svc = station1(t[i:], f)
@@ -281,7 +281,7 @@ func normalize(s, callsign string, f *Airfield, p *Parsed) string {
 			t[i] = fixWord(w)
 		}
 	}
-	// Chiffres épelés : "1 3" -> "13".
+	// Spelled digits: "1 3" -> "13".
 	var o []string
 	for i := 0; i < len(t); i++ {
 		w := t[i]
@@ -296,7 +296,7 @@ func normalize(s, callsign string, f *Airfield, p *Parsed) string {
 	return strings.Join(o, " ")
 }
 
-// skel garde les consonnes, regroupées par ressemblance sonore.
+// skel keeps the consonants, grouped by how alike they sound.
 func skel(w string) string {
 	var o []byte
 	for i := 0; i < len(w); i++ {
@@ -322,7 +322,7 @@ func skel(w string) string {
 	return string(o)
 }
 
-// english dit si un mot est un vrai mot anglais, et pas un nom de lieu ajouté.
+// english tells whether a word is a real English word, and not an added place name.
 func english(w string) bool {
 	if _, place := placeNames[w]; place {
 		return false
@@ -331,7 +331,7 @@ func english(w string) bool {
 	return ok
 }
 
-// soundsLike dit si un mot entendu peut être le nom de l'indicatif.
+// soundsLike tells whether a heard word may be the callsign's name.
 func soundsLike(w, name string) bool {
 	if w == name {
 		return true
@@ -343,8 +343,8 @@ func soundsLike(w, name string) bool {
 	return lev(w, name) <= len(name)/3 || len(a) > 1 && len(b) > 1 && (strings.HasPrefix(a, b) && len(a) <= len(b)+1 || strings.HasPrefix(b, a) && len(b) <= len(a)+1)
 }
 
-// dropCallsign retire l'indicatif du pilote, même mal entendu, pour que ses
-// chiffres et ses mots ne soient pas pris pour une demande.
+// dropCallsign removes the pilot's callsign, even misheard, so that its digits and
+// words are not taken for a request.
 func dropCallsign(t []string, cs string) []string {
 	name, num := "", ""
 	for _, r := range strings.ToLower(cs) {
@@ -355,7 +355,7 @@ func dropCallsign(t []string, cs string) []string {
 		}
 	}
 	digit := func(i int) bool { return i < len(t) && t[i][0] >= '0' && t[i][0] <= '9' }
-	// group lit au plus autant de chiffres que l'indicatif ; le surplus reste.
+	// group reads at most as many digits as the callsign has; the surplus stays.
 	group := func(i int) (got string, end int, rest string) {
 		for digit(i) && len(got) < len(num) {
 			if got != "" && strings.HasPrefix(num, got) && !strings.HasPrefix(num, got+t[i]) && !strings.HasPrefix(got+t[i], num) {
@@ -388,7 +388,7 @@ func dropCallsign(t []string, cs string) []string {
 					sound, cut = true, len(o)-k
 				}
 			}
-			start := !done && len(o) <= 2 // en tête, tout ce qui précède le numéro est l'indicatif
+			start := !done && len(o) <= 2 // at the start, everything before the number is the callsign
 			for _, w := range o {
 				start = start && !vocabSet[w]
 			}
@@ -417,9 +417,9 @@ func dropCallsign(t []string, cs string) []string {
 	return o
 }
 
-// ---- Noms de lieux -----------------------------------------------------------
+// ---- Place names -------------------------------------------------------------
 
-// nameAt compte les mots, en tête de t, qui forment un nom de joueur.
+// nameAt counts the words, at the start of t, that form a player name.
 func nameAt(t []string, name string) int {
 	if len(name) < 4 || t[0][0] <= '9' || vocabSet[t[0]] && !strings.HasPrefix(name, t[0]) {
 		return 0
@@ -455,7 +455,7 @@ var fieldKeys = sync.OnceValue(func() map[string]*Airfield {
 	return m
 })
 
-// fold rapproche les orthographes d'un même son.
+// fold brings together spellings of the same sound.
 func fold(w string) string {
 	w = strings.NewReplacer("ck", "k", "c", "k", "q", "k", "ph", "f", "ou", "u", "oo", "u", "ee", "i", "y", "i", "z", "s").Replace(w)
 	var o []byte
@@ -467,7 +467,7 @@ func fold(w string) string {
 	return string(o)
 }
 
-// nameGap renvoie l'écart relatif entre ce qui est entendu et un nom.
+// nameGap returns the relative gap between what was heard and a name.
 func nameGap(heard, name string) float64 {
 	d := float64(min(lev(heard, name), lev(fold(heard), fold(name)))) / float64(len(name))
 	if a, b := skel(heard), skel(name); a == b && len(a) > 1 {
@@ -478,7 +478,7 @@ func nameGap(heard, name string) float64 {
 
 var stationWords = map[string]bool{"tower": true, "ground": true, "approach": true, "airport": true, "airfield": true, "radio": true, "control": true}
 
-// closest cherche le terrain de la même carte dont le nom ressemble le plus.
+// closest finds the airfield on the same map whose name is most alike.
 func closest(heard string, f *Airfield, limit float64) *Airfield {
 	var best, second *Airfield
 	bd, sd := 9.0, 9.0
@@ -499,7 +499,7 @@ func closest(heard string, f *Airfield, limit float64) *Airfield {
 			}
 		}
 		for _, n := range names {
-			// À ressemblance égale, le plus proche l'emporte.
+			// When equally alike, the nearest wins.
 			g := nameGap(heard, n) + far/(1000*nm)*0.05
 			if g < bd {
 				if best != x {
@@ -511,15 +511,15 @@ func closest(heard string, f *Airfield, limit float64) *Airfield {
 			}
 		}
 	}
-	// Nom très déformé : il faut qu'aucun autre terrain ne ressemble autant.
+	// Badly distorted name: no other airfield may be as close a match.
 	if bd >= limit || bd > 0.35 && second != nil && sd-bd < 0.08 {
 		return nil
 	}
 	return best
 }
 
-// station1 repère le terrain appelé en tête de message et le retire.
-// notCall : mots qui ouvrent une consigne, jamais un appel.
+// station1 finds the airfield called at the start of the message and removes it.
+// notCall: words that open an instruction, never a call.
 var notCall = map[string]bool{"contact": true, "contacting": true, "enter": true, "join": true, "report": true, "taxi": true, "push": true, "after": true, "when": true, "expect": true, "hold": true, "holding": true, "continue": true, "climb": true, "descend": true, "maintain": true, "turn": true, "squawk": true, "will": true, "switching": true, "transition": true, "pass": true, "say": true, "you": true, "cross": true, "crossing": true, "vacate": true, "number": true, "cleared": true}
 
 func station1(t []string, f *Airfield) ([]string, *Airfield, string) {
@@ -528,7 +528,7 @@ func station1(t []string, f *Airfield) ([]string, *Airfield, string) {
 		k++
 	}
 	if len(t) > 0 && notCall[t[k]] {
-		return t, nil, "" // « contact Kutaisi Tower on 134.0 » : une consigne répétée, pas un appel
+		return t, nil, "" // "contact Kutaisi Tower on 134.0": an instruction read back, not a call
 	}
 	for i := 0; i < len(t) && i < 6 && !(t[i][0] >= '0' && t[i][0] <= '9'); i++ {
 		if !stationWords[t[i]] {
@@ -583,7 +583,7 @@ var pointCue = map[string]bool{"point": true, "points": true, "over": true, "at"
 
 var directions = map[string]bool{"north": true, "south": true, "east": true, "west": true, "northeast": true}
 
-// places remplace les points de report et les terrains par une forme unique.
+// places replaces reporting points and airfields with a single form.
 func places(t []string, f *Airfield) []string {
 	var o []string
 	for i := 0; i < len(t); i++ {
@@ -596,7 +596,7 @@ func places(t []string, f *Airfield) []string {
 		used, bd := 0, 1.0
 		for n := 1; n <= 3 && i+n <= len(t); n++ {
 			h := strings.Join(t[i:i+n], "")
-			// Juste après "point", le choix est restreint : on tolère plus d'écart.
+			// Right after "point", the choice is narrow: a larger gap is tolerated.
 			sure := i > 0 && (t[i-1] == "point" || t[i-1] == "points" || t[i-1] == "pointa")
 			after := i+n < len(t) && (t[i+n] == "point" || t[i+n] == "entry")
 			common := english(h)
@@ -623,7 +623,7 @@ func places(t []string, f *Airfield) []string {
 				}
 				g := nameGap(h, j)
 				if sure && len(h) >= 3 && strings.HasPrefix(j, h) {
-					g = min(g, 0.5) // nom coupé
+					g = min(g, 0.5) // name cut short
 				}
 				if g < limit && (g < bd || g == bd && n > used) {
 					hit, used, bd = p, n, g
@@ -635,7 +635,7 @@ func places(t []string, f *Airfield) []string {
 				o = o[:len(o)-1]
 			}
 			if len(o) > 0 && o[len(o)-1] == "overhead" {
-				o[len(o)-1] = "over" // à la verticale du point, pas du terrain
+				o[len(o)-1] = "over" // overhead the point, not the airfield
 			}
 			o = append(o, "point_"+strings.ReplaceAll(hit.Key, " ", "_"))
 			i += used - 1
@@ -764,7 +764,7 @@ var rules = []rule{
 
 var reRePattern = regexp.MustCompile(`\b(re ?enter\w*|enter\w*|join\w*|return\w*) (in )?(to )?(the )?(pattern|circuit)\b`)
 
-// Phrases types pour rattraper les tournures que les motifs ne voient pas.
+// Typical phrases to catch the wordings the patterns miss.
 var examples = map[string][]string{
 	"taxi":      {"we would like to go to the runway", "can i start moving", "all set to go to the holding point", "want to depart please", "going flying", "ready for the runway"},
 	"startup":   {"can i turn on my engines", "permission to start", "want to light the engines", "firing up the jet"},
@@ -846,13 +846,13 @@ var (
 	reDist    = regexp.MustCompile(`\b(\d+(?:\.\d+)?) miles\b`)
 	reDir     = regexp.MustCompile(`\b(northeast|northwest|southeast|southwest|north|south|east|west)\b`)
 	rePoint   = regexp.MustCompile(`\bpoint_(\w+)`)
-	// "will report on final" annonce un message futur, pas une position.
+	// "will report on final" announces a future message, not a position.
 	reFuture = regexp.MustCompile(`\b(will|ill|wilco) (report|call)( you)?( (?:on|at|in|the|when|established|turning|left|right|short|point_\w+|final|base|downwind|initial))*`)
 	reReq    = regexp.MustCompile(`\b(request|requesting|like|want|may|can|could|prefer|permission|possible)\b`)
 )
 
-// parse comprend une phrase ; si le texte seul ne suffit pas, elle est relue par
-// le son, avec les expressions de la radio.
+// parse understands a phrase; if the text alone is not enough, it is re-read by
+// sound, using radio expressions.
 func parse(text, callsign string, prior map[string]float64, f *Airfield) Parsed {
 	q := parseText(text, callsign, prior, f)
 	if q.Score >= sureScore {
@@ -861,7 +861,7 @@ func parse(text, callsign string, prior map[string]float64, f *Airfield) Parsed 
 	if in, sure := learned.find("", q.Norm); in != "" && prior["~"+in] > -1 {
 		s := sureScore - 0.02
 		if sure && prior["~"+in] >= 0 {
-			s = 0.9 // apprise et attendue dans cette phase
+			s = 0.9 // learned and expected in this phase
 		}
 		q.Alt, q.AltScore = q.Intent, q.Score
 		q.Intent, q.Score, q.Learned = in, s, true
@@ -879,7 +879,7 @@ func parse(text, callsign string, prior map[string]float64, f *Airfield) Parsed 
 		return q
 	}
 	if gap > 0.1 && prior["~"+r.Intent] <= 0 || gap > 0.22 {
-		r.Score = math.Min(r.Score, sureScore-0.01) // plausible : à faire confirmer
+		r.Score = math.Min(r.Score, sureScore-0.01) // plausible: needs confirming
 	}
 	r.Repaired = fixed
 	return r
@@ -889,7 +889,7 @@ func parseText(text, callsign string, prior map[string]float64, f *Airfield) Par
 	p := Parsed{}
 	n := normalize(text, callsign, f, &p)
 	p.Norm = n
-	// Une correction annule ce qui la précède pour les valeurs, pas pour l'intention.
+	// A correction cancels what comes before it for the values, not for the intent.
 	vals := n
 	for _, k := range []string{" correction ", " i mean ", " sorry "} {
 		if i := strings.LastIndex(vals, k); i >= 0 {
@@ -908,7 +908,7 @@ func parseText(text, callsign string, prior map[string]float64, f *Airfield) Par
 	if p.Runway = runway(vals); p.Runway == "" {
 		p.Runway = runway(n)
 	}
-	// « runway 21 left » : seulement là où il y a des pistes parallèles.
+	// "runway 21 left": only where there are parallel runways.
 	if p.Runway != "" && f != nil && len(f.Strips) > 1 {
 		for _, m := range reRwySide.FindAllStringSubmatch(n, -1) {
 			if x := m[1] + map[string]string{"left": "L", "right": "R", "center": "C"}[m[2]]; m[1] == p.Runway && m[3] == "" && f.stripOf(x) != nil {
@@ -947,11 +947,11 @@ func parseText(text, callsign string, prior map[string]float64, f *Airfield) Par
 	}
 	for _, in := range []string{"altimeter", "wind", "info", "transq", "freqq"} {
 		if score[in] > 0 {
-			delete(score, "sayagain") // « say again the QNH » : une information, pas tout le message
+			delete(score, "sayagain") // "say again the QNH": one item, not the whole message
 		}
 	}
 	if reNoAsk.MatchString(n) {
-		delete(score, "freqq") // il quitte la fréquence, il ne la demande pas
+		delete(score, "freqq") // the pilot is leaving the frequency, not asking for it
 	}
 	for in, l := range examples {
 		for _, e := range l {
@@ -972,7 +972,7 @@ func parseText(text, callsign string, prior map[string]float64, f *Airfield) Par
 	if name, rec, ok := localAsk(f, n); ok {
 		p.Local, p.LocalRec = name, rec
 		if name != "" {
-			p.Point = "" // le nom de la procédure, pas une position
+			p.Point = "" // the name of the procedure, not a position
 		}
 		switch p.Intent {
 		case "ready", "takeoff", "airborne", "startup", "goaround", "mayday", "pan":

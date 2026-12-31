@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-// tac place le joueur en vol, 5 000 m, cap au nord, au contact de l'AWACS.
+// tac puts the player in flight, 5,000 m, heading north, in contact with the AWACS.
 type tac struct {
 	t   *testing.T
 	e   *Engine
@@ -76,7 +76,7 @@ func (r *tac) say(s, want string) {
 	n := len(r.out)
 	r.e.HearSide(svcAwacs, s)
 	if len(r.out) == n || !strings.Contains(strings.Join(r.out[n:], " "), want) {
-		r.t.Errorf("%s : réponse %q, attendu %q", s, r.out[n:], want)
+		r.t.Errorf("%s: answer %q, want %q", s, r.out[n:], want)
 	}
 }
 
@@ -89,7 +89,7 @@ func (r *tac) heard(from int, s string) bool {
 	return false
 }
 
-// Le pilote suit les caps jusqu'à la fusion, puis abat la cible.
+// The pilot follows the headings to the merge, then shoots down the target.
 func TestIntercept(t *testing.T) {
 	r := newTac(t)
 	r.foe["b"] = &tacFoe{typ: "MiG-29A", side: "red", pos: r.pos.Add(Vec{20 * nm, 45 * nm}), hdg: 200, gs: 450, alt: 28000}
@@ -109,18 +109,18 @@ func TestIntercept(t *testing.T) {
 	r.foe["b"].hdg, r.foe["b2"].hdg = 110, 110
 	steer(20)
 	if !r.heard(n, "maneuver, beam") {
-		t.Error("manœuvre non annoncée")
+		t.Error("maneuver not called")
 	}
 	r.foe["b"].hdg, r.foe["b2"].hdg = 200, 200
 	steer(240)
 	if !r.heard(n, "merged") {
-		t.Error("jamais arrivé à la fusion")
+		t.Error("never reached the merge")
 	}
 	r.foe = map[string]*tacFoe{"c": {typ: "Su-27", side: "red", pos: r.pos.Add(Vec{0, 60 * nm}), hdg: 90, gs: 400, alt: 25000}}
 	n = len(r.out)
 	steer(45)
 	if !r.heard(n, "vanished, next group BRAA") {
-		t.Error("groupe suivant non proposé")
+		t.Error("next group not offered")
 	}
 	r.say("Colt 1-1, commit", "Su-27")
 	r.say("Colt 1-1, judy", "your intercept")
@@ -163,11 +163,11 @@ func TestSams(t *testing.T) {
 		long += route[i].Sub(route[i-1]).Len()
 	}
 	if long > 1.35*to.Sub(from).Len() {
-		t.Error("détour trop long", long/nm)
+		t.Error("detour too long", long/nm)
 	}
 	r.say("Colt 1-1, request safe route to Sukhumi", "route to Sukhumi")
 	if r.e.icpt != nil || len(r.e.Route) < 2 {
-		t.Error("route non gardée")
+		t.Error("route not kept")
 	}
 }
 
@@ -177,7 +177,7 @@ func TestRaid(t *testing.T) {
 	r.foe["t"] = &tacFoe{typ: "T-72B", side: "red", pos: r.pos.Add(Vec{0, 35 * nm}), land: true}
 	r.run(2)
 	r.say("Magic, Colt 1-1, request raid, time on target 9 minutes", "raid as strike, target bears")
-	// Un deuxième joueur, en suppression, partage le raid.
+	// A second player, on suppression, shares the raid.
 	b := newEngine(batumi)
 	b.Now, b.Air = r.e.Now, r.e.Air
 	b.Pilot("own", "Viper 2-1")
@@ -190,9 +190,9 @@ func TestRaid(t *testing.T) {
 		t.Error(said)
 	}
 	if d := r.e.slot().tot.Sub(b.slot().tot); d != 2*time.Minute {
-		t.Error("créneaux :", d)
+		t.Error("slots:", d)
 	}
-	// Attente sur place, puis départ à l'ordre.
+	// Hold in place, then leave on command.
 	n := len(r.out)
 	for range 400 {
 		if r.heard(n, "push, push, push") {
@@ -202,7 +202,7 @@ func TestRaid(t *testing.T) {
 		r.run(1)
 	}
 	if !r.heard(n, "push, push, push") {
-		t.Fatal("jamais parti", r.out[n:])
+		t.Fatal("never pushed", r.out[n:])
 	}
 	for range 500 {
 		r.hdg = r.foe["t"].pos.Sub(r.pos).Hdg()
@@ -215,7 +215,7 @@ func TestRaid(t *testing.T) {
 		}
 	}
 	if !r.heard(n, "on target") {
-		t.Error("arrivée non annoncée", r.out[n:])
+		t.Error("arrival not announced", r.out[n:])
 	}
 	said = ""
 	r.e.HearSide(svcAwacs, "Magic, abort the raid")

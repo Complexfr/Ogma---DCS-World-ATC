@@ -11,23 +11,23 @@ import (
 	"strings"
 )
 
-// Réglage sur ta voix : les phrases lues dans « Tester ma voix » sont réécoutées
-// avec plusieurs réglages. Le meilleur est gardé s'il fait gagner au moins deux
-// phrases, sinon rien ne change.
+// Tuning to your voice: the phrases read in "Test my voice" are listened to again
+// with several settings. The best one is kept if it gains at least two phrases,
+// otherwise nothing changes.
 
-const tuneMin = 15 // phrases lues avant de régler
+const tuneMin = 15 // phrases read before tuning
 
-// Tune est ce que la reconnaissance adapte à une voix.
+// Tune is what recognition adapts to a voice.
 type Tune struct {
-	Model string  `json:"model"` // modèle pour lequel il vaut
-	Blank float64 `json:"blank"` // pénalité du silence : plus haute, moins de mots avalés
-	Tempo float64 `json:"tempo"` // vitesse d'écoute, moins de 1 : voix ralentie
-	Level bool    `json:"level"` // volume ramené au même niveau
+	Model string  `json:"model"` // model it applies to
+	Blank float64 `json:"blank"` // silence penalty: higher, fewer swallowed words
+	Tempo float64 `json:"tempo"` // listening speed, below 1: slowed-down voice
+	Level bool    `json:"level"` // volume brought to the same level
 }
 
 var plainTune = Tune{Blank: 1, Tempo: 1}
 
-// prepare applique la vitesse et le niveau à un enregistrement.
+// prepare applies the speed and the level to a recording.
 func (t Tune) prepare(pcm []float32, rate int) []float32 {
 	if t.Level {
 		s := 0.0
@@ -49,7 +49,7 @@ func (t Tune) prepare(pcm []float32, rate int) []float32 {
 	return pcm
 }
 
-// unwav relit un enregistrement fait par wav.
+// unwav reads back a recording made by wav.
 func unwav(b []byte) ([]float32, int) {
 	if len(b) < 46 || string(b[:4]) != "RIFF" || string(b[36:40]) != "data" {
 		return nil, 0
@@ -69,7 +69,7 @@ type tuneCase struct {
 	rate int
 }
 
-// tuneScore : phrases comprises, puis part des mots retrouvés pour départager.
+// tuneScore: phrases understood, then share of words found as a tie-breaker.
 func tuneScore(r *Recognizer, t Tune, l []tuneCase, call string, f *Airfield) (int, float64) {
 	n, words := 0, 0.0
 	for _, c := range l {
@@ -89,7 +89,7 @@ func tuneScore(r *Recognizer, t Tune, l []tuneCase, call string, f *Airfield) (i
 	return n, words / float64(len(l))
 }
 
-// tuneSearch essaie les réglages. load ouvre la reconnaissance avec une pénalité.
+// tuneSearch tries the settings. load opens recognition with a given penalty.
 func tuneSearch(l []tuneCase, call string, f *Airfield, load func(blank float64) (*Recognizer, func(), error), step func(done, all int)) (best Tune, was, now int, err error) {
 	blanks := []float64{1, 0, 0.5, 1.5, 2.5}
 	type way struct {
@@ -122,7 +122,7 @@ func tuneSearch(l []tuneCase, call string, f *Airfield, load func(blank float64)
 			best, top, now = t, v, n
 		}
 	}
-	for _, b := range blanks { // la pénalité d'abord, puis la vitesse et le niveau
+	for _, b := range blanks { // the penalty first, then the speed and the level
 		if err = try(b, ways[:1], keep); err != nil {
 			return
 		}
@@ -147,7 +147,7 @@ func (a *App) calibCases() (l []tuneCase) {
 	return
 }
 
-// tuneVoice règle la reconnaissance sur les enregistrements, en arrière-plan.
+// tuneVoice tunes recognition on the recordings, in the background.
 func (a *App) tuneVoice() error {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -196,7 +196,7 @@ func (a *App) tuneVoice() error {
 		}
 		a.mu.Unlock()
 		if err == nil {
-			a.voices(false) // recharge la reconnaissance avec ce réglage
+			a.voices(false) // reloads recognition with this setting
 		}
 	}()
 	return nil

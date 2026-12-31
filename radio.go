@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-// Positions de contrôle : chacune n'écoute que sa fréquence.
+// Control positions: each one listens only to its own frequency.
 const (
 	svcGround   = "ground"
 	svcTower    = "tower"
@@ -17,24 +17,24 @@ const (
 
 var svcNames = map[string]string{svcGround: "Ground", svcTower: "Tower", svcApproach: "Approach"}
 
-// DCS ne donne qu'une fréquence par terrain et par bande : c'est celle de la
-// tour. Le sol et l'approche s'en déduisent par un décalage fixe.
+// DCS gives only one frequency per airfield and band: the tower's. Ground and
+// approach are derived from it by a fixed offset.
 var svcShift = map[string]float64{svcTower: 0, svcGround: 0.2, svcApproach: 0.4}
 
-// Freqs donne les fréquences d'une position, en MHz : VHF, UHF, puis FM.
+// Freqs returns the frequencies of a position, in MHz: VHF, UHF, then FM.
 func (a *Airfield) Freqs(svc string) []float64 {
 	var l []float64
 	for _, f := range a.Tower {
 		f += svcShift[svc]
 		if math.Abs(f-121.5) < 0.05 || math.Abs(f-243) < 0.05 {
-			f += 0.1 // jamais sur une fréquence de détresse
+			f += 0.1 // never on a guard frequency
 		}
 		l = append(l, math.Round(f*1000)/1000)
 	}
 	return l
 }
 
-// FreqText donne la fréquence principale, telle qu'on la dit à la radio.
+// FreqText returns the main frequency, as said on the radio.
 func (a *Airfield) FreqText(svc string) string {
 	s := strings.TrimRight(fmt.Sprintf("%.3f", a.Freqs(svc)[0]), "0")
 	if strings.HasSuffix(s, ".") {
@@ -43,15 +43,15 @@ func (a *Airfield) FreqText(svc string) string {
 	return s
 }
 
-// Heard est une position qui entend le pilote.
+// Heard is a position that hears the pilot.
 type Heard struct {
 	F    *Airfield
 	Svc  string
-	Zone *Zone // organisme en route seulement
+	Zone *Zone // en route unit only
 }
 
-// listeners cherche les positions à portée qui écoutent l'une des fréquences,
-// le terrain actif d'abord, puis du plus proche au plus éloigné.
+// listeners finds the positions in range that listen to one of the frequencies,
+// the active airfield first, then from nearest to farthest.
 func (e *Engine) listeners(tuned []float64) []Heard {
 	var l []Heard
 	try := func(f *Airfield) {
@@ -91,7 +91,7 @@ func (e *Engine) listeners(tuned []float64) []Heard {
 		d := f.Local(e.F.Lat, e.F.Lon).Len()
 		if o := e.Tr.Own; o != nil {
 			d = f.Local(e.F.Geo(o.Pos)).Len()
-			if o.Ground && d > 15*nm { // au sol, un terrain lointain n'est qu'une coïncidence de fréquence
+			if o.Ground && d > 15*nm { // on the ground, a distant airfield is only a frequency coincidence
 				continue
 			}
 		}
@@ -108,8 +108,8 @@ func (e *Engine) listeners(tuned []float64) []Heard {
 
 var reSvcWord = regexp.MustCompile(`(?i)\b(?:ground|tower|approach)\b`)
 
-// Receive traite une transmission faite sur des fréquences précises. Renvoie
-// une explication si personne n'a pu l'entendre.
+// Receive handles a transmission made on specific frequencies. Returns an
+// explanation if nobody could hear it.
 func (e *Engine) Receive(p *Pilot, text string, tuned []float64) string {
 	e.onAir = true
 	l := e.listeners(tuned)
@@ -121,7 +121,7 @@ func (e *Engine) Receive(p *Pilot, text string, tuned []float64) string {
 	}
 	q := parse(text, p.accepted(), e.prior(p), e.F)
 	pick := -1
-	if svc := e.addressed(text); svc != "" { // plusieurs radios écoutées : le nom appelé décide
+	if svc := e.addressed(text); svc != "" { // several radios listened to: the name called decides
 		for _, h := range l {
 			if h.Svc == svc {
 				return e.HearSide(svc, text)
@@ -137,7 +137,7 @@ func (e *Engine) Receive(p *Pilot, text string, tuned []float64) string {
 		}
 	}
 	if pick < 0 && q.Station != nil && q.Svc != "" && !strings.Contains(plainText(text), plainText(q.Station.Name)) {
-		// Nom mal entendu, rapproché d'un autre terrain : la fréquence tranche.
+		// Misheard name, matched to another airfield: the frequency settles it.
 		for i, h := range l {
 			at := reSvcWord.FindStringIndex(text)
 			if h.Svc == q.Svc && at != nil && at[0] < 24 {
@@ -189,7 +189,7 @@ func (e *Engine) Receive(p *Pilot, text string, tuned []float64) string {
 	if p.Svc != h.Svc {
 		p.newZone = false
 		if o := e.track(p); o != nil && p.XP.Ided && e.density(p, o) == denHeavy {
-			p.XP.Ided = false // trafic dense : chaque organisme identifie lui-même
+			p.XP.Ided = false // dense traffic: each unit does its own identification
 		}
 		if p.XP.Wait {
 			p.XP = XPDR{}
@@ -217,7 +217,7 @@ func mhz(l []float64) string {
 	return strings.Join(o, " et ")
 }
 
-// need dit quelle position traite une demande, ou "" si toutes le peuvent.
+// need tells which position handles a request, or "" if all of them can.
 func (e *Engine) need(p *Pilot, q Parsed) string {
 	o := e.track(p)
 	ground := o != nil && o.Ground || o == nil && (p.Phase == phNew || p.Phase == phStart || p.Phase == phTaxi || p.Phase == phHold || p.Phase == phRollout)
@@ -293,28 +293,28 @@ func (p *Pilot) dep(e *Engine) string {
 	return d
 }
 
-// wrong renvoie le pilote vers la bonne position. Vrai si c'est le cas.
+// wrong sends the pilot to the right position. True if it did.
 func (e *Engine) wrong(p *Pilot, svc string) bool {
 	if p.Svc == "" || svc == "" || p.Svc == svc || p.Svc == svcApproach && svc == svcTower && p.Phase == phDep {
 		return false
 	}
 	if p.IFR.App == appRadar && svc == svcTower {
-		return false // l'approche garde l'avion jusqu'au sol
+		return false // approach keeps the aircraft down to the ground
 	}
 	if p.Svc == svcTower && p.from == svc {
-		return false // on ne renvoie pas un pilote d'où il vient
+		return false // do not send a pilot back where they came from
 	}
 	e.transfer(p, svc)
 	e.say(p, "contact", "", "%s", e.on(p, svc))
 	return true
 }
 
-// transfer note vers qui part le pilote ; le rappel attend une minute.
+// transfer notes who the pilot is leaving for; the reminder waits one minute.
 func (e *Engine) transfer(p *Pilot, svc string) {
 	p.sent, p.told["handoff"] = svc, e.Now()
 }
 
-// on dit au pilote de contacter une position.
+// on tells the pilot to contact a position.
 func (e *Engine) on(p *Pilot, svc string) string {
 	if z := zoneOf[e.F]; routeSvc(svc) {
 		return e.contact(p, z.station(svc), e.zoneFreqs(z, svc))
@@ -322,7 +322,7 @@ func (e *Engine) on(p *Pilot, svc string) string {
 	return e.contact(p, e.F.Name+" "+svcNames[svc], e.F.Freqs(svc))
 }
 
-// handoff complète un message quand la suite relève d'une autre position.
+// handoff completes a message when what follows belongs to another position.
 func (e *Engine) handoff(p *Pilot, svc, same string) string {
 	if p.Svc == "" || p.Svc == svc {
 		return same
@@ -333,7 +333,7 @@ func (e *Engine) handoff(p *Pilot, svc, same string) string {
 
 var reTag = regexpMust(`\[[^\]]*\]|\([^)]*\)|\{[^}]*\}|<[^>]*>|=[^=]*=`)
 
-// radioName rend un pseudo prononçable : sans étiquette d'escadron ni symbole.
+// radioName makes a nickname pronounceable: no squadron tag or symbols.
 func radioName(s string) string {
 	t := reTag.ReplaceAllString(s, " ")
 	if i := strings.LastIndexAny(t, "|/"); i >= 0 && len(strings.TrimSpace(t[i+1:])) > 2 {
@@ -362,7 +362,7 @@ var (
 	reAskSide = regexpMust(`\b(?:awacs|magic|overlord|darkstar|wizard|focus|picture)\b`)
 )
 
-// freqAsk répond à « say Georgia Military frequency ».
+// freqAsk answers "say Georgia Military frequency".
 func (e *Engine) freqAsk(p *Pilot, q Parsed) {
 	n, z := q.Norm, zoneOf[e.F]
 	f := e.F

@@ -24,7 +24,7 @@ func TestAwacsName(t *testing.T) {
 			t.Error(s, x)
 		}
 	}
-	a.cfg.Awacs = "Sentinel" // écrit par le pilote : passe avant la mission
+	a.cfg.Awacs = "Sentinel" // written by the pilot: takes precedence over the mission
 	a.setAwacs()
 	if e.sideName(svcAwacs) != "Sentinel" || e.addressed("Sentinel, Colt 1-1, picture") != svcAwacs {
 		t.Error(e.Awacs)
@@ -32,7 +32,7 @@ func TestAwacsName(t *testing.T) {
 	a.cfg.Awacs = ""
 	a.staleAwacs(time.Now().Add(time.Minute))
 	if e.sideName(svcAwacs) != "Magic" {
-		t.Error("mission finie", e.Awacs)
+		t.Error("mission ended", e.Awacs)
 	}
 }
 
@@ -45,7 +45,7 @@ func TestAwacsSpeaks(t *testing.T) {
 	}
 	for _, n := range []string{"Overlord", "Wizard", "Focus", "Darkstar", "Magic"} {
 		if x := phonemize(n); len(x) == 0 || len(x[0]) < 4 {
-			t.Error("imprononçable", n, x)
+			t.Error("unpronounceable", n, x)
 		}
 	}
 }

@@ -8,9 +8,9 @@ import (
 	"time"
 )
 
-// Piste fermée : une bombe l'a touchée, une épave ou un véhicule l'occupe, ou le
-// joueur l'a fermée dans la fenêtre pour s'entraîner. DCS ne dit rien de l'état
-// des pistes : Ogma le déduit de ce qu'il voit.
+// Closed runway: a bomb hit it, a wreck or a vehicle is on it, or the player
+// closed it in the window for practice. DCS says nothing about runway condition:
+// Ogma infers it from what it sees.
 
 const (
 	shutBomb  = "damage"
@@ -23,9 +23,9 @@ const (
 
 type Closure struct {
 	Why    string
-	Until  time.Time // zéro : fin inconnue
+	Until  time.Time // zero: end unknown
 	Manual bool
-	seen   time.Time // dernier constat, pour une piste occupée
+	seen   time.Time // last observation, for an occupied runway
 }
 
 var reBomb = regexp.MustCompile(`(?i)bombs?\.|mk[-_ ]?8[1-4]|gbu|fab[-_ ]?\d|kab|betab|durandal|bap[-_ ]?100|samp|jdam|blu-?1`)
@@ -48,7 +48,7 @@ func (e *Engine) closeRwy(f *Airfield, c Closure) {
 	e.Air.shut[f] = &c
 }
 
-// bombed ferme la piste touchée par une bombe. pos est dans le repère de f.
+// bombed closes the runway hit by a bomb. pos is in f's frame.
 func (e *Engine) bombed(pos Vec, f *Airfield) bool {
 	hit := false
 	lat, lon := f.Geo(pos)
@@ -67,7 +67,7 @@ func (e *Engine) bombed(pos Vec, f *Airfield) bool {
 	return hit
 }
 
-// closedTick suit les pistes occupées et prévient les pilotes concernés.
+// closedTick tracks occupied runways and warns the pilots concerned.
 func (e *Engine) closedTick() {
 	now := e.Now()
 	for _, s := range e.F.Strips {
@@ -109,7 +109,7 @@ func (e *Engine) closedTick() {
 		switch p.Phase {
 		case phPattern, phCleared, phInbound:
 			if o.Ground {
-				continue // déjà posé
+				continue // already landed
 			}
 			l, d := o.Leg(e.F, p.Rwy)
 			if l == "final" && d < 3*nm && (p.gaAt.IsZero() || now.Sub(p.gaAt) > 40*time.Second) {
@@ -135,7 +135,7 @@ func (e *Engine) closedTick() {
 	}
 }
 
-// stuck cherche ce qui immobilise la piste depuis deux minutes.
+// stuck looks for what has been blocking the runway for two minutes.
 func (e *Engine) stuck(s *Airfield) (*Track, string) {
 	now := e.Now()
 	look := func(t *Track, why string, wait time.Duration) bool {
@@ -156,7 +156,7 @@ func (e *Engine) stuck(s *Airfield) (*Track, string) {
 		if t == hold || e.peerIn(t, phLineup, phTakeoff, phRollout) || helo(t.Type) {
 			continue
 		}
-		// Près d'un bout de piste, un avion attend peut-être son départ.
+		// Near a runway end, an aircraft may be waiting for its departure.
 		wait := 2 * time.Minute
 		if d, _ := s.Rel(s.RwyA, s.Local(e.F.Geo(t.Pos))); -d < 300 || -d > s.Length-300 {
 			wait = 6 * time.Minute
@@ -186,7 +186,7 @@ func (c *Closure) text(e *Engine, rwy string) string {
 	return s + ", duration unknown"
 }
 
-// other cherche une autre piste ouverte du même terrain.
+// other looks for another open runway at the same airfield.
 func (e *Engine) openStrip() *Airfield {
 	for _, s := range e.F.Strips {
 		if s != e.F && e.shut(s) == nil && s.Length > 1000 {
@@ -246,10 +246,10 @@ func (e *Engine) closedDep(p *Pilot, o *Track, c *Closure) {
 	e.say(p, "", "", "%s, remain on stand, I will call you", why)
 }
 
-// reWaiting : « hold », réponse à « say intentions, hold or divert ».
+// reWaiting: "hold", answer to "say intentions, hold or divert".
 var reWaiting = regexp.MustCompile(`^(?:roger |okay |ok )?(?:we |i |we'?ll |i'?ll |we are |i am |i'm |will |can |going to |prefer to )*(?:hold|holding|wait|waiting|orbit|orbiting|stand by|standing by)(?: (?:here|present position|for now|overhead|for runway|please))?$`)
 
-// waits : le pilote choisit d'attendre la réouverture de la piste.
+// waits: the pilot chooses to wait for the runway to reopen.
 func (e *Engine) waits(p *Pilot, q Parsed) bool {
 	o := e.track(p)
 	if o == nil || o.Ground || p.told["shut"].IsZero() || e.shut(e.F) == nil || q.Intent != "standby" && !reWaiting.MatchString(q.Norm) {
@@ -260,7 +260,7 @@ func (e *Engine) waits(p *Pilot, q Parsed) bool {
 	return true
 }
 
-// closed passe avant une demande de piste : vrai si la fermeture y répond.
+// closed runs before a runway request: true if the closure answers it.
 func (e *Engine) closed(p *Pilot, q Parsed, o *Track) bool {
 	c := e.shut(e.F)
 	if c == nil || heloPad(e.F, o) || o != nil && helo(o.Type) {
@@ -302,7 +302,7 @@ func (e *Engine) closed(p *Pilot, q Parsed, o *Track) bool {
 	return true
 }
 
-// toggleRwy ferme ou rouvre la piste depuis la fenêtre.
+// toggleRwy closes or reopens the runway from the window.
 func (e *Engine) toggleRwy() {
 	if e.shut(e.F) != nil {
 		delete(e.Air.shut, e.F)

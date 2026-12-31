@@ -8,10 +8,10 @@ import (
 	"time"
 )
 
-// ATIS : message enregistré du terrain, lu en boucle quand une radio est réglée
-// sur sa fréquence. La lettre change quand les conditions changent.
+// ATIS: recorded airfield message, played in a loop when a radio is tuned to its
+// frequency. The letter changes when conditions change.
 
-// ATIS du terrain : tour + 0,6 MHz, choix d'Ogma.
+// Airfield ATIS: tower + 0.6 MHz, Ogma's choice.
 const atisShift = 0.6
 
 func (a *Airfield) AtisFreqs() []float64 {
@@ -29,14 +29,14 @@ func (a *Airfield) AtisFreqs() []float64 {
 type Atis struct {
 	f      *Airfield
 	letter int
-	at     time.Time // heure de l'enregistrement
-	key    string    // piste, pression et temps
+	at     time.Time // time of the recording
+	key    string    // runway, pressure and weather
 	dir    float64
 	kt     float64
 	windOK bool
 }
 
-// atis tient l'information à jour et renvoie sa lettre et son texte.
+// atis keeps the information up to date and returns its letter and text.
 func (e *Engine) atis() (letter, text string) {
 	a, now := &e.Atis, e.Now()
 	arr, dep := e.Runways()
@@ -44,7 +44,7 @@ func (e *Engine) atis() (letter, text string) {
 	moved := a.windOK != e.WindOK || e.WindOK && (math.Abs(a.kt-e.WindKt) > 5 || math.Max(a.kt, e.WindKt) > 6 && math.Abs(angDiff(a.dir, e.WindDir)) > 30)
 	switch {
 	case a.f != e.F:
-		a.f, a.letter = e.F, int(math.Abs(e.F.Lat)*100)%26 // chaque terrain a sa lettre de départ
+		a.f, a.letter = e.F, int(math.Abs(e.F.Lat)*100)%26 // each airfield has its own starting letter
 	case a.key != key || moved:
 		a.letter = (a.letter + 1) % 26
 	default:
@@ -96,7 +96,7 @@ var reInfoLetter = regexp.MustCompile(`\b(?:information|info) (` + strings.Join(
 
 var reWithInfo = regexp.MustCompile(`(?i),?\s*\b(?:with |have |we have |i have )?(?:information|info) [a-z-]+(?: ray)?\b`)
 
-// infoCheck répond à « with information Bravo » : la lettre est-elle la bonne ?
+// infoCheck answers "with information Bravo": is it the right letter?
 func (e *Engine) infoCheck(text string) string {
 	m := reInfoLetter.FindStringSubmatch(plainText(text))
 	if m == nil {
@@ -116,7 +116,7 @@ func (e *Engine) infoCheck(text string) string {
 	return "information " + now + " is now current, " + e.windText() + e.qnhText()
 }
 
-// atisOn dit si une radio de l'avion écoute l'ATIS du terrain actif.
+// atisOn says whether one of the aircraft's radios is listening to the active airfield's ATIS.
 func (a *App) atisOn() bool {
 	if a.atisAsk {
 		return true
@@ -136,7 +136,7 @@ func (a *App) onAtis(l []float64) bool {
 	return false
 }
 
-// atisLoop lit l'ATIS en boucle. L'ATC et le pilote passent avant.
+// atisLoop plays the ATIS in a loop. ATC and the pilot come first.
 func (a *App) atisLoop() {
 	for range time.Tick(500 * time.Millisecond) {
 		a.mu.Lock()
@@ -164,7 +164,7 @@ func (a *App) atisLoop() {
 		})
 		a.mu.Lock()
 		if done {
-			a.atisAsk = false // demandé d'un clic : une seule lecture
+			a.atisAsk = false // requested with a click: play once only
 		}
 		on := a.atisOn()
 		a.mu.Unlock()

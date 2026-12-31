@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// Un collationnement juste ne reçoit pas de réponse (retour de vol du 27/12).
+// A correct readback gets no reply (feedback from the 27/12 flight).
 func TestReadbackSilence(t *testing.T) {
 	const real = "Taxing holding point brother, and with zero nine news Queen H uh one zero one three will contact Seneca Tower on one two three decimal zero. When ready, call twenty one."
 	for _, x := range []string{
@@ -25,7 +25,7 @@ func TestReadbackSilence(t *testing.T) {
 		if !strings.Contains(r.last, "taxi to") {
 			t.Fatal(r.last)
 		}
-		if !strings.Contains(r.last, "runway 27") { // la piste dépend du vent simulé
+		if !strings.Contains(r.last, "runway 27") { // the runway depends on the simulated wind
 			x = strings.NewReplacer("27", r.p.Rwy, "two seven", strings.Join(strings.Split(r.p.Rwy, ""), " "), "zero nine", strings.Join(strings.Split(r.p.Rwy, ""), " ")).Replace(x)
 		}
 		r.run(8)
@@ -34,7 +34,7 @@ func TestReadbackSilence(t *testing.T) {
 			t.Errorf("%q\n  -> %q", x, r.last)
 		}
 	}
-	// Ce qui mérite toujours une réponse.
+	// What always deserves a reply.
 	for x, want := range map[string]string{
 		"Taxi to holding point runway 09, will contact tower when ready, Colt 1-1": "negative",
 		"Say again, Colt 1-1":              "taxi to",
@@ -52,7 +52,7 @@ func TestReadbackSilence(t *testing.T) {
 	}
 }
 
-// La pression est dite dans l'unité de l'avion, puis dans l'autre.
+// The pressure is given in the aircraft's unit, then in the other one.
 func TestPressure(t *testing.T) {
 	for typ, want := range map[string]string{
 		"F-16C_50": "altimeter 29.92, QNH 1013, ", "FA-18C_hornet": "altimeter 29.92, QNH 1013, ", "A-10C_2": "altimeter 29.92, QNH 1013, ",
@@ -63,7 +63,7 @@ func TestPressure(t *testing.T) {
 		if g := r.e.qnhText(); g != want {
 			t.Errorf("%s : %q", typ, g)
 		}
-		toFrench(r.e.qnhText(), "", func(s string) { t.Error("sans traduction :", s) })
+		toFrench(r.e.qnhText(), "", func(s string) { t.Error("no translation:", s) })
 	}
 	for _, x := range []string{
 		"taxi holding point Delta runway 31, altimeter two niner niner seven, Colt 1-1",
@@ -90,7 +90,7 @@ func TestPressure(t *testing.T) {
 	}
 }
 
-// La tour fait aligner, puis autorise ; elle n'autorise d'emblée que sur demande.
+// The tower has the aircraft line up, then clears it; it clears straight away only on request.
 func TestLineUpFirst(t *testing.T) {
 	r := newRig(t, "hold")
 	r.hear("Batumi Tower, Colt 1-1, ready for departure")
@@ -98,15 +98,15 @@ func TestLineUpFirst(t *testing.T) {
 	r.hear("Line up and wait runway " + r.p.Rwy + ", Colt 1-1")
 	r.want("")
 	if r.last != "" {
-		t.Error("réponse au collationnement :", r.last)
+		t.Error("reply to the readback:", r.last)
 	}
-	r.until(120, "autorisation une fois aligné", r.said("cleared for takeoff"))
+	r.until(120, "clearance once lined up", r.said("cleared for takeoff"))
 	if o := r.e.Tr.Own; !o.onRunway(batumi) || r.e.turning(r.p, o) {
-		t.Error("autorisé avant d'être aligné")
+		t.Error("cleared before being lined up")
 	}
-	r.hear("Rollway " + r.p.Rwy + ", clear for Tikov, colt one one.") // vol du 27/12
+	r.hear("Rollway " + r.p.Rwy + ", clear for Tikov, colt one one.") // flight of 27/12
 	if r.last != "" {
-		t.Error("collationnement :", r.last)
+		t.Error("readback:", r.last)
 	}
 	r.until(120, "en l'air", func() bool { return r.p.Phase == phDep })
 	for _, s := range []string{"request immediate departure", "ready for expedited takeoff", "ready for departure, request expedite takeoff"} {
@@ -114,7 +114,7 @@ func TestLineUpFirst(t *testing.T) {
 		r.hear("Batumi Tower, Colt 1-1, " + s)
 		r.want("cleared for takeoff")
 	}
-	// Déjà aligné, avec une montée demandée dans le même message.
+	// Already lined up, with a climb requested in the same message.
 	r = newRig(t, "hold")
 	r.hear("Batumi Tower, Colt 1-1, ready for departure")
 	r.run(25)
@@ -124,7 +124,7 @@ func TestLineUpFirst(t *testing.T) {
 	}
 }
 
-// Le code transpondeur est donné au roulage, puis gardé.
+// The transponder code is given at taxi, then kept.
 func TestGroundSquawk(t *testing.T) {
 	r := newRig(t, "parking")
 	r.e.Tr.Own.Type = "F-16C_50"
@@ -132,7 +132,7 @@ func TestGroundSquawk(t *testing.T) {
 	r.hear("Batumi Ground, Colt 1-1, request taxi")
 	r.want("squawk " + r.p.Code)
 	if r.p.Code == "" {
-		t.Fatal("pas de code")
+		t.Fatal("no code")
 	}
 	r.run(8)
 	wrong := "1234"
@@ -150,6 +150,6 @@ func TestGroundSquawk(t *testing.T) {
 	r.e.Tr.Own.Type = "MiG-15bis"
 	r.hear("Batumi Ground, Colt 1-1, request taxi")
 	if strings.Contains(r.last, "squawk") {
-		t.Error("pas de transpondeur à bord :", r.last)
+		t.Error("no transponder on board:", r.last)
 	}
 }

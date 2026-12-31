@@ -6,29 +6,28 @@ import (
 	"log"
 	"math"
 	"os"
-	"path/filepath"
 	"regexp"
 	"sort"
 	"strings"
 	"time"
 )
 
-// Score au champ de tir : bombes et roquettes suivies jusqu'au sol, quand DCS
-// ou le serveur laisse lire les objets. La distance va jusqu'au véhicule ou à
-// l'objet au sol le plus proche, sinon jusqu'au centre du champ de tir.
+// Range scoring: bombs and rockets followed down to the ground, when DCS or the
+// server lets objects be read. The distance is to the nearest vehicle or ground
+// object, otherwise to the centre of the range.
 
 const (
-	scoreFar  = 500.0  // au-delà, l'impact ne vise pas cet objectif
-	scoreZone = 1500.0 // distance maximale au centre du champ
-	shackM    = 5.0    // coup au but
+	scoreFar  = 500.0  // beyond this, the impact was not aimed at this target
+	scoreZone = 1500.0 // maximum distance from the centre of the range
+	shackM    = 5.0    // direct hit
 )
 
 type shot struct {
 	name    string
-	by      string // avion qui l'a tirée
+	by      string // aircraft that fired it
 	hdg     float64
 	p0, p1  Vec
-	a0, a1  float64 // mètres
+	a0, a1  float64 // metres
 	ground  float64
 	t0, t1  time.Time
 	unknown bool
@@ -39,7 +38,7 @@ type impact struct {
 	pos  Vec
 	hdg  float64
 	name string
-	air  bool // disparue en l'air : dispersion, autodestruction ou perte
+	air  bool // vanished in the air: dispersal, self-destruction or loss
 }
 
 type salvo struct {
@@ -47,7 +46,7 @@ type salvo struct {
 	at time.Time
 }
 
-// firing suit les munitions en l'air, tous avions confondus.
+// firing tracks the munitions in the air, all aircraft together.
 type firing struct {
 	shots   map[string]*shot
 	salvos  map[string]*salvo
@@ -55,7 +54,7 @@ type firing struct {
 	f       *Airfield
 }
 
-// reGuided : munitions qui s'ouvrent en l'air, sans point d'impact à noter.
+// reSpread: munitions that open in the air, with no impact point to score.
 var reSpread = regexp.MustCompile(`(?i)cbu|mk-?20|rockeye|rbk|blg|belouga|bl-?755|kmgu|ldu|sab|suu|illum|flare|chaff|tank`)
 
 func gunName(s string) string {
@@ -66,10 +65,10 @@ func gunName(s string) string {
 	return strings.Trim(strings.ReplaceAll(s, "_", " "), " ")
 }
 
-// shots reçoit les munitions en l'air, dix fois par seconde (verrou tenu).
+// shots receives the munitions in the air, ten times a second (lock held).
 func (a *App) shots(m exportMsg, now time.Time) {
 	x, e := &a.fire, a.e
-	if x.shots == nil || x.f == nil || x.f.main() != e.F.main() { // les positions sont dans le repère du terrain
+	if x.shots == nil || x.f == nil || x.f.main() != e.F.main() { // positions are in the airfield's frame
 		x.shots, x.salvos, x.f = map[string]*shot{}, map[string]*salvo{}, e.F
 	}
 	here := map[string]bool{}
@@ -115,7 +114,7 @@ func (a *App) shots(m exportMsg, now time.Time) {
 	}
 }
 
-// end prolonge la dernière trajectoire connue jusqu'au sol.
+// end extends the last known trajectory down to the ground.
 func (s *shot) end() impact {
 	i := impact{pos: s.p1, hdg: s.hdg, name: s.name}
 	h, dt := s.a1-s.ground, s.t1.Sub(s.t0).Seconds()
@@ -130,7 +129,7 @@ func (s *shot) end() impact {
 	return i
 }
 
-// shooter désigne l'avion le plus proche au moment du largage.
+// shooter picks the nearest aircraft at the time of release.
 func (a *App) shooter(f *Airfield, pos Vec, alt float64, now time.Time) (string, float64) {
 	id, hdg, best := "", 0.0, 400.0
 	try := func(t *Track, name string) {
@@ -149,7 +148,7 @@ func (a *App) shooter(f *Airfield, pos Vec, alt float64, now time.Time) (string,
 	return id, hdg
 }
 
-// scoreTick annonce les salves terminées, une fois par seconde (verrou tenu).
+// scoreTick announces finished salvos, once a second (lock held).
 func (a *App) scoreTick(now time.Time) {
 	x := &a.fire
 	for by, k := range x.salvos {
@@ -191,17 +190,17 @@ func (a *App) scoreTick(now time.Time) {
 	}
 }
 
-// Score est une passe notée.
+// Score is a scored pass.
 type Score struct {
 	At     time.Time `json:"at"`
 	Who    string    `json:"who"`
 	Plane  string    `json:"plane"`
 	Weapon string    `json:"weapon"`
-	N      int       `json:"n"`     // impacts de la passe
-	M      float64   `json:"m"`     // meilleur impact, en mètres
-	Mean   float64   `json:"mean"`  // moyenne de la salve
-	Clock  int       `json:"clock"` // position horaire, 12 h : trop long
-	At2    string    `json:"on"`    // objectif
+	N      int       `json:"n"`     // impacts of the pass
+	M      float64   `json:"m"`     // best impact, in metres
+	Mean   float64   `json:"mean"`  // salvo average
+	Clock  int       `json:"clock"` // clock position, 12 o'clock: long
+	At2    string    `json:"on"`    // target
 }
 
 func (s Score) french() string {
@@ -212,7 +211,7 @@ func (s Score) french() string {
 	return t
 }
 
-// spot mesure une salve par rapport à l'objectif le plus proche.
+// spot measures a salvo against the nearest target.
 func (e *Engine) spot(l []impact, targets []Obs, f *Airfield) (Score, bool) {
 	var hits []impact
 	for _, i := range l {
@@ -262,7 +261,7 @@ func (e *Engine) spot(l []impact, targets []Obs, f *Airfield) (Score, bool) {
 	return s, true
 }
 
-// callSpot dit le résultat à la radio, seulement à qui travaille sur le champ de tir.
+// callSpot gives the result on the radio, only to those working the range.
 func (e *Engine) callSpot(s *Score) {
 	p := e.Side[svcRange]
 	if p == nil || !p.ranged {
@@ -281,7 +280,7 @@ func (e *Engine) callSpot(s *Score) {
 	p.spotAt = e.Now()
 }
 
-// Book garde les passes sur ce PC.
+// Book keeps the passes on this PC.
 type Book struct {
 	path string
 	l    []Score
@@ -290,7 +289,7 @@ type Book struct {
 const maxScores = 2000
 
 func loadBook(dir string) *Book {
-	b := &Book{path: filepath.Join(dir, "tir.json")}
+	b := &Book{path: dataPath(dir, "range.json")}
 	if d, err := os.ReadFile(b.path); err == nil {
 		if json.Unmarshal(d, &b.l) != nil {
 			b.l = nil
@@ -302,7 +301,7 @@ func loadBook(dir string) *Book {
 func (b *Book) save() {
 	d, _ := json.Marshal(b.l)
 	if err := replaceFile(b.path, d); err != nil {
-		log.Print("scores : ", err)
+		log.Print("scores: ", err)
 	}
 }
 
@@ -314,7 +313,7 @@ func (b *Book) add(s Score) {
 	b.save()
 }
 
-// Rank est la ligne d'un pilote : ses dix dernières passes le classent.
+// Rank is a pilot's line: their last ten passes set the ranking.
 type Rank struct {
 	Who    string  `json:"who"`
 	Passes int     `json:"passes"`
@@ -359,7 +358,7 @@ func (b *Book) view() any {
 	return map[string]any{"ranks": b.ranks(), "last": last}
 }
 
-// sayScore répond à « say my score ».
+// sayScore answers "say my score".
 func (e *Engine) sayScore(p *Pilot) {
 	if e.Book != nil {
 		l := e.Book.ranks()

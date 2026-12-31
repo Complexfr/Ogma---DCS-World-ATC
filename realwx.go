@@ -11,16 +11,16 @@ import (
 	"time"
 )
 
-// Météo réelle du créateur de missions : la prévision de l'heure, prise chez
-// Open-Meteo (gratuit, sans compte ni clé, données CC BY 4.0). Seule la
-// position de l'aérodrome est envoyée. Sans connexion, rien ne change.
+// Real weather for the mission maker: the forecast for the hour, taken from
+// Open-Meteo (free, no account or key, CC BY 4.0 data). Only the airfield position
+// is sent. Without a connection, nothing changes.
 
 var realwxURL = "https://api.open-meteo.com/v1/forecast"
 
 var realwxAsk = []string{"temperature_2m", "dew_point_2m", "pressure_msl", "cloud_cover_low", "cloud_cover_mid", "cloud_cover_high", "visibility", "precipitation", "weather_code",
 	"wind_speed_10m", "wind_direction_10m", "wind_gusts_10m", "wind_speed_800hPa", "wind_direction_800hPa", "wind_speed_400hPa", "wind_direction_400hPa", "wind_speed_300hPa", "wind_direction_300hPa"}
 
-// realWx est la partie météo de mizAsk, avec l'heure de la donnée.
+// realWx is the weather part of mizAsk, with the time of the data.
 type realWx struct {
 	Cloud          string
 	Base           float64
@@ -29,7 +29,7 @@ type realWx struct {
 	Wind           [3]mizWind
 	Fog            bool
 	FogVis, FogTop float64
-	At             int64 // secondes, UTC
+	At             int64 // seconds, UTC
 }
 
 func fetchWx(ctx context.Context, f *Airfield) (*realWx, error) {
@@ -48,7 +48,7 @@ func fetchWx(ctx context.Context, f *Airfield) (*realWx, error) {
 	return wxOf(v.Current, f.ElevFt*ft)
 }
 
-// wxOf traduit la prévision en réglages de DCS.
+// wxOf turns the forecast into DCS settings.
 func wxOf(v map[string]*float64, elev float64) (*realWx, error) {
 	for _, k := range []string{"temperature_2m", "pressure_msl", "wind_speed_10m", "wind_direction_10m"} {
 		if v[k] == nil {
@@ -71,15 +71,15 @@ func wxOf(v map[string]*float64, elev float64) (*realWx, error) {
 		return dirVec(*d).Mul(*s), true
 	}
 	ground, _ := at("10m")
-	low, ok := at("800hPa") // environ 2 000 m
+	low, ok := at("800hPa") // about 2,000 m
 	if !ok {
 		low = ground.Mul(1.5)
 	}
 	high := low.Mul(1.5)
-	a, okA := at("400hPa") // environ 7 200 m
-	b, okB := at("300hPa") // environ 9 200 m
+	a, okA := at("400hPa") // about 7,200 m
+	b, okB := at("300hPa") // about 9,200 m
 	if okA && okB {
-		high = a.Mul(0.6).Add(b.Mul(0.4)) // 8 000 m
+		high = a.Mul(0.6).Add(b.Mul(0.4)) // 8,000 m
 	} else if okA {
 		high = a
 	}
@@ -98,13 +98,13 @@ func wxOf(v map[string]*float64, elev float64) (*realWx, error) {
 	code, vis := int(get("weather_code", 0)), get("visibility", 80000)
 	w.Vis = max(1, math.Round(vis/1000))
 	if vis >= 20000 {
-		w.Vis = 80 // le modèle plafonne : c'est du beau temps
+		w.Vis = 80 // the model tops out: it is fine weather
 	}
 	if code == 45 || code == 48 || vis < 1500 {
 		w.Fog, w.FogVis, w.Vis = true, max(100, min(math.Round(vis/100)*100, 5000)), max(w.Vis, 10)
 	}
 
-	// La base vient de l'écart entre température et point de rosée.
+	// The base comes from the gap between temperature and dew point.
 	t := get("temperature_2m", 15)
 	base := elev + max(100, (t-get("dew_point_2m", t-8))*125)
 	lo, mid, hi := get("cloud_cover_low", 0), get("cloud_cover_mid", 0), get("cloud_cover_high", 0)

@@ -19,10 +19,10 @@ func TestUSStyle(t *testing.T) {
 	} {
 		g := usStyle(in)
 		if g != want {
-			t.Errorf("%q\n  -> %q\n  au lieu de %q", in, g, want)
+			t.Errorf("%q\n  -> %q\n  instead of %q", in, g, want)
 		}
 		if usStyle(g) != g {
-			t.Errorf("réécrit deux fois : %q", usStyle(g))
+			t.Errorf("rewritten twice: %q", usStyle(g))
 		}
 	}
 	if g := spoken("altimeter 29.92"); g != "altimeter two niner niner two" {

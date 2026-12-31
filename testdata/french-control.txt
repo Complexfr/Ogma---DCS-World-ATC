@@ -1,4 +1,4 @@
-# Phrases de contrôle : écrites après les règles, ne pas régler dessus.
+# Held-out phrases: written after the rules, do not tune on them.
 new|startup|||Batoumi Sol de Colt 1-1, prêts à démarrer.
 start|taxi|||Colt 1-1, deux avions, demandons le roulage pour la piste en service.
 taxi|ready|||Colt 1-1, on est en bout de piste, prêt au décollage.

@@ -21,16 +21,16 @@ import (
 	"time"
 )
 
-// Créateur de missions : un fichier .miz de DCS à partir des paramètres choisis
-// dans la page /mission. Rien n'est lu dans le dossier de DCS.
+// Mission maker: a DCS .miz file built from the settings chosen on the /mission
+// page. Nothing is read from the DCS folder.
 
 //go:embed assets/OgmaTraffic.lua
 var trafficLua string
 
-//go:embed assets/creer.html
+//go:embed assets/mission-builder.html
 var createHTML []byte
 
-// Numéros de DCS (terrains, parkings, avions, nuages), relevés avec pydcs.
+// DCS numbers (airfields, parking spots, aircraft, clouds), collected with pydcs.
 //
 //go:embed assets/missions.json.gz
 var mizData []byte
@@ -40,7 +40,7 @@ type mizSpot struct {
 	Name    string // unit.parking_id
 	X, Y    float64
 	W, L, H float64
-	Kind    int // 1 avions, 2 hélicoptères, 4 abri
+	Kind    int // 1 airplanes, 2 helicopters, 4 shelter
 }
 
 func (s *mizSpot) UnmarshalJSON(b []byte) error {
@@ -49,7 +49,7 @@ func (s *mizSpot) UnmarshalJSON(b []byte) error {
 
 type mizField struct {
 	ID   int       `json:"id"`
-	X, Y float64   // x vers le nord, y vers l'est, en mètres
+	X, Y float64   // x north, y east, in metres
 	P    []mizSpot `json:"p"`
 }
 
@@ -100,7 +100,7 @@ func (p *mizPlane) uhf() bool {
 	return false
 }
 
-// reDeck : avions et hélicoptères qui partent d'un pont.
+// reDeck: airplanes and helicopters that launch from a deck.
 var reDeck = regexp.MustCompile(`^(?:FA-18|F-14|Su-33|AV8|UH-|Mi-|SA342|AH-|OH-?58|Ka-|CH-|SH-|T-45|A-4E)`)
 
 func (t *mizTables) plane(id string) *mizPlane {
@@ -112,8 +112,8 @@ func (t *mizTables) plane(id string) *mizPlane {
 	return nil
 }
 
-// project passe de la latitude et la longitude aux coordonnées de DCS, une
-// projection de Mercator transverse propre à chaque carte.
+// project converts latitude and longitude to DCS coordinates, a transverse
+// Mercator projection specific to each map.
 func (m *mizMap) project(lat, lon float64) (x, y float64) {
 	const a, e2 = 6378137.0, 0.0066943799901413165
 	const ep = e2 / (1 - e2)
@@ -128,23 +128,23 @@ func (m *mizMap) project(lat, lon float64) (x, y float64) {
 	return
 }
 
-// ---- Paramètres ------------------------------------------------------------
+// ---- Settings --------------------------------------------------------------
 
-type mizWind struct{ Dir, Kt float64 } // d'où vient le vent, cap vrai
+type mizWind struct{ Dir, Kt float64 } // where the wind comes from, true heading
 
 type mizAsk struct {
 	Name, Map, From, To, Plane, Side string
 	Seats                            int
-	Mates                            []string // avion des joueurs 2 à 8, vide : le même
-	Host                             bool     // mission à héberger : toutes les places sont multijoueur
-	Start                            string   // froid, chaud, piste, vol, bateau
+	Mates                            []string // aircraft of players 2 to 8, empty: the same
+	Host                             bool     // mission to host: every slot is multiplayer
+	Start                            string   // cold, hot, runway, air, ship
 	Az, Dist, Alt                    float64
 	Fuel                             float64
 	Call, CallN                      int
 
 	Date, Time string
 	Cloud      string
-	Base       float64 // pieds
+	Base       float64 // feet
 	Temp       float64
 	QNH        float64 // hPa
 	Wind       [3]mizWind
@@ -152,19 +152,19 @@ type mizAsk struct {
 	Vis        float64 // km
 	Fog        bool
 	FogVis     float64 // m
-	FogTop     float64 // pieds
+	FogTop     float64 // feet
 
 	Arr, Dep, Loc int
 	Every         float64 // minutes
-	Flow          bool    // trafic continu : départs et arrivées sans fin
-	Most          int     // avions du trafic continu en même temps, au plus
-	Kind          string  // mixte, transport, chasse, helico, ancien
+	Flow          bool    // continuous traffic: endless departures and arrivals
+	Most          int     // maximum continuous traffic aircraft at the same time
+	Kind          string  // mixed, transport, fighter, helicopter, vintage
 
 	Foes             int
 	Foe, Skill       string
 	FoeAz, FoeDist   float64
 	FoeAlt           float64
-	FoeArmed, FoeCum bool // FoeCum : ils viennent vers le terrain
+	FoeArmed, FoeCum bool // FoeCum: they come towards the airfield
 
 	Awacs     bool
 	AwacsCall int
@@ -185,11 +185,11 @@ type mizAsk struct {
 	NfTop     float64
 	Dyn       bool
 
-	tag    string     // campagne : ajouté aux noms, pour reconnaître la mission en vol
-	strike *mizStrike // colonne ennemie à la place du champ de tir
+	tag    string     // campaign: added to names, to recognise the mission in flight
+	strike *mizStrike // enemy column instead of the range
 }
 
-// mizStrike : où chercher la colonne, puis où elle a été posée.
+// mizStrike: where to look for the column, then where it was placed.
 type mizStrike struct {
 	Az       float64
 	Lat, Lon float64
@@ -198,7 +198,7 @@ type mizStrike struct {
 
 var mizStarts = []string{"froid", "chaud", "piste", "vol", "bateau"}
 
-// Avions IA du trafic : aucun ne demande un module payant.
+// AI traffic aircraft: none needs a paid module.
 var mizKinds = map[string][]string{
 	"mixte":     {"C-130", "F-16C_50", "Yak-40", "Tornado GR4", "An-26B", "F-15C", "C-17A", "Su-27"},
 	"transport": {"C-130", "Yak-40", "An-26B", "C-17A", "IL-76MD"},
@@ -222,7 +222,7 @@ const (
 	magic2   = "{FC23864E-3B80-48E3-9C03-4DA8B1D7497B}"
 )
 
-// Adversaires et leurs missiles, par point d'emport.
+// Opponents and their missiles, by pylon.
 var mizFoes = map[string]map[int]string{
 	"MiG-21Bis":     {1: "{R-13M1}", 2: "{R-3R}", 4: "{R-3R}", 5: "{R-13M1}"},
 	"MiG-23MLD":     {2: r24, 3: r60l, 5: r60r, 6: r24},
@@ -239,7 +239,7 @@ var mizFoes = map[string]map[int]string{
 	"P-51D":         {},
 }
 
-type mizShip struct{ ID, Name, Kind string } // Kind : cat, vstol, ski
+type mizShip struct{ ID, Name, Kind string } // Kind: cat, vstol, ski
 
 var mizBoats = []mizShip{
 	{"Stennis", "CVN-74 John C. Stennis", ""}, {"CVN_71", "CVN-71 Theodore Roosevelt", "Supercarrier"}, {"CVN_72", "CVN-72 Abraham Lincoln", "Supercarrier"},
@@ -254,10 +254,10 @@ var (
 	mizSkills = []string{"Average", "Good", "High", "Excellent"}
 )
 
-// ---- Écriture en Lua -------------------------------------------------------
+// ---- Writing Lua -----------------------------------------------------------
 
 type tb = map[string]any
-type tl = []any // liste Lua, numérotée à partir de 1
+type tl = []any // Lua list, numbered from 1
 
 func luaDump(w *strings.Builder, v any, ind string) {
 	switch x := v.(type) {
@@ -328,7 +328,7 @@ func luaFile(name string, v any) string {
 	return w.String()
 }
 
-// ---- Fabrication -----------------------------------------------------------
+// ---- Building --------------------------------------------------------------
 
 type mizMaker struct {
 	q            mizAsk
@@ -337,13 +337,13 @@ type mizMaker struct {
 	f, to        *Airfield
 	g, gto       *mizField
 	pl           *mizPlane
-	seats        []*mizPlane // avion de chaque joueur
-	script       string      // trafic continu
-	pads         int         // places prises sur le pont
-	who          []string    // indicatif et avion de chaque place, pour le briefing
+	seats        []*mizPlane // each player's aircraft
+	script       string      // continuous traffic
+	pads         int         // spots taken on the deck
+	who          []string    // callsign and aircraft of each slot, for the briefing
 	rel          *reliefMap
 	unit, group  int
-	air, copter  map[string]tl // par camp
+	air, copter  map[string]tl // per side
 	ships, cars  map[string]tl
 	zones        tl
 	used         map[int]map[int]bool
@@ -353,14 +353,14 @@ type mizMaker struct {
 	boat         int // unitId
 	bx, by, bhdg float64
 	blat, blon   float64
-	wps          []mizWp // points à survoler, avant l'arrivée
+	wps          []mizWp // points to overfly, before arrival
 	tankMhz      float64
 }
 
 type mizWp struct {
 	name     string
 	lat, lon float64
-	alt      float64 // mètres, 0 : altitude de croisière
+	alt      float64 // metres, 0: cruise altitude
 }
 
 func inRange[T int | float64](v, a, b, def T) T {
@@ -370,14 +370,14 @@ func inRange[T int | float64](v, a, b, def T) T {
 	return max(a, min(b, v))
 }
 
-// offset donne le point à dist milles dans la direction vraie az.
+// offset returns the point dist miles away in true direction az.
 func offset(lat, lon, az, dist float64) (float64, float64) {
 	d := dist / 60
 	la := lat + d*math.Cos(az*rad)
 	return la, lon + d*math.Sin(az*rad)/math.Cos((lat+la)/2*rad)
 }
 
-// top est le relief le plus haut sur une ligne, en mètres. in : dans la carte.
+// top is the highest terrain along a line, in metres. in: inside the map.
 func (k *mizMaker) top(lat, lon, az, dist float64) (h float64, in bool) {
 	if k.rel == nil {
 		return 0, true
@@ -393,7 +393,7 @@ func (k *mizMaker) top(lat, lon, az, dist float64) (h float64, in bool) {
 	return h, true
 }
 
-// open cherche la direction la plus dégagée autour d'un point, loin de avoid.
+// open finds the clearest direction around a point, away from avoid.
 func (k *mizMaker) open(lat, lon, dist float64, avoid ...float64) float64 {
 	best, score := 0.0, math.Inf(1)
 	for az := 0.0; az < 360; az += 15 {
@@ -422,7 +422,7 @@ func other(side string) string {
 	return "red"
 }
 
-// spots prend n places libres, assez grandes, groupées.
+// spots takes n free spots, large enough, close together.
 func (k *mizMaker) spots(g *mizField, p *mizPlane, n int) []mizSpot {
 	busy := k.used[g.ID]
 	if busy == nil {
@@ -440,14 +440,14 @@ func (k *mizMaker) spots(g *mizField, p *mizPlane, n int) []mizSpot {
 		}
 		if s.W == 0 || s.L == 0 {
 			if p.W > 16 {
-				continue // taille inconnue : petits avions seulement
+				continue // unknown size: small aircraft only
 			}
 		} else if s.W < p.W || s.L < p.L || s.H > 0 && s.H < p.Z {
 			continue
 		}
 		l = append(l, s)
 	}
-	// Les places découvertes et les plus justes d'abord, pour garder les grandes.
+	// Open-air spots and the tightest fits first, to keep the large ones.
 	rank := func(s mizSpot) float64 { return float64(s.Kind&4)*100 + math.Floor(s.W/10) }
 	sort.SliceStable(l, func(i, j int) bool { return rank(l[i]) < rank(l[j]) })
 	if len(l) > n {
@@ -471,7 +471,7 @@ func wrapped(n int, id string, p tb) tb {
 	return tb{"number": n, "auto": false, "id": "WrappedAction", "enabled": true, "params": tb{"action": tb{"id": id, "params": p}}}
 }
 
-// point écrit une étape de route.
+// point writes a route waypoint.
 func mizPoint(typ, action string, x, y, alt, speed float64, tasks tl) tb {
 	if tasks == nil {
 		tasks = tl{}
@@ -493,7 +493,7 @@ type mizFlight struct {
 	calls                   []string
 	n                       int
 	pts                     tl
-	at                      [][3]float64 // x, y, altitude de chaque avion
+	at                      [][3]float64 // x, y, altitude of each aircraft
 	hdg                     float64      // radians
 	park                    []mizSpot
 	ship                    int
@@ -503,7 +503,7 @@ type mizFlight struct {
 	mhz                     float64
 	delay                   float64
 	radio                   tb
-	first                   int // premier unitId réservé, sinon 0
+	first                   int // first reserved unitId, otherwise 0
 	gid                     int
 }
 
@@ -559,7 +559,7 @@ func (k *mizMaker) fly(f mizFlight) {
 	}
 }
 
-// mixed est une table Lua à clés entières et nommées, comme les indicatifs.
+// mixed is a Lua table with both integer and named keys, like callsigns.
 type mixed struct {
 	s tb
 	n map[int]any
@@ -580,11 +580,11 @@ func band(f float64) int {
 }
 
 type mizChan struct {
-	name string // en anglais, montré dans l'éditeur et le briefing
+	name string // in English, shown in the editor and the briefing
 	f    []float64
 }
 
-// channels liste les stations d'Ogma, dans l'ordre des canaux.
+// channels lists Ogma's stations, in channel order.
 func (k *mizMaker) channels() []mizChan {
 	n := k.f.Name
 	l := []mizChan{{n + " Ground", k.f.Freqs(svcGround)}, {n + " Tower", k.f.Freqs(svcTower)}, {n + " Approach", k.f.Freqs(svcApproach)}}
@@ -616,8 +616,8 @@ func (k *mizMaker) channels() []mizChan {
 	return l
 }
 
-// radios remplit les canaux préréglés de l'avion, chaque radio dans ses bandes.
-// Sans cela, il garde ceux de DCS.
+// radios fills the aircraft's preset channels, each radio within its bands.
+// Without this, it keeps the DCS ones.
 func (k *mizMaker) radios(pl *mizPlane, l []mizChan) (tb, map[string]string) {
 	where := map[string]string{}
 	out := map[int]any{}
@@ -667,7 +667,7 @@ func (k *mizMaker) radios(pl *mizPlane, l []mizChan) (tb, map[string]string) {
 	return tb{"r": out}, where
 }
 
-// ---- Contenu ---------------------------------------------------------------
+// ---- Contents --------------------------------------------------------------
 
 func (k *mizMaker) check() error {
 	q := &k.q
@@ -752,7 +752,7 @@ func (k *mizMaker) check() error {
 	}
 	for _, v := range []*float64{&q.Az, &q.FoeAz, &q.NfAz} {
 		if *v < 0 || *v > 360 {
-			*v = -1 // au choix d'Ogma
+			*v = -1 // left to Ogma
 		}
 	}
 	return nil
@@ -764,7 +764,7 @@ func hdgTo(x1, y1, x2, y2 float64) float64 {
 	return math.Mod(math.Atan2(y2-y1, x2-x1)+2*math.Pi, 2*math.Pi)
 }
 
-// carrier place le navire dans l'eau libre la plus proche, face au vent.
+// carrier places the ship in the nearest open water, facing the wind.
 func (k *mizMaker) carrier() error {
 	if k.q.Boat == "" {
 		return nil
@@ -901,7 +901,7 @@ func (k *mizMaker) support() {
 		a2, o2 := offset(lat, lon, az, dist+20)
 		x, y := k.put(a1, o1)
 		x2, y2 := k.put(a2, o2)
-		v := q.TankKt * kt * math.Sqrt(1.225/(1.225*math.Exp(-alt/9000))) // vitesse vraie
+		v := q.TankKt * kt * math.Sqrt(1.225/(1.225*math.Exp(-alt/9000))) // true airspeed
 		k.group++
 		k.unit++
 		f := 1088 + float64(q.TankCh) - 1
@@ -910,7 +910,7 @@ func (k *mizMaker) support() {
 		}
 		tasks := tl{tb{"number": 1, "auto": true, "id": "Tanker", "enabled": true, "params": tb{}},
 			wrapped(2, "ActivateBeacon", tb{"type": 4, "AA": false, "callsign": "TKR", "modeChannel": "Y", "channel": q.TankCh, "system": 5, "unitId": k.unit, "bearing": true, "frequency": f * 1e6})}
-		if q.Flow { // la partie dure : il reste en l'air
+		if q.Flow { // the hard part: it stays airborne
 			tasks = append(tasks, wrapped(3, "SetUnlimitedFuel", tb{"value": true}))
 		}
 		o := k.orbit(1, alt, v)
@@ -923,7 +923,7 @@ func (k *mizMaker) support() {
 	}
 }
 
-// named ajoute la marque de la campagne à un nom de groupe.
+// named adds the campaign tag to a group name.
 func (q *mizAsk) named(s string) string {
 	if q.tag == "" {
 		return s
@@ -966,7 +966,7 @@ func (k *mizMaker) foes() {
 		if q.FoeArmed {
 			t1 = tl{tb{"number": 1, "auto": true, "key": "CAP", "id": "EngageTargets", "enabled": true, "params": tb{"targetTypes": tl{"Air"}, "priority": 0}}}
 		} else {
-			t1 = tl{wrapped(1, "Option", tb{"name": 0, "value": 4})} // ne tire pas
+			t1 = tl{wrapped(1, "Option", tb{"name": 0, "value": 4})} // does not shoot
 		}
 		if q.FoeCum {
 			t2 = tl{k.orbit(1, alt, v)}
@@ -1000,7 +1000,7 @@ func (k *mizMaker) zone(name string, lat, lon, r float64, c tl) {
 func (k *mizMaker) areas() {
 	q := &k.q
 	if q.Range {
-		// Le terrain le plus plat, à terre, autour de la distance voulue.
+		// The flattest ground, on land, around the requested distance.
 		best, bl, bo, bd := math.Inf(1), 0.0, 0.0, 0.0
 		for az := 0.0; az < 360; az += 10 {
 			if q.strike != nil && math.Abs(angDiff(az, q.strike.Az)) > 60 {
@@ -1070,7 +1070,7 @@ func (k *mizMaker) areas() {
 	}
 }
 
-// traffic ajoute les avions IA.
+// traffic adds the AI aircraft.
 func (k *mizMaker) traffic() {
 	q := &k.q
 	types := mizKinds[q.Kind]
@@ -1093,7 +1093,7 @@ func (k *mizMaker) traffic() {
 		}
 		return max(alt, h+500), v
 	}
-	// Où mènent les départs : les trois terrains les plus proches au-delà de 25 NM.
+	// Where departures go: the three nearest airfields beyond 25 NM.
 	type goal struct {
 		g *mizField
 		f *Airfield
@@ -1124,11 +1124,11 @@ func (k *mizMaker) traffic() {
 	for i := range q.Dep + q.Loc {
 		p, c, n := next()
 		s := k.spots(k.g, p, 1)
-		for try := 1; s == nil && try < len(types); try++ { // trop grand pour ce terrain
+		for try := 1; s == nil && try < len(types); try++ { // too big for this airfield
 			p, c, n = next()
 			s = k.spots(k.g, p, 1)
 		}
-		if s == nil && len(taken) > 0 { // trafic continu : les places resservent, une fois libres
+		if s == nil && len(taken) > 0 { // continuous traffic: spots are reused once free
 			for _, n := range taken {
 				delete(k.used[k.g.ID], n)
 			}
@@ -1178,8 +1178,8 @@ func (k *mizMaker) traffic() {
 	}
 }
 
-// flow prépare le trafic continu : une réserve de vols dans un script de la
-// mission, qui les fait partir et arriver sans fin.
+// flow prepares the continuous traffic: a pool of flights in a mission script that
+// makes them depart and arrive endlessly.
 func (k *mizMaker) flow() {
 	q := &k.q
 	q.Arr, q.Dep, q.Loc = 10, 8, 2
@@ -1201,7 +1201,7 @@ func (k *mizMaker) flow() {
 	k.say("Trafic", fmt.Sprintf(k.tr("continu, un mouvement toutes les %.0f minutes, %d avions au plus"), q.Every, q.Most))
 }
 
-// players place les avions des joueurs.
+// players places the players' aircraft.
 func (k *mizMaker) players() error {
 	q := &k.q
 	skill := "Client"
@@ -1212,7 +1212,7 @@ func (k *mizMaker) players() error {
 	el := k.f.ElevFt * ft
 	var where map[string]string
 	for g, i := 0, 0; i < len(k.seats); g++ {
-		// Un vol : jusqu'à quatre avions du même type.
+		// One flight: up to four aircraft of the same type.
 		pl, n := k.seats[i], 1
 		for n < 4 && i+n < len(k.seats) && k.seats[i+n] == pl {
 			n++
@@ -1352,7 +1352,7 @@ func (k *mizMaker) weather() (tb, error) {
 	}
 	k.say("Météo", sky)
 	k.say("Visibilité", vis)
-	// Vent en cap magnétique, comme à la radio.
+	// Wind as a magnetic heading, as on the radio.
 	d := norm360(math.Round((q.Wind[0].Dir-k.f.MagVar)/10) * 10)
 	if d == 0 {
 		d = 360
@@ -1362,7 +1362,7 @@ func (k *mizMaker) weather() (tb, error) {
 	return w, nil
 }
 
-// Camps de DCS, tels que l'éditeur les écrit.
+// DCS coalitions, as the editor writes them.
 var mizSides = map[string][]int{
 	"blue": {21, 11, 8, 80, 28, 26, 13, 5, 16, 6, 15, 20, 12, 40, 45, 9, 46, 10, 3, 4, 1, 2},
 	"red":  {18, 24, 27, 81, 34, 37, 19, 38, 0, 43, 47, 68},
@@ -1385,7 +1385,7 @@ func makeMiz(q mizAsk, tr func(string) string) (file []byte, brief string, notes
 	}
 	k.tankMhz = 133
 	if !slices.ContainsFunc(k.seats, func(p *mizPlane) bool { return !p.uhf() }) {
-		k.tankMhz = 253 // chaque joueur a une radio UHF
+		k.tankMhz = 253 // every player has a UHF radio
 	}
 	seats := map[string]string{"froid": "Parking, moteurs éteints", "chaud": "Parking, moteurs en marche", "piste": "Aligné sur la piste", "vol": "Déjà en vol", "bateau": "Pont du porte-avions"}
 	if q0.Host {
@@ -1408,7 +1408,7 @@ func makeMiz(q mizAsk, tr func(string) string) (file []byte, brief string, notes
 	k.support()
 	k.foes()
 	k.areas()
-	// Les joueurs choisissent leur parking avant le trafic IA.
+	// Players choose their parking spot before the AI traffic.
 	held := k.brief
 	k.brief = nil
 	if err = k.players(); err != nil {
@@ -1551,8 +1551,8 @@ type mizMade struct {
 	b    []byte
 }
 
-// createMission fabrique la mission et la range dans Parties enregistrées, sans
-// jamais remplacer un fichier.
+// createMission builds the mission and stores it in Saved Games, never replacing a
+// file.
 func (a *App) createMission(q mizAsk) (map[string]any, error) {
 	a.mu.Lock()
 	lang := a.uiLang()
@@ -1570,7 +1570,7 @@ func (a *App) createMission(q mizAsk) (map[string]any, error) {
 	l := dcsProfiles()
 	sort.SliceStable(l, func(i, j int) bool {
 		if a, b := dedicated(l[i]), dedicated(l[j]); a != b {
-			return b // le DCS où l'on vole d'abord
+			return b // the DCS you actually fly in goes first
 		}
 		return mizUsed(l[i]).After(mizUsed(l[j]))
 	})
@@ -1580,7 +1580,7 @@ func (a *App) createMission(q mizAsk) (map[string]any, error) {
 			return nil, err
 		}
 		v["path"], v["file"] = path, filepath.Base(path)
-		// Serveur dédié sur ce PC : il lit son propre dossier de missions.
+		// Dedicated server on this PC: it reads its own missions folder.
 		if q.Host || q.Seats > 1 {
 			for _, d := range l[1:] {
 				if dedicated(d) {
@@ -1597,12 +1597,12 @@ func (a *App) createMission(q mizAsk) (map[string]any, error) {
 	return v, nil
 }
 
-// dedicated reconnaît le profil d'un serveur dédié.
+// dedicated recognises a dedicated server's profile.
 func dedicated(profile string) bool {
 	return strings.Contains(strings.ToLower(filepath.Base(profile)), "server")
 }
 
-// writeMission range la mission dans un profil DCS, sous un nom encore libre.
+// writeMission stores the mission in a DCS profile, under a name still free.
 func writeMission(profile, base string, b []byte) (string, error) {
 	dir := filepath.Join(profile, "Missions")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -1632,7 +1632,7 @@ func writeMission(profile, base string, b []byte) (string, error) {
 	}
 }
 
-// mizUsed : le profil DCS le plus récemment utilisé reçoit la mission.
+// mizUsed: the most recently used DCS profile gets the mission.
 func mizUsed(dir string) time.Time {
 	for _, n := range []string{"Logs/dcs.log", "Config/options.lua"} {
 		if st, err := os.Stat(filepath.Join(dir, n)); err == nil {
@@ -1642,7 +1642,7 @@ func mizUsed(dir string) time.Time {
 	return time.Time{}
 }
 
-// createLists donne à la page tout ce qui se choisit.
+// createLists gives the page everything that can be chosen.
 func createLists() map[string]any {
 	t := mizAll()
 	maps := map[string]any{}
@@ -1650,7 +1650,7 @@ func createLists() map[string]any {
 		type row struct {
 			N       string  `json:"n"`
 			P       int     `json:"p"`
-			W       float64 `json:"w"` // plus grande place d'avion
+			W       float64 `json:"w"` // largest airplane spot
 			La, Lo  float64
 			Country string `json:"z"`
 		}

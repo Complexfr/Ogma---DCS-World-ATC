@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// Le terrain consulté suit le vol, et la fenêtre de DCS montre le même.
+// The airfield being looked up follows the flight, and the DCS window shows the same one.
 func TestLook(t *testing.T) {
 	a := newApp(t.TempDir())
 	a.cfg.Source, a.cfg.UI = "dcs", "fr"
@@ -22,14 +22,14 @@ func TestLook(t *testing.T) {
 		t.Helper()
 		a.cfg.Look = look
 		if n := a.lookF().Name; n != name {
-			t.Errorf("%q : %s, attendu %s", look, n, name)
+			t.Errorf("%q: %s, want %s", look, n, name)
 		}
 		s := strings.Join(a.panelBody(now), "\n")
 		if !strings.Contains(s, name) || !strings.Contains(s, "Tour "+mhz(a.lookF().Freqs(svcTower)[:1])) {
-			t.Errorf("fenêtre de DCS, %s :\n%s", name, s)
+			t.Errorf("DCS window, %s:\n%s", name, s)
 		}
 	}
-	want(lookDep, "Batumi") // rien de connu : le terrain que suit l'ATC
+	want(lookDep, "Batumi") // nothing known: the airfield ATC follows
 	at(kob, 1)
 	want(lookDep, "Kobuleti")
 	at(kut, 3000)

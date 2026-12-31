@@ -15,8 +15,8 @@ import (
 	"unicode/utf8"
 )
 
-// Partage : les réglages communs à une escadrille dans un seul fichier. Rien de
-// personnel n'y entre : ni indicatif, ni nom, ni touches, ni son, ni mot de passe.
+// Sharing: the settings common to a squadron in a single file. Nothing personal
+// goes into it: no callsign, name, keys, sound or password.
 
 //go:embed assets/share.html
 var shareHTML []byte
@@ -30,7 +30,7 @@ const (
 type shareFile struct {
 	Ogma      string          `json:"ogma"`
 	Version   string          `json:"version"`
-	Theatre   string          `json:"theatre,omitempty"` // terrain choisi, "Carte|Terrain"
+	Theatre   string          `json:"theatre,omitempty"` // selected airfield, "Map|Airfield"
 	Lang      string          `json:"lang,omitempty"`
 	SrsAddr   string          `json:"srsAddr,omitempty"`
 	Real      map[string]bool `json:"realisme,omitempty"`
@@ -48,7 +48,7 @@ type shareRaid struct {
 	TOT  time.Time `json:"tot"`
 }
 
-// Réglages de réalisme : ceux qui changent le jeu de tous, pas le confort de chacun.
+// Realism settings: those that change the game for everyone, not each player's comfort.
 var realNames = []struct{ key, name string }{
 	{"realFreq", "Chaque position n'entend que sa fréquence"},
 	{"range", "Portée radio réaliste"},
@@ -66,7 +66,7 @@ type sharePart struct {
 	Warn string   `json:"warn,omitempty"`
 }
 
-// shareAll rassemble tout ce qui peut se partager.
+// shareAll gathers everything that can be shared.
 func (a *App) shareAll() shareFile {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -82,7 +82,7 @@ func (a *App) shareAll() shareFile {
 		s.Lang = "en"
 	}
 	if host, _, err := net.SplitHostPort(s.SrsAddr); err != nil || host == "127.0.0.1" || host == "localhost" {
-		s.SrsAddr = "" // ton propre PC : inutile aux autres
+		s.SrsAddr = "" // your own PC: useless to others
 	}
 	if n := c.Auth; n.Table != "" || n.Ramrod != "" || n.Sign != "" {
 		s.Auth = &n
@@ -101,7 +101,7 @@ func (a *App) shareAll() shareFile {
 	return s
 }
 
-// keep ne garde que les parties choisies.
+// keep keeps only the selected parts.
 func (s shareFile) keep(parts map[string]bool) shareFile {
 	o := shareFile{Ogma: s.Ogma, Version: s.Version}
 	if parts["terrain"] {
@@ -148,7 +148,7 @@ func onGlobe(lat, lon float64) bool {
 	return math.Abs(lat) <= 90 && math.Abs(lon) <= 180 && lat == lat && lon == lon
 }
 
-// readShare lit un fichier reçu et écarte ce qui n'est pas valable.
+// readShare reads a received file and drops what is not valid.
 func readShare(b []byte) (s shareFile, err error) {
 	if len(b) > shareMax {
 		return s, errors.New("ce fichier est trop gros")
@@ -214,7 +214,7 @@ func readShare(b []byte) (s shareFile, err error) {
 	return s, nil
 }
 
-// parts décrit le contenu, pour la page.
+// parts describes the contents, for the page.
 func (s shareFile) parts() []sharePart {
 	l := []sharePart{}
 	add := func(k, n string, w string, info ...string) { l = append(l, sharePart{k, n, info, w}) }
@@ -259,8 +259,8 @@ func (s shareFile) parts() []sharePart {
 	return l
 }
 
-// shareApply met en place les parties choisies d'un fichier reçu. Les fichiers
-// remplacés sont gardés avec le suffixe .bak.
+// shareApply applies the selected parts of a received file. Replaced files are
+// kept with the .bak suffix.
 func (a *App) shareApply(s shareFile) (notes []string, err error) {
 	back := func(n string) error {
 		p := filepath.Join(a.dir, n)
@@ -325,7 +325,7 @@ func (a *App) shareApply(s shareFile) (notes []string, err error) {
 	defer a.mu.Unlock()
 	if s.Auth != nil {
 		n := *s.Auth
-		n.On = a.cfg.Auth.On // chacun choisit s'il veut être interrogé
+		n.On = a.cfg.Auth.On // each player chooses whether to be challenged
 		if err := a.setAuth(n); err != nil {
 			return nil, err
 		}

@@ -6,19 +6,20 @@ import (
 	"time"
 )
 
-// Portée radio : horizon radio (terre 4/3) et relief entre l'antenne et l'avion.
-// Le relief est le point haut de mailles de 5 km : seule une gêne franche coupe.
+// Radio range: radio horizon (4/3 earth) and terrain between the antenna and the
+// aircraft. Terrain is the highest point of 5 km cells: only a clear obstruction
+// cuts the signal.
 
 const (
-	sigWeak    = 0.7       // en dessous : souffle et coupures
-	earthRad   = 8495000.0 // mètres, avec la réfraction
-	nearRadio  = 10 * nm   // toujours entendu autour du terrain
-	blockWeak  = 300.0     // pieds au-dessus de la ligne de vue
+	sigWeak    = 0.7       // below: static and dropouts
+	earthRad   = 8495000.0 // metres, with refraction
+	nearRadio  = 10 * nm   // always heard around the airfield
+	blockWeak  = 300.0     // feet above the line of sight
 	blockTotal = 1200.0
 )
 
-// antenna donne la position et l'altitude (pieds) de l'antenne d'une position.
-// Sans position connue, ok est faux.
+// antenna returns the location and altitude (feet) of a station's antenna. Without
+// a known location, ok is false.
 func (e *Engine) antenna(svc string) (at Vec, ground, alt float64, ok bool) {
 	elev := e.F.ElevFt
 	switch svc {
@@ -56,7 +57,7 @@ func (e *Engine) groundFt(p Vec) float64 {
 	return 0
 }
 
-// signal dit comment une position te reçoit : 1 très bien, 0 pas du tout.
+// signal tells how well a station receives you: 1 very well, 0 not at all.
 func (e *Engine) signal(svc string) float64 {
 	o := e.Tr.Own
 	if o == nil || svc == svcGuard {
@@ -65,8 +66,8 @@ func (e *Engine) signal(svc string) float64 {
 	at, ground, alt, ok := e.antenna(svc)
 	if !ok {
 		if svc == svcAwacs || routeSvc(svc) {
-			// Relais nombreux, ou antenne très haute : seul un vol sous les
-			// crêtes voisines gêne la liaison.
+			// Many relays, or a very high antenna: only flying below the nearby ridges affects
+			// the link.
 			if top, _, in := e.F.around(o.Pos, 8*nm); in && !o.Ground && o.AltFt < top-1500 {
 				return 0.4
 			}
@@ -101,7 +102,7 @@ func (e *Engine) signal(svc string) float64 {
 	return q
 }
 
-// reached dit si la liaison existe ; toujours vraie sans la portée réaliste.
+// reached tells whether the link exists; always true without realistic range.
 func (e *Engine) inReach(svc string) bool {
 	if !e.Range || !e.onAir {
 		return true
@@ -114,7 +115,7 @@ func (e *Engine) inReach(svc string) bool {
 
 const tooFar = "hors de portée radio : monte ou rapproche-toi"
 
-// weakNote prévient une fois de temps en temps que la liaison est mauvaise.
+// weakNote warns once in a while that the link is poor.
 func (e *Engine) weakNote(p *Pilot, svc string) {
 	if e.Range && e.signal(svc) < sigWeak && e.once(p, "weak", 5*time.Minute) {
 		p.pre += "you are weak and broken, "
@@ -128,7 +129,7 @@ func (e *Engine) readability(p *Pilot) string {
 	return "read you five by five"
 }
 
-// weaken ajoute le souffle et les coupures d'une liaison faible.
+// weaken adds the static and dropouts of a weak link.
 func weaken(x []float32, rate int, q, vol float64) []float32 {
 	if q >= sigWeak || rate == 0 {
 		return x

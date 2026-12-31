@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-// recFlight fait voler et parler un pilote dans l'App, à temps accéléré.
+// recFlight makes a pilot fly and talk in the App, in accelerated time.
 type recFlight struct {
 	a   *App
 	s   *Sim
@@ -72,12 +72,12 @@ func TestRerun(t *testing.T) {
 	}
 	res := rerun(ev)
 	rep := res.against(old)
-	t.Log(len(ev), "évènements,", st.Size(), "octets,", rep.Same, "identiques,", len(old.Auto), "messages spontanés")
+	t.Log(len(ev), "events,", st.Size(), "bytes,", rep.Same, "identical,", len(old.Auto), "unprompted messages")
 	for _, d := range rep.Diffs {
-		t.Errorf("%s | %s\n  vol   %s\n  rejeu %s", d.Verdict, d.Said, d.Old, d.New)
+		t.Errorf("%s | %s\n  flight %s\n  replay %s", d.Verdict, d.Said, d.Old, d.New)
 	}
 
-	// Une version précédente qui répondait moins bien, ou mieux.
+	// A previous version that answered worse, or better.
 	worse := res
 	worse.Version, worse.Msgs = "0.1.0", append([]recMsg{}, res.Msgs...)
 	worse.Msgs[0].Got, worse.Msgs[0].Kind = []string{"Colt 1-1, say again."}, gotLost
@@ -96,12 +96,12 @@ func TestRerun(t *testing.T) {
 		t.Error(s)
 	}
 	if rerunNeeded(r.a.dir, "") {
-		t.Error("à rejouer encore")
+		t.Error("still to replay")
 	}
 }
 
-// oldRec refait un enregistrement à partir d'un vol d'avant la 0.38.0 : sa
-// trajectoire et sa transcription. Les fréquences sont déduites des réponses.
+// oldRec rebuilds a recording from a flight older than 0.38.0: its track and its
+// transcript. Frequencies are deduced from the answers.
 func oldRec(f *Flight, r *Trail) []recEvent {
 	first, _ := nearestOn(r.Map, r.Own[0][1], r.Own[0][2])
 	sec := func(s string) float64 {
@@ -130,7 +130,7 @@ func oldRec(f *Flight, r *Trail) []recEvent {
 	plane := func(k, id, typ string, t, lat, lon, alt float64) recEvent {
 		b, d := nearestOn(r.Map, lat, lon)
 		g := 0.0
-		if d < 3000 && alt-b.ElevFt < 60 { // l'altitude du terrain est approchée
+		if d < 3000 && alt-b.ElevFt < 60 { // the airfield elevation is approximate
 			g = 1
 		}
 		return recEvent{K: k, T: t, ID: id, Type: typ, P: []float64{lat, lon, alt * ft, g}}
@@ -190,57 +190,63 @@ func oldRec(f *Flight, r *Trail) []recEvent {
 	return append([]recEvent{{K: "env", Env: env}}, l...)
 }
 
-// TestVols rejoue les vrais vols gardés hors du dépôt : OGMA_VOLS=dossier.
-// Un vol déjà rejoué par une autre version est comparé à elle.
-func TestVols(t *testing.T) {
-	dir := os.Getenv("OGMA_VOLS")
+// TestRecordedFlights replays the real flights kept outside the repository: OGMA_FLIGHTS=folder.
+// A flight already replayed by another version is compared with it.
+func TestRecordedFlights(t *testing.T) {
+	dir := os.Getenv("OGMA_FLIGHTS")
 	if dir == "" {
-		t.Skip("OGMA_VOLS absent")
+		t.Skip("OGMA_FLIGHTS missing")
+	}
+	name := func(id, ext string) string { // recordings made up to 0.47.1 have their old names
+		if f := filepath.Join(dir, id+oldExts[ext]); exists(f) {
+			return f
+		}
+		return filepath.Join(dir, id+ext)
 	}
 	l, _ := filepath.Glob(filepath.Join(dir, "*.json"))
 	sort.Strings(l)
 	for _, f := range l {
 		id := strings.TrimSuffix(filepath.Base(f), ".json")
-		ev, err := readRec(filepath.Join(dir, id+".enreg"))
+		ev, err := readRec(name(id, ".rec"))
 		if err != nil {
 			var fl Flight
 			var tr Trail
 			b, _ := os.ReadFile(f)
-			c, err := os.ReadFile(filepath.Join(dir, id+".trajet"))
+			c, err := os.ReadFile(name(id, ".trail"))
 			if err != nil || json.Unmarshal(b, &fl) != nil || json.Unmarshal(c, &tr) != nil {
-				t.Log(id, ": sans trajectoire")
+				t.Log(id, ": no track")
 				continue
 			}
 			ev = oldRec(&fl, &tr)
 		}
 		res := rerun(ev)
 		base := flown(ev)
-		if r, ok := readRerun(filepath.Join(dir, id+".rejoue")); ok {
+		if r, ok := readRerun(name(id, ".rerun")); ok {
 			base = r.Result
 		}
 		rep := res.against(base)
-		t.Logf("%s : %d messages, %d identiques, comparé à %s", id, len(res.Msgs), rep.Same, base.Version)
+		t.Logf("%s: %d messages, %d identical, compared with %s", id, len(res.Msgs), rep.Same, base.Version)
 		for i, x := range res.Auto {
-			t.Logf("  spontané à %d s : %s", res.when[i], x)
+			t.Logf("  unprompted at %d s: %s", res.when[i], x)
 		}
 		for _, d := range rep.Diffs {
 			if d.Said == "" {
 				continue
 			}
-			t.Logf("  %s s [%s] %s\n      avant  %s\n      après  %s", strconv.Itoa(int(d.T)), d.Verdict, d.Said, d.Old, d.New)
+			t.Logf("  %s s [%s] %s\n      before %s\n      after  %s", strconv.Itoa(int(d.T)), d.Verdict, d.Said, d.Old, d.New)
 			if d.Verdict == "moins bien" && base.Version != "avant" {
-				t.Errorf("moins bien compris : %s", d.Said)
+				t.Errorf("understood less well: %s", d.Said)
 			}
 		}
-		if os.Getenv("OGMA_ECRIRE") != "" {
+		if os.Getenv("OGMA_WRITE") != "" {
 			b, _ := json.Marshal(recReport{Result: res})
-			os.WriteFile(filepath.Join(dir, id+".rejoue"), b, 0o644)
+			os.WriteFile(name(id, ".rerun"), b, 0o644)
 		}
 	}
 }
 
-// Trois Su-25 décollent l'un derrière l'autre. L'ATC ne doit pas
-// alerter le leader sur ses propres ailiers pendant le rassemblement.
+// Three Su-25s take off one behind the other. ATC must not alert the leader about
+// their own wingmen during the join-up.
 func TestTrailDeparture(t *testing.T) {
 	r := newRig(t, "far")
 	o := r.e.Tr.Own
@@ -249,11 +255,11 @@ func TestTrailDeparture(t *testing.T) {
 	w := &Track{ID: "w", Type: o.Type, Pos: o.Pos.Sub(dirVec(o.Trk).Mul(2.5 * nm)), AltFt: o.AltFt, GS: o.GS + 60, Trk: o.Trk, Seen: r.now, gndAt: r.now.Add(-100 * time.Second)}
 	r.e.Tr.Others["w"] = w
 	if !r.e.wingmen(r.p)["w"] {
-		t.Error("ailier qui rejoint non reconnu")
+		t.Error("joining wingman not recognised")
 	}
 	w.gndAt = r.now.Add(-20 * time.Minute)
 	if r.e.wingmen(r.p)["w"] {
-		t.Error("avion étranger pris pour un ailier")
+		t.Error("unrelated aircraft taken for a wingman")
 	}
 }
 
@@ -262,6 +268,6 @@ func TestShipsAfterCallsign(t *testing.T) {
 	p := e.Pilot("own", "Nomad 1-1")
 	e.Hear(p, "Ramid David Tower on a way one one, three ships request uh line up on a way zero nine.")
 	if p.Flight != 3 {
-		t.Error("patrouille de", p.Flight)
+		t.Error("flight of", p.Flight)
 	}
 }

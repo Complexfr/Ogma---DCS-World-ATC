@@ -14,8 +14,8 @@ var msgs struct {
 	miss map[string]string
 }
 
-// heardMsg relève les messages des stations sans terrain pendant les essais :
-// tous doivent avoir leur traduction.
+// heardMsg collects the messages of stations without an airfield during the tests:
+// all must have their translation.
 func heardMsg(p *Pilot, s string) {
 	if p == nil || p.Svc == "" || !sideSvc(p.Svc) {
 		return
@@ -26,18 +26,19 @@ func heardMsg(p *Pilot, s string) {
 		msgs.miss = map[string]string{}
 	}
 	toFrench(s, p.Callsign, func(x string) {
-		if sideNames[p.Svc] != x && !reExact.MatchString(x) {
+		slip := strings.HasPrefix(s, x+", correction, ") // wrong callsign said on purpose
+		if sideNames[p.Svc] != x && !reExact.MatchString(x) && !slip {
 			msgs.miss[x] = s
 		}
 	})
 }
 
 func TestMain(m *testing.M) {
-	savedGames = func() []string { return nil } // jamais les Parties enregistrées de ce PC
+	savedGames = func() []string { return nil } // never this PC's Saved Games
 	code := m.Run()
 	var l []string
 	for x, s := range msgs.miss {
-		l = append(l, fmt.Sprintf("    _test.go: pas de français pour %q dans %q", x, s))
+		l = append(l, fmt.Sprintf("    _test.go: no French for %q in %q", x, s))
 	}
 	sort.Strings(l)
 	if len(l) > 0 {
@@ -47,7 +48,7 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
-// Demandes françaises aux stations sans terrain : la bonne intention.
+// French requests to stations without an airfield: the right intent.
 func TestFrenchSide(t *testing.T) {
 	for _, l := range strings.Split(strings.TrimSpace(`
 awacs|dope|Magic, Colt 1-1, menace la plus proche
@@ -117,7 +118,7 @@ boat|cancel|Tour porte-avions, Colt 1-1, annule appontage`), "\n") {
 			t.Errorf("%s : %q -> %q : %s", c[0], c[2], x, in)
 		}
 	}
-	// L'anglais reste compris quand l'ATC parle français.
+	// English is still understood when ATC speaks French.
 	for _, svc := range sideSvcs {
 		for _, o := range ordersOf(svc) {
 			for _, s := range o.say {
@@ -126,7 +127,7 @@ boat|cancel|Tour porte-avions, Colt 1-1, annule appontage`), "\n") {
 					x = s.text
 				}
 				if in := pickOrder(ordersOf(svc), plainText(x), 0.3); in != pickOrder(ordersOf(svc), s.text, 0.3) {
-					t.Errorf("%s : anglais %q -> %q : %s", svc, s.text, x, in)
+					t.Errorf("%s: English %q -> %q: %s", svc, s.text, x, in)
 				}
 			}
 		}

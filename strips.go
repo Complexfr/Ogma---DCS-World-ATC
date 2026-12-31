@@ -5,8 +5,8 @@ import (
 	"time"
 )
 
-// Terrains à plusieurs pistes : Ogma n'en utilise qu'une à la fois, choisie par
-// le pilote, le réglage ou le vent.
+// Airfields with several runways: Ogma uses only one at a time, chosen by the
+// pilot, the setting or the wind.
 
 func (a *Airfield) runwayNames() (l []string) {
 	for _, s := range a.Strips {
@@ -15,7 +15,7 @@ func (a *Airfield) runwayNames() (l []string) {
 	return
 }
 
-// setStrip change de piste sans toucher aux contacts en cours.
+// setStrip changes runway without touching the contacts in progress.
 func (e *Engine) setStrip(f *Airfield) {
 	old := e.F
 	if f == nil || f == old || f.main() != old.main() {
@@ -46,7 +46,7 @@ func (e *Engine) setStrip(f *Airfield) {
 			p.stand = &v
 		}
 		p.hold, p.cross = nil, nil
-		if p.Rwy != "" && f.Runway(p.Rwy) == "" { // la piste du pilote n'existe plus ici
+		if p.Rwy != "" && f.Runway(p.Rwy) == "" { // the pilot's runway no longer exists here
 			p.Rwy, p.Vector = "", false
 		}
 	}
@@ -56,8 +56,8 @@ func (e *Engine) setStrip(f *Airfield) {
 	e.F, e.Tr.F = f, f
 }
 
-// pickStrip choisit la piste selon le vent tant qu'aucune opération n'est en
-// cours : la principale, sauf si le travers y dépasse 10 noeuds.
+// pickStrip picks the runway from the wind as long as no operation is in progress:
+// the main one, unless its crosswind exceeds 10 knots.
 func (e *Engine) pickStrip() {
 	if len(e.F.Strips) < 2 || e.Force != "" {
 		return
@@ -92,14 +92,14 @@ func (e *Engine) pickStrip() {
 	e.setStrip(best)
 }
 
-// crossTraffic : un avion roule ou se pose sur une piste qui coupe la tienne.
+// crossTraffic: an aircraft is rolling or landing on a runway that crosses yours.
 func (e *Engine) crossTraffic(p *Pilot) string {
 	for _, s := range e.F.Strips {
 		if s == e.F || !e.F.crosses(s) {
 			continue
 		}
 		for _, t := range e.others(p) {
-			x := *t // dans le repère de l'autre piste
+			x := *t // in the other runway's frame
 			x.Pos = s.Local(e.F.Geo(t.Pos))
 			if x.onRunway(s) && x.GS > 30 {
 				return spokenType(t.Type) + " on crossing runway"
@@ -114,7 +114,7 @@ func (e *Engine) crossTraffic(p *Pilot) string {
 	return ""
 }
 
-// lined renvoie la piste du terrain dont tu es réellement dans l'axe.
+// lined returns the runway of the airfield you are actually lined up with.
 func (e *Engine) lined(o *Track) (*Airfield, string) {
 	var bs *Airfield
 	br, bc := "", 90.0
@@ -132,7 +132,7 @@ func (e *Engine) lined(o *Track) (*Airfield, string) {
 	return bs, br
 }
 
-// wrongStrip signale un alignement sur une autre piste que la piste autorisée.
+// wrongStrip reports a line-up with a runway other than the cleared one.
 func (e *Engine) wrongStrip(p *Pilot, o *Track, quiet bool) bool {
 	if len(e.F.Strips) < 2 || !quiet || o.Ground {
 		return false
@@ -142,7 +142,7 @@ func (e *Engine) wrongStrip(p *Pilot, o *Track, quiet bool) bool {
 		p.wrongAt = time.Time{}
 		return false
 	}
-	if p.wrongAt.IsZero() { // il peut seulement couper cet axe pour rejoindre le sien
+	if p.wrongAt.IsZero() { // it may just be crossing this centreline to join its own
 		p.wrongAt = e.Now()
 	}
 	if _, c := e.F.Rel(p.Rwy, o.Pos); math.Abs(c) < 130 || e.Now().Sub(p.wrongAt) < 9*time.Second || !e.once(p, "strip", 40e9) {

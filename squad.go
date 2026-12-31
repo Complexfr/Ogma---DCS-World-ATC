@@ -21,18 +21,18 @@ import (
 	"unicode"
 )
 
-// Escadrille : la fiche de chacun (qualifications, notes, derniers essais) sur
-// une seule page. Sans serveur ni compte : une fiche est un texte à coller, ou
-// passe toute seule entre amis, si chacun l'a choisi.
+// Squadron: everyone's card (qualifications, scores, latest attempts) on a single
+// page. No server or account: a card is a text to paste, or travels by itself with
+// friends, if each one has chosen so.
 
 //go:embed assets/squad.html
 var squadHTML []byte
 
 const (
 	cardTag  = "OGMA-FICHE:"
-	cardMax  = 4000 // caractères
+	cardMax  = 4000 // characters
 	squadMax = 60
-	cardLast = 6 // derniers essais montrés
+	cardLast = 6 // latest attempts shown
 )
 
 type cardQual struct {
@@ -56,22 +56,22 @@ type squadCard struct {
 	At      int64      `json:"t"`
 	Quals   []cardQual `json:"q"`
 	Flights int        `json:"v"`
-	Radio   float64    `json:"r"` // note radio des dix derniers vols
-	Before  float64    `json:"b"` // des dix d'avant, 0 : inconnue
+	Radio   float64    `json:"r"` // radio score of the last ten flights
+	Before  float64    `json:"b"` // of the ten before, 0: unknown
 	Last    []cardTry  `json:"l"`
 }
 
 type Squad struct {
 	path    string
 	ID      string      `json:"id"`
-	Name    string      `json:"name"`  // nom de l'escadrille
-	Me      string      `json:"me"`    // nom montré aux autres
-	Share   bool        `json:"share"` // échanger les fiches entre amis
+	Name    string      `json:"name"`  // squadron name
+	Me      string      `json:"me"`    // name shown to others
+	Share   bool        `json:"share"` // exchange cards with friends
 	Members []squadCard `json:"members"`
 }
 
 func loadSquad(dir string) *Squad {
-	s := &Squad{path: filepath.Join(dir, "escadrille.json")}
+	s := &Squad{path: dataPath(dir, "squadron.json")}
 	if b, err := os.ReadFile(s.path); err == nil && json.Unmarshal(b, s) != nil {
 		s.ID, s.Members = "", nil
 	}
@@ -86,11 +86,11 @@ func loadSquad(dir string) *Squad {
 func (s *Squad) save() {
 	b, _ := json.Marshal(s)
 	if err := replaceFile(s.path, b); err != nil {
-		log.Print("escadrille : ", err)
+		log.Print("squadron: ", err)
 	}
 }
 
-// cardText garde un texte court, sans caractère de contrôle.
+// cardText keeps a short text, without control characters.
 func cardText(t string, n int) string {
 	t = strings.Join(strings.Fields(strings.Map(func(r rune) rune {
 		if unicode.IsControl(r) || r == unicode.ReplacementChar || unicode.Is(unicode.Cf, r) {
@@ -104,7 +104,7 @@ func cardText(t string, n int) string {
 	return t
 }
 
-// myCard fait la fiche du pilote (verrou tenu).
+// myCard builds the pilot's card (lock held).
 func (a *App) myCard(now time.Time) squadCard {
 	c := squadCard{ID: a.squad.ID, Name: a.squad.Me, At: now.Unix(), Quals: []cardQual{}, Last: []cardTry{}}
 	if c.Name == "" {
@@ -126,7 +126,7 @@ func (a *App) myCard(now time.Time) squadCard {
 	return c
 }
 
-// radioMarks compte les vols dans DCS et moyenne leur note radio.
+// radioMarks counts the flights in DCS and averages their radio score.
 func (a *App) radioMarks() (n int, now, before float64) {
 	l, _ := filepath.Glob(filepath.Join(flightDir(a.dir), "*.json"))
 	slices.Sort(l)
@@ -171,7 +171,7 @@ func (c squadCard) code() string {
 	return cardTag + base64.RawURLEncoding.EncodeToString(z.Bytes())
 }
 
-// readCard lit une fiche reçue. Son contenu n'est pas sûr : tout est borné.
+// readCard reads a received card. Its contents are not trusted: everything is bounded.
 func readCard(t string, now time.Time) (c squadCard, err error) {
 	bad := errors.New("Ce texte n'est pas une fiche d'Ogma.")
 	i := strings.Index(t, cardTag)
@@ -227,7 +227,7 @@ func readCard(t string, now time.Time) (c squadCard, err error) {
 	return c, nil
 }
 
-// put range une fiche, si elle est plus récente que celle déjà là.
+// put stores a card, if it is newer than the one already there.
 func (s *Squad) put(c squadCard) error {
 	if c.ID == s.ID {
 		return errors.New("C'est ta propre fiche. Envoie-la aux autres.")
@@ -261,7 +261,7 @@ func (a *App) squadView(now time.Time) any {
 	return map[string]any{"name": s.Name, "me": me, "members": l, "quals": q, "code": me.code(), "share": a.squad.Share}
 }
 
-// squadDo exécute une action de la page.
+// squadDo runs an action from the page.
 func (a *App) squadDo(do, arg string, now time.Time) error {
 	s := a.squad
 	switch do {
@@ -287,16 +287,16 @@ func (a *App) squadDo(do, arg string, now time.Time) error {
 	return nil
 }
 
-// cardCast est la fiche donnée aux amis, refaite toutes les cinq minutes.
+// cardCast is the card given to friends, rebuilt every five minutes.
 type cardCast struct {
 	at   time.Time
 	text string
-	seen map[string]string // dernière fiche reçue de chaque ami
+	seen map[string]string // last card received from each friend
 
 	marks marks
 }
 
-// marks évite de relire tous les vols à chaque affichage.
+// marks avoids rereading all the flights on every display.
 type marks struct {
 	key         string
 	n           int
@@ -313,7 +313,7 @@ func (a *App) squadCast(now time.Time) string {
 	return a.cards.text
 }
 
-// squadHear range la fiche d'un ami, si on partage aussi la nôtre.
+// squadHear stores a friend's card, if we share ours too.
 func (a *App) squadHear(from, code string, now time.Time) {
 	if code == "" || a.squad == nil || !a.squad.Share || a.cards.seen[from] == code {
 		return

@@ -7,12 +7,12 @@ import (
 	"time"
 )
 
-// Simulateur : un avion qui obéit à l'ATC et du trafic scénarisé, pour
-// s'entraîner et tester sans lancer DCS.
+// Simulator: an aircraft that obeys ATC and scripted traffic, to train and test
+// without starting DCS.
 
 type wp struct {
 	p        Vec
-	alt, spd float64 // pieds au-dessus du terrain, noeuds
+	alt, spd float64 // feet above the airfield, knots
 	tag      string
 }
 
@@ -77,7 +77,7 @@ func (s *simAC) obs(f *Airfield) Obs {
 
 type Sim struct {
 	F     *Airfield
-	R     string // piste suivie par ton avion
+	R     string // runway followed by your aircraft
 	Own   *simAC
 	NPC   []*simAC
 	phase string
@@ -85,17 +85,17 @@ type Sim struct {
 	ga    bool
 	via   string
 	fix   bool
-	Ship  *simAC // porte-avions, s'il est de la partie
+	Ship  *simAC // carrier, if there is one
 	CV    *Boat
 	leg   int
 	Side  string
-	Land  []*simAC // véhicules, pour le contrôleur avancé
+	Land  []*simAC // vehicles, for the forward air controller
 	hitAt time.Time
 }
 
 func newSim(f *Airfield) *Sim { s := &Sim{F: f, R: f.ArrCalm}; s.Place("parking"); return s }
 
-// Place remet l'avion simulé à un point de départ.
+// Place puts the simulated aircraft back at a starting point.
 func (s *Sim) Place(where string) {
 	f := s.F
 	o := &simAC{id: "sim", typ: "FA-18C_hornet", fixedHdg: -1}
@@ -157,7 +157,7 @@ func (s *Sim) taxiPath(o *simAC, rwy string, p *Pilot) {
 	o.q = []wp{{f.From(f.RwyA, along, math.Copysign(220, c)), 0, 25, ""}, {hp, 0, 15, "arret"}}
 }
 
-// lineupPath va au seuil de décollage, en remontant la piste si besoin.
+// lineupPath goes to the take-off threshold, backtracking the runway if needed.
 func (s *Sim) lineupPath(o *simAC, rwy string) {
 	f := s.F
 	d, _ := f.Rel(rwy, o.pos)
@@ -200,7 +200,7 @@ func (s *Sim) Step(dt float64, p *Pilot) {
 	s.fix = p != nil && p.IFR.Fix
 	switch {
 	case p == nil:
-	case fixed: // axe final, puis plan de descente à 3 degrés
+	case fixed: // final course, then a 3 degree glide path
 		d, _ := f.Rel(rwy, o.pos)
 		o.q = []wp{{f.From(rwy, clamp(d-2.5*nm, 6.5*nm, 10*nm), 0), float64(p.vecAlt) - f.ElevFt, 200, ""}}
 		for _, m := range []float64{5, 3, 1} {
@@ -222,7 +222,7 @@ func (s *Sim) Step(dt float64, p *Pilot) {
 			s.takeoff(o, rwy, p.Circuits)
 		}
 	case changed && (s.phase == phPattern || s.phase == phCleared) && prev == phInbound && !p.Vector && p.vecStage == 0:
-		// Suit déjà sa trajectoire d'arrivée.
+		// Already following its arrival path.
 	case s.phase == phInbound && p.Vector && p.vecHdg >= 0:
 		o.fixedHdg, o.targetAlt, o.targetSpd = p.vecHdg, float64(p.vecAlt)-f.ElevFt, 250
 	case changed && prev == phInbound && p.vecHdg > 0:
@@ -257,23 +257,23 @@ func (s *Sim) Step(dt float64, p *Pilot) {
 		}
 		o.q = append(o.q, wp{to, 0, 20, ""})
 	}
-	// Autorisé à décoller avant la fin du roulage : aligne-toi en y arrivant.
+	// Cleared for take-off before the end of taxi: line up on getting there.
 	if p != nil && s.phase == phTakeoff && o.gnd && !changed && len(o.q) == 0 && math.Abs(second(f.Rel(rwy, o.pos))) > 30 {
 		s.lineupPath(o, rwy)
 	}
-	// Remise de gaz ordonnée en finale.
+	// Go-around ordered on final.
 	if s.phase == phPattern && prev == phCleared && !o.gnd {
 		if d, c := f.Rel(s.R, o.pos); d < 2*nm && math.Abs(c) < 0.4*nm {
 			s.climbOut(o)
 		}
 	}
-	if p != nil && p.IFR.App != "" && !p.IFR.Fix && !p.Vector && !o.gnd && len(o.q) > 0 { // plan à 3 degrés
+	if p != nil && p.IFR.App != "" && !p.IFR.Fix && !p.Vector && !o.gnd && len(o.q) > 0 { // 3 degree glide path
 		d, _ := f.Rel(s.R, o.pos)
 		o.q[0].alt = math.Max(40, math.Min(o.alt, d/nm*318+50))
 	}
 	tag := o.step(dt)
 	switch tag {
-	case "hold": // attente en vol
+	case "hold": // airborne holding
 		c := o.pos
 		o.q = []wp{{c.Add(Vec{-2 * nm, 0}), o.alt, 230, ""}, {c.Add(Vec{-2 * nm, 2 * nm}), o.alt, 230, ""}, {c.Add(Vec{0, 2 * nm}), o.alt, 230, ""}, {c, o.alt, 230, "hold"}}
 	case "aligne":
@@ -304,13 +304,13 @@ func (s *Sim) Step(dt float64, p *Pilot) {
 	s.traffic(dt)
 }
 
-// traffic fait avancer les autres avions.
+// traffic moves the other aircraft forward.
 func (s *Sim) traffic(dt float64) {
 	o := s.Own
 	var keep []*simAC
 	for _, n := range s.NPC {
 		if n.homing && len(n.q) > 0 {
-			// Vise le point de rencontre, puis continue tout droit.
+			// Aims for the meeting point, then carries straight on.
 			if v := o.pos.Sub(n.pos); v.Len() > 1.3*nm {
 				lead := o.pos.Add(dirVec(o.hdg).Mul(o.spd * kt * v.Len() / (n.spd * kt * 1.4)))
 				n.q[0] = wp{n.pos.Add(dirVec(lead.Sub(n.pos).Hdg()).Mul(12 * nm)), o.alt, 260, ""}
@@ -389,7 +389,7 @@ func (s *Sim) npcCircuit(n *simAC) {
 		wp{f.From(r, -f.Length-0.7*nm, 0), 1000, 190, ""}, wp{f.From(r, -f.Length-0.7*nm, 1.6*nm*k), 1500, 200, ""})
 }
 
-// Scenario ajoute du trafic.
+// Scenario adds traffic.
 func (s *Sim) Scenario(k string) {
 	f, r := s.F, s.F.ArrCalm
 	switch k {
@@ -437,7 +437,7 @@ func (s *Sim) Scenario(k string) {
 	}
 }
 
-// Feed transmet les positions simulées au moteur.
+// Feed passes the simulated positions to the engine.
 func (s *Sim) Feed(e *Engine, now time.Time) {
 	x := s.Own.obs(s.F)
 	x.Side = "Allies"
@@ -454,7 +454,7 @@ func (s *Sim) Feed(e *Engine, now time.Time) {
 		x.Side, x.Hdg = "Allies", s.Ship.hdg
 		e.Tr.PutShip(x, now)
 	}
-	// Simulateur : une passe autorisée détruit une partie des véhicules.
+	// Simulator: a cleared pass destroys some of the vehicles.
 	if e.cas == nil || !e.cas.hot {
 		s.hitAt = now
 	} else if now.Sub(s.hitAt) > 6*time.Second {
@@ -475,7 +475,7 @@ func (s *Sim) Feed(e *Engine, now time.Time) {
 	e.WindDir, e.WindKt, e.WindOK, e.QNH = 290, 6, true, 1015
 }
 
-// Move replace l'avion simulé dans le repère d'un autre terrain.
+// Move puts the simulated aircraft into another airfield's frame.
 func (s *Sim) Move(f *Airfield) {
 	old := s.F
 	s.Own.pos = f.Local(old.Geo(s.Own.pos))
@@ -487,16 +487,16 @@ func (s *Sim) Move(f *Airfield) {
 	s.F, s.R, s.phase, s.via = f, f.ArrCalm, "", ""
 }
 
-// boat fait suivre à l'avion simulé les consignes du porte-avions.
+// boat makes the simulated aircraft follow the carrier's instructions.
 func (s *Sim) boat(dt float64) {
 	o, b := s.Own, s.CV
 	s.Ship.pos = s.Ship.pos.Add(dirVec(s.Ship.hdg).Mul(s.Ship.spd * kt * dt))
 	brc, fb := s.Ship.hdg, s.Ship.hdg-9
-	// at place un point derrière et à droite du bateau.
+	// at places a point behind and to the right of the ship.
 	at := func(h, d, c float64) Vec {
 		return s.Ship.pos.Add(dirVec(h).Mul(-d * nm)).Add(dirVec(h + 90).Mul(c * nm))
 	}
-	alt := func(ft float64) float64 { return ft - s.F.ElevFt } // au-dessus de la mer
+	alt := func(ft float64) float64 { return ft - s.F.ElevFt } // above the sea
 	circle := func(p Vec, a, spd float64) {
 		v := o.pos.Sub(p)
 		o.q = []wp{{p.Add(dirVec(v.Hdg() - 40).Mul(1.8 * nm)), alt(a), spd, ""}}
@@ -524,7 +524,7 @@ func (s *Sim) boat(dt float64) {
 		legs = []leg{{12, 0, 1200, 250, fb}, {6, 0, 1200, 160, fb}, {3.1, 0, 1200, 140, fb}, {0, 0, 66, 140, fb}}
 	case cvBolter:
 		legs = []leg{{-3, 0, 1200, 160, brc}, {-3, -3, 1200, 160, brc}, {6, -3, 1200, 160, brc}}
-	default: // circuit à vue
+	default: // visual pattern
 		legs = []leg{{4, 0.2, 800, 350, brc}, {-1, 0.2, 800, 330, brc}, {-1, -1.3, 700, 220, brc}, {0.6, -1.3, 600, 150, brc}, {1.4, -0.7, 450, 140, brc}, {0.8, 0, 330, 140, fb}, {0, 0, 66, 140, fb}}
 	}
 	if s.phase != b.Phase {
@@ -541,7 +541,7 @@ func (s *Sim) boat(dt float64) {
 			l, p = leg{0, 0, 66, 140, fb}, s.Ship.pos
 		}
 		a := l.alt
-		if l.d == 0 { // plan de descente
+		if l.d == 0 { // glide path
 			a = math.Tan(3.5*rad)*o.pos.Sub(p).Len()/ft + 66
 		}
 		o.q = []wp{{p, alt(a), l.spd, ""}}
@@ -549,11 +549,11 @@ func (s *Sim) boat(dt float64) {
 			s.leg++
 		}
 		if l.d == 0 && o.pos.Sub(p).Len() < 90 {
-			if b.Phase == cvBall { // appontage
+			if b.Phase == cvBall { // trap
 				o.pos, o.hdg, o.spd = s.Ship.pos, brc, s.Ship.spd
 				return
 			}
-			s.leg = 0 // sans annonce de la balle : remise de gaz et nouveau tour
+			s.leg = 0 // no ball call: go-around and another pattern
 		}
 	}
 	o.step(dt)

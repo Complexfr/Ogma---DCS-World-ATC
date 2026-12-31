@@ -13,12 +13,12 @@ func TestLocal(t *testing.T) {
 	}
 	for _, p := range f.locals {
 		if p.Report != "" && f.Point(strings.ToLower(p.Report)) == nil {
-			t.Error("point inconnu :", p.Report)
+			t.Error("unknown point:", p.Report)
 		}
 	}
 	defer func() {
 		for _, p := range f.locals {
-			toFrench(p.Text, "", func(x string) { t.Errorf("pas de français : %q", x) })
+			toFrench(p.Text, "", func(x string) { t.Errorf("no French: %q", x) })
 		}
 	}()
 	try := func(b *bot, say string, want ...string) {
@@ -28,11 +28,11 @@ func TestLocal(t *testing.T) {
 		got := strings.Join(b.log[n:], "\n")
 		for _, w := range want {
 			if !strings.Contains(got, w) {
-				t.Errorf("%q : %q sans %q", say, got, w)
+				t.Errorf("%q: %q without %q", say, got, w)
 			}
 		}
 		if len(want) == 0 && got != "" {
-			t.Errorf("%q : %q, silence attendu", say, got)
+			t.Errorf("%q: %q, want silence", say, got)
 		}
 	}
 	b := newBot(f, "parking", "F-16C_50")
@@ -50,23 +50,23 @@ func TestLocal(t *testing.T) {
 	try(b, "Nellis Approach, Colt 1-1, request strike recovery", "STRYK recovery approved runway 21R", "report point Apex", "4500 feet")
 	try(b, "STRYK recovery approved, wilco report apex, Colt 1-1")
 	if !b.p().Overhead || b.p().via != "apex" {
-		t.Error("retour non préparé :", b.p().Overhead, b.p().via)
+		t.Error("recovery not set up:", b.p().Overhead, b.p().via)
 	}
 	b.s.Own.pos = b.e.F.Point("apex").Pos
 	b.run(2)
 	try(b, "Nellis Approach, Colt 1-1, Apex", "overhead approach approved runway 21R", "3500 feet")
 
-	// Vent de 9 noeuds dans le dos de la 21 : on la garde, à 12 on change.
+	// A 9-knot tailwind on 21: keep it; at 12, change.
 	for kt, want := range map[float64]string{9: "21R", 12: "03L"} {
 		e := newEngine(f)
 		e.WindOK, e.WindDir, e.WindKt = true, math.Mod(f.RwyHdg("03L")-f.MagVar+360, 360), kt
 		if a, _ := e.Runways(); a != want {
-			t.Error(kt, "noeuds :", a)
+			t.Error(kt, "knots:", a)
 		}
 	}
 	for _, p := range []string{"Batumi"} {
 		if _, _, ok := localAsk(fieldNamed("Caucase", p), "request flex departure"); ok {
-			t.Error("départ de Nellis à", p)
+			t.Error("Nellis departure at", p)
 		}
 	}
 }

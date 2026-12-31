@@ -24,11 +24,11 @@ func runJoysticks()                 {}
 func keyName(p PTT) string          { return "" }
 func dataDir() string               { return "/tmp/ogma-data" }
 func fatalBox(string)               {}
-func srsDirs() []string             { return []string{os.Getenv("OGMA_SRS")} } // essais
+func srsDirs() []string             { return []string{os.Getenv("OGMA_SRS")} } // tests
 func dikToVK(int) int               { return 0 }
 func controllerModel(string) string { return "" }
 
-func sysLang() string { return os.Getenv("OGMA_LANGUE") } // essais
+func sysLang() string { return os.Getenv("OGMA_LANG") } // tests
 
 func dcsRunning() bool { return false }
 
@@ -40,7 +40,7 @@ func updateReady() bool  { return false }
 func applyUpdate() error { return nil }
 func updateFile() string { return "" }
 
-func srsRemotes() []netip.AddrPort { // essais
+func srsRemotes() []netip.AddrPort { // tests
 	a, err := netip.ParseAddrPort(os.Getenv("OGMA_SRS_AT"))
 	if err != nil {
 		return nil
@@ -48,7 +48,7 @@ func srsRemotes() []netip.AddrPort { // essais
 	return []netip.AddrPort{a}
 }
 
-// runSelf relance ce programme et attend sa fin.
+// runSelf restarts this program and waits for it to end.
 func runSelf(args ...string) error {
 	p, err := os.Executable()
 	if err != nil {

@@ -1,4 +1,4 @@
--- Fausse mission DCS pour essayer OgmaHook.lua et OgmaMission.lua ensemble.
+-- Fake DCS mission to test OgmaHook.lua and OgmaMission.lua together.
 local dir = arg[1]
 local now, queue, out = 0, {}, {}
 local function note(...) out[#out + 1] = table.concat({ ... }, " ") end
@@ -58,7 +58,7 @@ coalition = { getPlayers = function(s) return s == 2 and { me } or {} end,
     for _, u in ipairs(t.units) do unit(u.name, g, { x = u.x, y = u.alt, z = u.y }, { x = 200, y = 0, z = 0 }) end
   end }
 
--- Le script d'affichage, avec un DCS qui sait parler à cette mission.
+-- The display script, with a DCS that can talk to this mission.
 local open, mp, server, inbox, sent = true, false, false, {}, {}
 package.preload.socket = function() return { gettime = function() return now end, udp = function()
   return { setsockname = function() return true end, settimeout = function() end, sendto = function(_, s) sent[#sent + 1] = s end, receive = function() return table.remove(inbox, 1) end } end } end
@@ -90,7 +90,7 @@ say("hold", "Ami") say("hold", "Sol") say("hold", "Rien") say("hold", 'x") os.ex
 say("hold", "Texaco") run(320) flush("levee")
 say("escort", "0", 'Bob "x"') run(323) flush("escorte")
 say("order", "attack", "") say("order", "quiet", "") say("order", "orbit", "") say("order", "home", "") say("escort", "0", "") flush("ordres")
--- Un missile vers le joueur est détruit avant l'impact, un autre passe loin.
+-- A missile at the player is destroyed before impact, another passes far away.
 local function missile(name, gap, off)
   local alive, t0 = true, now
   local p = me:getPoint()

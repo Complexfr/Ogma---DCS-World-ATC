@@ -8,8 +8,8 @@ import (
 	"time"
 )
 
-// Procédures particulières : brins d'arrêt à terre, munition coincée, vol sans
-// radio, oiseaux et comptes rendus des pilotes.
+// Special procedures: arresting cables ashore, hung ordnance, flight without
+// radio, birds and pilot reports.
 
 var procRules = []rule{
 	rl("hung", 1.25, `\b(hung|hang|hanging|stuck|unexpended) (?:practice |live |inert |training |dummy )?(ordnance|ordinance|stores?|bombs?|missiles?|rockets?|guns?|weapons?|munitions?|mavericks?)\b|\b(bomb|missile|rocket|weapon|store)s? (is |are )?(hung|stuck|did not release|failed to release)\b|\bhung (up )?(on )?(left|right|station)\b|\b(gun|cannon) (is )?jammed\b`),
@@ -24,10 +24,10 @@ func init() { rules = append(procRules, rules...) }
 
 var reStrike = regexp.MustCompile(`\bbird ?strike\b|\b(hit|struck|ingested) (a |some |several )?birds?\b`)
 
-// Avions sans crosse d'arrêt, parmi ceux de DCS.
+// Aircraft without an arresting hook, among those in DCS.
 var reNoHook = regexp.MustCompile(`(?i)^(a-?10|av-?8|mig|su-(17|24|25|27|30|34)|j-11|l-39|jf-17|c-101|mb-339|yak|tf-51|p-51|p-47|spitfire|bf-|fw-|mosquito|i-16|c-130|ka-|mi-|uh-|ah-|sa342|oh-?58|ch-47)`)
 
-// procs traite les demandes particulières. Vrai si le message est traité.
+// procs handles special requests. True if the message is handled.
 func (e *Engine) procs(p *Pilot, q Parsed, o *Track) bool {
 	ground := o != nil && o.Ground
 	switch q.Intent {
@@ -87,10 +87,10 @@ func (e *Engine) procs(p *Pilot, q Parsed, o *Track) bool {
 
 func regexpHas(re, s string) bool { return regexp.MustCompile(re).MatchString(s) }
 
-// ---- Munition coincée --------------------------------------------------------
+// ---- Hung ordnance -----------------------------------------------------------
 
-// hung : approche directe, en restant à l'écart des zones habitées, puis
-// désarmement à l'écart des autres avions. Une munition réelle est une urgence.
+// hung: straight-in approach, staying clear of populated areas, then de-arming
+// away from other aircraft. Live ordnance is an emergency.
 func (e *Engine) hung(p *Pilot, q Parsed, o *Track) {
 	kind := "live"
 	if regexpHas(`\b(inert|practice|training|dummy|bdu|blue)\b`, q.Norm) {
@@ -108,9 +108,9 @@ func (e *Engine) hung(p *Pilot, q Parsed, o *Track) {
 	e.say(p, "join", p.Rwy, "roger hung ordnance, master arm safe, straight-in approach runway %s, avoid overflight of populated areas, no overhead break, %semergency services standing by, report 5 mile final", p.Rwy, e.windText())
 }
 
-// ---- Brins d'arrêt -------------------------------------------------------------
+// ---- Arresting cables ----------------------------------------------------------
 
-// cable : prise de brin à l'atterrissage, ou au bout de piste freins perdus.
+// cable: taking the cable on landing, or at the runway end with brakes failed.
 func (e *Engine) cable(p *Pilot, q Parsed, o *Track) {
 	n := q.Norm
 	short := e.F.Length < 1800
@@ -163,7 +163,7 @@ func (e *Engine) cableText() string {
 	return "approach end cable indicates up"
 }
 
-// ---- Oiseaux et comptes rendus ---------------------------------------------------
+// ---- Birds and pilot reports -----------------------------------------------------
 
 const airLife = 45 * time.Minute
 
@@ -174,14 +174,14 @@ type airNote struct {
 	kind string
 }
 
-// AirReports garde ce que les pilotes signalent ; tous les moteurs le partagent.
+// AirReports keeps what pilots report; all engines share it.
 type AirReports struct {
 	l      []airNote
 	raid   *Raid
-	shut   map[*Airfield]*Closure // pistes fermées
-	sur    surprise               // imprévu en cours
-	shifts map[string]*shift      // relèves, par poste
-	held   map[string]bool        // positions tenues par une personne
+	shut   map[*Airfield]*Closure // closed runways
+	sur    surprise               // current surprise
+	shifts map[string]*shift      // shift changes, by position
+	held   map[string]bool        // positions held by a person
 }
 
 func (r *AirReports) add(e *Engine, kind, text string) {
@@ -218,7 +218,7 @@ func (r *AirReports) birds(e *Engine) string {
 	return ""
 }
 
-// atisText : une phrase par compte rendu encore valable.
+// atisText: one sentence per report still valid.
 func (r *AirReports) atisText(e *Engine) string {
 	s := ""
 	for _, x := range r.fresh(e) {
@@ -263,7 +263,7 @@ func pirepAlt(n string) string {
 	return fmt.Sprintf("%d feet", v)
 }
 
-// pirep retient un compte rendu et le répète dans l'ATIS.
+// pirep keeps a report and repeats it in the ATIS.
 func (e *Engine) pirep(p *Pilot, q Parsed) {
 	n := q.Norm
 	if regexpHas(`\b(any|latest|request|say)\b`, n) && !reSeverity.MatchString(n) && !reBraking.MatchString(n) {
@@ -324,9 +324,9 @@ func (e *Engine) pirep(p *Pilot, q Parsed) {
 	e.say(p, "", "", "%s, thank you, traffic will be advised", text)
 }
 
-// ---- Sans radio -----------------------------------------------------------------
+// ---- No radio -------------------------------------------------------------------
 
-// Signaux lumineux de la tour (OACI, annexe 2).
+// Tower light signals (ICAO Annex 2).
 var lights = map[string]map[string][2]string{
 	"air": {
 		"land":   {"vert fixe", "autorisé à atterrir"},
@@ -353,7 +353,7 @@ func (e *Engine) light(p *Pilot, where, what string) {
 	}
 }
 
-// wantNordo : départ ou retour sans radio demandé d'avance.
+// wantNordo: departure or return without radio requested in advance.
 func (e *Engine) wantNordo(p *Pilot, o *Track) {
 	if o == nil {
 		e.say(p, "", "", "unable, no radar contact")
@@ -371,8 +371,8 @@ func (e *Engine) wantNordo(p *Pilot, o *Track) {
 	e.say(p, "", "", "no radio arrival approved, join the circuit runway %s, rock your wings on downwind, watch the tower for light signals", arr)
 }
 
-// nordoTick fait suivre à la tour un avion sans radio, par signaux lumineux.
-// Vrai si la surveillance normale ne doit rien dire.
+// nordoTick has the tower follow an aircraft without radio, using light signals.
+// True if normal monitoring must say nothing.
 func (e *Engine) nordoTick(p *Pilot, o *Track) bool {
 	if !p.Nordo {
 		return false
@@ -383,7 +383,7 @@ func (e *Engine) nordoTick(p *Pilot, o *Track) bool {
 	}
 	if o.Ground {
 		switch on := o.onRunway(e.F); {
-		case p.nordoAir: // de retour
+		case p.nordoAir: // back
 			if on {
 				if o.GS < 25 {
 					e.light(p, "ground", "off")
@@ -435,7 +435,7 @@ func (e *Engine) nordoTick(p *Pilot, o *Track) bool {
 	return true
 }
 
-// rocked repère un battement d'ailes : trois inversions franches en six secondes.
+// rocked detects wing rocking: three clear reversals in six seconds.
 func (e *Engine) SetBank(b float64) {
 	now := e.Now()
 	if e.banks = append(e.banks, bankAt{now, b}); len(e.banks) > 40 {

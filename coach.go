@@ -7,30 +7,30 @@ import (
 	"time"
 )
 
-// Instructeur : un bilan parlé une fois l'avion arrêté après un vol, écrit aussi
-// dans le débriefing. Il ne juge que ce qu'Ogma mesure : la radio, l'approche,
-// le toucher et les tirs.
+// Instructor: a spoken review once the aircraft has stopped after a flight, also
+// written in the debriefing. It only judges what Ogma measures: radio, approach,
+// touchdown and weapon releases.
 
 const byCoach = "Instructeur"
 
-// approach décrit la dernière finale : les trois derniers milles.
+// approach describes the last final: the last three miles.
 type approach struct {
-	lo, hi float64 // vitesses sol
-	drop   float64 // plus forte descente, ft/min
-	off    float64 // plus grand écart d'axe entre 2 milles et le seuil, mètres
+	lo, hi float64 // ground speeds
+	drop   float64 // steepest descent, ft/min
+	off    float64 // largest centreline deviation between 2 miles and the threshold, metres
 	n      int
 }
 
-// coachState suit le vol en cours.
+// coachState tracks the current flight.
 type coachState struct {
-	air  time.Time // en vol depuis
-	flew bool      // un vrai vol a eu lieu, pas encore commenté
-	stop time.Time // arrêté depuis
+	air  time.Time // airborne since
+	flew bool      // a real flight took place, not commented on yet
+	stop time.Time // stopped since
 	app  approach
-	shot int // passes notées avant le vol
+	shot int // passes graded before the flight
 }
 
-// coachTick est appelé chaque seconde (verrou tenu).
+// coachTick is called every second (lock held).
 func (a *App) coachTick(o *Track, now time.Time) {
 	c := &a.coach
 	if o == nil {
@@ -117,7 +117,7 @@ func join(l []string, sep string) string {
 	return s
 }
 
-// coachFaults : conseil pour chaque faute de radio, en anglais et en français.
+// coachFaults: advice for each radio fault, in English and in French.
 var coachFaults = map[string][2]string{
 	"incompris":       {"Use short phrases: station, callsign, request.", "Fais des phrases courtes : station, indicatif, demande."},
 	"indicatif":       {"Say your callsign on every call.", "Dis ton indicatif à chaque message."},
@@ -127,7 +127,7 @@ var coachFaults = map[string][2]string{
 	"long":            {"Keep your calls shorter.", "Fais des messages plus courts."},
 }
 
-// coachText fait le bilan, du plus général au conseil pour la prochaine fois.
+// coachText writes the review, from the most general to the advice for next time.
 func (a *App) coachText(f *Flight) (en, fr []string) {
 	add := func(e, s string) { en, fr = append(en, e), append(fr, s) }
 	word := func(v float64) (string, string) {

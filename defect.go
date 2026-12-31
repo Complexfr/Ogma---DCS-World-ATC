@@ -6,14 +6,13 @@ import (
 	"fmt"
 	"math"
 	"os"
-	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
 )
 
-// « Ogma, note ça » : le pilote signale un défaut en vol, sans lâcher les
-// commandes. Ogma garde les derniers messages et la situation.
+// "Ogma, note that": the pilot reports a defect in flight, without letting go of
+// the controls. Ogma keeps the last messages and the situation.
 
 const (
 	byOgma     = "Ogma"
@@ -28,12 +27,12 @@ type defectLine struct {
 }
 
 type defect struct {
-	At      string       `json:"at"` // date et heure
+	At      string       `json:"at"` // date and time
 	Version string       `json:"version"`
 	Flight  string       `json:"flight,omitempty"`
-	Text    string       `json:"text,omitempty"` // ce que le pilote a ajouté
+	Text    string       `json:"text,omitempty"` // what the pilot added
 	Voice   bool         `json:"voice"`
-	Lines   []defectLine `json:"lines"` // derniers messages
+	Lines   []defectLine `json:"lines"` // last messages
 	Place   string       `json:"place,omitempty"`
 	Map     string       `json:"map"`
 	Field   string       `json:"field"`
@@ -54,8 +53,8 @@ type defect struct {
 	Near    []string     `json:"near,omitempty"`
 }
 
-// La reconnaissance écrit « Ogma » de vingt façons : « Oldman », « Obama »,
-// « Oh man », « Old math »… C'est la suite qui décide.
+// Recognition writes "Ogma" in twenty ways: "Oldman", "Obama", "Oh man", "Old
+// math"... What follows decides.
 var (
 	reNoteThat = regexp.MustCompile(`^((?:\S+ ){0,3}?)(?:(?:please )?(?:note|notes|not|no|know) (?:that|this)|note (?:ca|sa|le|la|it|down)|take (?:a )?note(?: of (?:that|this))?|prends note)(?: |$)`)
 	reNoteOnly = regexp.MustCompile(`^((?:\S+ ){1,3}?)(?:note|notes|not|minota|manota|nota|notable|notza|notsa|motsa|nutsan)(?: (?:sir|sa|sac|za|sin|it))?(?: |$)`)
@@ -64,7 +63,7 @@ var (
 	reNotOgma  = regexp.MustCompile(`\d|\b(?:tower|ground|approach|control|departure|radar|atis|marshal|tour|sol|approche|one|two|three|four|five|six|seven|eight|nine|zero|un|deux|trois)\b`)
 )
 
-// ogmaName dit si ces mots peuvent être « Ogma ».
+// ogmaName tells whether these words may be "Ogma".
 func ogmaName(s string) bool {
 	s = strings.TrimSpace(s)
 	if s == "" || reNotOgma.MatchString(s) {
@@ -73,11 +72,11 @@ func ogmaName(s string) bool {
 	return reOgma.MatchString(strings.ReplaceAll(s, " ", ""))
 }
 
-// defectHear reconnaît un signalement ; rest est ce que le pilote ajoute.
+// defectHear recognises a report; rest is what the pilot adds.
 func defectHear(text string) (rest string, ok bool) {
 	w := strings.Fields(text)
 	n := make([]string, 0, len(w))
-	at := []int{} // rang du mot d'origine
+	at := []int{} // index of the original word
 	for i, x := range w {
 		for _, y := range strings.Fields(strings.Map(func(r rune) rune {
 			if r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == ' ' {
@@ -100,7 +99,7 @@ func defectHear(text string) (rest string, ok bool) {
 		pre := strings.TrimSpace(m[1])
 		done := len(strings.Fields(m[0]))
 		good := ogmaName(pre)
-		if !good && pre == "" && i < 2 { // sans « Ogma » : la formule seule
+		if !good && pre == "" && i < 2 { // without "Ogma": the phrase alone
 			good = i == 1 || done == len(n) && !strings.HasPrefix(t, "no ") && !strings.HasPrefix(t, "know ") && !strings.HasPrefix(t, "not ")
 		}
 		if !good && i < 2 && (pre == "copilot" || pre == "copilote" || pre == "co pilot") {
@@ -117,9 +116,9 @@ func defectHear(text string) (rest string, ok bool) {
 	return "", false
 }
 
-func (a *App) defectFile() string { return filepath.Join(a.dir, "defauts.jsonl") }
+func (a *App) defectFile() string { return dataPath(a.dir, "defects.jsonl") }
 
-// defects relit les signalements, le plus ancien d'abord.
+// defects reads the reports back, oldest first.
 func readDefects(f string) []defect {
 	l := []defect{}
 	b, _ := os.ReadFile(f)
@@ -132,8 +131,8 @@ func readDefects(f string) []defect {
 	return l
 }
 
-// noteDefect garde un signalement (verrou tenu). own dit que la dernière phrase
-// du journal est le signalement lui-même.
+// noteDefect keeps a report (lock held). own says that the last phrase in the log
+// is the report itself.
 func (a *App) noteDefect(text string, voice bool) error {
 	now, e := a.e.Now(), a.e
 	arr, dep := e.Runways()
@@ -205,8 +204,7 @@ func (a *App) noteDefect(text string, voice bool) error {
 	return nil
 }
 
-// defectAsk traite un signalement à la voix ou écrit. Vrai si c'en est un
-// (verrou tenu).
+// defectAsk handles a spoken or typed report. True if it is one (lock held).
 func (a *App) defectAsk(text string) bool {
 	rest, ok := defectHear(text)
 	if !ok {

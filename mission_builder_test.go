@@ -34,7 +34,7 @@ func mizPart(t *testing.T, b []byte, name string) string {
 	return string(x)
 }
 
-// Les noms de cartes sont ceux que DCS donne à Ogma en vol.
+// Map names are the ones DCS gives Ogma in flight.
 func TestCreateTheatres(t *testing.T) {
 	for n, m := range mizAll().Maps {
 		if theatres[m.Theatre] != n {
@@ -43,7 +43,7 @@ func TestCreateTheatres(t *testing.T) {
 	}
 }
 
-// La projection doit retomber sur les positions de DCS.
+// The projection must match the DCS positions.
 func TestCreateProjection(t *testing.T) {
 	for n, m := range mizAll().Maps {
 		for f, g := range m.Air {
@@ -56,7 +56,7 @@ func TestCreateProjection(t *testing.T) {
 	}
 }
 
-// Chaque terrain de chaque carte donne une mission, avec tous les départs.
+// Every airfield on every map gives a mission, with every start type.
 func TestCreateEverywhere(t *testing.T) {
 	out := os.Getenv("OGMA_MIZ")
 	n := 0
@@ -84,10 +84,10 @@ func TestCreateEverywhere(t *testing.T) {
 			}
 		}
 	}
-	t.Log(n, "terrains")
+	t.Log(n, "airfields")
 }
 
-// Deux avions ne partagent jamais une place, et chacun tient dans la sienne.
+// Two aircraft never share a spot, and each one fits in its own.
 func TestCreateParking(t *testing.T) {
 	q := fullAsk("Caucase", "Batumi")
 	q.Seats, q.Dep, q.Loc = 4, 3, 1
@@ -99,20 +99,20 @@ func TestCreateParking(t *testing.T) {
 	for _, l := range strings.Split(mizPart(t, b, "mission"), "\n") {
 		if s := strings.TrimSpace(l); strings.HasPrefix(s, `["parking"]`) {
 			if seen[s] {
-				t.Error("place prise deux fois :", s)
+				t.Error("spot taken twice:", s)
 			}
 			seen[s] = true
 		}
 	}
 	if len(seen) < 7 {
-		t.Error("places :", len(seen))
+		t.Error("slots:", len(seen))
 	}
 }
 
 func TestCreateCarrier(t *testing.T) {
 	for _, x := range [][2]string{{"Caucase", "Batumi"}, {"Caucase", "Tbilisi"}, {"Syrie", "Akrotiri"}, {"Kola", "Kirkenes"}, {"Sinaï", "Ramat David"}, {"Golfe Persique", "Khasab"}, {"Normandie", "Bazenville"}} {
 		if fieldNamed(x[0], x[1]) == nil {
-			t.Error("terrain absent", x)
+			t.Error("airfield missing", x)
 			continue
 		}
 		q := fullAsk(x[0], x[1])
@@ -131,11 +131,11 @@ func TestCreateCarrier(t *testing.T) {
 	q := fullAsk("Nevada", "Nellis")
 	q.Boat = "Stennis"
 	if _, _, _, err := makeMiz(q, fr); err == nil {
-		t.Error("porte-avions dans le désert")
+		t.Error("carrier in the desert")
 	}
 }
 
-// Ce que la mission contient, Ogma doit le relire : zones et canaux radio.
+// Whatever the mission contains, Ogma must read back: zones and radio channels.
 func TestCreateReadBack(t *testing.T) {
 	b, brief, notes, err := makeMiz(fullAsk("Caucase", "Batumi"), fr)
 	if err != nil {
@@ -145,7 +145,7 @@ func TestCreateReadBack(t *testing.T) {
 	s := mizPart(t, b, "mission")
 	for _, w := range []string{`"Range"`, `"No fly Alpha below 10000 ft"`, `"Magic11"`, `"Batumi Tower"`} {
 		if !strings.Contains(s, w) {
-			t.Error("absent :", w)
+			t.Error("missing:", w)
 		}
 	}
 	if l, top, r, ok := areaKind("No fly Alpha below 10000 ft"); !ok || r || top != 10000 || l != "Alpha" {
@@ -153,11 +153,11 @@ func TestCreateReadBack(t *testing.T) {
 	}
 	q := fullAsk("Irak", "Balad")
 	if _, _, _, err := makeMiz(q, fr); err == nil {
-		t.Error("Irak accepté")
+		t.Error("Iraq accepted")
 	}
 }
 
-// Chaque avion pilotable donne une mission, seul ou à huit.
+// Every flyable aircraft gives a mission, alone or with eight players.
 func TestCreatePlanes(t *testing.T) {
 	for _, p := range mizAll().Planes {
 		if !p.Fly {
@@ -189,7 +189,7 @@ func TestCreatePlanes(t *testing.T) {
 	}
 }
 
-// Une mission à héberger : que des places multijoueur, un avion par joueur.
+// A mission to host: multiplayer slots only, one aircraft per player.
 func TestCreateHosted(t *testing.T) {
 	q := fullAsk("Caucase", "Kutaisi")
 	q.Seats, q.Mates = 5, []string{"", "F-16C_50", "UH-1H", "F-16C_50"}
@@ -199,12 +199,12 @@ func TestCreateHosted(t *testing.T) {
 	}
 	m := mizPart(t, b, "mission")
 	if n := strings.Count(m, `"Client"`); n != 5 || strings.Contains(m, `"Player"`) {
-		t.Error("places :", n)
+		t.Error("slots:", n)
 	}
 	if !strings.Contains(brief, "Places : Colt 1-1 … 2 (F/A-18C Hornet), Colt 2-1 (F-16C Viper), Colt 3-1 (UH-1H), Colt 4-1 (F-16C Viper)") {
 		t.Error(brief)
 	}
-	// Seul, mais hébergé ; puis seul sur son PC.
+	// Alone, but hosted; then alone on their own PC.
 	q = fullAsk("Caucase", "Kutaisi")
 	for host, want := range map[bool]string{true: `"Client"`, false: `"Player"`} {
 		q.Seats, q.Host = 1, host
@@ -212,7 +212,7 @@ func TestCreateHosted(t *testing.T) {
 			t.Error(host, err)
 		}
 	}
-	// Sur le pont, chacun sa place ; l'avion terrestre part du terrain.
+	// On the deck, each has their own spot; the land-based aircraft starts from the airfield.
 	q.Seats, q.Mates, q.Boat, q.Start = 7, []string{"", "", "", "", "F-14B", "F-16C_50"}, "Stennis", "bateau"
 	b, _, notes, err := makeMiz(q, fr)
 	if err != nil || len(notes) == 0 || !strings.Contains(strings.Join(notes, " "), "F-16C") {
@@ -220,16 +220,16 @@ func TestCreateHosted(t *testing.T) {
 	}
 	m = mizPart(t, b, "mission")
 	if strings.Count(m, `["helipadId"]`) != 3 {
-		t.Error("départs du pont :", strings.Count(m, `["helipadId"]`))
+		t.Error("deck starts:", strings.Count(m, `["helipadId"]`))
 	}
 }
 
-// Le trafic continu, douze heures dans un faux DCS : il ne s'arrête jamais et
-// ne dépasse pas le nombre d'avions demandé.
+// Continuous traffic, twelve hours in a fake DCS: it never stops and never exceeds
+// the requested number of aircraft.
 func TestCreateFlow(t *testing.T) {
 	lua, err := exec.LookPath("lua5.1")
 	if err != nil {
-		t.Skip("lua5.1 absent")
+		t.Skip("lua5.1 missing")
 	}
 	for _, x := range [][2]string{{"Caucase", "Batumi"}, {"Nevada", "Nellis"}, {"Syrie", "Incirlik"}, {"Kola", "Bodo"}} {
 		q := fullAsk(x[0], x[1])
@@ -249,7 +249,7 @@ func TestCreateFlow(t *testing.T) {
 			t.Fatal(err)
 		}
 		os.WriteFile(f, src, 0o644)
-		out, err := exec.Command(lua, "testdata/dcs/trafic.lua", f).CombinedOutput()
+		out, err := exec.Command(lua, "testdata/dcs/traffic.lua", f).CombinedOutput()
 		if err != nil {
 			t.Fatal(x, string(out))
 		}

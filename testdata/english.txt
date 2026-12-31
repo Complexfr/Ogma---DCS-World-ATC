@@ -1,5 +1,5 @@
-# phase|intentions acceptées|piste|point|phrase
-# REGLAGE : phrases qui servent au réglage
+# phase|accepted intents|runway|point|phrase
+# TUNING: phrases used for tuning
 new|radiocheck|||Batumi Ground, Colt one one, radio check.
 new|startup|||Batumi Ground, Colt one one, request startup.
 new|taxi|||Colt one one, two ship F eighteen, request taxi to the active runway.
@@ -36,7 +36,7 @@ inbound|position|||Colt one one, over point south.
 inbound|ifr|||Colt one one, request I L S approach.
 inbound|unable|||Colt one one, unable.
 cleared|landing|13||Colt one one, cleared to land runway one three.
-# CONTROLE : phrases écrites avant le réglage, jamais regardées pendant
+# HELD OUT: phrases written before the tuning, never looked at during it
 new|taxi|||Batumi Ground, good morning, Colt one one, F eighteen on the parking, request taxi.
 new|startup|||Colt one one, ready to start engines.
 new|radiocheck|||Ground, Colt one one, how do you read.

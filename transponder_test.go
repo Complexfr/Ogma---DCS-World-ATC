@@ -12,18 +12,18 @@ func TestPlaneModes(t *testing.T) {
 			t.Errorf("%s : %q", typ, g)
 		}
 	}
-	for typ := range planeRadios { // chaque avion connu a sa ligne
+	for typ := range planeRadios { // each known aircraft has its line
 		u, ok := strings.ToUpper(typ), false
 		for _, x := range planeModes {
 			ok = ok || strings.HasPrefix(u, x.key)
 		}
 		if !ok {
-			t.Error("transpondeur inconnu :", typ)
+			t.Error("unknown transponder:", typ)
 		}
 	}
 }
 
-// Un nouveau code à chaque organisme, le même entre approche, tour et sol.
+// A new code with each agency, the same one across approach, tower and ground.
 func TestNewCodePerUnit(t *testing.T) {
 	r := newRig(t, "far")
 	seen := map[string]bool{}
@@ -39,16 +39,16 @@ func TestNewCodePerUnit(t *testing.T) {
 	for _, x := range [][2]string{{svcApproach, "Batumi Approach, Colt 1-1, inbound for landing"}, {svcMilitary, "Georgia Military, Colt 1-1, tactical"}, {svcCivil, "Tbilisi Radar, Colt 1-1, VFR"}, {svcApproach, "Batumi Approach, Colt 1-1, inbound for landing"}} {
 		c := step(x[0], x[1])
 		if len(c) != 4 || seen[c] || !strings.Contains(r.last, "squawk "+c) {
-			t.Errorf("%s : code %s, %q", x[0], c, r.last)
+			t.Errorf("%s: code %s, %q", x[0], c, r.last)
 		}
 		if strings.Contains(r.last, "mode 4") != (x[0] == svcMilitary) {
-			t.Error("modes militaires :", r.last)
+			t.Error("military modes:", r.last)
 		}
 		seen[c] = true
 	}
 	c := r.p.Code
 	if step(svcTower, "Batumi Tower, Colt 1-1, 5 miles, inbound"); r.p.Code != c || strings.Contains(r.last, "squawk") {
-		t.Error("la tour a changé le code :", r.last)
+		t.Error("tower changed the code:", r.last)
 	}
 }
 
@@ -75,7 +75,7 @@ func TestNoTransponder(t *testing.T) {
 		r.run(1)
 	}
 	if !n() {
-		t.Error("mode 1 éteint non signalé")
+		t.Error("mode 1 off not reported")
 	}
 	r.route(svcMilitary, "Colt 1-1, negative mode 4")
 	r.want("roger, negative mode 4")

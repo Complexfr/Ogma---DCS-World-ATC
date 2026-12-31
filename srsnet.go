@@ -18,15 +18,15 @@ import (
 	"github.com/kazzmir/opus-go/opus"
 )
 
-// Client SRS : Ogma se connecte au serveur comme un joueur, écoute les
-// fréquences de l'ATC et répond dessus. Le format des échanges est celui que le
-// serveur SRS attend (TCP pour l'état, UDP pour la voix en Opus).
+// SRS client: Ogma connects to the server like a player, listens to the ATC
+// frequencies and answers on them. The exchange format is the one the SRS server
+// expects (TCP for state, UDP for Opus voice).
 
 const (
 	srsRate   = 16000
 	srsFrame  = srsRate * 40 / 1000 // 40 ms
-	srsRadios = 11                  // la première est l'interphone
-	srsProto  = "2.1.0.0"           // version annoncée, minimum 1.9
+	srsRadios = 11                  // the first one is the intercom
+	srsProto  = "2.1.0.0"           // announced version, minimum 1.9
 	msgUpdate = 0
 	msgSync   = 2
 	msgRadio  = 3
@@ -78,7 +78,7 @@ type srsMsg struct {
 	Version        string
 }
 
-// tuning est une fréquence et sa modulation (0 : AM, 1 : FM).
+// tuning is a frequency and its modulation (0: AM, 1: FM).
 type tuning struct {
 	Hz  float64
 	Mod int
@@ -86,12 +86,12 @@ type tuning struct {
 
 func (t tuning) MHz() float64 { return math.Round(t.Hz/1000) / 1000 }
 
-// talk est un message vocal reçu en entier.
+// talk is a voice message received in full.
 type talk struct {
 	guid string
 	pcm  []float32
 	on   []tuning
-	at   time.Time // premier paquet
+	at   time.Time // first packet
 }
 
 type rxTalk struct {
@@ -103,49 +103,49 @@ type rxTalk struct {
 	last time.Time
 }
 
-// srsConn est une connexion au serveur, pour un camp et dix fréquences au plus.
+// srsConn is a connection to the server, for one side and ten frequencies at most.
 type srsConn struct {
 	net    *srsNet
 	guid   string
 	name   string
 	side   int
-	unit   uint32 // avion, pour les essais seulement
+	unit   uint32 // aircraft, for tests only
 	tuned  []tuning
 	sent   []tuning
 	tcp    net.Conn
 	udp    *net.UDPConn
-	out    chan []byte // messages à écrire par write
+	out    chan []byte // messages for write to send
 	num    uint64
 	closed bool
 	ready  bool
-	text   string             // liaison entre Ogma : champ « unit »
-	pos    map[string]float64 // liaison : notre avion
+	text   string             // link between Ogmas: "unit" field
+	pos    map[string]float64 // link: our aircraft
 	beat   int
 	beatAt time.Time
-	busy   bool // en émission : SRS ne sépare pas deux messages d'un même client
+	busy   bool // transmitting: SRS does not separate two messages from the same client
 }
 
 type srsNet struct {
 	mu    sync.Mutex
 	addr  string
-	conns []*srsConn // écoute, et émission si elles sont libres
-	extra []*srsConn // émission seulement
-	link  *srsConn   // liaison entre Ogma, sans radio
+	conns []*srsConn // listening, and transmitting if they are free
+	extra []*srsConn // transmitting only
+	link  *srsConn   // link between Ogmas, no radio
 	peers map[string]*srsPeer
 	seen  map[string]time.Time
 	rx    map[string]*rxTalk
 	err   string
 	stop  chan struct{}
 	onMsg func(talk)
-	all   bool // essais : entendre aussi la voix d'un Ogma
+	all   bool // tests: also hear the voice of an Ogma
 	queue map[float64]chan func()
-	kick  chan struct{} // mode entre amis : du nouveau à lire
+	kick  chan struct{} // with friends mode: something new to read
 }
 
 func newGuid() string {
 	b := make([]byte, 16)
 	rand.Read(b)
-	return base64.RawURLEncoding.EncodeToString(b) // 22 caractères, comme SRS
+	return base64.RawURLEncoding.EncodeToString(b) // 22 characters, like SRS
 }
 
 func newSRSNet(addr string, on func(talk)) *srsNet {
@@ -153,7 +153,7 @@ func newSRSNet(addr string, on func(talk)) *srsNet {
 		addr = net.JoinHostPort(strings.Trim(addr, "[]"), "5002")
 	}
 	n := &srsNet{addr: addr, peers: map[string]*srsPeer{}, seen: map[string]time.Time{}, rx: map[string]*rxTalk{}, stop: make(chan struct{}), onMsg: on, queue: map[float64]chan func(){}}
-	n.mu.Lock() // la première connexion tourne déjà
+	n.mu.Lock() // the first connection is already running
 	n.add(0)
 	n.link = &srsConn{net: n, guid: newGuid(), name: "Ogma, liaison", text: linkText(version, roleBusy, "", "", "")}
 	n.mu.Unlock()
@@ -162,7 +162,7 @@ func newSRSNet(addr string, on func(talk)) *srsNet {
 	return n
 }
 
-// newGroupNet n'ouvre que la connexion de liaison : ni écoute ni voix.
+// newGroupNet only opens the link connection: no listening, no voice.
 func newGroupNet(addr string) *srsNet {
 	if _, _, err := net.SplitHostPort(addr); err != nil {
 		addr = net.JoinHostPort(strings.Trim(addr, "[]"), "5002")
@@ -227,7 +227,7 @@ func (n *srsNet) dial(side int) *srsConn {
 
 const maxExtra = 6
 
-// sender réserve une connexion libre du bon camp, ou en ouvre une (nil : attendre).
+// sender reserves a free connection of the right side, or opens one (nil: wait).
 func (n *srsNet) sender(side int) *srsConn {
 	n.mu.Lock()
 	defer n.mu.Unlock()
@@ -253,13 +253,13 @@ func (n *srsNet) mine(guid string) bool {
 	return n.link != nil && is(n.link) || slices.ContainsFunc(n.conns, is) || slices.ContainsFunc(n.extra, is)
 }
 
-// Peers copie la liste des joueurs connectés au serveur SRS.
+// Peers copies the list of players connected to the SRS server.
 func (n *srsNet) Peers() []srsPeer {
 	n.mu.Lock()
 	defer n.mu.Unlock()
 	var l []srsPeer
 	for g, p := range n.peers {
-		if !n.mine(g) && !p.ogma() { // un autre Ogma n'est pas un joueur
+		if !n.mine(g) && !p.ogma() { // another Ogma is not a player
 			l = append(l, *p)
 		}
 	}
@@ -276,7 +276,7 @@ func (n *srsNet) State() (ok bool, err string) {
 	return len(n.conns) > 0 && n.conns[0].ready, n.err
 }
 
-// Listen règle les fréquences écoutées, par camp.
+// Listen sets the frequencies listened to, per side.
 func (n *srsNet) Listen(want map[int][]tuning) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
@@ -311,7 +311,7 @@ func (n *srsNet) Listen(want map[int][]tuning) {
 	}
 }
 
-// peer décrit cette connexion au serveur (verrou tenu).
+// peer describes this connection to the server (lock held).
 func (c *srsConn) peer() *srsPeer {
 	r := make([]srsRadio, srsRadios)
 	for i := range r {
@@ -334,19 +334,19 @@ func (c *srsConn) peer() *srsPeer {
 		RadioInfo: &srsInfo{Radios: r, Unit: unit, UnitID: c.unit, IFF: &srsIFF{Control: 2, Mode1: -1, Mode3: -1}, Amb: map[string]any{"vol": 0, "abType": ""}}}
 }
 
-// send confie un message à write, sans attendre : le verrou est tenu, et un
-// serveur lent figerait tout Ogma (verrou tenu).
+// send hands a message to write, without waiting: the lock is held, and a slow
+// server would freeze all of Ogma (lock held).
 func (c *srsConn) send(typ int) {
 	b, _ := json.Marshal(srsMsg{Client: c.peer(), MsgType: typ, Version: srsProto})
 	c.sent = slices.Clone(c.tuned)
 	select {
 	case c.out <- append(b, '\n'):
-	default: // le serveur ne lit plus rien : on se reconnecte
+	default: // the server no longer reads anything: reconnect
 		c.tcp.Close()
 	}
 }
 
-// write envoie les messages dans l'ordre, jusqu'à la fin de la connexion.
+// write sends the messages in order, until the connection ends.
 func (c *srsConn) write(tcp net.Conn, out <-chan []byte, quit <-chan struct{}) {
 	for {
 		select {
@@ -465,7 +465,7 @@ func (c *srsConn) session() error {
 	return errors.New("connexion au serveur SRS perdue")
 }
 
-// voice reçoit la voix et entretient la liaison UDP.
+// voice receives the voice and keeps the UDP link alive.
 func (c *srsConn) voice(udp *net.UDPConn, quit chan struct{}) {
 	go func() {
 		t := time.NewTicker(10 * time.Second)
@@ -479,7 +479,7 @@ func (c *srsConn) voice(udp *net.UDPConn, quit chan struct{}) {
 			}
 		}
 	}()
-	go func() { // signale régulièrement les radios, même sans changement
+	go func() { // reports the radios regularly, even when nothing changed
 		t := time.NewTicker(45 * time.Second)
 		defer t.Stop()
 		for {
@@ -562,7 +562,7 @@ func encodeVoice(v voicePacket) []byte {
 
 func (n *srsNet) voicePacket(b []byte) {
 	v, ok := decodeVoice(b)
-	if !ok || v.enc { // chiffré : l'ATC n'a pas la clé
+	if !ok || v.enc { // encrypted: ATC does not have the key
 		return
 	}
 	n.mu.Lock()
@@ -579,7 +579,7 @@ func (n *srsNet) voicePacket(b []byte) {
 		r = &rxTalk{dec: d, at: time.Now()}
 		n.rx[v.guid] = r
 	} else if v.num <= r.num && r.num-v.num < 500 {
-		return // déjà reçu par une autre de nos connexions, ou en retard
+		return // already received by another of our connections, or late
 	}
 	if len(r.pcm) > srsRate*40 {
 		r.last = time.Now()
@@ -600,7 +600,7 @@ func (n *srsNet) voicePacket(b []byte) {
 	}
 }
 
-// watch rend chaque message une fois la touche relâchée.
+// watch returns each message once the key is released.
 func (n *srsNet) watch() {
 	t := time.NewTicker(40 * time.Millisecond)
 	defer t.Stop()
@@ -628,7 +628,7 @@ func (n *srsNet) watch() {
 
 func near1k(a, b float64) bool { return math.Abs(a-b) < 12000 }
 
-// busy dit si un joueur parle sur cette fréquence.
+// busy tells whether a player is talking on this frequency.
 func (n *srsNet) busy(hz float64) bool {
 	n.mu.Lock()
 	defer n.mu.Unlock()
@@ -640,8 +640,8 @@ func (n *srsNet) busy(hz float64) bool {
 	return false
 }
 
-// Say émet un message, après ceux qui attendent déjà sur la même fréquence.
-// make fabrique le son à 16 kHz au dernier moment ; done est appelé à la fin.
+// Say transmits a message, after those already waiting on the same frequency. make
+// builds the 16 kHz sound at the last moment; done is called at the end.
 func (n *srsNet) Say(side int, on tuning, make16k func() []float32, done func()) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
@@ -666,7 +666,7 @@ func (n *srsNet) Say(side int, on tuning, make16k func() []float32, done func())
 	}
 	select {
 	case q <- func() { n.transmit(side, on, make16k()); done() }:
-	default: // file pleine : le message n'a plus d'intérêt
+	default: // queue full: the message is no longer of interest
 	}
 }
 
@@ -721,13 +721,13 @@ func (n *srsNet) transmit(side int, on tuning, pcm []float32) {
 		n.mu.Unlock()
 		udp.Write(b)
 		next = next.Add(40 * time.Millisecond)
-		if d := time.Until(next) - 60*time.Millisecond; d > 0 { // un peu d'avance
+		if d := time.Until(next) - 60*time.Millisecond; d > 0 { // slightly ahead
 			time.Sleep(d)
 		}
 	}
 }
 
-// resample change la cadence d'un son, avec un filtre passe-bas.
+// resample changes the sample rate of a sound, with a low-pass filter.
 func resample(x []float32, from, to int) []float32 {
 	if from == to || len(x) == 0 {
 		return x

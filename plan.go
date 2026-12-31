@@ -7,16 +7,16 @@ import (
 	"strings"
 )
 
-// FlightPlan est ce que le contrôle retient du plan de vol déposé.
+// FlightPlan is what control keeps from the filed flight plan.
 type FlightPlan struct {
 	Dest  *Airfield
 	Level int
-	File  *filed // plan complet, nil pour un réglage ancien
+	File  *filed // full plan, nil for an old setting
 	Save  func()
 }
 
-// navaid dicte les moyens de radionavigation du terrain, ou d'un autre s'il est
-// nommé. Ils viennent des balises de DCS.
+// navaid speaks the airfield's radio navigation aids, or another airfield's if
+// named. They come from the DCS beacons.
 func (e *Engine) navaid(p *Pilot, q Parsed, o *Track) {
 	f := e.F
 	if d := destOf(q.Norm, e.F); d != nil {
@@ -55,8 +55,8 @@ func (e *Engine) navaid(p *Pilot, q Parsed, o *Track) {
 	e.say(p, "", "", "%s %s", f.Name, strings.Join(l, ", "))
 }
 
-// departQueue annonce le rang au départ quand d'autres avions roulent déjà ou
-// attendent près de la piste, avec une attente de deux minutes par avion.
+// departQueue gives the departure sequence number when other aircraft are already
+// taxiing or waiting near the runway, with a two-minute wait per aircraft.
 func (e *Engine) departQueue(p *Pilot) string {
 	hold := e.holdPos(p, p.Rwy)
 	n := 0
@@ -75,9 +75,9 @@ func (e *Engine) departQueue(p *Pilot) string {
 	return fmt.Sprintf("number %d for departure, expect %d minutes delay, ", n+1, 2*n)
 }
 
-// ---- Le contrôle et le plan -------------------------------------------------
+// ---- Control and the plan ---------------------------------------------------
 
-// filedPlan est le plan déposé pour ce théâtre.
+// filedPlan is the plan filed for this theatre.
 func (e *Engine) filedPlan() *filed {
 	if f := e.Plan.File; f != nil && f.Plan.Map == e.F.Map {
 		return f
@@ -85,7 +85,7 @@ func (e *Engine) filedPlan() *filed {
 	return nil
 }
 
-// planGreet accuse réception du plan au premier contact au sol.
+// planGreet acknowledges the plan on first contact on the ground.
 func (e *Engine) planGreet(p *Pilot) {
 	if f := e.filedPlan(); f != nil && !f.Told && f.Closed == "" && p.ID == "own" {
 		f.Told = true
@@ -102,7 +102,7 @@ var (
 	rePlanFile  = regexp.MustCompile(`\b(file|filing)\b`)
 )
 
-// planAsk répond à une question sur le plan de vol.
+// planAsk answers a question about the flight plan.
 func (e *Engine) planAsk(p *Pilot, q Parsed) {
 	f := e.filedPlan()
 	said, text := e.hhmm()
@@ -147,7 +147,7 @@ func (f FlightPlan) dirty() {
 	}
 }
 
-// planTick active le plan au décollage et le ferme après l'atterrissage.
+// planTick activates the plan at takeoff and closes it after landing.
 func (e *Engine) planTick(p *Pilot, o *Track, quiet bool) {
 	f := e.filedPlan()
 	if f == nil || f.Closed != "" || p.ID != "own" {

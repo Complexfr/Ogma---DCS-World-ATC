@@ -1,4 +1,4 @@
-# phase|intentions acceptées|piste|point|phrase
+# phase|accepted intents|runway|point|phrase
 new|radiocheck|||Batoumi Sol, Colt 1-1, essai radio.
 new|radiocheck|||Batoumi Sol, Colt 1-1, comment me recevez-vous ?
 new|startup|||Batoumi Sol, Colt 1-1, demande mise en route.

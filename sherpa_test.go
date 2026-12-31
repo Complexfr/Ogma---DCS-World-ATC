@@ -16,16 +16,16 @@ func TestStructSizes(t *testing.T) {
 		"ttsmodel": {unsafe.Sizeof(cTTSModel{}), 424}, "gen": {unsafe.Sizeof(cGenConfig{}), 104}, "result": {unsafe.Sizeof(cResult{}), 128},
 	} {
 		if v[0] != v[1] {
-			t.Errorf("%s: %d au lieu de %d", n, v[0], v[1])
+			t.Errorf("%s: %d instead of %d", n, v[0], v[1])
 		}
 	}
 }
 
-// Aller-retour voix : OGMA_MODELS doit contenir lib, tts, stt.
+// Voice round trip: OGMA_MODELS must contain lib, tts, stt.
 func TestVoiceLoop(t *testing.T) {
 	d := os.Getenv("OGMA_MODELS")
 	if d == "" {
-		t.Skip("OGMA_MODELS absent")
+		t.Skip("OGMA_MODELS missing")
 	}
 	if err := loadSherpa(d + "/lib"); err != nil {
 		t.Fatal(err)
@@ -52,7 +52,7 @@ func TestVoiceLoop(t *testing.T) {
 		a, sr := s.Say(l, []int{10, 55, 120, 300, 700, 400, 3, 60}[i], 1)
 		d1 := time.Since(t0)
 		if len(a) == 0 {
-			t.Fatal("aucun son")
+			t.Fatal("no sound")
 		}
 		fmt.Printf("%.1fs audio, voix %v | %s\n", float64(len(a))/float64(sr), d1.Round(time.Millisecond), l)
 		for _, r := range rs {
@@ -63,11 +63,11 @@ func TestVoiceLoop(t *testing.T) {
 	}
 }
 
-// Mesure l'intention retrouvée après synthèse, bruit et reconnaissance.
+// Measures the intent recovered after synthesis, noise and recognition.
 func TestVoiceIntents(t *testing.T) {
 	d := os.Getenv("OGMA_MODELS")
 	if d == "" {
-		t.Skip("OGMA_MODELS absent")
+		t.Skip("OGMA_MODELS missing")
 	}
 	if err := loadSherpa(d + "/lib"); err != nil {
 		t.Fatal(err)

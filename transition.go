@@ -8,16 +8,16 @@ import (
 	"time"
 )
 
-// Altitude et niveau de transition. DCS n'en a pas : Ogma prend les valeurs
-// publiées quand il les connaît, et les calcule sinon.
+// Transition altitude and level. DCS has none: Ogma uses the published values when
+// it knows them, and computes them otherwise.
 
-// Terrains dont la valeur publiée diffère de celle de leur pays.
+// Airfields whose published value differs from that of their country.
 var fieldTA = map[string][2]int{"Tbilisi": {11000, 130}, "Soganlug": {11000, 130}, "Vaziani": {11000, 130}}
 
-var taCache sync.Map // *Airfield : altitude calculée
+var taCache sync.Map // *Airfield: computed altitude
 
-// ta est l'altitude de transition d'un terrain, en pieds. Zéro : à l'époque
-// de la guerre, tout se dit en altitude.
+// ta is the transition altitude of an airfield, in feet. Zero: in the wartime era,
+// everything is given as an altitude.
 func (e *Engine) ta() int {
 	z := zoneOf[e.F]
 	if z == nil || z.Old {
@@ -37,8 +37,8 @@ func (e *Engine) ta() int {
 	return v
 }
 
-// calcTA : 5000 pieds au moins, 3000 au-dessus du terrain (minimum OACI) et
-// 2000 au-dessus du relief à 12 milles, arrondi au millier supérieur.
+// calcTA: at least 5000 feet, 3000 above the airfield (ICAO minimum) and 2000
+// above the terrain within 12 miles, rounded up to the next thousand.
 func (f *Airfield) calcTA() int {
 	v := math.Max(5000, f.ElevFt+3000)
 	if top, _, ok := f.around(f.Center(), 12*nm); ok {
@@ -47,7 +47,7 @@ func (f *Airfield) calcTA() int {
 	return min(18000, int(math.Ceil(v/1000))*1000)
 }
 
-// qnhGap : pieds à ajouter à une altitude pour la lire au calage standard.
+// qnhGap: feet to add to an altitude to read it on the standard setting.
 func (e *Engine) qnhGap() float64 {
 	if e.QNH <= 0 {
 		return 0
@@ -55,14 +55,14 @@ func (e *Engine) qnhGap() float64 {
 	return (1013.25 - e.QNH) * 27.3
 }
 
-// tl est le niveau de transition, en centaines de pieds : le premier niveau
-// multiple de 5 à 1000 pieds au moins au-dessus de l'altitude de transition.
+// tl is the transition level, in hundreds of feet: the first level that is a
+// multiple of 5 and at least 1000 feet above the transition altitude.
 func (e *Engine) tl() int {
 	ta := e.ta()
 	if ta == 0 {
 		return 0
 	}
-	if ta == 18000 { // règle américaine
+	if ta == 18000 { // American rule
 		switch in := e.QNH / 33.8639; {
 		case e.QNH <= 0 || in >= 29.915:
 			return 180
@@ -79,8 +79,8 @@ func (e *Engine) tl() int {
 	return max(v, pub)
 }
 
-// tlText annonce le niveau de transition, sans rien aux États-Unis où il ne se
-// dit pas à la radio.
+// tlText announces the transition level, with nothing in the United States where
+// it is not given on the radio.
 func (e *Engine) tlText() string {
 	if t := e.tl(); t > 0 && !e.us() {
 		return fmt.Sprintf("transition level %03d", t)
@@ -88,8 +88,8 @@ func (e *Engine) tlText() string {
 	return ""
 }
 
-// lvl dit une altitude à donner à un avion : en pieds jusqu'à l'altitude de
-// transition, en niveau de vol au-dessus, jamais entre les deux.
+// lvl says an altitude to give to an aircraft: in feet up to the transition
+// altitude, as a flight level above it, never in between.
 func (e *Engine) lvl(v int) string {
 	ta := e.ta()
 	if ta == 0 || v <= ta {
@@ -98,8 +98,8 @@ func (e *Engine) lvl(v int) string {
 	return fmt.Sprintf("flight level %03d", max(round(float64(v), 500)/100, e.tl()))
 }
 
-// safeLvl fait de même pour une altitude qui protège du relief : par basse
-// pression, le niveau de vol est relevé d'autant.
+// safeLvl does the same for an altitude that protects from terrain: in low
+// pressure, the flight level is raised accordingly.
 func (e *Engine) safeLvl(v int) string {
 	if ta := e.ta(); ta > 0 && v > ta {
 		return fmt.Sprintf("flight level %03d", max(up500(float64(v)+math.Max(0, e.qnhGap()))/100, e.tl()))
@@ -107,8 +107,8 @@ func (e *Engine) safeLvl(v int) string {
 	return e.lvl(v)
 }
 
-// down complète une descente qui traverse la couche de transition : pression du
-// terrain et niveau de transition.
+// down completes a descent that crosses the transition layer: airfield pressure
+// and transition level.
 func (e *Engine) down(p *Pilot, o *Track, to int) string {
 	ta := e.ta()
 	if o == nil || ta == 0 || to > ta || o.AltFt <= float64(ta)+200 || !e.once(p, "tldown", 3*time.Minute) {
@@ -128,13 +128,13 @@ func (e *Engine) downText() string {
 	return s
 }
 
-// inLayer dit si une altitude demandée tombe dans la couche de transition.
+// inLayer tells whether a requested altitude falls in the transition layer.
 func (e *Engine) inLayer(v int) bool {
 	ta := e.ta()
 	return ta > 0 && v > ta && v < e.tl()*100
 }
 
-// saysTL répond à « say transition level ».
+// saysTL answers "say transition level".
 func (e *Engine) saysTL(p *Pilot) {
 	ta := e.ta()
 	if ta == 0 {
@@ -144,7 +144,7 @@ func (e *Engine) saysTL(p *Pilot) {
 	e.say(p, "altimeter", "", "transition altitude %d feet, transition level %03d, %s", ta, e.tl(), trim(e.qnhText()))
 }
 
-// stdText donne le calage standard dans l'unité de l'avion.
+// stdText gives the standard setting in the aircraft's unit.
 func (e *Engine) stdText() (string, string) {
 	typ := ""
 	if e.Tr.Own != nil {
@@ -160,8 +160,8 @@ func (e *Engine) stdText() (string, string) {
 	return "1013", "1013"
 }
 
-// transition suit le passage de la couche. Elle renvoie l'annonce de l'équipage
-// quand l'avion la traverse, une fois par montée ou descente.
+// transition tracks the passage through the layer. It returns the crew's callout
+// when the aircraft crosses it, once per climb or descent.
 func (e *Engine) transition(p *Pilot) (en, fr string) {
 	o, ta, tl := e.track(p), e.ta(), e.tl()
 	if o == nil || ta == 0 || o.Ground {
@@ -171,7 +171,7 @@ func (e *Engine) transition(p *Pilot) (en, fr string) {
 	if o.Pos.Sub(e.F.Center()).Len() > 150*nm {
 		return
 	}
-	low := float64(tl)*100 - e.qnhGap() // altitude vraie du niveau de transition
+	low := float64(tl)*100 - e.qnhGap() // true altitude of the transition level
 	switch {
 	case !p.std && o.AltFt > float64(ta):
 		p.std = true
@@ -189,14 +189,14 @@ func (e *Engine) transition(p *Pilot) (en, fr string) {
 	return
 }
 
-// interceptText donne le palier d'interception, avec la pression si la descente
-// traverse la transition.
+// interceptText gives the intercept level, with the pressure if the descent
+// crosses the transition.
 func (e *Engine) interceptText(p *Pilot, o *Track) string {
 	v := e.intercept(p, o)
 	return e.lvl(v) + e.down(p, o, v)
 }
 
-// transView : la ligne affichée dans la fenêtre.
+// transView: the line shown in the window.
 func (e *Engine) transView() string {
 	if ta := e.ta(); ta > 0 {
 		return fmt.Sprintf("transition %d ft / FL %03d", ta, e.tl())

@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// Cologne, piste 14L depuis le parking : la 07/25 est entre les deux.
+// Cologne, runway 14L from parking: 07/25 is in between.
 func crossRig(t *testing.T) (*flight, *Airfield) {
 	f := fieldNamed("Allemagne", "Cologne")
 	r := newFlight(f, f.stripOf("14L"))
@@ -19,18 +19,18 @@ func crossRig(t *testing.T) (*flight, *Airfield) {
 }
 
 func TestCrossing(t *testing.T) {
-	// Libre : traversée autorisée toute seule, une seule fois.
+	// Clear: crossing cleared on its own, only once.
 	r, _ := crossRig(t)
 	r.hear("taxi holding point alpha runway 14 left, hold short runway 07, colt 1 1")
 	if r.last != "" {
-		t.Error("collationnement :", r.last)
+		t.Error("readback:", r.last)
 	}
 	if !r.wait(1200, func() bool { return strings.Contains(r.last, "cross runway") }) {
-		t.Fatal("jamais autorisé", r.log)
+		t.Fatal("never cleared", r.log)
 	}
 	rw := r.e.crossName(r.p, r.p.cross[0])
 	if !strings.Contains(r.out[0], "hold short runway "+rw) || !strings.Contains(r.last, "cross runway "+rw) {
-		t.Error("nom de piste changé en route :", r.out[0], r.last)
+		t.Error("runway name changed along the way:", r.out[0], r.last)
 	}
 	r.hear("cross runway " + strings.TrimPrefix(rw, "0") + ", colt 1 1")
 	if strings.Contains(r.last, "negative") {
@@ -42,18 +42,18 @@ func TestCrossing(t *testing.T) {
 		t.Error(r.last)
 	}
 
-	// « prêt » avant d'avoir traversé : la traversée d'abord.
+	// "ready" before having crossed: the crossing first.
 	r, _ = crossRig(t)
 	r.hear("cologne tower, colt 1 1, ready for departure")
 	if !strings.Contains(r.last, "cross runway") || strings.Contains(r.last, "line up") {
 		t.Error(r.last)
 	}
 
-	// Un avion en courte finale sur l'autre piste : attente, puis traversée.
+	// An aircraft on short final to the other runway: wait, then cross.
 	r, _ = crossRig(t)
 	x := r.p.cross[0]
 	d := 2.9 * nm
-	land := func() { // il avance à 70 m/s, puis recommence
+	land := func() { // it moves at 70 m/s, then starts over
 		if d -= 70.0 / 4; d < 0.5*nm {
 			d = 2.9 * nm
 			delete(r.e.Tr.Others, "x")
@@ -62,9 +62,9 @@ func TestCrossing(t *testing.T) {
 		r.e.Tr.Put(Obs{ID: "x", Type: "C-130", Lat: la, Lon: lo, AltM: x.ElevFt*ft + d*0.05, AGLm: d * 0.05, Side: "Allies"}, r.now)
 	}
 	if !r.wait(1200, func() bool { land(); return strings.Contains(r.last, "traffic") }) {
-		t.Fatal("trafic ignoré : ", strings.Join(r.log, "\n"))
+		t.Fatal("traffic ignored: ", strings.Join(r.log, "\n"))
 	}
 	if strings.Contains(strings.Join(r.out, "\n"), "cross runway") {
-		t.Error("traversée devant un avion en finale")
+		t.Error("crossing in front of an aircraft on final")
 	}
 }

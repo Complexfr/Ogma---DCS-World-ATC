@@ -1,5 +1,5 @@
--- Faux DCS pour le trafic continu : arg[1] est le script tiré de la mission.
--- Chaque vol part, vole 15 minutes, se pose et s'arrête ; un sur sept reste bloqué.
+-- Fake DCS for the continuous traffic: arg[1] is the script taken from the mission.
+-- Each flight departs, flies 15 minutes, lands and stops; one in seven gets stuck.
 local now, groups, made, most, bad = 0, {}, { arr = 0, dep = 0, loc = 0 }, 0, 0
 env = { warning = function(s) print("ALERTE " .. s); bad = bad + 1 end }
 Group = { Category = { AIRPLANE = 0, HELICOPTER = 1 } }

@@ -6,13 +6,13 @@ import (
 	"time"
 )
 
-// Multi-équipage : plusieurs joueurs dans le même avion partagent une place, donc
-// un moteur, un indicatif, un plan de vol et un créneau. DCS donne à chacun le
-// même numéro d'avion, que SRS relaie ; SRS s'en sert pour son interphone.
+// Multicrew: several players in the same aircraft share one seat, so one engine,
+// one callsign, one flight plan and one slot. DCS gives each of them the same
+// aircraft number, which SRS relays; SRS uses it for its intercom.
 
-const noPlane = 100_000_000 // numéros que SRS donne à qui n'est pas dans un avion
+const noPlane = 100_000_000 // numbers SRS gives to anyone not in an aircraft
 
-// planeOf donne le numéro de l'avion d'un joueur, 0 s'il n'en a pas.
+// planeOf returns the number of a player's aircraft, 0 if they have none.
 func planeOf(p srsPeer) uint32 {
 	if i := p.RadioInfo; i != nil && i.UnitID < noPlane {
 		return i.UnitID
@@ -20,7 +20,7 @@ func planeOf(p srsPeer) uint32 {
 	return 0
 }
 
-// ownPlane est le numéro de l'avion du joueur de ce PC (verrou tenu).
+// ownPlane is the aircraft number of the player on this PC (lock held).
 func (a *App) ownPlane() (n uint32) {
 	if a.e.Tr.Own == nil || a.cfg.Source != "dcs" || a.ownID == "" {
 		return 0
@@ -34,7 +34,7 @@ func (a *App) ownPlane() (n uint32) {
 	return n
 }
 
-// base est la clé d'un joueur qui serait seul dans son avion.
+// base is the key of a player who would be alone in their aircraft.
 func (s *Shared) base(p srsPeer) string {
 	if s.grp != nil {
 		return p.ClientGuid
@@ -42,13 +42,13 @@ func (s *Shared) base(p srsPeer) string {
 	return pilotKey(p.Name)
 }
 
-// withHost dit si un autre joueur est dans l'avion de l'hôte (verrou tenu).
+// withHost tells whether another player is in the host's aircraft (lock held).
 func (s *Shared) withHost(p srsPeer) bool {
 	u := planeOf(p)
 	return u > 0 && u == s.a.ownPlane() && (s.grp != nil || !s.a.isHost(p))
 }
 
-// key est la clé de la place d'un joueur : la sienne, ou celle de son équipage.
+// key is the key of a player's seat: their own, or their crew's.
 func (s *Shared) key(p srsPeer) string {
 	k, u := s.base(p), planeOf(p)
 	if u == 0 {
@@ -72,7 +72,7 @@ func (s *Shared) key(p srsPeer) string {
 	return k
 }
 
-// crewOf liste les autres joueurs assis dans l'avion d'un joueur, pilote d'abord.
+// crewOf lists the other players sitting in a player's aircraft, pilot first.
 func (s *Shared) crewOf(p srsPeer) (l []srsPeer) {
 	if u := planeOf(p); u > 0 {
 		for _, q := range s.peers() {
@@ -85,11 +85,11 @@ func (s *Shared) crewOf(p srsPeer) (l []srsPeer) {
 	return
 }
 
-// crewTick tient les équipages à jour : qui monte rejoint la place de l'avion, qui
-// descend la laisse à ceux qui restent (verrou tenu).
+// crewTick keeps the crews up to date: whoever gets in joins the aircraft's seat,
+// whoever gets out leaves it to those who stay (lock held).
 func (s *Shared) crewTick(peers []srsPeer, now time.Time) {
 	s.a.e.Tr.Crew = s.a.aboard
-	if x := s.seats[hostKey]; x != nil && s.grp == nil { // l'hôte vient d'arriver sur SRS
+	if x := s.seats[hostKey]; x != nil && s.grp == nil { // the host has just arrived on SRS
 		for _, p := range peers {
 			if s.a.isHost(p) {
 				delete(s.seats, hostKey)
@@ -167,10 +167,10 @@ func (s *Shared) crewTick(peers []srsPeer, now time.Time) {
 	}
 }
 
-// all liste les joueurs de la place.
+// all lists the players of the seat.
 func (x *seat) all() []srsPeer { return append([]srsPeer{x.peer}, x.mates...) }
 
-// named donne les noms sous lesquels un plan de vol peut avoir été déposé.
+// named returns the names under which a flight plan may have been filed.
 func (x *seat) named(me *Pilot) (l []string) {
 	for _, p := range x.all() {
 		l = append(l, p.Name)
@@ -178,8 +178,8 @@ func (x *seat) named(me *Pilot) (l []string) {
 	return append(append(l, me.Names...), me.Crew...)
 }
 
-// iff donne le transpondeur de l'avion : le premier que SRS connaît, et l'ident
-// de n'importe quel siège.
+// iff returns the aircraft's transponder: the first one SRS knows, and the ident
+// from any seat.
 func (x *seat) iff() (v *srsIFF) {
 	for _, p := range x.all() {
 		i := p.RadioInfo
@@ -193,7 +193,7 @@ func (x *seat) iff() (v *srsIFF) {
 	return
 }
 
-// ears liste les fréquences de l'ATC réglées dans l'avion.
+// ears lists the ATC frequencies tuned in the aircraft.
 func (s *Shared) ears(x *seat) (l []tuning) {
 	for _, p := range x.all() {
 		for _, t := range s.tuned(p) {
@@ -205,8 +205,8 @@ func (s *Shared) ears(x *seat) (l []tuning) {
 	return
 }
 
-// crewSaid donne à l'ATC de l'hôte ce que dit un autre membre de son équipage :
-// même conversation, mais rien n'est retenu de sa façon de parler (verrou tenu).
+// crewSaid passes to the host's ATC what another member of their crew says: same
+// conversation, but nothing is learned from their way of speaking (lock held).
 func (s *Shared) crewSaid(p srsPeer, text, note string, l []float64, on bool) (why string) {
 	a := s.a
 	a.logLine("joueur", text, p.Name+" · "+note)
@@ -223,7 +223,7 @@ func (s *Shared) crewSaid(p srsPeer, text, note string, l []float64, on bool) (w
 	return
 }
 
-// onCrew retient qui partage l'avion du joueur, d'après DCS (verrou tenu).
+// onCrew records who shares the player's aircraft, according to DCS (lock held).
 func (a *App) onCrew(l []string) {
 	l = slices.DeleteFunc(l, func(n string) bool { return strings.TrimSpace(n) == "" })
 	if !slices.Equal(l, a.aboard) {

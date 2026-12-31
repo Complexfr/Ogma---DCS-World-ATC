@@ -5,8 +5,8 @@ import (
 	"time"
 )
 
-// Indicatif de l'AWACS : celui de la mission, lu par OgmaHook.lua, sauf si le
-// pilote en a écrit un.
+// AWACS callsign: the mission's, read by OgmaHook.lua, unless the pilot has
+// written one.
 
 func (e *Engine) sideName(svc string) string {
 	if svc == svcAwacs && e.Awacs != "" {
@@ -15,7 +15,7 @@ func (e *Engine) sideName(svc string) string {
 	return sideNames[svc]
 }
 
-// awacsWord garde un nom prononçable, sans numéro : « overlord 1-1 » devient « Overlord ».
+// awacsWord keeps a pronounceable name, without a number: "overlord 1-1" becomes "Overlord".
 func awacsWord(s string) string {
 	s = strings.Map(func(r rune) rune {
 		if r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' {

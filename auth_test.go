@@ -36,7 +36,7 @@ func TestAuth(t *testing.T) {
 		}
 		w := e.auth.wait
 		if w.want == "" {
-			t.Fatal(mode, "pas de réponse attendue")
+			t.Fatal(mode, "no answer expected")
 		}
 		*now = now.Add(5 * time.Second)
 		e.HearSide(svcAwacs, "I authenticate wrong thing")
@@ -48,7 +48,7 @@ func TestAuth(t *testing.T) {
 		if !strings.Contains(last(out), "authentication correct, ") || !strings.Contains(last(out), "clean") {
 			t.Error(mode, last(out))
 		}
-		// Identifié : plus de défi, et le pilote peut en lancer un.
+		// Identified: no more challenges, and the pilot can issue one.
 		e.HearSide(svcAwacs, "Magic, picture")
 		if strings.Contains(last(out), "authenti") {
 			t.Error(mode, last(out))
@@ -103,12 +103,12 @@ func TestAuthRead(t *testing.T) {
 	}
 	for said, want := range map[string]string{"I authenticate Yankee": "R", "I authenticate Bravo": "Q", "negative": "N"} {
 		if a.match(authText(said), want) {
-			t.Error("accepté :", said, want)
+			t.Error("accepted:", said, want)
 		}
 	}
 	for _, bad := range []Auth{{Mode: authTable}, {Mode: authTable, Table: "AAB\n"}, {Mode: authRamrod, Ramrod: "ABCDEFGHIA"}, {Mode: authWord, Sign: "flash"}} {
 		if _, err := bad.normal(); err == nil {
-			t.Error("accepté :", bad)
+			t.Error("accepted:", bad)
 		}
 	}
 	for _, m := range []string{authTable, authRamrod, authWord} {

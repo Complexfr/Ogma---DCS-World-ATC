@@ -9,10 +9,10 @@ import (
 	"time"
 )
 
-// ---- Erreurs du contrôleur -----------------------------------------------------
+// ---- Controller mistakes -------------------------------------------------------
 //
-// Rares, jamais dans l'urgence, toujours corrigées : le contrôleur se reprend
-// aussitôt (« correction »), ou corrige une pression quelques secondes après.
+// Rare, never in an emergency, always corrected: the controller either corrects at
+// once ("correction"), or fixes a pressure a few seconds later.
 
 const slipEvery = 6 * time.Minute
 
@@ -34,7 +34,7 @@ func swapped(s string) string {
 	return ""
 }
 
-// slip glisse parfois une erreur corrigée dans un message.
+// slip sometimes puts a corrected mistake into a message.
 func (e *Engine) slip(p *Pilot, text string) string {
 	now := e.Now()
 	if !e.Slips || p.IFR.Talk || p.fix != "" || now.Sub(e.slipAt) < slipEvery || reUrgent.MatchString(text) || rand.IntN(12) > 0 {
@@ -48,7 +48,7 @@ func (e *Engine) slip(p *Pilot, text string) string {
 }
 
 func (e *Engine) slipAs(p *Pilot, text string, kind int) string {
-	if kind == 2 { // pression fausse, corrigée ensuite
+	if kind == 2 { // wrong pressure, corrected later
 		if m := rePress.FindStringSubmatchIndex(text); m != nil {
 			v, _ := strconv.Atoi(text[m[2]:m[3]])
 			bad := fmt.Sprint(v + 10)
@@ -57,7 +57,7 @@ func (e *Engine) slipAs(p *Pilot, text string, kind int) string {
 		}
 		kind = 0
 	}
-	if kind == 1 { // mauvais indicatif
+	if kind == 1 { // wrong callsign
 		if m := reLastNum.FindStringSubmatch(p.Callsign); m != nil && strings.HasPrefix(text, p.Callsign+", ") {
 			n := int(m[2][0]-'0')%4 + 1
 			return strings.TrimSuffix(p.Callsign, m[2]) + fmt.Sprint(n) + ", correction, " + text
@@ -78,7 +78,7 @@ func (e *Engine) slipAs(p *Pilot, text string, kind int) string {
 	return text[:m[0]] + word + " " + bad + ", correction, " + text[m[0]:]
 }
 
-// fixTick corrige la pression donnée fausse.
+// fixTick corrects the wrong pressure given.
 func (e *Engine) fixTick(p *Pilot, quiet bool) {
 	if p.fix != "" && quiet && e.Now().After(p.fixAt) {
 		s := p.fix
@@ -87,7 +87,7 @@ func (e *Engine) fixTick(p *Pilot, quiet bool) {
 	}
 }
 
-// caught : le pilote relève ou répète la pression fausse.
+// caught: the pilot points out or repeats the wrong pressure.
 func (e *Engine) caught(p *Pilot, norm string) bool {
 	if p.fix == "" || !strings.Contains(norm, p.fixBad) {
 		return false
@@ -98,12 +98,12 @@ func (e *Engine) caught(p *Pilot, norm string) bool {
 	return true
 }
 
-// ---- Relève --------------------------------------------------------------------
+// ---- Shift change --------------------------------------------------------------
 
-// shift est le tour de service d'un poste : la voix et le caractère changent.
+// shift is a position's turn of duty: the voice and the personality change.
 type shift struct {
 	n  int
-	at time.Time // prochaine relève
+	at time.Time // next shift change
 }
 
 func seatKey(e *Engine, svc string) string {
@@ -123,8 +123,8 @@ func (e *Engine) shiftOf(svc string) int {
 	return e.Air.shifts[seatKey(e, svc)].n
 }
 
-// relieve change le contrôleur du poste quand son service se termine, hors d'un
-// moment délicat, et le nouveau se présente.
+// relieve changes the controller of a position when their shift ends, outside any
+// delicate moment, and the new one introduces themselves.
 func (e *Engine) relieve(p *Pilot, o *Track, quiet bool) {
 	if !e.Relief || !p.greeted {
 		return
@@ -156,7 +156,7 @@ func (e *Engine) relieve(p *Pilot, o *Track, quiet bool) {
 	}
 	s.n, s.at = s.n+1, long()
 	if now.Sub(p.talkAt) > 15*time.Minute {
-		return // personne ne parle : la relève passe inaperçue
+		return // nobody is talking: the shift change goes unnoticed
 	}
 	what := "go ahead with your requests"
 	switch p.Phase {

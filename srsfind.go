@@ -13,14 +13,15 @@ import (
 	"time"
 )
 
-// Mode Partagé : Ogma rejoint le serveur où le client SRS de ce PC est connecté.
-// SRS n'annonce pas ce serveur. Windows, lui, tient la liste des connexions de
-// chaque programme : on y lit celle de SRS, sans rien lui demander.
+// Shared mode: Ogma joins the server that the SRS client on this PC is connected
+// to. SRS does not advertise that server. Windows, however, keeps a list of each
+// program's connections: we read the SRS one there, without asking SRS for
+// anything.
 
 const srsPort = 5002
 
-// tcpRemotes lit une table de Windows (TCP_TABLE_OWNER_PID_CONNECTIONS) et rend
-// les adresses jointes par les programmes donnés.
+// tcpRemotes reads a Windows table (TCP_TABLE_OWNER_PID_CONNECTIONS) and returns
+// the addresses the given programs are connected to.
 func tcpRemotes(b []byte, v6 bool, pids map[uint32]bool) (l []netip.AddrPort) {
 	size, state, port, pid := 24, 0, 16, 20
 	if v6 {
@@ -46,7 +47,7 @@ func tcpRemotes(b []byte, v6 bool, pids map[uint32]bool) (l []netip.AddrPort) {
 	return l
 }
 
-// lastServer lit la dernière adresse saisie dans SRS : nom et port.
+// lastServer reads the last address entered in SRS: name and port.
 func lastServer(dir string) (host string, port int) {
 	b, err := os.ReadFile(filepath.Join(dir, "global.cfg"))
 	if err != nil {
@@ -61,8 +62,8 @@ func lastServer(dir string) (host string, port int) {
 	return strings.Trim(s, "[]"), srsPort
 }
 
-// pickServer choisit la connexion au serveur parmi celles de SRS, qui peut aussi
-// consulter un site web.
+// pickServer picks the server connection among those of SRS, which may also be
+// querying a website.
 func pickServer(l []netip.AddrPort, port int) (netip.AddrPort, bool) {
 	var rest []netip.AddrPort
 	for _, a := range l {
@@ -84,14 +85,14 @@ func pickServer(l []netip.AddrPort, port int) (netip.AddrPort, bool) {
 	return netip.AddrPort{}, false
 }
 
-// srsServer donne l'adresse du serveur où SRS est connecté, "" s'il ne l'est pas.
+// srsServer gives the address of the server SRS is connected to, "" if it is not.
 func srsServer(dir string) string {
 	host, port := lastServer(dir)
 	a, ok := pickServer(srsRemotes(), port)
 	if !ok {
 		return ""
 	}
-	if host != "" && net.ParseIP(host) == nil { // le nom, s'il mène bien à cette adresse
+	if host != "" && net.ParseIP(host) == nil { // the name, if it does resolve to this address
 		ctx, stop := context.WithTimeout(context.Background(), 2*time.Second)
 		defer stop()
 		ips, _ := net.DefaultResolver.LookupNetIP(ctx, "ip", host)
@@ -104,8 +105,8 @@ func srsServer(dir string) string {
 	return a.String()
 }
 
-// joinSRS se connecte au serveur de SRS dès qu'il est connu (verrou tenu). Une
-// adresse écrite à la main sert si SRS n'est connecté à rien.
+// joinSRS connects to the SRS server as soon as it is known (lock held). An
+// address typed by hand is used if SRS is not connected to anything.
 func (a *App) joinSRS() {
 	a.srsJoin = a.cfg.Shared
 	if a.sh != nil {
@@ -138,8 +139,8 @@ func (a *App) followSRS() {
 	}
 }
 
-// srsFound suit le serveur trouvé, seulement si on vient de le demander : Ogma ne
-// change jamais seul de serveur, il parlerait à d'autres joueurs.
+// srsFound follows the server found, only if that was just asked for: Ogma never
+// changes server on its own, it would be talking to other players.
 func (a *App) srsFound(at string) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -151,7 +152,7 @@ func (a *App) srsFound(at string) {
 	if at != "" {
 		a.cfg.SrsAddr, a.cfg.SrsManual = at, false
 		a.save()
-		log.Print("Partagé : serveur de SRS trouvé")
+		log.Print("Shared: SRS server found")
 	}
 	a.setShared()
 }

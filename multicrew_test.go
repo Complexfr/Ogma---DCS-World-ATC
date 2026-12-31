@@ -45,7 +45,7 @@ func TestCrewShared(t *testing.T) {
 			s.put(o, now, false)
 		}
 		if i := len(s.seats); i > 0 {
-			o := Obs{ID: "tac", Type: "C-130J-30", Pilot: "Dan", AltM: 10, AGLm: 1} // le même avion vu par Tacview
+			o := Obs{ID: "tac", Type: "C-130J-30", Pilot: "Dan", AltM: 10, AGLm: 1} // the same aircraft as seen by Tacview
 			o.Lat, o.Lon = batumi.Geo(batumi.Parking.Add(Vec{30, 0}))
 			a.e.Tr.Put(o, now)
 		}
@@ -69,37 +69,37 @@ func TestCrewShared(t *testing.T) {
 		defer a.mu.Unlock()
 		return last("atc")
 	}
-	// Le copilote parle d'abord : l'indicatif vient du pilote.
+	// The copilot speaks first: the callsign comes from the pilot.
 	if r := say(bob, "Batumi Ground, Viper 1-1, request taxi"); !strings.Contains(strings.ToLower(r), "viper 1-1") || !strings.Contains(r, "taxi") {
 		t.Error(r)
 	}
 	a.mu.Lock()
 	x := s.seats[s.key(*al)]
 	if x == nil || len(s.seats) != 1 || x != s.seat(*al) || x.eng.Tr.Own == nil {
-		t.Fatalf("places %d", len(s.seats))
+		t.Fatalf("seats %d", len(s.seats))
 	}
 	if x.eng.Pilots["own"].Pending == "" && x.eng.Pilots["own"].want == nil {
-		t.Log("rien à collationner")
+		t.Log("nothing to read back")
 	}
 	n := len(x.eng.Tr.List())
 	if n != 2 {
-		t.Error("trafic vu par l'équipage :", n)
+		t.Error("traffic seen by the crew:", n)
 	}
 	a.mu.Unlock()
-	// Le pilote collationne ; l'autre avion garde sa propre place.
+	// The pilot reads back; the other aircraft keeps its own seat.
 	say(al, "Taxi to runway 13, Viper 1-1")
 	say(cid, "Batumi Ground, Cid, radio check")
 	a.mu.Lock()
 	if len(s.seats) != 2 || s.seat(*cid) == x {
-		t.Error("places", len(s.seats))
+		t.Error("seats", len(s.seats))
 	}
 	for _, l := range a.log {
 		if strings.Contains(l.Text, "read back") {
-			t.Error("collationnement refusé :", l.Text)
+			t.Error("readback refused:", l.Text)
 		}
 	}
 	a.mu.Unlock()
-	// Dan est dans l'avion de l'hôte, sous un autre nom.
+	// Dan is in the host's aircraft, under another name.
 	if r := say(dan, "Batumi Ground, Colt 1-1, radio check"); !strings.Contains(r, "Colt 1-1") {
 		t.Error(r)
 	}
@@ -107,35 +107,35 @@ func TestCrewShared(t *testing.T) {
 	defer a.mu.Unlock()
 	h := s.hostSeat()
 	if len(s.seats) != 3 || !h.host || s.seat(*dan) != h || s.seat(*me) != h || !strings.Contains(last("joueur"), "Dan") || last("moi") != "" {
-		t.Error("hôte :", len(s.seats), last("joueur"), last("moi"))
+		t.Error("host:", len(s.seats), last("joueur"), last("moi"))
 	}
 	world()
 	s.crewTick(s.peers(), time.Now())
 	if l := a.e.Tr.List(); len(l) != 2 {
-		t.Error("l'avion de l'hôte est vu comme un autre :", len(l))
+		t.Error("the host's aircraft is seen as another one:", len(l))
 	}
 	if !strings.Contains(x.eng.Pilots["own"].accepted(), "|bob") && !strings.Contains(strings.ToLower(x.eng.Pilots["own"].accepted()), "bob") {
-		t.Error("noms acceptés :", x.eng.Pilots["own"].accepted())
+		t.Error("accepted names:", x.eng.Pilots["own"].accepted())
 	}
-	// Le pilote change d'avion : Bob garde la conversation, Al en ouvre une autre.
+	// The pilot changes aircraft: Bob keeps the conversation, Al opens a new one.
 	peers := []srsPeer{*bob, *cid, *me, *dan}
 	moved := *al
 	moved.RadioInfo = &srsInfo{UnitID: 60, Radios: al.RadioInfo.Radios}
 	s.crewTick(append(peers, moved), time.Now())
 	if s.seats[s.base(*bob)] != x || s.seats[s.key(moved)] != nil || x.unit != 50 || len(x.mates) != 0 {
-		t.Errorf("passage au copilote : %v %d %d", s.seats[s.base(*bob)] == x, x.unit, len(x.mates))
+		t.Errorf("handover to the copilot: %v %d %d", s.seats[s.base(*bob)] == x, x.unit, len(x.mates))
 	}
-	// Il remonte à bord.
+	// Al gets back on board.
 	s.crewTick(append(peers, *al), time.Now())
 	if s.seats[s.key(*al)] != x || len(x.mates) != 1 {
-		t.Error("retour à bord")
+		t.Error("back on board")
 	}
-	// Bob part seul dans un autre avion, puis quitte.
+	// Bob leaves alone in another aircraft, then quits.
 	away := *bob
 	away.RadioInfo = &srsInfo{UnitID: 0}
 	s.crewTick([]srsPeer{*al, *cid, away, *me, *dan}, time.Now())
 	if s.seats[s.key(*al)] != x || len(x.mates) != 0 {
-		t.Error("départ du copilote")
+		t.Error("copilot leaving")
 	}
 }
 
@@ -184,7 +184,7 @@ func TestCrewGroup(t *testing.T) {
 		t.Errorf("%+v", m)
 	}
 	if len(s.seats) != 2 {
-		t.Error("places", len(s.seats))
+		t.Error("seats", len(s.seats))
 	}
 }
 
@@ -197,13 +197,13 @@ func TestCrewAboard(t *testing.T) {
 	o.ID, o.Pilot = "2", "Bob"
 	a.e.Tr.Put(o, now)
 	if len(a.e.Tr.List()) != 1 {
-		t.Error("deux avions attendus")
+		t.Error("two aircraft expected")
 	}
 	a.onCrew([]string{"Bob", ""})
 	if len(a.e.Tr.List()) != 0 {
-		t.Error("mon avion est vu comme un autre")
+		t.Error("my aircraft is seen as another one")
 	}
 	if a.onCrew(nil); len(a.e.Tr.List()) != 1 {
-		t.Error("Bob est descendu")
+		t.Error("Bob got out")
 	}
 }

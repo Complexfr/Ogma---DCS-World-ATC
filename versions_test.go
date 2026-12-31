@@ -11,8 +11,8 @@ import (
 	"time"
 )
 
-// step0341 est l'élection telle que la 0.34.1 la faisait, recopiée pour vérifier
-// que les versions mélangées s'entendent.
+// step0341 is the election as 0.34.1 did it, copied here to check that mixed
+// versions get along.
 func (v *election) step0341(me string, on, ready bool, l []mate, old bool, now time.Time) (took, relay bool) {
 	if !on {
 		v.role, v.since = "", time.Time{}
@@ -31,14 +31,14 @@ func (v *election) step0341(me string, on, ready bool, l []mate, old bool, now t
 			mine = roleWant
 		}
 	}
-	// Une personne qui contrôle passe avant l'hôte de la partie, et lui avant les autres.
+	// A person who controls comes before the game host, and the host before the others.
 	asked := slices.ContainsFunc(l, func(m mate) bool {
 		return m.role == roleWant && (!v.want || m.guid < me) || m.role == roleHost && !v.want && (!v.host || m.guid < me)
 	})
 	i := slices.IndexFunc(l, func(m mate) bool { return m.role == roleATC })
 	if v.role == roleATC {
-		// Deux à la fois : le premier dans l'ordre des identifiants garde la main.
-		// Une personne qui veut contrôler passe avant un Ogma seul.
+		// Two at once: the first in identifier order keeps control. A person who wants to
+		// control comes before an Ogma on its own.
 		if ready && (i < 0 || me < l[i].guid) && (v.want || !asked) {
 			return
 		}
@@ -55,7 +55,7 @@ func (v *election) step0341(me string, on, ready bool, l []mate, old bool, now t
 	case v.want || v.host:
 		took = now.Sub(v.since) >= linkWait
 	case !ready || slices.ContainsFunc(l, func(m mate) bool { return m.role == roleReady && m.guid < me }):
-		// Un autre passe avant nous. Il a le temps de se déclarer, pas plus.
+		// Another one comes before us. It has time to declare itself, no more.
 		if ready && now.Sub(v.since) > 3*linkWait {
 			took = true
 		}
@@ -83,7 +83,7 @@ func TestElectionVersions(t *testing.T) {
 		for i := range n {
 			n[i] = &node{id: fmt.Sprint(i), ver: []string{"", "", "0.34.3", "0.35.0"}[r.Intn(4)], up: true, ready: now.Add(time.Duration(r.Intn(20)) * time.Second)}
 		}
-		if x := n[r.Intn(len(n))]; r.Intn(3) == 0 { // une personne ou l'hôte
+		if x := n[r.Intn(len(n))]; r.Intn(3) == 0 { // a person or the host
 			x.v.want, x.v.host = r.Intn(2) == 0, true
 		}
 		type said struct {
@@ -149,26 +149,26 @@ func TestElectionVersions(t *testing.T) {
 				none = 0
 			}
 			if two > 5 || none > 25 {
-				t.Fatalf("graine %d, seconde %d : %d contrôleurs", seed, s, len(lead))
+				t.Fatalf("seed %d, second %d: %d controllers", seed, s, len(lead))
 			}
 			if len(lead) == 1 && lead[0].id != last {
 				last = lead[0].id
 				if turns++; turns > 6 {
-					t.Fatalf("graine %d, seconde %d : le contrôle ne se fixe pas", seed, s)
+					t.Fatalf("seed %d, second %d: control does not settle", seed, s)
 				}
 			}
 			if s > 60 && calm > 35 && len(lead) == 1 && !special && lead[0].ver != best {
-				t.Fatalf("graine %d, seconde %d : contrôle en %q au lieu de %q", seed, s, lead[0].ver, best)
+				t.Fatalf("seed %d, second %d: control in %q instead of %q", seed, s, lead[0].ver, best)
 			}
 			if s > 60 && calm > 35 && len(lead) == 1 && special && !lead[0].v.want && !lead[0].v.host {
-				t.Fatalf("graine %d, seconde %d : la personne ou l'hôte n'a pas la main", seed, s)
+				t.Fatalf("seed %d, second %d: the person or the host is not in control", seed, s)
 			}
 		}
 	}
 }
 
-// Un ami contrôle avec une ancienne version, entière et dans son propre
-// processus (OGMA_OLD). Le nouvel Ogma prend la main et l'appel est entendu.
+// A friend controls with an old version, complete and in its own process
+// (OGMA_OLD). The new Ogma takes over and the call is heard.
 func TestOldLead(t *testing.T) {
 	bin := os.Getenv("OGMA_OLD")
 	if bin == "" {
@@ -183,7 +183,7 @@ func TestOldLead(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { old.Process.Kill(); old.Wait(); t.Log(out.String()) }()
-	time.Sleep(8 * time.Second) // l'ancien contrôle déjà
+	time.Sleep(8 * time.Second) // the old one is already controlling
 
 	sy := fieldNamed("Syrie", "Ramat David")
 	a := newApp(t.TempDir())
@@ -208,7 +208,7 @@ func TestOldLead(t *testing.T) {
 	live(15 * time.Second)
 	a.mu.Lock()
 	if !a.sh.active() {
-		t.Error("l'ancien Ogma garde la main :", a.sh.linkView())
+		t.Error("the old Ogma stays in control:", a.sh.linkView())
 	}
 	a.mu.Unlock()
 	a.hear("Ramat David Ground, Nomad 1-1, radio check", "essai")
@@ -222,7 +222,7 @@ func TestOldLead(t *testing.T) {
 		told = told || strings.Contains(l.Text, "plus ancien")
 	}
 	if !said || !told {
-		t.Error("réponse :", said, "version signalée :", told)
+		t.Error("reply:", said, "version reported:", told)
 	}
 	a.cfg.Shared = false
 	a.setShared()

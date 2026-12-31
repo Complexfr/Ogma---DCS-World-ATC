@@ -8,10 +8,10 @@ import (
 	"time"
 )
 
-// Le script d'affichage et celui de mission, ensemble dans une fausse mission.
+// The overlay script and the mission script, together in a fake mission.
 func TestMissionLua(t *testing.T) {
 	if exec.Command("lua5.1", "-v").Run() != nil {
-		t.Skip("lua5.1 absent")
+		t.Skip("lua5.1 missing")
 	}
 	b, err := exec.Command("lua5.1", "testdata/dcs/mission.lua", "assets").CombinedOutput()
 	if err != nil {
@@ -19,13 +19,13 @@ func TestMissionLua(t *testing.T) {
 	}
 	for _, w := range []string{
 		"attente: push G2 Orbit 900; ok; ok; pop G2; ok; ok\n",
-		"refus: ok; ok; ok; ok\n", // joueur, avion au sol, nom inconnu, code glissé dans un nom
+		"refus: ok; ok; ok; ok\n", // player, aircraft on the ground, unknown name, code slipped into a name
 		"levee: push G2 Orbit 900; ok; pop G2\n",
 		"escorte: spawn F-15C; ok; roe Ogma Escort 0; task Ogma Escort Escort 11\n",
 		"Mission 22", "missile: ok; detruit un\n", "coupe: ok\n", "etat: ferme; client; ok\n",
 	} {
 		if !strings.Contains(string(b), w) {
-			t.Errorf("%q absent de\n%s", w, b)
+			t.Errorf("%q missing from\n%s", w, b)
 		}
 	}
 }
@@ -68,7 +68,7 @@ func TestEscort(t *testing.T) {
 	*sent = nil
 	c.want(c.say("Escort, attack"), "Escorte impossible")
 	if len(*sent) > 0 {
-		t.Error("ordre envoyé option coupée", *sent)
+		t.Error("order sent with the option off", *sent)
 	}
 }
 
@@ -88,7 +88,7 @@ func TestAITraffic(t *testing.T) {
 		r.run(1)
 	}
 	if strings.Join(sent, ",") != "hold ia" {
-		t.Fatal("attente :", sent)
+		t.Fatal("hold:", sent)
 	}
 	if l := r.e.chatter(true, nil); len(l) != 1 || l[0].Svc != svcTower || len(l[0].Lines) != 2 || !strings.Contains(l[0].Lines[0].Text, "orbit present position") {
 		t.Error(l)
@@ -97,7 +97,7 @@ func TestAITraffic(t *testing.T) {
 	at()
 	r.run(2)
 	if strings.Join(sent, ",") != "hold ia,go ia" {
-		t.Error("relâche :", sent)
+		t.Error("release:", sent)
 	}
 }
 
@@ -132,6 +132,6 @@ func TestMissileTrainer(t *testing.T) {
 	}
 	c.a.cfg.Trainer = false
 	if got = fly(0); got != "" {
-		t.Error("entraîneur coupé :", got)
+		t.Error("trainer off:", got)
 	}
 }

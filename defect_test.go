@@ -11,8 +11,8 @@ import (
 	"time"
 )
 
-// Ce que la reconnaissance écrit quand on dit « Ogma, note that », « note ça »
-// ou « report a problem » (voix de synthèse, modèles v2 et v3).
+// What recognition writes when you say "Ogma, note that", « note ça » or "report a
+// problem" (synthetic voices, v2 and v3 models).
 func TestDefectHeard(t *testing.T) {
 	yes := `Oma, note that.
 Oldman note that.
@@ -45,23 +45,23 @@ Aubemart signal and default.`
 	for _, l := range strings.Split(yes, "\n") {
 		if _, ok := defectHear(l); !ok {
 			miss++
-			t.Log("non reconnu :", l)
+			t.Log("not recognised:", l)
 		}
 	}
-	if miss > 2 { // les deux plus déformés
-		t.Error(miss, "signalements manqués")
+	if miss > 2 { // the two most distorted
+		t.Error(miss, "missed reports")
 	}
 	if r, _ := defectHear("Ogma, note that, the tower sent me to runway 25."); r != "the tower sent me to runway 25." {
-		t.Error("remarque :", r)
+		t.Error("remark:", r)
 	}
 	for _, l := range []string{"Batumi Tower, Colt one one, not ready", "Colt 1-1, negative, not in sight", "Not in sight", "Amman Tower, not yet", "Roger, not able", "Tower, Colt one one, I have a problem", "No that's wrong", "Colt 1-1, report a problem with my gear", "Approach, note that I have information Bravo", "On final, not established", "Unable, note that I am low on fuel", "Uh, not ready"} {
 		if _, ok := defectHear(l); ok {
-			t.Error("pris pour un signalement :", l)
+			t.Error("mistaken for a report:", l)
 		}
 	}
 }
 
-// Aucune phrase radio connue ne doit passer pour un signalement.
+// No known radio phrase may be mistaken for a report.
 func TestDefectCorpus(t *testing.T) {
 	l, _ := filepath.Glob("testdata/*.txt")
 	n := 0
@@ -109,9 +109,9 @@ func TestDefectReport(t *testing.T) {
 		t.Fatalf("%+v", a.defects)
 	}
 	if n := a.log[len(a.log)-1]; n.Who != "bord" {
-		t.Error("pas de réponse :", n)
+		t.Error("no answer:", n)
 	}
-	os.WriteFile(filepath.Join(a.dir, "ogma.log"), []byte("2026/12/28 01:52:58 Ogma 1\n2026/12/28 01:52:59 modèles : C:\\Users\\Zorglub\\x\n2026/12/28 01:52:59 joueur : secret\n"), 0o644)
+	os.WriteFile(filepath.Join(a.dir, "ogma.log"), []byte("2026/12/28 01:52:58 Ogma 1\n2026/12/28 01:52:59 models: C:\\Users\\Zorglub\\x\n2026/12/28 01:52:59 joueur : secret\n"), 0o644)
 	b, name, err := a.reportFile()
 	if err != nil || !strings.HasSuffix(name, ".zip") {
 		t.Fatal(err)
@@ -125,7 +125,7 @@ func TestDefectReport(t *testing.T) {
 		r, _ := f.Open()
 		x, _ := io.ReadAll(r)
 		got[f.Name] = string(x)
-		if strings.HasSuffix(f.Name, ".enreg") {
+		if strings.HasSuffix(f.Name, ".rec") {
 			p := filepath.Join(t.TempDir(), "x")
 			os.WriteFile(p, x, 0o644)
 			ev, err := readRec(p)
@@ -141,16 +141,16 @@ func TestDefectReport(t *testing.T) {
 		}
 	}
 	if len(got) != 3 {
-		t.Error("fichiers :", len(got))
+		t.Error("files:", len(got))
 	}
 	for f, x := range got {
 		for _, bad := range []string{"orglub", "ORGLUB", "antasio", "192.168", "secret", "Users"} {
 			if strings.Contains(x, bad) {
-				t.Errorf("%s contient %s", f, bad)
+				t.Errorf("%s contains %s", f, bad)
 			}
 		}
 	}
-	if !strings.Contains(got["rapport.txt"], "says the runway is wrong") || !strings.Contains(got["rapport.txt"], "request taxi") {
-		t.Error(got["rapport.txt"])
+	if !strings.Contains(got["report.txt"], "says the runway is wrong") || !strings.Contains(got["report.txt"], "request taxi") {
+		t.Error(got["report.txt"])
 	}
 }

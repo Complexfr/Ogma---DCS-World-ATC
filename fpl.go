@@ -16,8 +16,8 @@ import (
 	"time"
 )
 
-// Plans de vol déposés : remplis dans Ogma, reçus en fichier ou en code, ou
-// envoyés par un autre Ogma à travers le serveur SRS.
+// Filed flight plans: filled in within Ogma, received as a file or a code, or sent
+// by another Ogma through the SRS server.
 
 //go:embed assets/plan.html
 var planHTML []byte
@@ -26,44 +26,44 @@ const (
 	planTag  = "Ogma, plan de vol"
 	planCode = "OGMA-PLAN:"
 	maxPlans = 60
-	planSize = 6000 // code d'un plan, au plus
+	planSize = 6000 // maximum plan code length
 	planLife = 18 * time.Hour
 )
 
 type Plan struct {
 	Ogma  string `json:"ogma,omitempty"`
-	Call  string `json:"call"`  // indicatif
-	Pilot string `json:"pilot"` // pseudo dans DCS ou SRS
+	Call  string `json:"call"`  // callsign
+	Pilot string `json:"pilot"` // name in DCS or SRS
 	Plane string `json:"plane"`
-	N     int    `json:"n"`     // nombre d'avions
-	Rules string `json:"rules"` // "VFR" ou "IFR"
+	N     int    `json:"n"`     // number of aircraft
+	Rules string `json:"rules"` // "VFR" or "IFR"
 	Map   string `json:"map"`
 	Dep   string `json:"dep"`
 	Dest  string `json:"dest"`
-	Alt   string `json:"alt"` // dégagement
+	Alt   string `json:"alt"` // alternate
 	Route string `json:"route"`
-	Off   string `json:"off"`   // heure de départ, heure de la mission
-	Level int    `json:"level"` // pieds
-	Speed int    `json:"speed"` // nœuds
-	EET   int    `json:"eet"`   // durée prévue, minutes
-	Fuel  int    `json:"fuel"`  // autonomie, minutes
+	Off   string `json:"off"`   // departure time, mission time
+	Level int    `json:"level"` // feet
+	Speed int    `json:"speed"` // knots
+	EET   int    `json:"eet"`   // planned duration, minutes
+	Fuel  int    `json:"fuel"`  // endurance, minutes
 	Souls int    `json:"souls"`
 	Task  string `json:"task"` // mission
 	Notes string `json:"notes"`
 }
 
-// filed est un plan gardé par Ogma, avec sa vie.
+// filed is a plan kept by Ogma, with its life cycle.
 type filed struct {
 	ID   string    `json:"id"`
-	Src  string    `json:"src"`  // "ici", "fichier" ou "srs"
-	From string    `json:"from"` // qui l'a envoyé
+	Src  string    `json:"src"`  // "ici", "fichier" or "srs"
+	From string    `json:"from"` // who sent it
 	Guid string    `json:"-"`
 	At   time.Time `json:"at"`
 	Plan Plan      `json:"plan"`
 
-	Told   bool   `json:"told"`   // l'ATC a accusé réception
-	Active string `json:"active"` // heure du décollage
-	Closed string `json:"closed"` // heure de clôture
+	Told   bool   `json:"told"`   // ATC acknowledged it
+	Active string `json:"active"` // take-off time
+	Closed string `json:"closed"` // closing time
 }
 
 type planBook struct {
@@ -73,7 +73,7 @@ type planBook struct {
 
 var reHHMM = regexp.MustCompile(`^([01]?\d|2[0-3])[:hH]([0-5]\d)$`)
 
-// normal nettoie un plan et refuse ce qui manque.
+// normal cleans up a plan and rejects incomplete ones.
 func (p Plan) normal() (Plan, error) {
 	p.Ogma = ""
 	p.Call, p.Pilot, p.Plane = plainName(p.Call, 24), plainName(p.Pilot, 40), plainName(p.Plane, 32)
@@ -116,7 +116,7 @@ func (p Plan) code() string {
 
 var rePlanCode = regexp.MustCompile(planCode + `([A-Za-z0-9_-]+)`)
 
-// readPlans trouve les plans d'un fichier ou d'un texte collé.
+// readPlans finds the plans in a file or pasted text.
 func readPlans(text string) (l []Plan, err error) {
 	if len(text) > 1<<18 {
 		return nil, errors.New("ce fichier est trop gros")
@@ -214,12 +214,12 @@ func (a *App) savePlans() {
 	replaceFile(filepath.Join(a.dir, "plans.json"), b)
 }
 
-// flightPlan traduit un plan déposé pour le moteur.
+// flightPlan converts a filed plan for the engine.
 func (a *App) enginePlan(f *filed) FlightPlan {
 	return FlightPlan{Dest: fieldNamed(f.Plan.Map, f.Plan.Dest), Level: f.Plan.Level, File: f, Save: a.savePlans}
 }
 
-// planOf cherche le plan reçu d'un joueur, par son pseudo ou son indicatif.
+// planOf finds the plan received from a player, by name or callsign.
 func (b *planBook) planOf(m string, names []string) *filed {
 	for _, by := range []func(Plan) string{func(p Plan) string { return p.Pilot }, func(p Plan) string { return p.Call }} {
 		for _, f := range b.Got {
@@ -232,7 +232,7 @@ func (b *planBook) planOf(m string, names []string) *filed {
 	return nil
 }
 
-// receive range un plan venu d'ailleurs. Vrai s'il est nouveau.
+// receive stores a plan from elsewhere. True if it is new.
 func (a *App) receivePlan(p Plan, src, from, guid string) bool {
 	b := &a.plans
 	for _, f := range b.Got {
@@ -244,7 +244,7 @@ func (a *App) receivePlan(p Plan, src, from, guid string) bool {
 		}
 	}
 	n := &filed{ID: newPlanID(), Src: src, From: from, Guid: guid, At: time.Now(), Plan: p}
-	for i, f := range b.Got { // même vol, plan corrigé
+	for i, f := range b.Got { // same flight, corrected plan
 		if strings.EqualFold(f.Plan.Call, p.Call) && strings.EqualFold(f.Plan.Pilot, p.Pilot) && f.Plan.Map == p.Map && (src != "srs" || f.Src != "srs" || f.Guid == guid || f.Guid == "") {
 			b.Got[i] = n
 			return true
@@ -257,7 +257,7 @@ func (a *App) receivePlan(p Plan, src, from, guid string) bool {
 	return true
 }
 
-// planCast donne aux autres Ogma le plan d'ici et ceux reçus en fichier.
+// planCast gives the other Ogmas the local plan and those received as files.
 func (a *App) planCast() string {
 	var l []string
 	n := 0
@@ -277,8 +277,8 @@ func (a *App) planCast() string {
 	return strings.Join(l, ",")
 }
 
-// planHear lit les plans annoncés par un autre Ogma, et retire ceux qu'il a
-// retirés (verrou tenu).
+// planHear reads the plans announced by another Ogma, and removes those it
+// withdrew (lock held).
 func (a *App) planHear(m mate) {
 	if a.planSeen == nil {
 		a.planSeen = map[string]string{}
@@ -313,7 +313,7 @@ func (a *App) planHear(m mate) {
 	}
 }
 
-// planCmd exécute une demande de la page (verrou tenu).
+// planCmd runs a request from the page (lock held).
 func (a *App) planCmd(arg string) (string, error) {
 	var c struct {
 		Do, ID, Text string
@@ -330,7 +330,7 @@ func (a *App) planCmd(arg string) (string, error) {
 			return "", err
 		}
 		a.plans.Mine = &filed{ID: newPlanID(), Src: "ici", At: time.Now(), Plan: p}
-		a.cfg.PlanDest, a.cfg.PlanLevel = "", 0 // réglages d'avant la 0.29.0
+		a.cfg.PlanDest, a.cfg.PlanLevel = "", 0 // settings from before 0.29.0
 		a.save()
 		a.savePlans()
 		a.logLine("info", "Plan de vol déposé : "+p.Call+", "+p.line()+".", "")
@@ -381,7 +381,7 @@ func planMaps() map[string]map[string][2]float64 {
 	return m
 }
 
-// planPage prépare la page, pour Ogma ou en formulaire autonome pour les copains.
+// planPage prepares the page, for Ogma or as a standalone form for friends.
 func (a *App) planPage(app bool) []byte {
 	a.mu.Lock()
 	d := planData{App: app, Maps: planMaps(), Seed: Plan{Map: a.e.F.Map, Dep: a.e.F.main().Name, N: 1, Rules: "VFR"}}
@@ -402,11 +402,11 @@ func (a *App) planPage(app bool) []byte {
 		}
 	}
 	a.mu.Unlock()
-	if !app { // rien de personnel : seulement ce que la mission a de commun
+	if !app { // nothing personal: only what the mission has in common
 		s := d.Seed
 		d.Seed = Plan{Map: s.Map, Dep: s.Dep, Dest: s.Dest, Off: s.Off, Task: s.Task, N: 1, Rules: s.Rules}
 	}
-	b, _ := json.Marshal(d) // échappe < et > : sans risque dans la page
+	b, _ := json.Marshal(d) // escapes < and >: safe in the page
 	return []byte(strings.Replace(string(planHTML), "/*DONNEES*/null", string(b), 1))
 }
 
@@ -433,7 +433,7 @@ func (a *App) planView() map[string]any {
 	return v
 }
 
-// hhmm est l'heure de la mission, comme on la dit et comme on l'écrit.
+// hhmm is the mission time, as spoken and as written.
 func (e *Engine) hhmm() (said, text string) {
 	t := e.clock(e.Now())
 	return fmt.Sprintf("%02d%02d", t.Hour(), t.Minute()), fmt.Sprintf("%02d:%02d", t.Hour(), t.Minute())

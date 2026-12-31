@@ -1,25 +1,25 @@
-Ogma, copyright (C) 2026 Complexfr et les contributeurs. Logiciel libre, sans aucune garantie, sous licence publique générale GNU, version 3 ou ultérieure : https://www.gnu.org/licenses/gpl-3.0.html
-Code source : https://github.com/Complexfr/Ogma---DCS-World-ATC
+Ogma, copyright (C) 2026 Complexfr and contributors. Free software, with no warranty, under the GNU General Public License, version 3 or later: https://www.gnu.org/licenses/gpl-3.0.html
+Source code: https://github.com/Complexfr/Ogma---DCS-World-ATC
 
-Ogma utilise les composants suivants.
+Ogma uses the following components.
 
-Embarqués dans le programme
-- Dictionnaire de prononciation CMUdict (texte de licence plus bas)
-- opus-go, licence BSD, https://github.com/kazzmir/opus-go, traduction en Go de libopus (texte plus bas)
-- Relief : points hauts calculés d'après « Terrain Tiles » (Mapzen, AWS Open Data), https://registry.opendata.aws/terrain-tiles/. Sources : SRTM, GMTED2010 et 3DEP (USGS), ETOPO1 (NOAA), EU-DEM (Copernicus), données ouvertes du Royaume-Uni (Environment Agency), d'Autriche (data.gv.at) et de Norvège (Kartverket).
-- Terrains et pistes : en partie d'après OurAirports, domaine public, https://ourairports.com/data/
-- Balises et ILS de DCS : fréquences relevées dans DCS Liberation et pydcs, licence LGPL 3, https://github.com/dcs-liberation/dcs_liberation et https://github.com/pydcs/dcs
-- purego, licence Apache 2.0, https://github.com/ebitengine/purego (texte plus bas)
-- Go et golang.org/x/sys, licence BSD, https://go.dev/LICENSE
+Embedded in the program
+- CMUdict pronunciation dictionary (licence text below)
+- opus-go, BSD licence, https://github.com/kazzmir/opus-go, Go translation of libopus (text below)
+- Terrain relief: high points computed from "Terrain Tiles" (Mapzen, AWS Open Data), https://registry.opendata.aws/terrain-tiles/. Sources: SRTM, GMTED2010 and 3DEP (USGS), ETOPO1 (NOAA), EU-DEM (Copernicus), open data from the United Kingdom (Environment Agency), Austria (data.gv.at) and Norway (Kartverket).
+- Airfields and runways: partly from OurAirports, public domain, https://ourairports.com/data/
+- DCS beacons and ILS: frequencies taken from DCS Liberation and pydcs, LGPL 3 licence, https://github.com/dcs-liberation/dcs_liberation and https://github.com/pydcs/dcs
+- purego, Apache 2.0 licence, https://github.com/ebitengine/purego (text below)
+- Go and golang.org/x/sys, BSD licence, https://go.dev/LICENSE
 
-Téléchargés depuis leur site officiel à la demande de l'utilisateur
-- sherpa-onnx, licence Apache 2.0, https://github.com/k2-fsa/sherpa-onnx
-- ONNX Runtime, licence MIT, https://github.com/microsoft/onnxruntime
-- Modèles de reconnaissance NVIDIA Parakeet, https://huggingface.co/nvidia (0.6B v2 et 0.6B v3 : CC BY 4.0)
-- Voix Piper en_US-libritts_r, https://github.com/rhasspy/piper, données LibriTTS-R CC BY 4.0, https://www.openslr.org/141/
-- Voix Piper fr_FR-upmc (option français), données UPMC CC BY-SA 4.0, https://github.com/marytts/upmc-pierre-data
+Downloaded from their official site at the user's request
+- sherpa-onnx, Apache 2.0 licence, https://github.com/k2-fsa/sherpa-onnx
+- ONNX Runtime, MIT licence, https://github.com/microsoft/onnxruntime
+- NVIDIA Parakeet recognition models, https://huggingface.co/nvidia (0.6B v2 and 0.6B v3: CC BY 4.0)
+- Piper voice en_US-libritts_r, https://github.com/rhasspy/piper, LibriTTS-R data CC BY 4.0, https://www.openslr.org/141/
+- Piper voice fr_FR-upmc (French option), UPMC data CC BY-SA 4.0, https://github.com/marytts/upmc-pierre-data
 
-Licence de CMUdict
+CMUdict licence
 Copyright (C) 1993-2015 Carnegie Mellon University. All rights reserved.
 
 Redistribution and use in source and binary forms, with or without

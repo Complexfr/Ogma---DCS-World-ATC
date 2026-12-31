@@ -7,11 +7,11 @@ import (
 	"testing"
 )
 
-// Rejoue le journal des phrases incomprises d'un pilote.
+// Replays a pilot's log of misunderstood phrases.
 func TestReplayMisses(t *testing.T) {
-	b, err := os.ReadFile(os.Getenv("OGMA_LOUPES"))
+	b, err := os.ReadFile(os.Getenv("OGMA_MISSED"))
 	if err != nil {
-		t.Skip("pas de journal")
+		t.Skip("no log")
 	}
 	f := fieldNamed("Caucase", "Batumi")
 	for _, l := range strings.Split(strings.TrimSpace(string(b)), "\n") {
@@ -21,6 +21,6 @@ func TestReplayMisses(t *testing.T) {
 		p := e.Pilot("own", "Colt 1-1")
 		p.Phase, p.Rwy = x.Phase, "13"
 		a, q := parseText(x.Entendu, "Colt 1-1", e.prior(p), f), parse(x.Entendu, "Colt 1-1", e.prior(p), f)
-		t.Logf("%-8s %-75q texte: %s %.2f  son: %s %.2f [%s]", x.Phase, x.Entendu, a.Intent, a.Score, q.Intent, q.Score, q.Norm)
+		t.Logf("%-8s %-75q text: %s %.2f  sound: %s %.2f [%s]", x.Phase, x.Entendu, a.Intent, a.Score, q.Intent, q.Score, q.Norm)
 	}
 }

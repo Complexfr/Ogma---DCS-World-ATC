@@ -68,7 +68,7 @@ var (
 	reTypeNo   = regexp.MustCompile(`\b([A-Z]{1,2})-(\d+)\b`)
 )
 
-// spoken transforme le texte affiché en texte à prononcer.
+// spoken turns the displayed text into text to be pronounced.
 func spoken(s string) string {
 	letters := func(m string) string {
 		var o []string

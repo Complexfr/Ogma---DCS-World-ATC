@@ -7,16 +7,16 @@ import (
 	"sync/atomic"
 )
 
-// Phraséologie selon le pays. Le moteur écrit partout la phraséologie OACI ;
-// sur les terrains américains, elle est réécrite à la façon de la FAA.
+// Phraseology by country. The engine writes ICAO phraseology everywhere; at
+// American airfields, it is rewritten the FAA way.
 
-// us est vrai là où l'on parle comme aux États-Unis.
+// us is true where people talk as in the United States.
 func (e *Engine) us() bool {
 	z := zoneOf[e.F]
 	return z != nil && z.Codes == "us" && !e.French
 }
 
-// usPoint : « point » au lieu de « decimal » dans les fréquences prononcées.
+// usPoint: "point" instead of "decimal" in spoken frequencies.
 var usPoint atomic.Bool
 
 type usRule struct {
@@ -48,10 +48,10 @@ var usRules = []usRule{
 
 var reUSLevel = regexp.MustCompile(`\bflight level (\d{3})\b`)
 
-// usStyle réécrit un message OACI en phraséologie américaine. La réécrire deux
-// fois ne change rien.
+// usStyle rewrites an ICAO message in American phraseology. Rewriting it twice
+// changes nothing.
 func usStyle(s string) string {
-	// Aux États-Unis, les niveaux de vol commencent à 18 000 pieds.
+	// In the United States, flight levels start at 18,000 feet.
 	s = reUSLevel.ReplaceAllStringFunc(s, func(m string) string {
 		n, _ := strconv.Atoi(m[len(m)-3:])
 		if n >= 180 {

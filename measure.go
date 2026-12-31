@@ -13,22 +13,22 @@ import (
 	"time"
 )
 
-// Bilan de la radio : mesures prises sur chaque message, compétences, points
-// forts et faibles, et charge estimée par phase de vol. La charge mentale ne se
-// mesure pas à la radio : c'est une estimation, dont le calcul est montré.
+// Radio review: measurements taken on each message, skills, strengths and
+// weaknesses, and estimated workload per flight phase. Mental workload cannot be
+// measured over the radio: this is an estimate, and its calculation is shown.
 
-// voiceMeta décrit un message parlé.
+// voiceMeta describes a spoken message.
 type voiceMeta struct {
-	at   time.Time // début de la voix
-	dur  float64   // du premier au dernier mot, secondes
-	gap  float64   // part de silence entre les mots, 0 à 1
-	over bool      // touche appuyée pendant que l'ATC parlait
+	at   time.Time // start of the voice
+	dur  float64   // from the first to the last word, seconds
+	gap  float64   // share of silence between words, 0 to 1
+	over bool      // key pressed while ATC was talking
 }
 
-const minPause = 0.25 // secondes : en dessous, c'est l'articulation
+const minPause = 0.25 // seconds: below this, it is articulation
 
-// measureVoice cherche le début de la voix et les pauses. press est l'instant où
-// l'enregistrement commence.
+// measureVoice finds the start of the voice and the pauses. press is the moment
+// recording starts.
 func measureVoice(pcm []float32, rate int, press time.Time) voiceMeta {
 	m := voiceMeta{at: press}
 	n := rate / 50
@@ -45,7 +45,7 @@ func measureVoice(pcm []float32, rate int, press time.Time) voiceMeta {
 	}
 	o := slices.Clone(l)
 	sort.Float64s(o)
-	// Entre le fond et la voix : un quart du chemin.
+	// Between the background and the voice: a quarter of the way.
 	low, high := o[len(o)/20], o[len(o)*19/20]
 	if high < 1e-4 || high < 2*low {
 		return m
@@ -70,16 +70,16 @@ func measureVoice(pcm []float32, rate int, press time.Time) voiceMeta {
 	return m
 }
 
-// waiting est une consigne à répéter, encore sans réponse.
+// waiting is an instruction to read back, still unanswered.
 type waiting struct {
 	at time.Time
 	f  *Flight
-	n  int // ligne de la consigne
+	n  int // line of the instruction
 }
 
 const answerIn = 30 * time.Second
 
-// spoke est appelé à la fin d'un message de l'ATC pour ce pilote (verrou tenu).
+// spoke is called at the end of an ATC message to this pilot (lock held).
 func (a *App) spoke(p *Pilot) {
 	now := time.Now()
 	if a.ends = append(a.ends, now); len(a.ends) > 6 {
@@ -96,7 +96,7 @@ func (a *App) spoke(p *Pilot) {
 	}
 }
 
-// voiced ajoute les mesures au message que le pilote vient de dire.
+// voiced adds the measurements to the message the pilot just said.
 func (a *App) voiced(m voiceMeta) {
 	f := a.fl
 	if f == nil || len(f.Lines) == 0 || f.Lines[len(f.Lines)-1].Who != "moi" {
@@ -115,8 +115,8 @@ func (a *App) voiced(m voiceMeta) {
 	}
 }
 
-// loadTick compte le temps de chaque phase et les consignes restées sans
-// réponse, une fois par seconde (verrou tenu).
+// loadTick counts the time spent in each phase and the instructions left
+// unanswered, once per second (lock held).
 func (a *App) loadTick(now time.Time) {
 	f := a.fl
 	if f == nil {
@@ -139,7 +139,7 @@ func (a *App) loadTick(now time.Time) {
 	}
 }
 
-// legs sont les phases du bilan, dans l'ordre d'un vol.
+// legs are the phases of the review, in flight order.
 var legs = []struct{ key, name, in, at string }{
 	{"sol", "Sol", "on the ground", "au sol"},
 	{"depart", "Départ", "on departure", "au départ"},
@@ -150,7 +150,7 @@ var legs = []struct{ key, name, in, at string }{
 	{"finale", "Finale", "on final", "en finale"},
 }
 
-// legNow donne la phase de vol du moment, vide sans position.
+// legNow returns the current flight phase, empty without a position.
 func (a *App) legNow() string {
 	e, o := a.e, a.e.Tr.Own
 	if o == nil {
@@ -203,14 +203,14 @@ func (a *App) legNow() string {
 	return "route"
 }
 
-// ---- Analyse d'un vol ------------------------------------------------------
+// ---- Flight analysis -------------------------------------------------------
 
 type skill struct {
 	Key   string  `json:"key"`
 	Name  string  `json:"name"`
-	Score float64 `json:"score"` // sur 10
-	Past  float64 `json:"past"`  // moyenne des vols précédents, -1 sans
-	N     int     `json:"n"`     // messages comptés
+	Score float64 `json:"score"` // out of 10
+	Past  float64 `json:"past"`  // average of previous flights, -1 if none
+	N     int     `json:"n"`     // messages counted
 	Why   string  `json:"why"`
 }
 
@@ -219,13 +219,13 @@ type phaseLoad struct {
 	Name  string  `json:"name"`
 	Sec   int     `json:"sec"`
 	Said  int     `json:"said"`
-	Miss  int     `json:"miss"`  // messages à problème, consignes sans réponse comprises
-	Mute  int     `json:"mute"`  // consignes sans réponse
-	React float64 `json:"react"` // médiane, 0 sans mesure
+	Miss  int     `json:"miss"`  // problem messages, including unanswered instructions
+	Mute  int     `json:"mute"`  // unanswered instructions
+	React float64 `json:"react"` // median, 0 if not measured
 	NR    int     `json:"nr"`
-	Gap   float64 `json:"gap"`  // médiane
-	Rate  float64 `json:"rate"` // messages par minute
-	Load  int     `json:"load"` // 0 à 100, -1 sans assez de messages
+	Gap   float64 `json:"gap"`  // median
+	Rate  float64 `json:"rate"` // messages per minute
+	Load  int     `json:"load"` // 0 to 100, -1 without enough messages
 
 	reacts, gaps []float64
 	all          int
@@ -234,12 +234,12 @@ type phaseLoad struct {
 type radioPoint struct {
 	Title string `json:"title"`
 	Text  string `json:"text"`
-	Said  string `json:"said,omitempty"` // exemple du vol
+	Said  string `json:"said,omitempty"` // example from the flight
 	Tip   string `json:"tip,omitempty"`
 }
 
 type reaction struct {
-	T    int     `json:"t"` // secondes depuis le premier message
+	T    int     `json:"t"` // seconds since the first message
 	Time string  `json:"time"`
 	V    float64 `json:"v"`
 	Ph   string  `json:"ph"`
@@ -247,7 +247,7 @@ type reaction struct {
 }
 
 type Report struct {
-	React  float64      `json:"react"` // médiane
+	React  float64      `json:"react"` // median
 	NR     int          `json:"nr"`
 	Mute   int          `json:"mute"`
 	Again  int          `json:"again"`
@@ -259,7 +259,7 @@ type Report struct {
 	Reacts []reaction   `json:"reacts"`
 }
 
-// median, arrondie au centième.
+// median, rounded to the hundredth.
 func median(l []float64) float64 {
 	if len(l) == 0 {
 		return 0
@@ -272,9 +272,9 @@ func median(l []float64) float64 {
 	return l[len(l)/2]
 }
 
-// Repères du calcul, repris dans la page. Une réponse de pilote de ligne vient
-// environ 3 s après la consigne (Cardosi, cité par une étude du DLR de 2025) ;
-// les autres bornes sont des choix d'Ogma.
+// Reference points of the calculation, repeated on the page. An airline pilot's
+// reply comes about 3 s after the instruction (Cardosi, cited by a 2025 DLR
+// study); the other bounds are Ogma's own choices.
 const (
 	reactGood, reactBad = 3.0, 12.0
 	gapGood, gapBad     = 0.10, 0.50
@@ -284,7 +284,7 @@ const (
 
 func ramp(v, lo, hi float64) float64 { return math.Max(0, math.Min(1, (v-lo)/(hi-lo))) }
 
-// estimate pondère les indices disponibles ; ceux qui manquent ne comptent pas.
+// estimate weights the available indicators; missing ones do not count.
 func (p *phaseLoad) estimate() {
 	p.Load = -1
 	if p.Said < 2 {
@@ -346,10 +346,10 @@ var badRadio = map[string]string{
 	"fluide":          "Prépare ta phrase avant d'appuyer sur la touche.",
 }
 
-// Consignes sans mesure « echo », dans les vols d'avant la 0.27.0.
+// Instructions without an "echo" measurement, in flights from before 0.27.0.
 var reHes = regexp.MustCompile(`(?i)\b(um+|uh+|euh+|er)\b`)
 
-// analyse tire le bilan des messages d'un vol.
+// analyse builds the review from a flight's messages.
 func analyse(f *Flight) Report {
 	r := Report{Skills: []skill{}, Phases: []phaseLoad{}, Good: []radioPoint{}, Bad: []radioPoint{}, Reacts: []reaction{}}
 	by := map[string]*phaseLoad{}
@@ -366,7 +366,7 @@ func analyse(f *Flight) Report {
 			start = t
 		}
 		if t < start {
-			t += 86400 // minuit passé
+			t += 86400 // past midnight
 		}
 		p := by[x.Ph]
 		if x.Who == "atc" || x.Who == "moi" {
@@ -514,7 +514,7 @@ func legAt(k string) string {
 	return ""
 }
 
-// slowest est la phase où les réponses viennent nettement plus tard.
+// slowest is the phase where replies come clearly later.
 func (r *Report) slowest() *phaseLoad {
 	var b *phaseLoad
 	for i := range r.Phases {
@@ -525,7 +525,7 @@ func (r *Report) slowest() *phaseLoad {
 	return b
 }
 
-// heaviest est la phase à la charge estimée la plus forte.
+// heaviest is the phase with the highest estimated workload.
 func (r *Report) heaviest() *phaseLoad {
 	var b *phaseLoad
 	for i := range r.Phases {
@@ -552,7 +552,7 @@ func readFlight(p string) *Flight {
 	return &f
 }
 
-// report donne le bilan d'un vol, comparé aux précédents.
+// report returns the review of a flight, compared with the previous ones.
 func (a *App) report(id string) any {
 	a.mu.Lock()
 	a.saveFlight()

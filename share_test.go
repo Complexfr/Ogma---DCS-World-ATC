@@ -27,13 +27,13 @@ func TestShare(t *testing.T) {
 	for _, p := range s.parts() {
 		all[p.Key] = true
 	}
-	if len(all) != 7 { // tout sauf le terrain, laissé en automatique
-		t.Errorf("parties : %v", all)
+	if len(all) != 7 { // everything except the airfield, left on automatic
+		t.Errorf("parts: %v", all)
 	}
 	raw, _ := json.Marshal(s.keep(all))
 	for _, x := range []string{"Secret", "MonPseudo", "motdepasse", "cletelephone", "MicroUn"} {
 		if strings.Contains(string(raw), x) {
-			t.Errorf("%s dans le fichier partagé", x)
+			t.Errorf("%s in the shared file", x)
 		}
 	}
 
@@ -47,30 +47,30 @@ func TestShare(t *testing.T) {
 		t.Fatal(err)
 	}
 	if b.cfg.Callsign != "Viper 2-1" || b.cfg.SrsAddr != "srs.exemple.fr:5002" || b.cfg.Slips || b.cfg.Lang != "fr" || !b.cfg.Relief {
-		t.Errorf("réglages : %+v", b.cfg)
+		t.Errorf("settings: %+v", b.cfg)
 	}
 	if b.cfg.Auth.Table != a.cfg.Auth.Table || b.cfg.Auth.On {
 		t.Error("codes")
 	}
 	if x := b.e.Air.raid; x == nil || x.Name != "Pont" || x.TOT.Sub(a.e.Air.raid.TOT).Abs() > 2*time.Second {
-		t.Errorf("raid : %+v", x)
+		t.Errorf("raid: %+v", x)
 	}
 	read := func(n string) string { b, _ := os.ReadFile(filepath.Join(b.dir, n)); return string(b) }
 	if read("checklists.txt") != checks || read("checklists.txt.bak") != "les miennes" || read("procedures.txt") != proc || read("config.json.bak") == "" {
-		t.Error("fichiers ou copies")
+		t.Error("files or copies")
 	}
-	// Une seule partie cochée ne touche pas au reste.
+	// A single ticked part leaves the rest alone.
 	c := newApp(t.TempDir())
 	c.shareApply(r.keep(map[string]bool{"langue": true}))
 	if c.cfg.Lang != "fr" || c.cfg.SrsAddr != "127.0.0.1:5002" || !c.cfg.Slips || c.cfg.Auth.Table != "" {
-		t.Error("une partie non cochée a été appliquée")
+		t.Error("an unticked part was applied")
 	}
 }
 
 func TestShareBad(t *testing.T) {
 	for _, x := range []string{"", "{}", "[]", `{"ogma":"autre"}`, strings.Repeat("a", shareMax+1)} {
 		if _, err := readShare([]byte(x)); err == nil {
-			t.Errorf("accepté : %.20q", x)
+			t.Errorf("accepted: %.20q", x)
 		}
 	}
 	s, err := readShare([]byte(`{"ogma":"` + shareTag + `","theatre":"Lune|Mer","lang":"xx","srsAddr":"http://a/b:80","realisme":{"phone":true,"tacviewOn":true,"slips":true},
@@ -80,6 +80,6 @@ func TestShareBad(t *testing.T) {
 		t.Fatal(err)
 	}
 	if s.Theatre != "" || s.Lang != "" || s.SrsAddr != "" || len(s.Real) != 1 || s.Auth != nil || s.Raid != nil || s.Checks != "" || s.Procedure != "" {
-		t.Errorf("gardé : %+v", s)
+		t.Errorf("kept: %+v", s)
 	}
 }

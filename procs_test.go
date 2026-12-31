@@ -59,14 +59,14 @@ func TestReports(t *testing.T) {
 		r.hear(x[0])
 		r.want(x[1])
 		if s := r.e.atisText(); !strings.Contains(s, x[2]) {
-			t.Errorf("ATIS : %q sans %q", s, x[2])
+			t.Errorf("ATIS: %q without %q", s, x[2])
 		}
 	}
 	r.hear("Colt 1-1, any pilot reports")
 	r.want("braking action poor")
 	r.now = r.now.Add(time.Hour)
 	if s := r.e.Air.atisText(r.e); s != "" {
-		t.Error("compte rendu périmé gardé :", s)
+		t.Error("expired report kept:", s)
 	}
 }
 
@@ -95,14 +95,14 @@ func TestNordo(t *testing.T) {
 	for _, x := range []string{"éclats verts/autorisé à rouler", "vert fixe/autorisé à décoller", "éclats verts/reviens", "vert fixe/autorisé à atterrir"} {
 		i := strings.Index(s, x)
 		if i < last {
-			t.Errorf("signal %q absent ou dans le désordre", x)
+			t.Errorf("signal %q missing or out of order", x)
 		}
 		last = max(i, 0)
 	}
 	if len(r.out) != n {
-		t.Error("la tour a parlé :", r.out[n:])
+		t.Error("the tower spoke:", r.out[n:])
 	}
-	// Battement d'ailes en arrivant sans avoir parlé.
+	// Rocking wings on arrival without having spoken.
 	r = newRig(t, "inbound")
 	r.s.Own.pos, r.s.Own.alt = batumi.From("13", 3*nm, 0), 1500
 	r.run(1)
@@ -111,7 +111,7 @@ func TestNordo(t *testing.T) {
 		r.now = r.now.Add(500 * time.Millisecond)
 	}
 	if !r.p.Nordo {
-		t.Error("battement d'ailes non vu")
+		t.Error("wing rocking not seen")
 	}
 }
 
@@ -153,11 +153,11 @@ func TestRangeScore(t *testing.T) {
 		}
 		return strings.Join(out, " ")
 	}
-	// Chute de 499 m : 10,09 s ; la simulation s'arrête avant, d'où 9,9 s.
+	// 499 m fall: 10.09 s; the simulation stops before that, hence 9.9 s.
 	s := drop(Vec{30, 0}, 1)
 	t.Log(s, a.book.l)
 	if len(a.book.l) != 0 {
-		t.Error("bombe encore en l'air notée")
+		t.Error("bomb scored while still in the air")
 	}
 	a.shots(exportMsg{K: "b"}, now)
 	a.scoreTick(now.Add(3 * time.Second))
@@ -165,7 +165,7 @@ func TestRangeScore(t *testing.T) {
 	a.book.add(Score{Who: "Al", M: 3, N: 1})
 	a.book.add(Score{Who: "Bob", M: 40, N: 1})
 	if r := a.book.ranks(); r[0].Who != "Al" || len(r) != 2 {
-		t.Errorf("classement %+v", r)
+		t.Errorf("ranking %+v", r)
 	}
 	out = nil
 	a.e.HearSide(svcRange, "Range Control, Colt 1-1, say my score")
@@ -173,6 +173,6 @@ func TestRangeScore(t *testing.T) {
 		t.Error(out)
 	}
 	if b := loadBook(a.dir); len(b.l) != len(a.book.l) {
-		t.Error("scores non gardés")
+		t.Error("scores not kept")
 	}
 }

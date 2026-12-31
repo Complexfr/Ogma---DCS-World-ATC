@@ -11,10 +11,10 @@ import (
 	"sync"
 )
 
-// Langue de la fenêtre, du guide et des notifications. Tout le programme est
-// écrit en français ; assets/i18n/fr.txt liste les textes, un par ligne, et les
-// autres fichiers donnent la traduction à la même ligne. « %s » tient la place
-// d'une valeur. La langue de l'ATC est un autre réglage (Config.Lang).
+// Language of the window, the guide and the notifications, English by default. The
+// source texts are in French: assets/i18n/fr.txt lists them, one per line, and the
+// other files give the translation on the same line. "%s" stands for a value. The
+// ATC language is a separate setting (Config.Lang).
 
 //go:embed assets/i18n/*.txt
 var i18nFS embed.FS
@@ -22,7 +22,7 @@ var i18nFS embed.FS
 //go:embed assets/i18n.js
 var i18nJS string
 
-// uiLangs : langues de la fenêtre, dans l'ordre de la liste.
+// uiLangs: window languages, in list order.
 var uiLangs = []string{"fr", "en", "de", "es", "zh"}
 
 func i18nLines(lang string) []string {
@@ -40,7 +40,7 @@ var i18nPairs = sync.OnceValue(func() map[string][][2]string {
 	return m
 })
 
-// pickLang ramène une langue de Windows (« de-CH ») à l'une des cinq, sinon l'anglais.
+// pickLang maps a Windows language ("de-CH") to one of the five, or else English.
 func pickLang(s string) string {
 	l, _, _ := strings.Cut(strings.ToLower(strings.ReplaceAll(s, "_", "-")), "-")
 	if slices.Contains(uiLangs, l) {
@@ -49,7 +49,7 @@ func pickLang(s string) string {
 	return "en"
 }
 
-// uiLang : la langue choisie, sinon celle de Windows (verrou tenu).
+// uiLang: the chosen language, or else the Windows one (lock held).
 func (a *App) uiLang() string {
 	if slices.Contains(uiLangs, a.cfg.UI) {
 		return a.cfg.UI
@@ -57,7 +57,7 @@ func (a *App) uiLang() string {
 	return pickLang(sysLang())
 }
 
-// tr traduit un texte affiché hors des pages : notifications, sous-titres.
+// tr translates a text shown outside the pages: notifications, subtitles.
 func (a *App) tr(s string) string { return trText(a.uiLang(), s) }
 
 func trText(lang, s string) string {
@@ -83,8 +83,8 @@ var (
 	htmlLang   = []byte(`<html lang="fr">`)
 )
 
-// i18nScript donne le script et sa table. Pour une page isolée, page ne garde
-// que les textes qu'elle contient.
+// i18nScript returns the script and its table. For a standalone page, page keeps
+// only the texts it contains.
 func i18nScript(lang string, page []byte) []byte {
 	t := i18nPairs()[lang]
 	if page != nil {
@@ -98,12 +98,12 @@ func i18nScript(lang string, page []byte) []byte {
 			return false
 		})
 	}
-	b, _ := json.Marshal(t) // échappe « < » : aucun texte ne peut fermer la balise script
+	b, _ := json.Marshal(t) // escapes "<": no text can close the script tag
 	return []byte("window.OG={l:" + `"` + lang + `"` + ",t:" + string(b) + "};\n" + i18nJS)
 }
 
-// localize prépare une page dans la langue voulue. Le script est chargé à part,
-// ou écrit dans la page quand elle doit s'ouvrir sans Ogma (alone).
+// localize prepares a page in the given language. The script is loaded separately,
+// or written into the page when it must open without Ogma (alone).
 func localize(b []byte, lang, awacs string, alone bool) []byte {
 	if lang == "fr" {
 		return b
@@ -135,7 +135,7 @@ func (a *App) serveI18n(w http.ResponseWriter, r *http.Request) {
 	w.Write(i18nScript(l, nil))
 }
 
-// inUI écrit une page dans la langue de la fenêtre.
+// inUI writes a page in the window language.
 func (a *App) inUI(w http.ResponseWriter, b []byte, awacs string, alone bool) {
 	a.mu.Lock()
 	l := a.uiLang()

@@ -5,9 +5,9 @@ import (
 	"time"
 )
 
-// Imprévus : de temps en temps, un autre avion se déclare en détresse, la piste
-// est occupée ou le terrain ferme. Tout est inventé par Ogma et ne vit qu'à la
-// radio. Option coupée par défaut, à une fréquence choisie.
+// Surprises: from time to time, another aircraft declares an emergency, the runway
+// is blocked or the airfield closes. Everything is invented by Ogma and exists
+// only on the radio. Option off by default, at a chosen frequency.
 
 const (
 	shutMayday = "emergency traffic"
@@ -15,16 +15,16 @@ const (
 )
 
 type surprise struct {
-	next  time.Time // pas d'imprévu avant
-	kind  string    // "detresse", "piste", "ferme" ; vide : aucun en cours
+	next  time.Time // no surprise before this
+	kind  string    // "detresse", "piste", "ferme"; empty: none in progress
 	strip *Airfield
 	why   string
-	call  string // avion en détresse
+	call  string // aircraft in distress
 	from  time.Time
 	until time.Time
 }
 
-// surpriseEvery donne l'attente moyenne réglée, vingt minutes par défaut.
+// surpriseEvery gives the average wait that was set, twenty minutes by default.
 func surpriseEvery(minutes int) time.Duration {
 	if minutes < 5 || minutes > 120 {
 		minutes = 20
@@ -32,12 +32,12 @@ func surpriseEvery(minutes int) time.Duration {
 	return time.Duration(minutes) * time.Minute
 }
 
-// surpriseLater tire la prochaine échéance autour de l'attente réglée.
+// surpriseLater draws the next due time around the wait that was set.
 func (e *Engine) surpriseLater() time.Time {
 	return e.Now().Add(time.Duration(float64(e.Often) * (0.5 + rand.Float64())))
 }
 
-// surpriseTick fait vivre l'imprévu en cours, ou en déclenche un.
+// surpriseTick runs the surprise in progress, or triggers one.
 func (e *Engine) surpriseTick() {
 	s, now := &e.Air.sur, e.Now()
 	if s.kind != "" {
@@ -63,7 +63,7 @@ func (e *Engine) surpriseTick() {
 	}
 }
 
-// surprisable cherche un pilote que l'imprévu gêne sans le mettre en danger.
+// surprisable looks for a pilot the surprise would bother without endangering them.
 func (e *Engine) surprisable() *Pilot {
 	if e.shut(e.F) != nil || e.Did != nil || e.Mission != nil || e.realTraffic() {
 		return nil
@@ -72,7 +72,7 @@ func (e *Engine) surprisable() *Pilot {
 		if x.F.main() != e.F.main() {
 			continue
 		}
-		// Personne ne doit être en courte finale, au guidage ou en urgence.
+		// Nobody may be on short final, under guidance or in an emergency.
 		for _, p := range x.Pilots {
 			o := x.track(p)
 			if o == nil {
@@ -106,7 +106,7 @@ func (e *Engine) surprisable() *Pilot {
 	return nil
 }
 
-// realTraffic : un avion bien réel se pose ou décolle, la fiction s'efface.
+// realTraffic: a very real aircraft is landing or taking off, the fiction steps aside.
 func (e *Engine) realTraffic() bool {
 	for _, t := range e.Tr.List() {
 		if t.onRunway(e.F) && t.GS > 15 {
@@ -124,7 +124,7 @@ func (e *Engine) realTraffic() bool {
 func (e *Engine) surpriseStart(p *Pilot, kind string) {
 	s, now := &e.Air.sur, e.Now()
 	o := e.track(p)
-	if kind == "ferme" { // le déroutement doit rester court
+	if kind == "ferme" { // the diversion must stay short
 		if o.Ground {
 			kind = "piste"
 		} else if _, d := e.divert(o, e.F.main()); d > 50*nm {
@@ -153,13 +153,13 @@ func (e *Engine) surpriseStart(p *Pilot, kind string) {
 	}
 }
 
-// urgent : le pilote a un vrai problème, la fiction s'arrête aussitôt.
+// urgent: the pilot has a real problem, the fiction stops at once.
 func (e *Engine) urgent(p *Pilot) {
 	p.urgentAt = e.Now()
 	e.surpriseOver(true)
 }
 
-// surpriseOver rouvre la piste.
+// surpriseOver reopens the runway.
 func (e *Engine) surpriseOver(quiet bool) {
 	s := &e.Air.sur
 	if s.kind == "" {
@@ -174,7 +174,7 @@ func (e *Engine) surpriseOver(quiet bool) {
 	*s = surprise{next: e.surpriseLater()}
 }
 
-// invent fait entendre un échange avec un avion inventé, là où est le joueur.
+// invent plays an exchange with an invented aircraft, wherever the player is.
 func (e *Engine) invent(p *Pilot, call, first, atc, last string) {
 	q := *p
 	if q.Svc == "" {

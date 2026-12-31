@@ -1,736 +1,736 @@
-# Ogma, journal des modifications
+# Ogma, changelog
 
 ## 0.47.1 — 28/12/2026
 
-- Changé : la fenêtre d'Ogma en jeu reste fermée au lancement de DCS, même si elle était ouverte la dernière fois. Ton raccourci l'ouvre, Ctrl + Maj + O par défaut.
+- Changed: the in-game Ogma window stays closed when DCS starts, even if it was open last time. Your shortcut opens it, Ctrl + Shift + O by default.
 
 ## 0.47.0 — 28/12/2026
 
-- Nouveau : le multi-équipage. En Partagé et entre amis, les joueurs du même avion forment un seul vol, avec un indicatif, un plan de vol et un créneau. C-130J, F-14, F-15E, Apache, Chinook et les autres.
-- Nouveau : chacun peut parler. L'un demande, l'autre collationne, et l'ATC suit la même conversation. Si l'un change d'avion, l'autre la garde.
-- Corrigé : en siège arrière, ton propre avion pouvait être annoncé comme un autre quand Tacview le nommait d'après ton équipier.
+- New: multicrew. In Shared and Friends only modes, players in the same aircraft form a single flight, with one callsign, one flight plan and one slot. C-130J, F-14, F-15E, Apache, Chinook and the others.
+- New: anyone can talk. One makes the request, another reads back, and ATC follows the same conversation. If one changes aircraft, the other keeps it.
+- Fixed: in the back seat, your own aircraft could be reported as another one when Tacview named it after your crewmate.
 
 ## 0.46.0 — 28/12/2026
 
-- Nouveau : une campagne, dans « École et exercices ». Des missions s'enchaînent, et le résultat de chacune change la suivante : force de l'ennemi, terrain de départ, avions restants et ligne de front.
-- Nouveau : quatre genres de missions, défense du terrain, patrouille, attaque d'une colonne et changement de terrain. Seul ou jusqu'à huit, sur trois niveaux.
-- Nouveau : l'AWACS donne la mission de la campagne et annonce l'objectif atteint. Après l'atterrissage, l'ATC te résume le vol. Ogma propose le résultat d'après ce qu'il a vu, et tu le valides.
+- New: a campaign, in "School and exercises". Missions follow one another, and each result changes the next: enemy strength, departure airfield, remaining aircraft and front line.
+- New: four kinds of missions: airfield defence, patrol, attack on a column and change of airfield. Alone or up to eight players, on three levels.
+- New: the AWACS gives the campaign mission and announces when the objective is met. After landing, ATC sums up the flight. Ogma proposes the result from what it saw, and you confirm it.
 
 ## 0.45.0 — 28/12/2026
 
-- Nouveau : des imprévus en vol, décochés par défaut. Un autre avion se déclare en détresse, la piste est occupée quelques minutes, ou le terrain ferme et il faut se dérouter. Tu règles leur fréquence dans « Réalisme du contrôle ».
-- Les imprévus sont inventés et n'existent qu'à la radio. Jamais en courte finale ni au décollage, et ils s'effacent dès que tu annonces une urgence ou un carburant minimum.
-- Nouveau : une page d'escadrille, dans « Partage et mise à jour ». Qualifications, notes et derniers essais de chacun, sur une page. Une fiche se copie et se colle, sans compte ni serveur. Entre amis, elles peuvent s'échanger toutes seules, si chacun coche la case.
-- Corrigé : piste fermée, répondre « holding » ou « I'll wait » donnait « say your position ». L'ATC te dit maintenant d'attendre et te rappelle.
+- New: in-flight surprises, unticked by default. Another aircraft declares distress, the runway is blocked for a few minutes, or the field closes and you must divert. You set how often in "Control realism".
+- Surprises are invented and exist only on the radio. Never on short final or takeoff, and they vanish as soon as you declare an emergency or minimum fuel.
+- New: a squadron page, in "Sharing and updates". Everyone's qualifications, scores and last attempts, on one page. A card is copied and pasted, without account or server. Among friends, cards can be exchanged automatically if everyone ticks the box.
+- Fixed: with the runway closed, answering "holding" or "I'll wait" gave "say your position". ATC now tells you to wait and calls you back.
 
 ## 0.44.0 — 28/12/2026
 
-- Nouveau : les avions IA parlent à l'ATC selon ce qu'ils font vraiment, chacun sur la bonne fréquence : roulage au sol, départ et finale à la tour, arrivée et sortie de zone à l'approche. Règle ta radio sur une position pour les entendre.
-- Nouveau : ces échanges existent aussi en Partagé et entre amis. Tous les joueurs réglés sur la fréquence les entendent, et l'ATC s'interrompt dès que l'un d'eux appelle.
-- Nouveau : « Mettre la météo réelle du moment » dans le créateur de missions. Vent, nuages, pression et température au terrain de départ, gratuitement et sans compte. Sans Internet, tes réglages restent tels quels.
-- Amélioré : si l'ATC parle français, les autres avions parlent français aussi.
+- New: AI aircraft talk to ATC according to what they are really doing, each on the right frequency: taxi with ground, departure and final with tower, arrival and leaving the zone with approach. Tune your radio to a position to hear them.
+- New: these exchanges also exist in Shared mode and among friends. Every player tuned to the frequency hears them, and ATC pauses as soon as one of them calls.
+- New: "Use the real current weather" in the mission creator. Wind, clouds, pressure and temperature at the departure field, free and without an account. Without Internet, your settings stay as they are.
+- Improved: if ATC speaks French, the other aircraft speak French too.
 
 ## 0.43.0 — 28/12/2026
 
-- Nouveau : un assistant de premier lancement. Langue, voix, micro, touche, liaison DCS, puis un essai radio sans lancer DCS.
-- Nouveau : « Pourquoi l'ATC ne répond pas », dans le menu. Ogma suit ta dernière émission, du micro à la réponse, et donne la cause la plus probable avec la solution.
-- Nouveau : le créateur de missions prépare une mission à héberger sur un serveur privé, seul ou jusqu'à huit, avec un avion différent par joueur et la marche à suivre.
-- Nouveau : « Trafic continu » dans le créateur de missions. Des avions partent et arrivent sans fin, pour voler aussi longtemps que tu veux.
+- New: a first-launch assistant. Language, voices, microphone, key, DCS link, then a radio check without starting DCS.
+- New: "Why ATC does not answer", in the menu. Ogma follows your last transmission, from microphone to answer, and gives the most likely cause and the fix.
+- New: the mission creator prepares a mission to host on a private server, alone or up to eight, with a different aircraft per player and the steps to follow.
+- New: "Continuous traffic" in the mission creator. Aircraft depart and arrive endlessly, so you can fly as long as you like.
 
 ## 0.42.0 — 28/12/2026
 
-- Nouveau : Ogma apprend de tes phrases. Quand il ne comprend pas, redis la phrase autrement ou réponds « affirm » à sa question : il retient les mots entendus. À voir, corriger ou couper dans le nouveau menu « Apprentissage ».
-- Nouveau : une liste commune de phrases, relue chaque jour sur GitHub. Tu peux y proposer les tiennes : Ogma prépare la page GitHub, tu relis le texte et tu le publies toi-même. Rien n'est envoyé seul.
-- Amélioré : une trentaine de tournures de plus sont comprises, comme « off the deck », « going visual » ou « returning to base ».
+- New: Ogma learns from your phrases. When it does not understand, say it another way or answer "affirm" to its question: it remembers the words it heard. View, correct or turn off in the new "Learning" menu.
+- New: a shared phrase list, re-read every day from GitHub. You can suggest yours: Ogma prepares the GitHub page, you check the text and publish it yourself. Nothing is sent on its own.
+- Improved: about thirty more phrases are understood, such as "off the deck", "going visual" or "returning to base".
 
 ## 0.41.1 — 28/12/2026
 
-- Nouveau : « Fréquences d'un aérodrome » propose aussi l'aérodrome de départ et l'aérodrome le plus proche. Le choix suit ton vol.
-- Corrigé : la fenêtre d'Ogma dans DCS montre maintenant l'aérodrome choisi dans Ogma.
-- Modifié : au point d'arrêt, l'ATC demande « ready for line-up ». « Ready for departure » se dit une fois aligné, et l'autorisation de décoller suit. Les deux restent compris au point d'arrêt.
+- New: "Airfield frequencies" also offers the departure airfield and the nearest airfield. The choice follows your flight.
+- Fixed: the Ogma window in DCS now shows the airfield chosen in Ogma.
+- Changed: at the holding point, ATC asks for "ready for line-up". "Ready for departure" is said once lined up, and the takeoff clearance follows. Both are still understood at the holding point.
 
 ## 0.41.0 — 28/12/2026
 
-- Nouveau : une fenêtre d'Ogma dans DCS. Ctrl + Maj + O l'ouvre en vol : station, dernier message, phrase à dire, fréquences, et des boutons pour parler à l'ATC ou signaler un défaut. Rien n'est modifié dans le dossier de DCS.
-- Nouveau : « Démarrer Ogma avec DCS », à cocher dans le menu « Affichage dans DCS ».
-- Ferme DCS et relance-le une fois pour charger la fenêtre.
+- New: an Ogma window in DCS. Ctrl + Shift + O opens it in flight: station, last message, what to say, frequencies, and buttons to talk to ATC or report a problem. Nothing is changed in the DCS folder.
+- New: "Start Ogma with DCS", a box to tick in the "Display in DCS" menu.
+- Close DCS and start it again once to load the window.
 
 ## 0.40.0 — 28/12/2026
 
-- Nouveau : un carnet dans le débriefing, avec quatre qualifications : VFR, IFR, porte-avions, ravitaillement. Il se remplit tout seul d'après tes vols dans DCS.
-- Nouveau : le roulage détaillé sur 73 terrains de plus : Nevada, Sinaï, Irak, Afghanistan, Atlantique Sud et Syrie. Ce sont les voies du monde réel, d'après OpenStreetMap : un nom peut différer des panneaux de DCS.
-- Nouveau : des créneaux de départ et d'arrivée, en Partagé et entre amis, dès que deux joueurs utilisent le même terrain. Dis « say my slot » ou « request new slot ». À couper dans « Réalisme du contrôle ».
-- Corrigé : certains atterrissages n'étaient pas notés dans le débriefing, quand l'avion touchait près du seuil.
+- New: a logbook in the debriefing, with four qualifications: VFR, IFR, carrier, refuelling. It fills in by itself from your flights in DCS.
+- New: detailed taxi routes at 73 more airfields: Nevada, Sinai, Iraq, Afghanistan, South Atlantic and Syria. These are real-world taxiways from OpenStreetMap: a name may differ from the signs in DCS.
+- New: departure and arrival slots, in Shared mode and with friends, as soon as two players use the same airfield. Say "say my slot" or "request new slot". Turn them off in "Control realism".
+- Fixed: some landings were not graded in the debriefing when the aircraft touched down near the threshold.
 
 ## 0.39.0 — 28/12/2026
 
-- Nouveau : « Créer une mission » dans le menu « École et exercices ». Tu choisis la carte, les aérodromes, l'avion, la météo, le trafic, les adversaires, l'AWACS, le ravitailleur, le porte-avions, un champ de tir ou une zone interdite. Ogma écrit la mission pour DCS.
-- Sept exercices remplissent les réglages d'un clic : VFR, IFR, porte-avions, ravitaillement, interception, champ de tir, vol de nuit.
-- Le briefing donne les fréquences, et les canaux radio de l'avion sont déjà remplis avec celles d'Ogma.
-- La carte de l'Irak manque : ses numéros de parking ne sont pas publiés.
+- New: "Create a mission" in the "School and exercises" menu. You choose the map, airfields, aircraft, weather, traffic, opponents, AWACS, tanker, carrier, a range or a no-fly zone. Ogma writes the mission for DCS.
+- Seven exercises fill in the settings in one click: VFR, IFR, carrier, refuelling, intercept, range, night flight.
+- The briefing gives the frequencies, and the aircraft's radio channels are already filled with Ogma's.
+- The Iraq map is missing: its parking numbers are not published.
 
 ## 0.38.0 — 28/12/2026
 
-- Nouveau : dis « Ogma, note that » en vol pour signaler un défaut. Ogma garde les derniers messages, ta position et ta remarque. Aussi par écrit, dans le menu « Signaler un défaut », et depuis le téléphone.
-- Nouveau : un rapport en un seul fichier, à envoyer si tu veux. Noms, pseudos, adresses, codes et voix n'y sont pas.
-- Nouveau : tes vols dans DCS sont enregistrés sur ton PC, puis rejoués par chaque nouvelle version. Débriefing montre ce qui est mieux ou moins bien compris.
-- Corrigé : après un décollage l'un derrière l'autre, l'ATC pouvait alerter le leader sur ses propres ailiers.
-- Corrigé : « three ships » n'était pas compris juste après un indicatif mal entendu.
+- New: say "Ogma, note that" in flight to report a fault. Ogma keeps the latest messages, your position and your remark. Also in writing, in the "Report a fault" menu, and from the phone.
+- New: a single-file report, to send if you wish. It contains no names, nicknames, addresses, codes or voice.
+- New: your DCS flights are recorded on your PC, then replayed by each new version. Debriefing shows what is better or less well understood.
+- Fixed: after an in-trail departure, ATC could issue traffic alerts to the leader about their own wingmen.
+- Fixed: "three ships" was not understood right after a misheard callsign.
 
 ## 0.37.0 — 28/12/2026
 
-- Nouveau : la fenêtre et le guide existent aussi en anglais, en allemand, en espagnol et en chinois. La liste est en haut de la fenêtre. Au premier lancement, Ogma prend la langue de Windows.
-- La présentation sur GitHub existe dans les mêmes langues.
-- L'ATC ne change pas : anglais, ou français en option. Les phrases radio du guide restent en anglais.
-- Traductions faites par une IA, sans relecture par des personnes dont c'est la langue.
+- New: the window and the guide are also available in English, German, Spanish and Chinese. The list is at the top of the window. On first launch, Ogma uses the Windows language.
+- The GitHub page is available in the same languages.
+- ATC does not change: English, or French as an option. The radio phrases in the guide stay in English.
+- Translations made by an AI, not proofread by native speakers.
 
 ## 0.36.0 — 28/12/2026
 
-- Nouveau : « Fréquences d'un aérodrome », en haut de l'accueil. Choisis n'importe quel terrain pour voir ses fréquences, ses pistes et ses balises. L'ATC continue de suivre ton avion.
-- Nouveau : « Planches kneeboard » écrit une planche par aérodrome choisi, 40 au plus. Ta liste est gardée.
-- Nouveau : un bouton supprime les planches écrites par Ogma. Les autres fichiers du kneeboard ne sont pas touchés.
-- Écrire de nouvelles planches remplace les anciennes.
+- New: "Airfield frequencies", at the top of the home page. Choose any airfield to see its frequencies, runways and beacons. ATC keeps following your aircraft.
+- New: "Kneeboard pages" writes one page per chosen airfield, 40 at most. Your list is kept.
+- New: a button deletes the pages written by Ogma. Other kneeboard files are left alone.
+- Writing new pages replaces the old ones.
 
 ## 0.35.0 — 28/12/2026
 
-- Nouveau : l'ATC suit les plans de roulage de DCS sur 211 terrains de Syrie, d'Allemagne, du Kola et du Golfe Persique : point d'arrêt et voies par leur nom, traversées de piste autorisées une par une.
-- Nouveau : 71 terrains de plus, dont Nevatim, Hatzerim, Palmachim, Aleppo, Konya, Diyarbakir, Tempelhof, Cologne, Bodo, Tromso et Sharjah. Ogma en connaît 473.
-- Nouveau : 56 ILS et des pistes parallèles manquantes. Pistes et altitudes recalées sur DCS ; des pistes qui n'existent pas ont été retirées.
-- L'ATC comprend « how far is the field », « what is my altitude », « what number am I », « is the runway clear », « request opposite runway » et une vingtaine d'autres tournures.
-- « Good morning » ou « checking in » n'est plus pris pour une demande de décollage, et « I'm on fire » ou « I have an emergency » est traité comme une urgence.
-- Corrigé : « prêt » avant d'avoir traversé une piste donnait l'alignement.
-- Corrigé : couper l'axe d'une piste parallèle pour rejoindre la sienne déclenchait une alerte.
-- Corrigé : « takeoff cancelled » et le guidage au sol pouvaient oublier le numéro de piste.
-- Corrigé : au sol, un terrain lointain sur la même fréquence pouvait répondre.
-- Essayé : 2469 vols simulés, tous les terrains et tous les sens de piste. Rien n'a encore été essayé dans DCS.
+- New: ATC follows the DCS taxi charts at 211 airfields in Syria, Germany, Kola and the Persian Gulf: holding point and taxiways by name, runway crossings cleared one at a time.
+- New: 71 more airfields, including Nevatim, Hatzerim, Palmachim, Aleppo, Konya, Diyarbakir, Tempelhof, Cologne, Bodo, Tromso and Sharjah. Ogma knows 473.
+- New: 56 ILS and missing parallel runways. Runways and altitudes realigned with DCS; runways that do not exist have been removed.
+- ATC understands "how far is the field", "what is my altitude", "what number am I", "is the runway clear", "request opposite runway" and about twenty other phrases.
+- "Good morning" or "checking in" is no longer taken for a takeoff request, and "I'm on fire" or "I have an emergency" is treated as an emergency.
+- Fixed: saying "ready" before crossing a runway gave you the line-up clearance.
+- Fixed: cutting across the centreline of a parallel runway to join your own triggered an alert.
+- Fixed: "takeoff cancelled" and ground guidance could forget the runway number.
+- Fixed: on the ground, a distant airfield on the same frequency could answer.
+- Tested: 2469 simulated flights, every airfield and every runway direction. Nothing has been tried in DCS yet.
 
 ## 0.34.5 — 27/12/2026
 
-- Retiré : le tracé de zones sur la carte. Les zones déjà tracées, ou reçues d'un ami, n'ont plus aucun effet.
-- Nouveau : Ogma lit les zones interdites et les champs de tir dans la mission DCS, avec leur vrai contour. Il les reconnaît à leur nom : « No fly », « NFZ », « Restricted », « Range »…
-- L'option « Tenir compte des zones de la mission » est dans « Terrain, piste et zones », avec la liste des zones reconnues.
-- Le clic droit sur la carte ne sert plus qu'à choisir un objectif de raid.
+- Removed: drawing zones on the map. Zones already drawn, or received from a friend, no longer have any effect.
+- New: Ogma reads restricted zones and ranges from the DCS mission, with their real outline. It recognises them by their name: "No fly", "NFZ", "Restricted", "Range"…
+- The "Use the mission's zones" option is in "Airfield, runway and zones", with the list of recognised zones.
+- Right-clicking the map is now only used to choose a strike target.
 
-À savoir
-- Relance DCS une fois pour qu'Ogma lise les zones.
+Good to know
+- Restart DCS once so that Ogma reads the zones.
 
 ## 0.34.4 — 27/12/2026
 
-- Corrigé : « version publiée sans programme vérifiable ». La mise à jour en un clic ne dépend plus d'un fichier ajouté à la main sur GitHub. Le programme est toujours vérifié avant l'installation.
-- Une nouvelle version s'affiche en haut à droite dès l'ouverture, avec un bouton pour l'installer.
-- Si la recherche ou l'installation échoue, Ogma dit pourquoi et donne le lien direct.
+- Fixed: "version published without a verifiable program". The one-click update no longer depends on a file added by hand on GitHub. The program is still checked before it is installed.
+- A new version is shown at the top right as soon as Ogma opens, with a button to install it.
+- If the search or the installation fails, Ogma says why and gives the direct link.
 
-À savoir
-- Avec une version plus ancienne, remplace Ogma.exe à la main une dernière fois.
+Good to know
+- With an older version, replace Ogma.exe by hand one last time.
 
 ## 0.34.3 — 27/12/2026
 
-- Entre amis et en Partagé, l'Ogma le plus récent prend le contrôle. Avant, un ami resté sur une vieille version pouvait garder la main avec ses défauts. Ogma indique aussi qui doit se mettre à jour.
-- Corrigé : Entre amis, chaque message de l'ATC était dit deux fois.
-- Corrigé : « traffic on the runway » à cause de tes compagnons arrêtés à côté de toi. « Three ships » est compris comme une patrouille de trois.
-- Nouveau : si l'ATC voit un avion arrêté sur une piste vide, réponds « runway is clear ». Il te croit et te donne la piste.
-- Un avion que DCS laisse figé en plein vol ne compte plus dans le trafic.
-- Corrigé : le copilote réglé sur « Il se tait » annonçait quand même le calage à la transition.
+- In Friends only and Shared modes, the most recent Ogma takes control. Before, a friend still on an old version could keep control, with its faults. Ogma also shows who needs to update.
+- Fixed: in Friends only mode, every ATC message was spoken twice.
+- Fixed: "traffic on the runway" caused by your companions stopped next to you. "Three ships" is understood as a flight of three.
+- New: if ATC sees an aircraft stopped on an empty runway, answer "runway is clear". It believes you and gives you the runway.
+- An aircraft that DCS leaves frozen in mid-air no longer counts as traffic.
+- Fixed: the copilot set to "Stays silent" still called the altimeter setting at transition.
 
 ## 0.34.2 — 27/12/2026
 
-- Corrigé : « aucune station sur 118.800 » à Ramat David. Ce terrain est sur les cartes Syrie et Sinaï, avec des fréquences différentes, et Ogma pouvait prendre la mauvaise. Entre amis, l'Ogma qui contrôle pouvait aussi y placer un ami. 23 terrains sont dans ce cas : Syrie, Sinaï, Irak, Normandie et La Manche.
-- Ogma lit maintenant la carte dans la mission. S'il ne peut pas, la fréquence que tu appelles lui indique la bonne carte.
-- Tous les amis d'un groupe sont placés sur la même carte.
-- « Aucune station » dit maintenant sur quel terrain et quelle carte Ogma est réglé, avec les fréquences du sol et de la tour. La carte est aussi écrite sous la fenêtre du trafic.
+- Fixed: "no station on 118.800" at Ramat David. This airfield is on both the Syria and Sinai maps, with different frequencies, and Ogma could pick the wrong one. With friends, the Ogma in control could also place a friend there. 23 airfields are in this case: Syria, Sinai, Iraq, Normandy and The Channel.
+- Ogma now reads the map from the mission. If it cannot, the frequency you call tells it the right map.
+- All the friends in a group are placed on the same map.
+- "No station" now says which airfield and which map Ogma is set to, with the ground and tower frequencies. The map is also written below the traffic window.
 
-À savoir
-- Relance DCS une fois pour qu'Ogma lise la carte. Sans cela, la fréquence suffit.
-- Entre amis, c'est surtout l'Ogma qui contrôle qui doit être à jour. Mettez-le à jour chacun.
+Good to know
+- Restart DCS once so that Ogma reads the map. Without that, the frequency is enough.
+- With friends, it is mostly the Ogma in control that must be up to date. Each of you should update.
 
 ## 0.34.1 — 27/12/2026
 
-- Corrigé : les voix ne se téléchargeaient plus chez un nouvel utilisateur (« fichier téléchargé non conforme »). L'éditeur des modèles « Précise » et français a remplacé ses fichiers le 25/12. Leur contenu a été comparé à l'ancien : il est identique, seul le rangement change.
-- Si un fichier est encore remplacé, Ogma retrouve la bonne version sans être réinstallé, une fois la liste corrigée sur GitHub. En attendant, il prend le modèle « Légère » au lieu de rester sans voix.
-- Le message d'erreur dit maintenant si le fichier a été remplacé, abîmé en route, ou bloqué par le réseau ou un antivirus.
+- Fixed: the voices no longer downloaded for a new user ("downloaded file does not match"). The publisher of the "Accurate" and French models replaced its files on 25 December. Their content was compared with the old one: it is identical, only the packaging changes.
+- If a file is replaced again, Ogma finds the right version without being reinstalled, once the list is corrected on GitHub. Until then, it uses the "Light" model instead of having no voice.
+- The error message now says whether the file was replaced, damaged on the way, or blocked by the network or an antivirus.
 
-À savoir
-- Si tes voix sont déjà installées, rien n'est à retélécharger.
+Good to know
+- If your voices are already installed, there is nothing to download again.
 
 ## 0.34.0 — 27/12/2026
 
-- Témoin du serveur (nouveau) : sous le voyant DCS, une ligne montre si le serveur autorise l'export de ta position et celui des autres avions, avec ce que cela change pour Ogma.
-- Le voyant distingue « position bloquée » et « pas encore dans un avion ».
-- Après une mise à jour, Ogma s'ouvre sur une page qui montre la nouvelle version et ses nouveautés. Elle se relit dans « Partage et mise à jour ».
-- Le numéro de version est affiché dans le titre de la fenêtre et à côté du nom Ogma.
+- Server indicator (new): under the DCS light, a line shows whether the server allows the export of your position and that of the other aircraft, and what this changes for Ogma.
+- The light tells "position blocked" from "not in an aircraft yet".
+- After an update, Ogma opens on a page that shows the new version and what is new. You can read it again in "Sharing and updates".
+- The version number is shown in the window title and next to the Ogma name.
 
-À savoir
-- Relance DCS une fois pour qu'Ogma sache si tu es en solo, sur ton serveur ou sur celui d'un autre. Sans cela, le témoin marche déjà mais dit « Cette partie ».
-- Essayé avec un faux DCS, pas encore sur un vrai serveur.
+Good to know
+- Restart DCS once so that Ogma knows whether you are in single player, on your own server or on someone else's. Without that, the indicator already works but says "This game".
+- Tested with a fake DCS, not yet on a real server.
 
 ## 0.33.0 — 27/12/2026
 
-Corrigé, d'après ton vol en F-16C à Senaki
-- Une consigne bien répétée ne reçoit plus de réponse. « Contact Tower » n'est plus redit. Un code transpondeur faux est corrigé une fois.
-- « Report operations complete » répété n'est plus pris pour « opération terminée ». Même correction pour toutes les consignes « report… ».
-- QNH, piste en service, vent, météo, niveau de transition : compris par le sol, la tour, l'approche, les contrôles en route, l'AWACS, Warrior et le champ de tir. « Runway news » ou « Queen H », écrits par la reconnaissance, sont compris.
-- « Give me Georgia Military frequency » reçoit la fréquence, comme pour les autres stations et terrains.
-- « Contact Kutaisi Tower on 134.0 » répété ne fait plus changer Ogma de terrain.
-- « Confirm overhead break ? » reste en suspens si ta réponse est mal entendue.
-- « Can I… » n'est plus pris pour la CAM India, « VFR entrance » est compris comme une arrivée.
-- 28 terrains avaient le contrôle d'un autre pays (Bandar Abbas, Ramat David, Bardufoss, Mount Pleasant...).
+Fixed, from your F-16C flight at Senaki
+- An instruction read back correctly no longer gets an answer. "Contact Tower" is no longer repeated. A wrong transponder code is corrected once.
+- "Report operations complete" read back is no longer taken for "operations complete". Same fix for all "report…" instructions.
+- QNH, runway in use, wind, weather, transition level: understood by ground, tower, approach, en-route control, AWACS, Warrior and the range. "Runway news" or "Queen H", as written by speech recognition, are understood.
+- "Give me Georgia Military frequency" gets the frequency, as for the other stations and airfields.
+- "Contact Kutaisi Tower on 134.0" read back no longer makes Ogma change airfield.
+- "Confirm overhead break?" stays pending if your answer is misheard.
+- "Can I…" is no longer taken for CAM India, and "VFR entrance" is understood as an arrival.
+- 28 airfields had another country's control (Bandar Abbas, Ramat David, Bardufoss, Mount Pleasant...).
 
-Décollage
-- La tour dit d'abord « line up and wait », puis autorise une fois l'avion aligné. « Request immediate departure » donne l'autorisation directe.
-- Le code transpondeur est donné au roulage.
+Takeoff
+- Tower first says "line up and wait", then clears you once the aircraft is lined up. "Request immediate departure" gives the clearance straight away.
+- The transponder code is given during taxi.
 
-Pression et transition (nouveau)
-- La pression est dite dans l'unité de l'avion, puis dans l'autre. Réglage pour n'en garder qu'une.
-- Altitude et niveau de transition, publiés ou calculés selon le terrain, le relief et la pression. Annoncés par l'ATIS, à l'arrivée et en descente.
-- Altitudes en pieds en dessous, niveaux de vol au-dessus, aucun palier entre les deux. L'équipage rappelle le calage au passage, désactivable.
+Pressure and transition (new)
+- The pressure is given in the aircraft's unit, then in the other one. A setting lets you keep only one.
+- Transition altitude and level, published or calculated from the airfield, the terrain and the pressure. Announced by the ATIS, on arrival and in the descent.
+- Altitudes in feet below, flight levels above, no level-off between the two. The crew reminds you of the altimeter setting as you pass; this can be turned off.
 
-À savoir
-- Pas besoin de relancer DCS.
-- Pour chercher ce genre de défaut, un pilote automatique a répété chaque message de l'ATC dans tous les essais, y compris un départ et une arrivée sur 346 terrains. La version n'a pas encore volé dans DCS.
+Good to know
+- No need to restart DCS.
+- To look for this kind of fault, an autopilot read back every ATC message in all the tests, including one departure and one arrival at 346 airfields. This version has not flown in DCS yet.
 
 ## 0.32.0 — 27/12/2026
 
-Mode « Entre amis » (nouveau)
-- Pour voler ensemble sur le serveur d'un autre. Seuls ceux qui ont Ogma et le même code parlent à l'ATC et l'entendent. Un seul contrôle pour le groupe, avec relais.
-- Aucune voix d'Ogma ne passe par SRS. Les positions et les messages passent par le serveur SRS, chiffrés. Les autres y voient une ligne « Ogma, sans voix » par ami.
-- Un autre serveur SRS peut servir de relais.
+"Friends only" mode (new)
+- To fly together on someone else's server. Only those who have Ogma and the same code talk to ATC and hear it. A single control for the group, with a relay.
+- No Ogma voice goes through SRS. Positions and messages go through the SRS server, encrypted. The others see one "Ogma, sans voix" line per friend.
+- Another SRS server can be used as a relay.
 
-Avions IA
-- L'ATC les commande aussi en mode Partagé, si la partie tourne sur le PC d'un joueur qui a Ogma et l'option cochée. Son Ogma prend alors le contrôle, sauf si une personne joue le contrôleur.
-- Jamais sur le serveur d'un autre, ni entre amis.
+AI aircraft
+- ATC also commands them in Shared mode, if the game runs on the PC of a player who has Ogma and the option ticked. Their Ogma then takes control, unless a person is playing the controller.
+- Never on someone else's server, nor in Friends only mode.
 
-À savoir
-- Tous les Ogma d'un même groupe doivent avoir cette version.
-- Essayé avec trois Ogma sur un vrai serveur SRS, pas dans DCS.
+Good to know
+- Every Ogma in a group must have this version.
+- Tested with three Ogmas on a real SRS server, not in DCS.
 
 ## 0.31.0 — 27/12/2026
 
-- Fenêtre : les options de droite sont rangées en dix sous-menus, chacun avec son état. L'en-tête est allégé.
-- Partagé (SRS) : Ogma rejoint tout seul le serveur où ton SRS est connecté. Si SRS n'est pas connecté, il attend.
-- Si SRS change de serveur, Ogma te le dit et ne le suit que si tu cliques de nouveau sur Partagé.
-- L'AWACS prend son indicatif dans la mission (Overlord, Magic, Wizard...). Tu peux aussi l'écrire toi-même. Il suit partout : voix, phrases soufflées, guide.
-- La source « Simulateur » s'appelle maintenant « Phraseology training », dans la fenêtre, le guide et le débriefing.
+- Window: the options on the right are sorted into ten submenus, each showing its state. The header is lighter.
+- Shared (SRS): Ogma joins the server your SRS is connected to by itself. If SRS is not connected, it waits.
+- If SRS changes server, Ogma tells you and only follows if you click Shared again.
+- The AWACS takes its callsign from the mission (Overlord, Magic, Wizard...). You can also type it yourself. It is used everywhere: voice, prompted phrases, guide.
+- The "Simulator" source is now called "Phraseology training", in the window, the guide and the debriefing.
 
-À savoir
-- DCS est à relancer une fois après l'installation.
-- Rien de cela n'a été essayé dans DCS ni avec le vrai client SRS.
+Good to know
+- DCS must be restarted once after installing.
+- None of this has been tried in DCS or with the real SRS client.
 
 ## 0.30.0 — 27/12/2026
 
-Presets chez les contrôleurs militaires (nouveau)
-- Un contrôleur militaire dit « push channel 5 » au lieu de la fréquence, d'après les presets de ton avion lus dans la mission. Les civils donnent toujours la fréquence.
-- « Wrong preset, say frequency » : il donne la fréquence et ne redonne plus ce canal.
-- Les stations militaires d'Ogma écoutent un canal libre de ton avion, en plus de leur fréquence.
-- Les presets et les stations qui les écoutent s'affichent sous les radios.
-- Réglage « Contrôleurs militaires », coché au départ.
+Presets with military controllers (new)
+- A military controller says "push channel 5" instead of the frequency, using your aircraft's presets read from the mission. Civil controllers always give the frequency.
+- "Wrong preset, say frequency": it gives the frequency and does not give that channel again.
+- Ogma's military stations listen on a free channel of your aircraft, in addition to their frequency.
+- The presets and the stations listening on them are shown below the radios.
+- "Military controllers" setting, ticked at first.
 
-À savoir
-- DCS est à relancer une fois après l'installation.
-- Un preset changé dans le cockpit n'est pas vu par Ogma.
-- MiG-21bis : fréquences seulement.
-- Lecture essayée sur de vraies missions, mais rien dans DCS.
+Good to know
+- DCS must be restarted once after installing.
+- Ogma does not see a preset changed in the cockpit.
+- MiG-21bis: frequencies only.
+- Reading tested on real missions, but nothing in DCS.
 
 ## 0.29.0 — 26/12/2026
 
-Plan de vol (nouveau)
-- Page « Plan de vol » : formulaire complet, distance et durée calculées, dépôt auprès du contrôle.
-- Formulaire à envoyer aux copains : il s'ouvre dans un navigateur, sans Ogma. Ils renvoient un fichier ou un code à coller.
-- En mode Partagé, les plans déposés passent tout seuls d'un Ogma à l'autre par le serveur SRS.
-- L'ATC accuse réception, reprend destination, altitude et nombre d'avions, active le plan au décollage et le clôture à l'arrivée. À la radio : « confirm flight plan », « close flight plan ».
-- Les plans sont visibles sur l'écran de contrôleur.
+Flight plan (new)
+- "Flight plan" page: full form, distance and duration calculated, filing with control.
+- A form to send to your friends: it opens in a browser, without Ogma. They send back a file or a code to paste.
+- In Shared mode, filed plans pass from one Ogma to another by themselves, through the SRS server.
+- ATC acknowledges the plan, uses its destination, altitude and number of aircraft, opens it at takeoff and closes it on arrival. On the radio: "confirm flight plan", "close flight plan".
+- Plans are visible on the controller screen.
 
-À savoir
-- L'ancien réglage « destination et niveau » est repris dans cette page.
-- L'envoi direct demande la 0.29.0 des deux côtés.
-- Rien de cela n'a été essayé dans DCS.
+Good to know
+- The old "destination and level" setting is now part of this page.
+- Direct sending needs 0.29.0 on both sides.
+- None of this has been tried in DCS.
 
 ## 0.28.0 — 26/12/2026
 
-Écran de contrôleur (nouveau)
-- Une personne prend une ou plusieurs positions, Ogma garde les autres.
-- Radar, fiches des avions, réponses proposées à dire soi-même sur SRS ou par la voix d'Ogma, ordres tout prêts et message libre.
-- Délai au choix, après lequel Ogma répond à ta place. Utilisable depuis une tablette du même réseau.
+Controller screen (new)
+- A person takes one or more positions, Ogma keeps the others.
+- Radar, aircraft strips, suggested answers to say yourself on SRS or with Ogma's voice, ready-made instructions and free message.
+- Adjustable delay, after which Ogma answers for you. Can be used from a tablet on the same network.
 
-Partage des réglages (nouveau)
-- Un seul fichier pour l'escadrille : terrain, réalisme, zones, codes, raid, checklists, procédures, adresse SRS.
-- Aperçu avant d'appliquer, copie des anciens réglages. Rien de personnel dans le fichier.
+Sharing settings (new)
+- A single file for the squadron: airfield, realism, zones, codes, strike, checklists, procedures, SRS address.
+- Preview before applying, copy of the old settings. Nothing personal in the file.
 
-Corrigé
-- Un nom de terrain mal entendu qui ressemblait à un autre terrain bloquait la réponse. La fréquence affichée tranche.
+Fixed
+- A misheard airfield name that sounded like another airfield blocked the answer. The displayed frequency now decides.
 
-À savoir
-- Pour contrôler à plusieurs, tout le monde doit avoir la 0.28.0.
-- Rien de cela n'a été essayé dans DCS.
+Good to know
+- To control with several people, everyone must have 0.28.0.
+- None of this has been tried in DCS.
 
 ## 0.27.0 — 26/12/2026
 
-Débriefing complet (nouveau)
-- Points forts et points à travailler de ta radio, avec des exemples du vol, et huit compétences comparées à tes vols précédents.
-- Temps de réaction à chaque consigne, médiane par phase de vol, consignes restées sans réponse, hésitations.
-- Charge estimée par phase, du sol à la finale. C'est une estimation : le calcul est écrit dans la page.
-- Courbes de progrès d'un vol à l'autre.
+Full debriefing (new)
+- Strong points and points to work on in your radio work, with examples from the flight, and eight skills compared with your previous flights.
+- Reaction time to each instruction, median by phase of flight, instructions left unanswered, hesitations.
+- Estimated workload by phase, from the ground to final. It is an estimate: the calculation is written on the page.
+- Progress charts from one flight to the next.
 
-Après le vol
-- Instructeur : un bilan parlé une fois arrêté au parking. Il se coupe dans les réglages.
-- Rejeu sur la carte : trajectoire, altitude, avions proches et radio au même moment.
+After the flight
+- Instructor: a spoken review once you are stopped at parking. It can be turned off in the settings.
+- Replay on the map: track, altitude, nearby aircraft and radio at the same moment.
 
-À savoir
-- Le temps de réaction se mesure à la voix, pas au clavier. Les anciens vols n'en ont pas.
-- Rien de cela n'a été essayé dans DCS.
+Good to know
+- Reaction time is measured by voice, not on the keyboard. Old flights do not have it.
+- None of this has been tried in DCS.
 
 ## 0.26.0 — 26/12/2026
 
 AWACS
-- Interception guidée : « commit », caps de coupe, manœuvres de la cible, « judy », « skip it », groupe suivant.
-- Menaces sol-air : alerte avant la portée d'un site, cap pour l'éviter, route sûre vers un terrain ou l'objectif. Sites et route sur la carte.
-- Raid à plusieurs : heure sur objectif, rôles, tranches d'altitude, ordre de départ et correction de l'avance ou du retard. Commun à tous en mode Partagé.
+- Guided intercept: "commit", cut-off headings, target manoeuvres, "judy", "skip it", next group.
+- Surface-to-air threats: warning before you enter a site's range, heading to avoid it, safe route to an airfield or the target. Sites and route on the map.
+- Group strike: time on target, roles, altitude blocks, departure order and correction when early or late. Common to everyone in Shared mode.
 
-À savoir
-- L'export voit maintenant les défenses sol-air jusqu'à 150 milles au lieu de 60. La mission est à relancer une fois.
-- Rien de cela n'a été essayé dans DCS.
+Good to know
+- The export now sees surface-to-air defences out to 150 miles instead of 60. The mission must be restarted once.
+- None of this has been tried in DCS.
 
 ## 0.25.0 — 26/12/2026
 
-Authentification militaire (nouveau, coupé par défaut)
-- Page « Codes militaires » : table, mot RAMROD ou mot de passe, à remplir ou à tirer au hasard, et planche kneeboard.
-- L'AWACS, le JTAC et le contrôle militaire te lancent un défi. Tu peux les défier aussi.
+Military authentication (new, off by default)
+- "Military codes" page: table, RAMROD word or password, to fill in or draw at random, and a kneeboard page.
+- The AWACS, the JTAC and military control challenge you. You can challenge them too.
 
-Piste fermée (nouveau)
-- Une bombe, une épave ou un véhicule ferme la piste. Un bouton la ferme pour s'entraîner.
-- L'ATC propose l'attente, un déroutement ou une autre piste, puis te rappelle à la réouverture. L'ATIS le dit.
+Closed runway (new)
+- A bomb, a wreck or a vehicle closes the runway. A button closes it for practice.
+- ATC offers holding, a diversion or another runway, then calls you back when it reopens. The ATIS says so.
 
-Réalisme (chaque réglage se coupe)
-- Portée radio : la distance et le relief affaiblissent ou coupent la liaison.
-- Erreurs du contrôleur : rares, jamais dans l'urgence, vite corrigées.
-- Relève : la voix change en cours de vol, sans rien te faire répéter.
+Realism (each setting can be turned off)
+- Radio range: distance and terrain weaken or cut the link.
+- Controller mistakes: rare, never in an emergency, quickly corrected.
+- Handover: the voice changes during the flight, without making you repeat anything.
 
-À savoir
-- Rien de cela n'a été essayé dans DCS.
+Good to know
+- None of this has been tried in DCS.
 
 ## 0.24.0 — 26/12/2026
 
-Avions IA (nouveau, coupé par défaut)
-- L'ATC met en attente les avions IA qui te gênent, puis les relâche. En solo ou sur ta partie.
-- Escorte de deux avions, commandée à la voix : couvrir, attaquer, ne pas tirer, attendre, rentrer.
-- DCS peut demander une autorisation : les lignes à copier sont dans le guide. Ogma ne les ajoute pas lui-même.
+AI aircraft (new, off by default)
+- ATC holds the AI aircraft that are in your way, then releases them. In single player or in your own game.
+- Two-aircraft escort, commanded by voice: cover, attack, hold fire, wait, go home.
+- DCS may ask for permission: the lines to copy are in the guide. Ogma does not add them itself.
 
-Entraîneur missile (nouveau, coupé par défaut)
-- Annonce chaque missile qui vient vers toi, puis dit si tu aurais été touché ou à quelle distance il est passé.
-- Avec les avions IA cochés, le missile est détruit juste avant l'impact.
+Missile trainer (new, off by default)
+- Calls each missile coming at you, then says whether you would have been hit or how far away it passed.
+- With AI aircraft ticked, the missile is destroyed just before impact.
 
-Ta voix
-- « Tester ma voix » peut maintenant régler la reconnaissance sur tes phrases lues. Le réglage n'est gardé que s'il fait mieux.
+Your voice
+- "Test my voice" can now tune speech recognition to the phrases you read. The tuning is only kept if it does better.
 
-À savoir
-- Les ordres aux avions IA et l'entraîneur sont essayés dans une fausse mission, jamais dans DCS.
-- Le script de DCS change : relance DCS une fois après l'installation.
+Good to know
+- The orders to AI aircraft and the trainer have been tested in a fake mission, never in DCS.
+- The DCS script changes: restart DCS once after installing.
 
 ## 0.23.0 — 26/12/2026
 
-Terrains
-- 402 terrains : Bagram, Kaboul et 54 terrains de 1944 à plusieurs pistes ajoutés. Position approchée, à quelques centaines de mètres près.
-- 841 points de report hors du Caucase, d'après les villes réelles. 86 terrains isolés n'en ont pas.
-- Relief de La Manche étendu à la côte française.
+Airfields
+- 402 airfields: Bagram, Kabul and 54 airfields from 1944 with several runways added. Approximate position, to within a few hundred metres.
+- 841 reporting points outside the Caucasus, based on real towns. 86 isolated airfields have none.
+- Terrain relief of The Channel extended to the French coast.
 
-Procédures locales (nouveau)
-- Nellis : départs FLEX, FYTTR, DREAM et CRAIG, retours STRYK et ACTON, piste 21 préférée, break à 3500 pieds.
-- Fichier procedures.txt pour ajouter les tiennes, terrain par terrain.
+Local procedures (new)
+- Nellis: FLEX, FYTTR, DREAM and CRAIG departures, STRYK and ACTON recoveries, runway 21 preferred, break at 3500 feet.
+- procedures.txt file to add your own, airfield by airfield.
 
-Français
-- AWACS, JTAC, porte-avions et champ de tir parlent et comprennent le français. Les mots de code OTAN restent en anglais.
+French
+- AWACS, JTAC, carrier and range speak and understand French. NATO code words stay in English.
 
-Corrections
-- « Accept tasking » redonnait la mission au lieu de l'accepter.
-- « Cancel recovery » au porte-avions relançait l'appontage au lieu de l'annuler.
+Fixes
+- "Accept tasking" gave the mission again instead of accepting it.
+- "Cancel recovery" at the carrier restarted the recovery instead of cancelling it.
 
-À savoir
-- Rien de cette version n'a encore volé dans DCS.
+Good to know
+- Nothing in this version has flown in DCS yet.
 
 ## 0.22.0 — 26/12/2026
 
-Relier plusieurs Ogma (nouveau)
-- En mode Partagé, les Ogma d'un même serveur SRS se trouvent seuls. Un seul contrôle, les positions sont mises en commun, un autre prend le relais s'il se coupe.
-- Essayé avec trois Ogma sur un vrai serveur SRS, pas encore avec de vrais joueurs. Tous doivent avoir au moins la 0.22.0.
+Linking several Ogmas (new)
+- In Shared mode, the Ogmas on the same SRS server find each other by themselves. A single control, positions are pooled, and another takes over if it drops out.
+- Tested with three Ogmas on a real SRS server, not yet with real players. Everyone must have at least 0.22.0.
 
-À bord (nouveau)
-- Copilote : il parle à l'ATC à ta place, collationne, ou les deux.
-- Chef de piste : démarrage, cales, armement, guidage jusqu'à ta place. À la voix seulement.
-- Checklists lues à voix haute selon l'avion, modifiables.
+On board (new)
+- Copilot: talks to ATC for you, reads back, or both.
+- Crew chief: start-up, chocks, arming, marshalling to your parking spot. By voice only.
+- Checklists read aloud for your aircraft, editable.
 
-Champ de tir (nouveau)
-- Distance et position de chaque impact, meilleur et moyenne d'une salve, classement gardé dans le débriefing.
+Range (new)
+- Distance and position of each impact, best and average of a salvo, ranking kept in the debriefing.
 
-Procédures (nouveau)
-- Munition coincée, brins d'arrêt à terre, départ et arrivée sans radio avec signaux lumineux, oiseaux et comptes rendus de pilotes répétés dans l'ATIS.
+Procedures (new)
+- Hung ordnance, airfield arresting cables, departure and arrival without a radio using light signals, birds and pilot reports repeated in the ATIS.
 
-Missions à la radio (nouveau)
-- Sauvetage, convoyage, passager, reconnaissance, à demander à l'AWACS. Désactivables dans la fenêtre.
+Missions over the radio (new)
+- Rescue, ferry flight, passenger, reconnaissance, to request from the AWACS. Can be turned off in the window.
 
-Fenêtre
-- Bouton « Sous-titres DCS » en haut.
-- Ogma sur un téléphone ou une tablette du même réseau, avec un code d'accès. Coupé par défaut.
+Window
+- "DCS subtitles" button at the top.
+- Ogma on a phone or tablet on the same network, with an access code. Off by default.
 
-Correction
-- Un nouveau code transpondeur ne reprend plus un code donné récemment au même pilote.
+Fix
+- A new transponder code no longer reuses a code recently given to the same pilot.
 
-À savoir
-- Le script de DCS change : il se met à jour seul.
-- Rien de cette version n'a encore volé dans DCS. Le score au champ de tir est le plus incertain.
+Good to know
+- The DCS script changes: it updates by itself.
+- Nothing in this version has flown in DCS yet. The range score is the least certain part.
 
 ## 0.21.0 — 25/12/2026
 
-Transpondeur
-- Nouveau code à chaque changement d'organisme : terrain, contrôle civil, contrôle militaire, pays voisin. Sol, tour et approche d'un même terrain partagent le même.
-- Modes selon l'avion. Les militaires demandent les modes 1, 2 et 4 aux avions qui les ont. Aucun code demandé aux avions sans transpondeur occidental.
-- « Negative mode 4 », « only mode 3 », « transponder inoperative » sont compris.
-- La liste des modes n'est pas vérifiée dans DCS pour tous les avions.
+Transponder
+- New code at each change of agency: airfield, civil control, military control, neighbouring country. Ground, tower and approach of the same airfield share the same one.
+- Modes depend on the aircraft. Military controllers ask for modes 1, 2 and 4 from aircraft that have them. No code is requested from aircraft without a Western transponder.
+- "Negative mode 4", "only mode 3", "transponder inoperative" are understood.
+- The list of modes has not been checked in DCS for every aircraft.
 
-Phraséologie
-- Après l'atterrissage : « when vacated contact Ground ». Avant, la tour te transférait encore sur la piste.
-- Nevada : phraséologie américaine (« wind 270 at 10 », « radar contact », « climb and maintain », « point »).
-- « Request QFE » donne la pression au niveau du terrain. L'unité est dite sous 1000 hectopascals.
-- « Landing » et « departing » ne sont plus confondus pour l'avion qui roule vite sur la piste.
-- Nouvelles demandes : altitude d'un point, arrêt des moteurs.
+Phraseology
+- After landing: "when vacated contact Ground". Before, tower handed you over while you were still on the runway.
+- Nevada: American phraseology ("wind 270 at 10", "radar contact", "climb and maintain", "point").
+- "Request QFE" gives the pressure at airfield level. The unit is spoken below 1000 hectopascals.
+- "Landing" and "departing" are no longer confused for an aircraft moving fast on the runway.
+- New requests: altitude of a point, engine shutdown.
 
-Défauts trouvés par les essais poussés, corrigés
-- Plantage de l'ATIS sur les terrains de l'hémisphère sud (Malouines).
-- « Go around » répété chaque seconde quand la piste restait occupée.
-- Mode Partagé : deux joueurs proches en finale pouvaient être autorisés à atterrir ensemble, ou pris pour une patrouille.
-- Décollage autorisé devant un avion en train de se poser, au-dessus de la piste.
-- Réponses en français : mots anglais restants traduits.
-- Essais au simulateur : 346 terrains au départ et à l'arrivée, environ 5 000 atterrissages à plusieurs joueurs, 20 000 messages abîmés. Rien de cela n'a encore volé dans DCS.
+Faults found by intensive testing, fixed
+- ATIS crash at airfields in the southern hemisphere (Falklands).
+- "Go around" repeated every second when the runway stayed occupied.
+- Shared mode: two players close together on final could be cleared to land at the same time, or taken for a formation.
+- Takeoff cleared in front of an aircraft that was landing, over the runway.
+- Answers in French: remaining English words translated.
+- Simulator tests: 346 airfields for departure and arrival, about 5,000 landings with several players, 20,000 garbled messages. None of this has flown in DCS yet.
 
 ## 0.20.0 — 25/12/2026
 
-Météo (nouveau)
-- Piste en service face au vent dès 3 nœuds. Avant, Ogma gardait la piste habituelle jusqu'à 10 nœuds de vent arrière.
-- Batoumi, Gelendzhik, Naltchik, Novorossiisk et Sotchi : sens d'arrivée et de départ imposés par le relief, gardés jusqu'à 6 nœuds de vent arrière.
-- Ogma lit la météo de la mission : vent au sol, visibilité, brouillard, poussière, nuages, pluie, température.
-- L'ATIS les annonce, avec l'approche à prévoir : à vue, ILS ou radar. Aussi sur demande : « request airfield information ».
-- Mauvais temps : pilote à vue prévenu, VFR spécial ou IFR conseillé. Porte-avions : Case I, II ou III selon le plafond et la visibilité.
-- Terrains à plusieurs pistes : changement dès 10 nœuds de vent de travers, au lieu de 15.
-- Le script de DCS change : ferme et relance DCS une fois.
-- Pas encore essayé dans DCS. Météo dynamique : nuages et visibilité inconnus.
+Weather (new)
+- Runway in use facing the wind from 3 knots. Before, Ogma kept the usual runway up to 10 knots of tailwind.
+- Batumi, Gelendzhik, Nalchik, Novorossiysk and Sochi: landing and departure directions imposed by the terrain, kept up to 6 knots of tailwind.
+- Ogma reads the mission weather: surface wind, visibility, fog, dust, clouds, rain, temperature.
+- The ATIS announces them, with the approach to expect: visual, ILS or radar. Also on request: "request airfield information".
+- Bad weather: visual pilots are warned, special VFR or IFR advised. Carrier: Case I, II or III depending on ceiling and visibility.
+- Airfields with several runways: runway change from 10 knots of crosswind, instead of 15.
+- The DCS script changes: close and restart DCS once.
+- Not tried in DCS yet. Dynamic weather: clouds and visibility unknown.
 
-Corrections, d'après un vrai vol
-- Au sol, une demande de tours de piste (« runway training », « re-enter the pattern ») est comprise, même après l'autorisation de décoller.
-- « Unrestricted climb » est approuvé, au lieu d'envoyer en vent arrière.
-- « Take a goff » est compris comme « taking off ». Pas de réponse à un « bye-bye » après avoir quitté la fréquence.
-- Le journal n'écrit plus l'échec de Tacview toutes les 3 secondes.
+Fixes, from a real flight
+- On the ground, a request for traffic patterns ("runway training", "re-enter the pattern") is understood, even after the takeoff clearance.
+- "Unrestricted climb" is approved, instead of sending you downwind.
+- "Take a goff" is understood as "taking off". No answer to a "bye-bye" after you have left the frequency.
+- The log no longer records the Tacview failure every 3 seconds.
 
 ## 0.19.0 — 25/12/2026
 
-Mise à jour en un clic (nouveau)
-- Ogma cherche une nouvelle version chaque jour sur sa page GitHub. Un clic l'installe et relance Ogma. Le fichier est vérifié avant.
-- La recherche se coupe dans les réglages.
+One-click update (new)
+- Ogma looks for a new version every day on its GitHub page. One click installs it and restarts Ogma. The file is checked first.
+- The search can be turned off in the settings.
 
 ## 0.18.0 — 25/12/2026
 
-Français en option (nouveau)
-- Réglage « Langue de l'ATC ». Sol, tour, approche, en-route et ATIS parlent français et comprennent le français et l'anglais.
-- AWACS, JTAC, porte-avions, champ de tir et garde restent en anglais.
-- À télécharger une fois : reconnaissance de 25 langues (488 Mo) et voix française (80 Mo). Rien à télécharger si tu restes en anglais.
-- Mode école et conseils en français. Nouveau chapitre « Parler français » dans le guide.
-- Essai avec une voix de synthèse et du bruit : environ 8 phrases sur 10 comprises. Pas encore essayé avec une vraie voix.
+French as an option (new)
+- "ATC language" setting. Ground, tower, approach, en-route and ATIS speak French, and understand French and English.
+- AWACS, JTAC, carrier, range and guard stay in English.
+- To download once: speech recognition for 25 languages (488 MB) and French voice (80 MB). Nothing to download if you stay in English.
+- School mode and advice in French. New "Speaking French" chapter in the guide.
+- Tested with a synthetic voice and noise: about 8 phrases out of 10 understood. Not tried with a real voice yet.
 
 ## 0.17.0 — 25/12/2026
 
-Apprendre (nouveau)
-- Neuf exercices notés, du départ à vue à l'appontage. Étapes cochées en direct, note gardée dans le débriefing.
+Learning (new)
+- Nine graded exercises, from visual departure to carrier landing. Steps ticked live, score kept in the debriefing.
 
-Interface (nouveau)
-- Carte : route donnée par l'ATC, autres terrains, option « Centrer sur mon avion ».
-- Planche kneeboard écrite dans Parties enregistrées, à charger avec la mission. DCS ne la rafraîchit pas en vol.
-- Sous-titres au centre de l'image, pour la VR. Pas encore essayé avec un casque.
+Interface (new)
+- Map: route given by ATC, other airfields, "Centre on my aircraft" option.
+- Kneeboard page written in Saved Games, loaded with the mission. DCS does not refresh it in flight.
+- Subtitles in the centre of the picture, for VR. Not tried with a headset yet.
 
-Contrôleurs
-- Caractères variés : débit, salut, exigence. Se coupe dans les réglages.
+Controllers
+- Varied personalities: speaking rate, greeting, strictness. Can be turned off in the settings.
 
-Corrections
-- Simulateur : après un changement de terrain, l'avion pouvait être placé trop loin.
+Fixes
+- Simulator: after a change of airfield, the aircraft could be placed too far away.
 
 ## 0.16.0 — 25/12/2026
 
-Terrains (nouveau)
-- 79 terrains de plus, dont Nellis, Creech, Dubai et Ramat David : 346 au total. 47 ont plusieurs pistes. Choix de la piste par le vent ou par ta demande, « runway 21 left » compris.
-- L'ATC signale un alignement sur la mauvaise piste et tient compte des pistes qui se coupent.
-- ILS hors du Caucase, là où DCS en a un. « request TACAN channel » donne les balises du terrain.
-- Position réelle des parkings hors du Caucase.
+Airfields (new)
+- 79 more airfields, including Nellis, Creech, Dubai and Ramat David: 346 in total. 47 have several runways. The runway is chosen by the wind or at your request, "runway 21 left" included.
+- ATC points out a line-up on the wrong runway and takes intersecting runways into account.
+- ILS outside the Caucasus, where DCS has one. "request TACAN channel" gives the airfield's beacons.
+- Real position of parking spots outside the Caucasus.
 
-Aussi
-- Plan de vol : destination et niveau choisis dans la fenêtre, repris par la clairance IFR.
-- Rang et attente au départ quand d'autres avions roulent.
-- Porte-avions : note de chaque appontage.
+Also
+- Flight plan: destination and level chosen in the window, used in the IFR clearance.
+- Departure number and hold when other aircraft are taxiing.
+- Carrier: a grade for each landing.
 
-Non réalisable
-- Départs et arrivées publiés (SID, STAR) : DCS ne les contient pas.
+Not possible
+- Published departures and arrivals (SID, STAR): DCS does not contain them.
 
 ## 0.15.0 — 25/12/2026
 
-Opérations (nouveau)
-- Warrior, contrôleur aérien avancé : 9-line, « cleared hot » ou « abort », bilan des véhicules restants. Seulement si le serveur laisse voir les véhicules.
-- Champ de tir : trace-le sur la carte, Range Control autorise chaque passe.
-- Magic : alerte au sol et décollage immédiat, couloir de retour, vérification du transpondeur, bilan de mission.
-- Équipage éjecté : position marquée, cap et coordonnées pour la recherche, partagés entre joueurs.
-- Hélicoptères : départ sur place et pose directe sur le parking.
-- Simulateur : bouton « Cibles au sol ».
+Operations (new)
+- Warrior, forward air controller: 9-line, "cleared hot" or "abort", count of the remaining vehicles. Only if the server lets you see vehicles.
+- Range: draw it on the map, Range Control clears each pass.
+- Magic: ground alert and scramble, return corridor, transponder check, mission review.
+- Ejected crew: position marked, heading and coordinates for the search, shared between players.
+- Helicopters: departure from where you are and direct landing at parking.
+- Simulator: "Ground targets" button.
 
-Non réalisable
-- Mécanicien au sol à la voix : DCS n'offre pas de commande documentée pour cela sans toucher à son installation.
+Not possible
+- Voice-controlled ground crew: DCS has no documented command for this without changing its installation.
 
 ## 0.14.0 — 25/12/2026
 
-Patrouille et ravitaillement (nouveau)
-- Un seul contact pour la patrouille. Les ailiers ne sont plus annoncés comme trafic. « request flight split » sépare les avions à l'arrivée.
-- « vector to tanker » guide jusqu'à la jonction : cap, distance, vitesse de rapprochement.
+Formation and refuelling (new)
+- One contact for the whole flight. Wingmen are no longer called as traffic. "request flight split" separates the aircraft on arrival.
+- "vector to tanker" guides you to the join-up: heading, distance, closure speed.
 
-Zones interdites (nouveau)
-- Clic droit sur la carte pour tracer une zone. L'ATC prévient avant l'entrée, donne un cap de sortie, puis passe sur la fréquence de détresse.
+Restricted zones (new)
+- Right-click the map to draw a zone. ATC warns you before you enter, gives a heading to leave, then switches to the emergency frequency.
 
-Urgences (nouveau)
-- Fréquence de détresse 121.5 et 243.0, écoutée partout.
-- « request divert » donne le terrain adapté le plus proche.
-- Pannes de train, hydraulique et autres. Codes 7700, 7600 et 7500 reconnus par SRS.
-- Alerte si le train semble rentré en finale. À vérifier dans DCS.
+Emergencies (new)
+- Emergency frequencies 121.5 and 243.0, monitored everywhere.
+- "request divert" gives the nearest suitable airfield.
+- Gear, hydraulic and other failures. Codes 7700, 7600 and 7500 recognised through SRS.
+- Alert if the gear seems to be up on final. To be checked in DCS.
 
 ## 0.13.0 — 25/12/2026
 
-Au sol (nouveau)
-- Roulage détaillé sur les 21 terrains du Caucase : « taxi to holding point Alpha, runway 13, via Whiskey ». Le chemin part de ta place et va aussi jusqu'au parking au retour.
-- « request progressive taxi » donne la prochaine manoeuvre. Ogma prévient si tu quittes l'itinéraire.
+On the ground (new)
+- Detailed taxi routes at the 21 Caucasus airfields: "taxi to holding point Alpha, runway 13, via Whiskey". The route starts from your spot, and also goes to parking on the way back.
+- "request progressive taxi" gives the next turn. Ogma warns you if you leave the route.
 
-Ambiance radio (nouveau)
-- En Solo, l'ATC parle aux autres avions selon ce qu'ils font. Se coupe dans les réglages.
-- Une voix par contrôleur.
+Radio chatter (new)
+- In Solo, ATC talks to the other aircraft according to what they are doing. Can be turned off in the settings.
+- One voice per controller.
 
-Relief (nouveau)
-- Points hauts de 12 théâtres. Le guidage radar existe maintenant hors du Caucase, là où le relief le permet.
-- Altitudes de guidage 1000 pieds au-dessus du relief, refus des descentes trop basses, alerte « low altitude ».
-- « request minimum safe altitude ».
+Terrain relief (new)
+- High points of 12 theatres. Radar vectors now exist outside the Caucasus, where the terrain allows it.
+- Vectoring altitudes 1000 feet above the terrain, descents that are too low refused, "low altitude" alert.
+- "request minimum safe altitude".
 
-Aussi
-- Turbulence de sillage annoncée derrière un gros porteur.
-- « minimum fuel » et « bingo fuel » ont leur propre réponse. « emergency fuel » est une urgence.
+Also
+- Wake turbulence announced behind a heavy aircraft.
+- "minimum fuel" and "bingo fuel" have their own answer. "emergency fuel" is an emergency.
 
-Corrections
-- Guidage radar vers une piste orientée entre 000 et 090 : le même cap était répété sans fin quand l'avion arrivait par la droite.
+Fixes
+- Radar vectors to a runway oriented between 000 and 090: the same heading was repeated endlessly when the aircraft came from the right.
 
 ## 0.12.0 — 25/12/2026
 
-Mode Partagé (nouveau)
-- Ogma se connecte à ton serveur SRS et contrôle tous les joueurs. Ils lui parlent et l'entendent avec leur SRS, sans rien installer. Une seule personne lance Ogma.
-- Chaque joueur a son propre suivi. L'ATC les espace entre eux et ne donne pas une piste déjà promise à un autre.
-- Solo ou Partagé se choisit dans la fenêtre, avec la liste des joueurs et des fréquences qu'ils écoutent.
-- Seul ce qui est dit sur les fréquences de l'ATC est transcrit.
-- ATIS, AWACS et porte-avions marchent aussi en Partagé. Les autres joueurs peuvent écrire « atc … » dans le chat du jeu.
+Shared mode (new)
+- Ogma connects to your SRS server and controls every player. They talk to it and hear it with their SRS, without installing anything. Only one person runs Ogma.
+- Each player is followed individually. ATC separates them from each other and does not give a runway already promised to someone else.
+- Solo or Shared is chosen in the window, with the list of players and the frequencies they listen to.
+- Only what is said on ATC frequencies is transcribed.
+- ATIS, AWACS and carrier also work in Shared mode. The other players can type "atc …" in the game chat.
 
 ## 0.11.0 — 25/12/2026
 
-Dans DCS (nouveau)
-- Sous-titres : les messages de l'ATC et ce qu'Ogma a compris s'affichent dans le jeu. Position, taille et arrêt dans les réglages.
-- Chat du jeu : « atc request taxi » parle à Ogma. La réponse s'affiche chez toi seul.
-- La liaison ajoute deux fichiers dans Parties enregistrées (Scripts\Hooks\OgmaHook.lua et Scripts\Ogma\OgmaSubtitles.dlg). Fermer et relancer DCS une fois. « Désinstaller la liaison » les retire.
+In DCS (new)
+- Subtitles: ATC messages and what Ogma understood are shown in the game. Position, size and on/off in the settings.
+- Game chat: "atc request taxi" talks to Ogma. The answer is shown to you only.
+- The link adds two files in Saved Games (Scripts\Hooks\OgmaHook.lua and Scripts\Ogma\OgmaSubtitles.dlg). Close and restart DCS once. "Uninstall the link" removes them.
 
-Apprendre (nouveau)
-- Mode école : Ogma souffle la prochaine phrase à dire, dans sa fenêtre et dans le jeu.
-- Note sur 10 de chaque message, avec le conseil qui va avec.
-- Débriefing : transcription, fautes fréquentes, atterrissages et comparaison avec tes vols précédents.
+Learning (new)
+- School mode: Ogma prompts the next phrase to say, in its window and in the game.
+- Each message is scored out of 10, with the matching advice.
+- Debriefing: transcript, frequent mistakes, landings and comparison with your previous flights.
 
-ATIS (nouveau)
-- Chaque terrain a sa fréquence ATIS (tour + 0,6 MHz), lue en boucle quand une radio est réglée dessus. « information Bravo » au premier appel est vérifié.
+ATIS (new)
+- Each airfield has its ATIS frequency (tower + 0.6 MHz), read in a loop when a radio is tuned to it. "information Bravo" on first call is checked.
 
-Corrections
-- Répéter la pression ou le vent avec une consigne n'est plus pris pour une demande.
-- Simulateur : l'avion autorisé à décoller pendant le roulage ne reste plus bloqué.
+Fixes
+- Reading back the pressure or the wind with an instruction is no longer taken for a request.
+- Simulator: an aircraft cleared for takeoff while taxiing no longer gets stuck.
 
 ## 0.10.0 — 25/12/2026
 
-Guide (nouveau)
-- Bouton « Guide » en haut de la fenêtre : ce qu'Ogma sait faire, six leçons, toutes les phrases avec leur sens en français. Le triangle fait entendre la phrase. Recherche par mot.
+Guide (new)
+- "Guide" button at the top of the window: what Ogma can do, six lessons, every phrase with its meaning in French. The triangle plays the phrase. Search by word.
 
-AWACS (nouveau)
-- « Magic » a sa fréquence. Tu lui parles sur une radio, l'ATC reste sur l'autre.
-- « bogey dope », « picture », « declare », « vector to home plate », « vector to mother », « vector to tanker », « alpha check ». Après le premier contact, il annonce de lui-même une menace proche.
-- Il ne voit que les avions que le serveur laisse voir. Sinon : « no picture available ».
+AWACS (new)
+- "Magic" has its own frequency. You talk to it on one radio, ATC stays on the other.
+- "bogey dope", "picture", "declare", "vector to home plate", "vector to mother", "vector to tanker", "alpha check". After first contact, it calls a nearby threat by itself.
+- It only sees the aircraft the server lets it see. Otherwise: "no picture available".
 
-Porte-avions (nouveau)
-- Marshal, Carrier Tower et Carrier Approach, chacun sur sa fréquence. Case I, II et III, de l'attente jusqu'à la balle, bolter et catapultage compris.
-- Case I de jour, Case III de nuit. DCS ne donne pas la météo : pour changer, « request case two » ou « request case three ».
-- Le bateau est lu dans DCS : cap, vitesse, position.
+Carrier (new)
+- Marshal, Carrier Tower and Carrier Approach, each on its own frequency. Case I, II and III, from holding to the ball, bolter and catapult launch included.
+- Case I by day, Case III at night. DCS does not give the weather: to change, "request case two" or "request case three".
+- The ship is read from DCS: heading, speed, position.
 
-Tester ma voix (nouveau)
-- 26 phrases à lire : Ogma montre ce qu'il entend et ce qu'il comprend. Les enregistrements restent sur ce PC et serviront à régler Ogma sur ta voix.
+Test my voice (new)
+- 26 phrases to read: Ogma shows what it hears and what it understands. The recordings stay on this PC and will be used to tune Ogma to your voice.
 
-Simulateur
-- Départ « Porte-avions » et trafic « Chasse ennemie ».
+Simulator
+- "Carrier" start and "Enemy fighters" traffic.
 
-Compréhension
-- « request closed traffic » n'est plus pris pour une demande d'information de trafic.
+Understanding
+- "request closed traffic" is no longer taken for a request for traffic information.
 
 ## 0.9.0 — 25/12/2026
 
-Contrôle civil et militaire en route (nouveau)
-- Deux organismes de plus par région, chacun avec sa fréquence, affichée dans Ogma. Tu passes de l'un à l'autre à la voix : « request military control, tactical », « request civil control, IFR to Kutaisi », « operations complete ». L'organisme quitté clôt ton vol et donne la fréquence ; le suivant connaît déjà ta demande.
-- Trois régimes : VFR, IFR, et « tactical » chez les militaires (séparation à ta charge). « CAM », « CAG », « OAT » et « GAT » sont compris partout.
-- Au sol : « request military VFR departure ». En IFR, transfert automatique à l'approche du terrain d'arrivée vers 35 milles.
-- Changement de région en vol : transfert à l'organisme voisin.
+Civil and military en-route control (new)
+- Two more agencies per region, each with its own frequency, shown in Ogma. You move from one to the other by voice: "request military control, tactical", "request civil control, IFR to Kutaisi", "operations complete". The agency you leave closes your flight and gives the frequency; the next one already knows your request.
+- Three regimes: VFR, IFR, and "tactical" with the military (separation is up to you). "CAM", "CAG", "OAT" and "GAT" are understood everywhere.
+- On the ground: "request military VFR departure". Under IFR, automatic handover to the approach of the arrival airfield at about 35 miles.
+- Change of region in flight: handover to the neighbouring agency.
 
-Selon le théâtre
-- Caucase : Tbilisi Radar, Rostov Control. Nevada : Los Angeles Center, Nellis Control. Irak : Baghdad Control, Kingpin. Allemagne : Rhein Radar. Kola : Polaris, Sweden, Helsinki, Murmansk Control. Syrie, Sinaï, golfe Persique, Afghanistan, Atlantique Sud : le contrôle de chaque pays.
-- « Operational / general air traffic » (OAT, GAT) seulement en Allemagne de l'Ouest, Norvège, Suède, Israël et aux Malouines. Au Nevada, vocabulaire américain. Ailleurs, « civil » et « military ».
-- Code VFR : 7000 ; 1200 au Nevada ; 0060 à 0077 en Géorgie ; 0021 ou 0022 en Allemagne de l'Ouest. Code individuel en IFR et en tactique.
-- Normandie et La Manche : ni contrôle en route, ni transpondeur.
+By theatre
+- Caucasus: Tbilisi Radar, Rostov Control. Nevada: Los Angeles Center, Nellis Control. Iraq: Baghdad Control, Kingpin. Germany: Rhein Radar. Kola: Polaris, Sweden, Helsinki, Murmansk Control. Syria, Sinai, Persian Gulf, Afghanistan, South Atlantic: each country's control.
+- "Operational / general air traffic" (OAT, GAT) only in West Germany, Norway, Sweden, Israel and the Falklands. In Nevada, American vocabulary. Elsewhere, "civil" and "military".
+- VFR code: 7000; 1200 in Nevada; 0060 to 0077 in Georgia; 0021 or 0022 in West Germany. Individual code for IFR and tactical.
+- Normandy and The Channel: no en-route control and no transponder.
 
-Transpondeur
-- Trafic faible : un code, pas d'ident. À partir de 3 avions à moins de 40 milles, ou d'un seul à moins de 5 : « squawk … ident » au premier contact. Trafic dense (8 avions) : ident à chaque changement d'organisme, puis de temps en temps (5 minutes au moins).
-- SRS connecté : Ogma lit le code et l'ident du cockpit si SRS les transmet pour ton avion, et signale un code faux ou un ident absent. Sinon, dis « squawking ident ».
+Transponder
+- Light traffic: a code, no ident. From 3 aircraft within 40 miles, or just one within 5: "squawk … ident" on first contact. Heavy traffic (8 aircraft): ident at each change of agency, then from time to time (at least 5 minutes apart).
+- SRS connected: Ogma reads the code and ident from the cockpit if SRS transmits them for your aircraft, and points out a wrong code or a missing ident. Otherwise, say "squawking ident".
 
-Limites
-- Les fréquences en route sont choisies par Ogma. Les noms militaires sont neutres (« Georgia Military »), sauf Nellis Control et Kingpin. « Murmansk Control » et « East Germany Control » sont aussi des choix d'Ogma.
-- Si les positions des autres avions manquent, le trafic est considéré comme faible.
+Limits
+- En-route frequencies are chosen by Ogma. Military names are neutral ("Georgia Military"), except Nellis Control and Kingpin. "Murmansk Control" and "East Germany Control" are also Ogma's choices.
+- If the positions of the other aircraft are missing, traffic is considered light.
 
 ## 0.8.0 — 24/12/2026
 
-IFR (nouveau). Phraséologie OACI (EASA et CAP 413 britannique) ; guidage radar jusqu'au seuil selon l'usage militaire (FAA 7110.65).
-- Clairance au sol : « request IFR clearance to Kutaisi, flight level 160 ». Le sol donne piste, montée, altitude et code transpondeur, puis vérifie que tu répètes le code.
-- Départ : la tour passe la main à l'approche, qui t'identifie, te fait monter et te donne la route. À 15 milles, elle te transfère à l'approche du terrain d'arrivée.
-- En vol : « request descent to 5000 feet », « request flight level 200 », « request holding », « cancel IFR ».
-- Approche ILS : « request ILS approach ». Vecteurs, clairance, « report established », puis tour. ILS du Caucase : Batumi 13, Kobuleti 07, Senaki 09, Kutaisi 07, Vaziani 13 et 31, Tbilisi 13R et 31L, Mineralnye Vody 12 et 30, Nalchik 24, Beslan 10, Sochi 06.
-- Approche au radar : « request radar approach » (ou « PAR », « talkdown »). Ogma parle en continu : cap, axe, plan de descente, distance, atterrissage autorisé. Aucune réponse à donner. C'est le choix par défaut pour les appareils sans ILS civil, comme le F/A-18C.
-- Approche interrompue : « going around » ou « going missed ». Montée, cap, puis nouvelle présentation.
+IFR (new). ICAO phraseology (EASA and British CAP 413); radar vectors down to the threshold following military practice (FAA 7110.65).
+- Clearance on the ground: "request IFR clearance to Kutaisi, flight level 160". Ground gives the runway, climb, altitude and transponder code, then checks that you read back the code.
+- Departure: tower hands you over to approach, which identifies you, climbs you and gives you the route. At 15 miles, it hands you over to the approach of the arrival airfield.
+- In flight: "request descent to 5000 feet", "request flight level 200", "request holding", "cancel IFR".
+- ILS approach: "request ILS approach". Vectors, clearance, "report established", then tower. Caucasus ILS: Batumi 13, Kobuleti 07, Senaki 09, Kutaisi 07, Vaziani 13 and 31, Tbilisi 13R and 31L, Mineralnye Vody 12 and 30, Nalchik 24, Beslan 10, Sochi 06.
+- Radar approach: "request radar approach" (or "PAR", "talkdown"). Ogma talks continuously: heading, centreline, glide path, distance, landing clearance. No answer needed. This is the default choice for aircraft without a civil ILS, such as the F/A-18C.
+- Missed approach: "going around" or "going missed". Climb, heading, then a new approach.
 
 VFR
-- Nouvelles demandes : traverser la piste, orbite, service d'information de trafic, panne moteur simulée (« request simulated flameout », « high key », « low key »).
+- New requests: runway crossing, orbit, traffic information service, simulated engine failure ("request simulated flameout", "high key", "low key").
 
-Limites
-- Ogma ne connaît pas le relief. Il ne guide au radar que vers les pistes où c'est sûr ; ailleurs il annonce « own terrain separation ».
-- Hors Caucase, les fréquences ILS ne sont pas connues : l'approche se fait au radar.
+Limits
+- Ogma does not know the terrain. It only gives radar vectors to runways where it is safe; elsewhere it says "own terrain separation".
+- Outside the Caucasus, ILS frequencies are not known: the approach is flown on radar.
 
 ## 0.7.0 — 24/12/2026
 
-Compréhension
-- Réglage de la reconnaissance vocale corrigé : l'ancien rendait vides une partie des messages prononcés avec un accent français.
-- Deuxième lecture par le son : quand le texte ne suffit pas, chaque groupe de mots est comparé à la prononciation des expressions radio, en tenant compte de l'accent français et de la phase de vol.
-- Moins de « say again » : Ogma demande seulement ce qui manque (« say your position », « confirm ready for departure », « say your request, start-up or taxi »). Répondre « affirm » suffit.
-- En cas de doute, Ogma propose ce qu'il a compris (« confirm downwind ») au lieu d'agir.
-- Un appui sur la touche radio sans parler n'est plus pris pour un « yeah » ou un « okay ».
+Understanding
+- Speech recognition setting fixed: the old one returned some messages spoken with a French accent as empty.
+- Second reading by sound: when the text is not enough, each group of words is compared with the pronunciation of radio phrases, taking into account the French accent and the phase of flight.
+- Fewer "say again": Ogma only asks for what is missing ("say your position", "confirm ready for departure", "say your request, start-up or taxi"). Answering "affirm" is enough.
+- When in doubt, Ogma suggests what it understood ("confirm downwind") instead of acting.
+- Pressing the radio key without speaking is no longer taken for a "yeah" or an "okay".
 
 ## 0.6.0 (24/12/2026)
 
-**Transferts entre positions**
-- La tour ne renvoie plus à l'approche un avion que l'approche vient de lui passer. Elle le prend en charge : « continue visual approach runway 07, number 1, report 5 mile final ».
-- Même règle entre le sol et la tour au départ.
-- Un retour à l'approche reste possible après une remise de gaz, une annulation, ou si tu redemandes un guidage ensuite.
-- Ta demande te suit : si la tour t'envoie à l'approche pour un guidage, un simple bonjour à l'approche suffit, elle connaît déjà ta demande.
-- Le rappel « contact Tower » attend une minute au lieu de quelques secondes.
+**Handovers between positions**
+- Tower no longer sends back to approach an aircraft that approach has just handed over. It takes charge of it: "continue visual approach runway 07, number 1, report 5 mile final".
+- Same rule between ground and tower on departure.
+- Going back to approach is still possible after a go-around, a cancellation, or if you ask for vectors again later.
+- Your request follows you: if tower sends you to approach for vectors, a simple hello to approach is enough, it already knows your request.
+- The "contact Tower" reminder waits one minute instead of a few seconds.
 
-**Compréhension, d'après le vol du 24/12**
-- « Good day » au premier contact est un bonjour, plus un au revoir.
-- « Abort » et « cancel last request » annulent l'approche en cours.
-- Cap et altitude collationnés seuls (« two six five, three thousand feet ») sont acceptés.
-- « In base », « Dunwin », « for touching », « over a break » et « agree » sont compris.
+**Understanding, from the flight of 24 December**
+- "Good day" on first contact is a hello, no longer a goodbye.
+- "Abort" and "cancel last request" cancel the approach in progress.
+- Heading and altitude read back on their own ("two six five, three thousand feet") are accepted.
+- "In base", "Dunwin", "for touching", "over a break" and "agree" are understood.
 
 ## 0.5.0 (24/12/2026)
 
-- Page des radios, en haut de la fenêtre : type d'appareil, puis chaque radio avec sa fréquence en grand, en direct. Elle montre la radio en émission, celle qui reçoit, celles qui sont éteintes et la position ATC présente sur chaque fréquence.
-- La même page s'ouvre dans une petite fenêtre qui reste au-dessus des autres : bouton « Ouvrir dans une petite fenêtre », ou clic droit sur l'icône d'Ogma puis « Radios de l'avion ». DCS doit être en fenêtre ou en plein écran fenêtré pour la voir par-dessus.
-- Si les fréquences ne sont pas lues, la page dit pourquoi.
+- Radio page, at the top of the window: aircraft type, then each radio with its frequency in large figures, live. It shows the radio that is transmitting, the one receiving, those that are off, and the ATC position on each frequency.
+- The same page opens in a small window that stays on top of the others: "Open in a small window" button, or right-click the Ogma icon then "Aircraft radios". DCS must be windowed or in borderless full screen for you to see it on top.
+- If the frequencies are not read, the page says why.
 
 ## 0.4.0 (24/12/2026)
 
-- Plus aucun choix manuel : les boutons sol, tour, approche et « toutes » sont retirés. Ce sont les fréquences affichées dans l'avion qui décident.
-- Bouton « Rapport des radios » : avion, chaque radio, numéro d'appareil DCS, fréquence, allumée ou éteinte, touche SRS, position ATC à l'écoute et heure de la dernière lecture, en direct. Le rapport se copie en un clic et dit pourquoi une donnée manque.
-- Si l'avion ne donne pas ses radios (F-15C, Su-27...), Ogma prend celles de SRS quand SRS est connecté à un serveur. Sinon, toutes les positions t'entendent.
-- La liaison DCS se met à jour toute seule en vol à partir de cette version. Il faut relancer la mission une dernière fois après l'installation de la 0.4.0.
-- « Batumi Tower » et « request landing » mieux reconnus quand la voix est mal transcrite (« but meter work », « batch meter war », « request any »...).
-- La position est reconnue aussi quand l'indicatif est dit en premier : « Colt 1-1, Batumi Tower, ... ».
+- No more manual choice: the ground, tower, approach and "all" buttons are gone. The frequencies set in the aircraft decide.
+- "Radio report" button: aircraft, each radio, DCS device number, frequency, on or off, SRS key, ATC position listening and time of the last reading, live. The report is copied in one click and says why a value is missing.
+- If the aircraft does not give its radios (F-15C, Su-27...), Ogma uses those from SRS when SRS is connected to a server. Otherwise, every position hears you.
+- From this version on, the DCS link updates by itself in flight. You must restart the mission one last time after installing 0.4.0.
+- "Batumi Tower" and "request landing" are better recognised when the voice is badly transcribed ("but meter work", "batch meter war", "request any"...).
+- The position is also recognised when the callsign is said first: "Colt 1-1, Batumi Tower, ...".
 
 ## 0.3.0 (24/12/2026)
 
-- Les touches radio de SRS sont reprises automatiquement. Ogma lit tes réglages SRS sans les modifier et choisit le profil qui porte le nom de l'avion, sinon « default ».
-- Chaque touche émet sur sa radio : dans le F/A-18, radio 1 = COMM 1 et radio 2 = COMM 2. L'ordre des radios est connu pour les avions pris en charge par SRS dont le cockpit est lisible.
-- La fenêtre montre l'avion, ses radios, leur fréquence, leur touche et la position à qui tu peux parler. Rien à choisir.
-- Si personne n'écoute la fréquence, ou si la radio est éteinte, le message n'est ni enregistré ni transcrit, et Ogma dit pourquoi.
-- Avions simplifiés (F-15C, Su-27...) : leurs radios ne sont pas lisibles, la position se choisit encore dans la fenêtre.
-- Limite : les touches SRS placées sur un chapeau de joystick ne sont pas lues.
+- The SRS radio keys are picked up automatically. Ogma reads your SRS settings without changing them and chooses the profile named after the aircraft, otherwise "default".
+- Each key transmits on its own radio: in the F/A-18, radio 1 = COMM 1 and radio 2 = COMM 2. The order of the radios is known for aircraft supported by SRS whose cockpit can be read.
+- The window shows the aircraft, its radios, their frequency, their key and the position you can talk to. Nothing to choose.
+- If nobody is listening on the frequency, or if the radio is off, the message is neither recorded nor transcribed, and Ogma says why.
+- Simplified aircraft (F-15C, Su-27...): their radios cannot be read, the position is still chosen in the window.
+- Limit: SRS keys assigned to a joystick hat are not read.
 
 ## 0.2.0 (24/12/2026)
 
-**Aéroports**
-- 21 aéroports du Caucase d'après leurs cartes : pistes, points d'arrêt, circuits, altitudes, points de report. 246 terrains à une piste des autres cartes DCS, avec pistes et fréquences seulement. Les terrains à plusieurs pistes de ces cartes manquent encore.
-- Points de report utilisables à la radio dans les deux sens : « Kobuleti Tower, Colt 1-1, inbound via point South », « Colt 1-1, point South », « where is point South ». L'ATC te fait entrer par le bon point selon la piste.
-- Terrain choisi tout seul (le plus proche), en l'appelant à la radio, par sa fréquence, ou à la main dans Réglages.
-- Les caps donnés par l'ATC étaient faux d'environ 6 degrés à Batoumi : corrigé.
+**Airfields**
+- 21 Caucasus airfields based on their charts: runways, holding points, patterns, altitudes, reporting points. 246 single-runway airfields from the other DCS maps, with runways and frequencies only. The airfields with several runways on those maps are still missing.
+- Reporting points can be used on the radio both ways: "Kobuleti Tower, Colt 1-1, inbound via point South", "Colt 1-1, point South", "where is point South". ATC brings you in through the right point for the runway.
+- Airfield chosen by itself (the nearest), by calling it on the radio, by its frequency, or by hand in Settings.
+- The headings given by ATC were about 6 degrees off at Batumi: fixed.
 
 **Radio**
-- Sol, tour et approche ont chacun leur fréquence et n'entendent que la leur. Sur une mauvaise fréquence, personne ne répond ; la fenêtre affiche discrètement « Non reçu » et la raison.
-- La fréquence est lue dans le cockpit. Si l'avion ne le permet pas, la position se choisit dans la fenêtre. Le contrôle peut être désactivé.
-- La tour garde la fréquence de DCS. Le sol est à +0,2 MHz et l'approche à +0,4 MHz, car DCS n'en prévoit pas.
-- L'indicatif de l'avion et le pseudo du joueur sont acceptés tous les deux. L'ATC répond avec celui que tu emploies.
+- Ground, tower and approach each have their own frequency and only hear that one. On a wrong frequency, nobody answers; the window discreetly shows "Not received" and the reason.
+- The frequency is read from the cockpit. If the aircraft does not allow it, the position is chosen in the window. The check can be turned off.
+- Tower keeps the DCS frequency. Ground is at +0.2 MHz and approach at +0.4 MHz, because DCS does not provide any.
+- The aircraft's callsign and the player's name are both accepted. ATC answers with the one you use.
 
-**Compréhension**
-- Indicatif reconnu même mal entendu (« Cult », « Call it », « twenty one » pour « Colt one one »).
-- Noms de terrains et de points reconnus même déformés. « Gear down » et « will report... » ne déclenchent plus de réponse inutile.
-- Clairance d'atterrissage déjà donnée : réponse courte au lieu du message complet.
-- Option pour garder tes 60 derniers messages au micro, sur ce PC seulement, afin de corriger Ogma. Désactivée au départ.
+**Understanding**
+- Callsign recognised even when misheard ("Cult", "Call it", "twenty one" for "Colt one one").
+- Airfield and point names recognised even when distorted. "Gear down" and "will report..." no longer trigger a needless answer.
+- Landing clearance already given: short answer instead of the full message.
+- Option to keep your last 60 microphone messages, on this PC only, in order to correct Ogma. Off at first.
 
-**Divers**
-- « DCS en pause » au lieu de « déconnecté » quand la mission est en pause.
-- Le script de la liaison se met à jour au lancement d'Ogma. Relancer la mission ensuite.
+**Other**
+- "DCS paused" instead of "disconnected" when the mission is paused.
+- The link script updates when Ogma starts. Restart the mission afterwards.
 
 ## 0.1.5 (24/12/2026)
 
-- Connexion automatique à DCS par Tacview quand il est actif dans DCS avec sa télémétrie temps réel : rien à installer, pas de mission à relancer. Le vent et la pression demandent toujours la liaison Ogma.
-- En multijoueur, Tacview retarde ses positions de 10 minutes par défaut. Ogma les ignore alors, et il faut la liaison.
-- Bouton « Installer la liaison » affiché en haut de la fenêtre tant qu'elle manque.
-- Correction : un porte-avions pouvait être pris pour un avion dans les données Tacview.
+- Automatic connection to DCS through Tacview when it is active in DCS with its real-time telemetry: nothing to install, no mission to restart. Wind and pressure still need the Ogma link.
+- In multiplayer, Tacview delays its positions by 10 minutes by default. Ogma then ignores them, and you need the link.
+- "Install the link" button shown at the top of the window as long as the link is missing.
+- Fixed: a carrier could be taken for an aircraft in the Tacview data.
 
 ## 0.1.4 (24/12/2026)
 
-- Correction : l'icône près de l'horloge était transparente.
+- Fixed: the icon near the clock was transparent.
 
 ## 0.1.3 (24/12/2026)
 
-- Bouton de joystick pour parler à l'ATC, dans Réglages, « Bouton du joystick ». Il s'ajoute à la touche du clavier.
-- Tous les boutons sont acceptés, y compris au-delà du 32e. Les interrupteurs déjà enclenchés ne gênent plus l'affectation.
-- Le bouton reste reconnu si le joystick change de prise USB.
+- Joystick button to talk to ATC, in Settings, "Joystick button". It works alongside the keyboard key.
+- All buttons are accepted, including beyond the 32nd. Switches that are already on no longer get in the way of the assignment.
+- The button is still recognised if the joystick is moved to another USB port.
 
 ## 0.1.2 (24/12/2026)
 
-- Fermer la fenêtre n'arrête plus Ogma : il reste près de l'horloge, avec un message qui le rappelle.
-- Icône : clic pour rouvrir la fenêtre, clic droit pour voir l'état de DCS ou quitter définitivement.
-- Mises à jour possibles sans fermer Ogma : un fichier `Ogma-maj.exe` posé à côté de `Ogma.exe` est proposé dans le menu de l'icône, ou installé au lancement suivant.
+- Closing the window no longer stops Ogma: it stays near the clock, with a message to remind you.
+- Icon: click to reopen the window, right-click to see the state of DCS or quit for good.
+- Updates possible without closing Ogma: an `Ogma-maj.exe` file placed next to `Ogma.exe` is offered in the icon's menu, or installed at the next launch.
 
 ## 0.1.1 (24/12/2026)
 
-- Connexion automatique : dès que DCS envoie ses données, Ogma quitte le simulateur et passe sur DCS.
-- Voyant en haut de la fenêtre : vert (connecté), orange (DCS lancé mais pas en mission, ou position indisponible), rouge (non connecté), avec l'explication.
-- Message à chaque connexion et déconnexion. Ogma peut être fermé puis relancé pendant que DCS tourne.
-- Logo : un torque celte ouvert comme une bouche, d'où part une lance gravée du nom « OGMA » en écriture oghamique.
+- Automatic connection: as soon as DCS sends its data, Ogma leaves the simulator and switches to DCS.
+- Light at the top of the window: green (connected), orange (DCS running but not in a mission, or position unavailable), red (not connected), with the explanation.
+- Message at each connection and disconnection. Ogma can be closed and restarted while DCS is running.
+- Logo: a Celtic torc open like a mouth, from which comes a spear engraved with the name "OGMA" in ogham script.
 
 ## 0.1.0 (24/12/2026)
 
-Première version : mode Solo, VFR, Batoumi (Caucase), en anglais.
+First version: Solo mode, VFR, Batumi (Caucasus), in English.
 
 **ATC**
-- Mise en route, roulage, alignement, décollage, tour de piste, toucher, passage bas, remise de gaz, atterrissage, dégagement et retour au parking.
-- Arrivées inspirées de Falcon BMS : break (overhead), directe, vent arrière ou base, guidage radar vers une approche à vue piste 13.
-- Piste choisie selon le vent : atterrissage en 13 et décollage en 31 par vent faible, comme à Batoumi. Réglable à la main.
-- Collationnement vérifié : une mauvaise piste est corrigée.
-- Formulations libres comprises (« taking off », « rolling », « ready to go »). En cas de doute, l'ATC demande de répéter ou de confirmer.
+- Start-up, taxi, line-up, takeoff, traffic pattern, touch-and-go, low pass, go-around, landing, vacating the runway and return to parking.
+- Arrivals inspired by Falcon BMS: overhead break, straight-in, downwind or base, radar vectors to a visual approach runway 13.
+- Runway chosen from the wind: landing on 13 and takeoff on 31 in light wind, as at Batumi. Can be set by hand.
+- Readback checked: a wrong runway is corrected.
+- Free wording understood ("taking off", "rolling", "ready to go"). When in doubt, ATC asks you to repeat or confirm.
 
-**Déconfliction**
-- Décollage retenu si un avion est en finale ou sur la piste, puis autorisé tout seul quand la voie est libre.
-- Numéro dans le circuit, vent arrière prolongée, remise de gaz si la piste reste occupée.
-- Information de trafic et alerte anticollision avec manœuvre conseillée.
-- Sans position des autres avions, l'ATC te guide comme si tu étais seul.
+**Deconfliction**
+- Takeoff held if an aircraft is on final or on the runway, then cleared by itself when the way is clear.
+- Number in the pattern, extended downwind, go-around if the runway stays occupied.
+- Traffic information and collision alert with a suggested manoeuvre.
+- Without the position of the other aircraft, ATC guides you as if you were alone.
 
 **Application**
-- Voix et reconnaissance locales, sans compte ni abonnement. Téléchargement unique de 598 Mo (220 Mo avec la reconnaissance légère).
-- Simulateur intégré, pour tester sans DCS.
-- Liaison DCS dans Parties enregistrées, avec sauvegarde de ton `Export.lua` et désinstallation. Rien dans le dossier d'installation de DCS.
-- Tacview temps réel en option.
-- Phrases mal comprises enregistrées sur ton PC, dans `%LOCALAPPDATA%\Ogma\phrases-incomprises.jsonl`.
+- Local voices and speech recognition, without account or subscription. One-time download of 598 MB (220 MB with light recognition).
+- Built-in simulator, to test without DCS.
+- DCS link in Saved Games, with a backup of your `Export.lua` and an uninstaller. Nothing in the DCS installation folder.
+- Real-time Tacview as an option.
+- Misunderstood phrases saved on your PC, in `%LOCALAPPDATA%\Ogma\phrases-incomprises.jsonl`.
 
-**Pas encore disponible**
-- Mode Partagé par SRS, chat du jeu, IFR, autres terrains, français.
+**Not available yet**
+- Shared mode through SRS, game chat, IFR, other airfields, French.

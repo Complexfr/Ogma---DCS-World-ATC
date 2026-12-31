@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-// chatRun fait vivre le trafic et rend ce qui s'est dit, position comprise.
+// chatRun runs the traffic and returns what was said, position included.
 func chatRun(r *rig, sec int) (said []string) {
 	for i := 0; i < sec; i++ {
 		r.run(1)
@@ -21,7 +21,7 @@ func chatRun(r *rig, sec int) (said []string) {
 	return
 }
 
-// inOrder vérifie que ces phrases sont dites dans cet ordre, une seule fois.
+// inOrder checks that these phrases are said in this order, only once.
 func inOrder(t *testing.T, said []string, want ...string) {
 	t.Helper()
 	t.Log("\n" + strings.Join(said, "\n"))
@@ -29,14 +29,14 @@ func inOrder(t *testing.T, said []string, want ...string) {
 	for _, w := range want {
 		j := slices.IndexFunc(said[i:], func(s string) bool { return strings.Contains(s, w) })
 		if j < 0 {
-			t.Fatalf("manque %q", w)
+			t.Fatalf("missing %q", w)
 		}
 		i += j + 1
 	}
 	seen := map[string]bool{}
 	for _, s := range said {
 		if seen[s] {
-			t.Errorf("répété : %s", s)
+			t.Errorf("repeated: %s", s)
 		}
 		seen[s] = true
 	}
@@ -57,7 +57,7 @@ func TestChatterArrival(t *testing.T) {
 	}
 }
 
-// Un départ : sol, tour, puis approche, chacun sur sa fréquence.
+// A departure: ground, tower, then approach, each on its own frequency.
 func TestChatterDeparture(t *testing.T) {
 	r := newRig(t, "parking")
 	r.s.Own.pos = r.s.Own.pos.Add(Vec{4000, 4000})
@@ -71,11 +71,11 @@ func TestChatterDeparture(t *testing.T) {
 	said := chatRun(r, 800)
 	inOrder(t, said, "request taxi", "taxi to", "ready for departure", "cleared for takeoff", "contact Batumi Approach", "airborne", "leaving the zone", "frequency change approved")
 	if n := strings.Count(strings.Join(said, "\n"), "wind"); n != 1 {
-		t.Error("autorisations de décollage :", n)
+		t.Error("takeoff clearances:", n)
 	}
 }
 
-// Rien n'est dit d'un avion de passage, d'un ennemi ou d'un joueur.
+// Nothing is said about a transiting aircraft, an enemy or a player.
 func TestChatterQuiet(t *testing.T) {
 	r := newRig(t, "parking")
 	f, rwy := r.s.F, r.s.F.ArrCalm
@@ -89,12 +89,12 @@ func TestChatterQuiet(t *testing.T) {
 	for i := 0; i < 200; i++ {
 		r.run(1)
 		if l := r.e.chatter(false, func(*Track) bool { return true }); len(l) > 0 {
-			t.Fatal("joueur doublé :", l[0].Lines)
+			t.Fatal("spoke for a player:", l[0].Lines)
 		}
 	}
 }
 
-// Tout ce que l'ambiance dit existe en français.
+// Everything the chatter says exists in French.
 func TestChatterFrench(t *testing.T) {
 	bad := map[string]bool{}
 	for _, s := range []string{"holding point runway 13, ready for departure", "hold short runway 13, traffic on the runway", "hold short runway 13, traffic on final", "holding short runway 13",
@@ -108,7 +108,7 @@ func TestChatterFrench(t *testing.T) {
 	}
 }
 
-// Partagé : une phrase à la fois, sur la bonne fréquence, et place aux joueurs.
+// Shared mode: one phrase at a time, on the right frequency, and players come first.
 func TestAirTalk(t *testing.T) {
 	r := newRig(t, "parking")
 	r.s.Scenario("final")
@@ -124,23 +124,23 @@ func TestAirTalk(t *testing.T) {
 	p.Svc, p.lastAt = svcTower, now
 	s.airTalk(now)
 	if len(k.Lines) != 2 {
-		t.Fatal("coupe la parole au joueur")
+		t.Fatal("talks over the player")
 	}
 	now = now.Add(10 * time.Second)
 	s.airTalk(now)
 	if s.airTalk(now); len(k.Lines) != 1 {
-		t.Fatal("rythme :", len(k.Lines))
+		t.Fatal("pacing:", len(k.Lines))
 	}
 	now = now.Add(5 * time.Second)
 	if s.airTalk(now); len(k.Lines) != 0 {
-		t.Fatal("suite perdue")
+		t.Fatal("rest lost")
 	}
-	// Entre amis : le message part à tous, sur la fréquence de la position.
+	// With friends: the message goes to everyone, on the position's frequency.
 	s.grp = &friends{}
 	s.talks = []*Talk{{F: r.e.F, Svc: svcGround, At: now, Lines: []Line{{Who: "Batumi Ground", Text: "Jedi 1-1, taxi", Voice: 3}}}}
 	s.airTalk(now)
 	if len(s.grp.out) != 1 || fmt.Sprint(s.grp.out[0].F) != fmt.Sprint(r.e.F.Freqs(svcGround)) {
-		t.Error("groupe :", s.grp.out)
+		t.Error("group:", s.grp.out)
 	}
 }
 
@@ -150,7 +150,7 @@ func TestVoices(t *testing.T) {
 	for _, svc := range []string{svcTower, svcGround, svcApproach, "atis"} {
 		v := e.voiceOf(&Pilot{Svc: svc})
 		if seen[v] != "" {
-			t.Errorf("%s et %s ont la même voix", svc, seen[v])
+			t.Errorf("%s and %s have the same voice", svc, seen[v])
 		}
 		seen[v] = svc
 	}

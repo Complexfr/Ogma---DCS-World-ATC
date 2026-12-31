@@ -8,11 +8,11 @@ import (
 	"testing"
 )
 
-// Voix française relue par la reconnaissance : OGMA_FR=dossier contenant tts-fr et stt-fr.
+// French voice read back by recognition: OGMA_FR=folder containing tts-fr and stt-fr.
 func TestFrenchVoice(t *testing.T) {
 	d := os.Getenv("OGMA_FR")
 	if d == "" {
-		t.Skip("OGMA_FR absent")
+		t.Skip("OGMA_FR missing")
 	}
 	if err := loadSherpa(d + "/lib"); err != nil {
 		t.Fatal(err)
@@ -30,7 +30,7 @@ func TestFrenchVoice(t *testing.T) {
 		t.Fatal(err)
 	}
 	rnd := rand.New(rand.NewSource(1))
-	for _, f := range []string{"francais.txt", "francais-controle.txt", "phrases.txt"} {
+	for _, f := range []string{"french.txt", "french-control.txt", "english.txt"} {
 		b, _ := os.ReadFile("testdata/" + f)
 		n, good, wrong := 0, 0, 0
 		for i, l := range strings.Split(strings.TrimSpace(string(b)), "\n") {
@@ -69,6 +69,6 @@ func TestFrenchVoice(t *testing.T) {
 				t.Logf("%s\n   -> %s\n   -> %s : %s %.2f", c[4], heard, fromFrench(heard), q.Intent, q.Score)
 			}
 		}
-		t.Logf("%s : %d comprises sur %d, dont %d contresens", f, good, n, wrong)
+		t.Logf("%s: %d understood out of %d, including %d with the wrong meaning", f, good, n, wrong)
 	}
 }

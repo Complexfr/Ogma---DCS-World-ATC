@@ -10,7 +10,7 @@ import (
 
 var tcpTable = windows.NewLazySystemDLL("iphlpapi.dll").NewProc("GetExtendedTcpTable")
 
-// srsRemotes liste les adresses jointes par le client SRS.
+// srsRemotes lists the addresses the SRS client is connected to.
 func srsRemotes() []netip.AddrPort {
 	snap, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPPROCESS, 0)
 	if err != nil {

@@ -6,20 +6,20 @@ import (
 	"time"
 )
 
-// Diagnostic « pourquoi l'ATC ne répond pas » : Ogma suit ta dernière émission
-// du micro à la réponse, et vérifie chaque maillon. La première panne trouvée
-// est la cause la plus probable.
+// "Why doesn't ATC answer" diagnosis: Ogma follows your last transmission from the
+// microphone to the answer, and checks every step. The first failure found is the
+// most likely cause.
 
-// attempt est ta dernière émission (verrou de App).
+// attempt is your last transmission (App lock).
 type attempt struct {
-	press  time.Time // touche enfoncée
-	why    string    // personne n'écoutait, ou message non reçu
-	short  bool      // touche relâchée trop vite
-	empty  bool      // rien de reconnu
-	weak   bool      // presque aucun son
-	heard  string    // texte reconnu
-	missed bool      // reconnu, mais pas compris
-	answer time.Time // l'ATC a répondu
+	press  time.Time // key pressed
+	why    string    // nobody was listening, or message not received
+	short  bool      // key released too soon
+	empty  bool      // nothing recognised
+	weak   bool      // almost no sound
+	heard  string    // recognised text
+	missed bool      // recognised, but not understood
+	answer time.Time // ATC answered
 }
 
 const (
@@ -34,19 +34,19 @@ type finding struct {
 	Name  string `json:"name"`
 	State string `json:"state"`
 	Text  string `json:"text"`
-	Raw   string `json:"raw,omitempty"` // phrase entendue, jamais traduite
+	Raw   string `json:"raw,omitempty"` // phrase heard, never translated
 	Fix   string `json:"fix,omitempty"`
-	Go    string `json:"go,omitempty"` // page ou commande qui règle le problème
+	Go    string `json:"go,omitempty"` // page or command that fixes the problem
 }
 
 type diagnosis struct {
 	State string    `json:"state"`
-	Main  string    `json:"main"` // cause la plus probable, vide sinon
+	Main  string    `json:"main"` // most likely cause, empty otherwise
 	List  []finding `json:"list"`
-	Trial string    `json:"trial"` // étape de l'essai radio de l'assistant
+	Trial string    `json:"trial"` // step of the assistant's radio check
 }
 
-// rmsOf mesure la force du son, de 0 à 1.
+// rmsOf measures the sound level, from 0 to 1.
 func rmsOf(pcm []float32) float64 {
 	s := 0.0
 	for _, x := range pcm {
@@ -55,9 +55,9 @@ func rmsOf(pcm []float32) float64 {
 	return math.Sqrt(s / float64(max(1, len(pcm))))
 }
 
-const weakSound = 0.0025 // sous ce niveau, le micro est coupé ou mal choisi
+const weakSound = 0.0025 // below this level, the microphone is muted or wrongly chosen
 
-// diagnose passe chaque maillon en revue (verrou tenu).
+// diagnose goes through every step (lock held).
 func (a *App) diagnose(now time.Time) diagnosis {
 	t := a.last
 	fresh := !t.press.IsZero() && now.Sub(t.press) < 10*time.Minute
@@ -67,7 +67,7 @@ func (a *App) diagnose(now time.Time) diagnosis {
 		l = append(l, finding{ID: id, Name: name, State: state, Text: text, Fix: fix, Go: page})
 	}
 
-	// Voix et reconnaissance.
+	// Voices and recognition.
 	switch v := a.voiceOK; {
 	case v == "prête":
 		add("voix", "Voix", diagOK, "Installées.", "", "")
@@ -79,7 +79,7 @@ func (a *App) diagnose(now time.Time) diagnosis {
 		add("voix", "Voix", diagBad, "Pas installées : Ogma ne peut ni t'entendre ni parler.", "Télécharge-les, une seule fois.", "voix")
 	}
 
-	// Micro et touche.
+	// Microphone and key.
 	switch {
 	case srs && !a.sh.net.linked():
 		add("srs", "SRS", diagBad, "Ogma n'est pas connecté au serveur SRS.", "Connecte SRS à ton serveur, puis vérifie l'adresse sur l'accueil.", "accueil")
@@ -111,7 +111,7 @@ func (a *App) diagnose(now time.Time) diagnosis {
 		}
 	}
 
-	// DCS et radios.
+	// DCS and radios.
 	if a.cfg.Source == "dcs" {
 		color, text, help := a.dcsState()
 		s, page := diagOK, ""
@@ -143,7 +143,7 @@ func (a *App) diagnose(now time.Time) diagnosis {
 		add("frequence", "Fréquence", diagOK, "Une station t'écoute.", "", "")
 	}
 
-	// Compréhension et réponse.
+	// Understanding and answer.
 	switch {
 	case !fresh || t.heard == "":
 	case t.missed:
@@ -158,7 +158,7 @@ func (a *App) diagnose(now time.Time) diagnosis {
 		l[len(l)-1].Raw = t.heard
 	}
 
-	// Son de la réponse.
+	// Sound of the answer.
 	switch {
 	case a.soundErr != "":
 		add("son", "Son de l'ATC", diagBad, "Windows refuse la sortie audio.", "Choisis une autre sortie audio.", "mic")

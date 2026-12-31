@@ -35,12 +35,12 @@ func TestDiagnose(t *testing.T) {
 		a := diagApp(t)
 		c.set(a)
 		if d := a.diagnose(now); d.Main != c.main || d.Trial != c.trial {
-			t.Errorf("%s : %q %q, attendu %q %q", c.name, d.Main, d.Trial, c.main, c.trial)
+			t.Errorf("%s: %q %q, want %q %q", c.name, d.Main, d.Trial, c.main, c.trial)
 		}
 	}
 }
 
-// L'essai radio de l'assistant, du message à la réponse.
+// The assistant's radio check, from the message to the answer.
 func TestDiagnoseTrial(t *testing.T) {
 	a := diagApp(t)
 	a.e.Out = func(p *Pilot, s string) { a.emit(p, s) }
@@ -54,10 +54,10 @@ func TestWelcomeOnce(t *testing.T) {
 	a := diagApp(t)
 	a.load()
 	if a.cfg.Welcomed {
-		t.Error("pas d'assistant au premier lancement")
+		t.Error("no assistant on first launch")
 	}
 	os.WriteFile(filepath.Join(a.dir, "config.json"), []byte(`{"callsign":"Colt 1-1"}`), 0o644)
 	if a.load(); !a.cfg.Welcomed {
-		t.Error("assistant montré à une personne qui a déjà Ogma")
+		t.Error("assistant shown to someone who already has Ogma")
 	}
 }

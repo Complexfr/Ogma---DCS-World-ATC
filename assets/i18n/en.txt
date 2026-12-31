@@ -1696,7 +1696,7 @@ Open <b>Kneeboard pages</b>, tick the airfields you want, then write: one page p
 Writing new pages replaces the old ones. <b>Delete these pages</b> removes them all. Ogma only deletes its own pages, never other kneeboard files.
 Window language
 The window language
-The list at the top of the window changes the language of Ogma and of this guide: French, English, German, Spanish or Chinese. On first launch, Ogma uses the Windows language, or English if it is not one of these. ATC does not change: it speaks English, or French as an option. The radio phrases in this guide therefore stay in English.
+The list at the top of the window changes the language of Ogma and of this guide: French, English, German, Spanish or Chinese. On first launch, Ogma is in English. ATC does not change: it speaks English, or French as an option. The radio phrases in this guide therefore stay in English.
 The translations were made by an AI and have not been proofread by native speakers. Spotted an odd sentence? Report it on <a href="https://github.com/Complexfr/Ogma---DCS-World-ATC/issues" target="_blank" rel="noopener">GitHub</a>.
 Caucasus
 Syria

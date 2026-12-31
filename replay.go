@@ -9,38 +9,37 @@ import (
 	"time"
 )
 
-// Rejeu : la trajectoire de chaque séance, gardée à côté de sa transcription.
+// Replay: the trajectory of each session, kept next to its transcript.
 
 const (
 	trailEvery = 2 * time.Second
-	trailMax   = 9000 // cinq heures
+	trailMax   = 9000 // five hours
 	mateEvery  = 5 * time.Second
 	mateMax    = 16
 	mateRange  = 40 * nm
 )
 
-// Trail est la trajectoire d'une séance. Chaque point : secondes depuis T0,
-// latitude, longitude, pieds, nœuds, route.
+// Trail is the trajectory of a session. Each point: seconds since T0, latitude,
+// longitude, feet, knots, track.
 type Trail struct {
 	Map string                `json:"map"`
-	T0  string                `json:"t0"` // heure de l'horloge du PC
+	T0  string                `json:"t0"` // PC clock time
 	Own [][6]float64          `json:"own"`
 	Oth map[string]*trailMate `json:"oth"`
 
 	at, mate time.Time
-	saved    int // points déjà écrits
+	saved    int // points already written
 	t0       time.Time
 }
 
 type trailMate struct {
 	Type string       `json:"type"`
-	P    [][4]float64 `json:"p"` // secondes, latitude, longitude, pieds
+	P    [][4]float64 `json:"p"` // seconds, latitude, longitude, feet
 }
 
 func round5(v float64) float64 { return math.Round(v*1e5) / 1e5 }
 
-// trail enregistre la position, appelée chaque seconde pendant une séance
-// (verrou tenu).
+// trail records the position, called every second during a session (lock held).
 func (a *App) trail(f *Flight, o *Track) {
 	now := time.Now()
 	r := f.trail
@@ -51,7 +50,7 @@ func (a *App) trail(f *Flight, o *Track) {
 	if r.Map != a.e.F.Map || now.Sub(r.at) < trailEvery || len(r.Own) >= trailMax {
 		return
 	}
-	// À l'arrêt, un point toutes les 20 secondes suffit.
+	// When stopped, one point every 20 seconds is enough.
 	if o.Ground && o.GS < 2 && now.Sub(r.at) < 20*time.Second {
 		return
 	}
@@ -84,7 +83,7 @@ func (a *App) trail(f *Flight, o *Track) {
 	}
 }
 
-func trailPath(dir, id string) string { return filepath.Join(flightDir(dir), id+".trajet") }
+func trailPath(dir, id string) string { return filepath.Join(flightDir(dir), id+".trail") }
 
 func (a *App) saveTrail(f *Flight) {
 	if f.trail == nil || len(f.trail.Own) < 5 || len(f.trail.Own) < f.trail.saved+f.trail.saved/50+1 || os.MkdirAll(flightDir(a.dir), 0o755) != nil {
@@ -96,7 +95,7 @@ func (a *App) saveTrail(f *Flight) {
 	}
 }
 
-// replay prépare le rejeu : tout en milles autour du premier point.
+// replay prepares the replay: everything in miles around the first point.
 func (a *App) replay(id string) map[string]any {
 	a.mu.Lock()
 	a.saveFlight()
@@ -152,7 +151,7 @@ func (a *App) replay(id string) map[string]any {
 	return map[string]any{"t0": r.T0, "own": own, "oth": oth, "fields": fl}
 }
 
-// nearestOn cherche le terrain le plus proche sur un théâtre.
+// nearestOn finds the nearest airfield on a theatre.
 func nearestOn(m string, lat, lon float64) (*Airfield, float64) {
 	var b *Airfield
 	bd := math.Inf(1)

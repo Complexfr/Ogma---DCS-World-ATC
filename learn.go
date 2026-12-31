@@ -10,7 +10,6 @@ import (
 	"log"
 	"net/url"
 	"os"
-	"path/filepath"
 	"regexp"
 	"slices"
 	"sort"
@@ -19,17 +18,17 @@ import (
 	"time"
 )
 
-// Apprentissage : quand une phrase n'est pas comprise puis redite autrement, ou
-// confirmée, Ogma retient les mots entendus et la demande. Une phrase vue une
-// fois est seulement proposée (« confirm … ») ; vue deux fois, ou confirmée par
-// le pilote, elle est comprise directement. Un « negative » la fait oublier.
+// Learning: when a phrase is not understood and then said another way, or
+// confirmed, Ogma remembers the words heard and the request. A phrase seen once is
+// only suggested ("confirm ..."); seen twice, or confirmed by the pilot, it is
+// understood directly. A "negative" makes Ogma forget it.
 //
-// La liste commune (assets/phrases.json) est relue en ligne chaque jour. Rien
-// n'est envoyé par Ogma : le pilote publie lui-même ses phrases sur GitHub.
+// The shared list (assets/phrases.json) is read again online every day. Ogma sends
+// nothing: pilots publish their phrases on GitHub themselves.
 
 const (
-	lessonSure  = 2   // poids à partir duquel la phrase est comprise directement
-	lessonMax   = 400 // phrases gardées
+	lessonSure  = 2   // weight from which the phrase is understood directly
+	lessonMax   = 400 // phrases kept
 	lessonDelay = 45 * time.Second
 	commonMax   = 5000
 	sendMax     = 40
@@ -41,9 +40,9 @@ var commonJSON []byte
 var commonURL = updateRaw + "/" + updateRepo + "/main/assets/phrases.json"
 
 type lesson struct {
-	Key   string         `json:"key"`   // mots utiles, sans chiffres
-	Text  string         `json:"text"`  // dernière phrase entendue, chiffres masqués
-	Votes map[string]int `json:"votes"` // demande : poids
+	Key   string         `json:"key"`   // useful words, without digits
+	Text  string         `json:"text"`  // last phrase heard, digits masked
+	Votes map[string]int `json:"votes"` // request: weight
 	Phase string         `json:"phase,omitempty"`
 	Lang  string         `json:"lang,omitempty"`
 	At    string         `json:"at"`
@@ -60,25 +59,25 @@ type lessons struct {
 	mine   map[string]*lesson
 	common map[string]string
 	ver    int
-	own    bool // utiliser ses phrases
-	shared bool // utiliser la liste commune
+	own    bool // use the pilot's own phrases
+	shared bool // use the shared list
 }
 
 var learned = func() *lessons {
 	l := &lessons{mine: map[string]*lesson{}, common: map[string]string{}, own: true, shared: true}
 	if err := l.setCommon(commonJSON); err != nil {
-		log.Print("phrases communes : ", err)
+		log.Print("shared phrases: ", err)
 	}
 	return l
 }()
 
 var (
-	// Mots qui ne portent pas la demande, ou trop courants pour la reconnaître.
+	// Words that do not carry the request, or are too common to identify it.
 	lessonDrop = map[string]bool{}
 	reLessonOK = regexp.MustCompile(`^(?:[a-z]+\|)?[\p{Ll}_ ]{3,80}$`)
 	reRude     = regexp.MustCompile(`\b(?:fuck\w*|shit\w*|bitch\w*|cunt\w*|nigg\w*|whore\w*|putain|merde\w*|connard\w*|encul\w*|salope\w*)\b`)
 
-	// L'urgence et le transpondeur gardent leurs règles fixes.
+	// Emergencies and the transponder keep their fixed rules.
 	lessonNever = []string{"mayday", "pan", "minfuel", "nordo", "fault", "divert", "hung", "squawking", "opsdone", "local", "unable", "sayagain", "ack", "ball", "affirm", "negative", "radiocheck", "waveoff", "eject"}
 )
 
@@ -88,7 +87,7 @@ func init() {
 	}
 }
 
-// lessonKey réduit une phrase à ses mots utiles. Vide : rien à apprendre.
+// lessonKey reduces a phrase to its useful words. Empty: nothing to learn.
 func lessonKey(svc, norm string) string {
 	var w []string
 	for _, x := range strings.Fields(norm) {
@@ -110,7 +109,7 @@ func lessonKey(svc, norm string) string {
 	return k
 }
 
-// lessonFits dit si cette demande peut être apprise pour cette clé.
+// lessonFits tells whether this request can be learned for this key.
 func lessonFits(key, in string) bool {
 	if in == "" || slices.Contains(lessonNever, in) {
 		return false
@@ -120,7 +119,7 @@ func lessonFits(key, in string) bool {
 		return requestText[in] != ""
 	}
 	if !sideSvc(svc) || svc == svcJtac || svc == svcRange {
-		return false // tir : jamais de demande devinée
+		return false // weapons: never guess a request
 	}
 	return slices.ContainsFunc(ordersOf(svc), func(o order) bool { return o.intent == in })
 }
@@ -140,12 +139,12 @@ func (l *lesson) best() (in string, n int) {
 		}
 	}
 	if n < 2*second {
-		return "", 0 // deux sens pour les mêmes mots : ne rien supposer
+		return "", 0 // two meanings for the same words: assume nothing
 	}
 	return in, n
 }
 
-// find cherche une phrase apprise ; sure dit si elle se passe de confirmation.
+// find looks up a learned phrase; sure tells whether it needs no confirmation.
 func (l *lessons) find(svc, norm string) (in string, sure bool) {
 	k := lessonKey(svc, norm)
 	if k == "" {
@@ -157,7 +156,7 @@ func (l *lessons) find(svc, norm string) (in string, sure bool) {
 		if in, n := x.best(); in != "" && lessonFits(k, in) {
 			return in, n >= lessonSure
 		}
-		return "", false // son propre refus passe avant la liste commune
+		return "", false // the pilot's own refusal comes before the shared list
 	}
 	if l.shared {
 		if in := l.common[k]; in != "" {
@@ -167,7 +166,7 @@ func (l *lessons) find(svc, norm string) (in string, sure bool) {
 	return "", false
 }
 
-// teach ajoute un exemple ; un poids négatif corrige.
+// teach adds an example; a negative weight corrects.
 func (l *lessons) teach(svc, norm, in, phase, lang string, w int) bool {
 	k := lessonKey(svc, norm)
 	if k == "" || !lessonFits(k, in) {
@@ -242,7 +241,7 @@ func (l *lessons) load(f string) {
 	}
 }
 
-// list donne les phrases apprises, la plus récente d'abord.
+// list returns the learned phrases, most recent first.
 func (l *lessons) list() []lesson {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -256,7 +255,7 @@ func (l *lessons) list() []lesson {
 	return all
 }
 
-// count change dès que la page doit être relue.
+// count changes whenever the page must be read again.
 func (l *lessons) count() string {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -267,9 +266,9 @@ func (l *lessons) count() string {
 	return fmt.Sprint(len(l.mine), " ", len(l.common), " ", last)
 }
 
-// ---- Dans la conversation ------------------------------------------------
+// ---- In the conversation -------------------------------------------------
 
-// unclear est une phrase restée sans réponse utile.
+// unclear is a phrase that got no useful answer.
 type unclear struct {
 	norm string
 	at   time.Time
@@ -285,14 +284,14 @@ func (e *Engine) teach(p *Pilot, norm, in string, w int) {
 	}
 }
 
-// notGot garde une phrase à relier à la suivante.
+// notGot keeps a phrase to link to the next one.
 func (e *Engine) notGot(p *Pilot, norm string) {
 	if p.unclear = append(p.unclear, unclear{norm, e.Now()}); len(p.unclear) > 2 {
 		p.unclear = p.unclear[1:]
 	}
 }
 
-// understood relie les phrases manquées à celle qui vient d'être comprise.
+// understood links the missed phrases to the one just understood.
 func (e *Engine) understood(p *Pilot, in string) {
 	for _, u := range p.unclear {
 		if e.Now().Sub(u.at) < lessonDelay {
@@ -302,7 +301,7 @@ func (e *Engine) understood(p *Pilot, in string) {
 	p.unclear = nil
 }
 
-// objected retire ce qu'une phrase apprise vient de faire dire à tort.
+// objected removes what a learned phrase has just wrongly triggered.
 func (e *Engine) objected(p *Pilot, in string) {
 	if u := p.taught; u.in != "" && e.Now().Sub(u.at) < 25*time.Second && (in == "negative" || in == "disregard") {
 		e.teach(p, u.norm, u.in, -lessonSure)
@@ -315,19 +314,19 @@ type taught struct {
 	at       time.Time
 }
 
-// ---- Dans l'application --------------------------------------------------
+// ---- In the application --------------------------------------------------
 
-func (a *App) lessonFile() string { return filepath.Join(a.dir, "apprentissage.json") }
-func (a *App) commonFile() string { return filepath.Join(a.dir, "phrases-communes.json") }
+func (a *App) lessonFile() string { return dataPath(a.dir, "learned.json") }
+func (a *App) commonFile() string { return dataPath(a.dir, "shared-phrases.json") }
 
 func (a *App) saveLessons() {
 	b, _ := json.MarshalIndent(learned.list(), "", " ")
 	if err := replaceFile(a.lessonFile(), b); err != nil {
-		log.Print("phrases apprises : ", err)
+		log.Print("learned phrases: ", err)
 	}
 }
 
-// startLessons relit ce qui a été appris (au lancement).
+// startLessons reads back what was learned (at startup).
 func (a *App) startLessons() {
 	learned.load(a.lessonFile())
 	if b, err := os.ReadFile(a.commonFile()); err == nil {
@@ -336,7 +335,7 @@ func (a *App) startLessons() {
 	a.lessonSet()
 }
 
-// lessonSet applique les réglages.
+// lessonSet applies the settings.
 func (a *App) lessonSet() {
 	learned.mu.Lock()
 	learned.own, learned.shared = a.cfg.Learn, a.cfg.Common
@@ -352,7 +351,7 @@ func (a *App) taughtBy(p *Pilot, svc, norm, in string, w int) {
 	}
 }
 
-// watchCommon relit la liste commune au lancement, puis chaque jour.
+// watchCommon reads the shared list at startup, then every day.
 func (a *App) watchCommon() {
 	for updateRepo != "" {
 		a.mu.Lock()
@@ -362,7 +361,7 @@ func (a *App) watchCommon() {
 		if !on {
 			wait = 10 * time.Minute
 		} else if err := a.fetchCommon(); err != nil {
-			log.Print("phrases communes : ", err)
+			log.Print("shared phrases: ", err)
 			wait = time.Hour
 		}
 		time.Sleep(wait)
@@ -393,20 +392,20 @@ type lessonView struct {
 	In   string `json:"in"`
 	Sure bool   `json:"sure"`
 	Sent bool   `json:"sent"`
-	Send bool   `json:"send"` // fait partie du prochain envoi
+	Send bool   `json:"send"` // part of the next submission
 }
 
 type lessonsView struct {
 	Mine   []lessonView `json:"mine"`
 	Common int          `json:"common"`
-	Body   string       `json:"body"` // texte exact proposé à GitHub
+	Body   string       `json:"body"` // exact text offered to GitHub
 	URL    string       `json:"url"`
 }
 
-// intentName nomme une demande comme l'ATC la dirait.
+// intentName names a request the way ATC would say it.
 func intentName(in string) string { return or(requestText[in], in) }
 
-// lessonsView prépare la page et l'envoi (verrou pris ici).
+// lessonsView prepares the page and the submission (takes the lock).
 func (a *App) lessonsView() lessonsView {
 	s := locked(a, func() scrubber { return a.newScrubber(nil) })
 	v := lessonsView{Mine: []lessonView{}}
@@ -420,7 +419,7 @@ func (a *App) lessonsView() lessonsView {
 			continue
 		}
 		y := lessonView{Key: x.Key, Text: x.Text, In: intentName(in), Sure: n >= lessonSure, Sent: x.Sent}
-		// Un nom reconnu dans la phrase : elle reste ici.
+		// A name recognised in the phrase: it stays here.
 		if y.Sure && !x.Sent && len(lines) < sendMax && s.clean(x.Text) == x.Text && s.clean(x.Key) == x.Key && !reRude.MatchString(x.Text) {
 			y.Send = true
 			lines = append(lines, fmt.Sprintf("%s => %s ; %s ; x%d ; %s", x.Key, in, x.Text, n, or(x.Lang, "en")))
@@ -445,8 +444,8 @@ func (a *App) forgetLesson(key string) {
 	a.saveLessons()
 }
 
-// lessonsSent retient ce que la page GitHub vient de recevoir ; again le remet
-// à envoyer, quand la page a été fermée sans publier.
+// lessonsSent records what the GitHub page has just received; again puts it back
+// to be sent, when the page was closed without publishing.
 func (a *App) lessonsSent(again bool) {
 	v := a.lessonsView()
 	learned.mu.Lock()

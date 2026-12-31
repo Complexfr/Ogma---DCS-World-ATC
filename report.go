@@ -15,8 +15,8 @@ import (
 	"time"
 )
 
-// Rapport : un seul fichier à envoyer, avec les défauts signalés et ce qu'il
-// faut pour les comprendre. Il ne contient ni nom, ni adresse, ni code, ni son.
+// Report: a single file to send, with the reported defects and what is needed to
+// understand them. It contains no name, address, code or sound.
 
 const reportFlights = 5
 
@@ -26,14 +26,14 @@ var (
 	reEmail = regexp.MustCompile(`[\w.+-]+@[\w-]+(?:\.[\w-]+)+`)
 	reHost  = regexp.MustCompile(`(?i)\bhttps?://\S+`)
 
-	// Seules ces lignes du journal sont reprises : les autres peuvent citer quelqu'un.
-	logKept = []string{"Ogma ", "UDP :", "config :", "modèles :", "carte :", "Presets :", "Météo de la mission", "Tacview :", "non reçu :", "version.json :", "recherche de mise à jour :", "mise à jour :", "joystick :", "écoute des joysticks", "contrôleur :", "icône", "nouveautés :", "scores :", "rejeu des vols :"}
+	// Only these log lines are included: the others may quote someone.
+	logKept = []string{"Ogma ", "data:", "UDP:", "config:", "models:", "map:", "Presets:", "Mission weather:", "Tacview:", "not received:", "version.json:", "update check:", "update:", "joystick:", "listening to joysticks", "controller:", "icon", "program icon", "notification icon", "news:", "scores:", "flight replay:"}
 )
 
-// scrubber remplace tout ce qui désigne quelqu'un.
+// scrubber replaces everything that identifies someone.
 type scrubber struct{ re *regexp.Regexp }
 
-// newScrubber connaît les noms du joueur, de son PC et des autres (verrou tenu).
+// newScrubber knows the names of the player, their PC and the others (lock held).
 func (a *App) newScrubber(more []string) scrubber {
 	home, _ := os.UserHomeDir()
 	host, _ := os.Hostname()
@@ -56,7 +56,7 @@ func (a *App) newScrubber(more []string) scrubber {
 			}
 		}
 	}
-	// L'indicatif sert à comprendre la radio : on ne l'enlève que s'il est le pseudo.
+	// The callsign helps to understand the radio: it is removed only if it is the nickname.
 	seen, alt := map[string]bool{}, []string{}
 	for _, x := range l {
 		if x = strings.TrimSpace(x); len([]rune(x)) < 3 || seen[strings.ToLower(x)] || strings.EqualFold(x, "root") {
@@ -73,20 +73,20 @@ func (a *App) newScrubber(more []string) scrubber {
 }
 
 func (s scrubber) clean(t string) string {
-	t = reHost.ReplaceAllString(t, "[adresse]")
-	t = rePath.ReplaceAllString(t, "[dossier]")
-	t = reEmail.ReplaceAllString(t, "[adresse]")
-	t = reIP.ReplaceAllString(t, "[adresse]")
+	t = reHost.ReplaceAllString(t, "[address]")
+	t = rePath.ReplaceAllString(t, "[folder]")
+	t = reEmail.ReplaceAllString(t, "[address]")
+	t = reIP.ReplaceAllString(t, "[address]")
 	if s.re != nil {
-		t = s.re.ReplaceAllString(t, "[nom]")
+		t = s.re.ReplaceAllString(t, "[name]")
 	}
 	return t
 }
 
-// reportSettings ne garde que les réglages qui changent le travail de l'ATC.
+// reportSettings keeps only the settings that change how the ATC works.
 func (a *App) reportSettings() map[string]any {
 	c := a.cfg
-	return map[string]any{"mode": a.modeName(), "source": c.Source, "écoute": c.Model, "voix prêtes": a.voiceOK, "langue de l'ATC": c.Lang, "langue de la fenêtre": a.uiLang(), "copilote": c.Copilot, "fréquences respectées": c.RealFreq, "touches de SRS": c.SrsKeys, "portée": c.Range, "terrain choisi": c.Field, "piste choisie": c.Runway, "presets": c.Presets, "erreurs du contrôleur": c.Slips, "relève": c.Relief, "missions": c.Missions, "zones": c.Areas, "avions IA": c.AIOrders, "codes militaires": c.Auth.On, "pression": c.Press, "réglé sur la voix": c.Tune != (Tune{}), "sous-titres": !c.SubsOff}
+	return map[string]any{"mode": a.modeName(), "source": c.Source, "recognition": c.Model, "voices ready": a.voiceOK, "ATC language": c.Lang, "window language": a.uiLang(), "copilot": c.Copilot, "frequencies enforced": c.RealFreq, "SRS keys": c.SrsKeys, "range": c.Range, "chosen airfield": c.Field, "chosen runway": c.Runway, "presets": c.Presets, "controller slips": c.Slips, "shift change": c.Relief, "missions": c.Missions, "zones": c.Areas, "AI aircraft": c.AIOrders, "military codes": c.Auth.On, "pressure": c.Press, "tuned to the voice": c.Tune != (Tune{}), "subtitles": !c.SubsOff}
 }
 
 func or(s, other string) string {
@@ -101,17 +101,17 @@ type report struct {
 	files map[string][]byte
 }
 
-// makeReport rassemble tout (verrou pris ici).
+// makeReport gathers everything (takes the lock).
 func (a *App) makeReport() report {
 	a.mu.Lock()
 	a.saveFlight()
 	a.recSave()
 	a.mu.Unlock()
-	recs, known := map[string][]recEvent{}, []string{} // pseudos lus lors des vols enregistrés
-	files0, _ := filepath.Glob(filepath.Join(flightDir(a.dir), "*.enreg"))
+	recs, known := map[string][]recEvent{}, []string{} // nicknames read from recorded flights
+	files0, _ := filepath.Glob(filepath.Join(flightDir(a.dir), "*.rec"))
 	for _, f := range files0 {
 		ev, _ := readRec(f)
-		recs[strings.TrimSuffix(filepath.Base(f), ".enreg")] = ev
+		recs[strings.TrimSuffix(filepath.Base(f), ".rec")] = ev
 		for _, x := range ev {
 			if x.Env != nil && len(x.Env.Names) > 1 {
 				known = append(known, x.Env.Names[1:]...)
@@ -134,26 +134,26 @@ func (a *App) makeReport() report {
 	}
 	var t strings.Builder
 	p := func(f string, x ...any) { fmt.Fprintf(&t, f+"\n", x...) }
-	p("Rapport d'Ogma %s, %s", version, time.Now().Format("02/01/2006 15:04"))
-	p("Contenu : défauts signalés, derniers vols, phrases non comprises, dernier plantage, réglages utiles.")
-	p("Retiré : noms, pseudos, adresses, codes, dossiers. Aucun enregistrement de voix.")
-	p("Ce que tu as dit à la radio y est, en texte.")
+	p("Ogma %s report, %s", version, time.Now().Format("02/01/2006 15:04"))
+	p("Contents: reported faults, latest flights, phrases not understood, last crash, useful settings.")
+	p("Removed: names, nicknames, addresses, codes, folders. No voice recording.")
+	p("What you said on the radio is included, as text.")
 	p("")
-	p("DCS : %s. Avion : %s. Liaison : %d. Terrain : %s (%s).", dcs, or(plane, "inconnu"), link, field, m)
+	p("DCS: %s. Aircraft: %s. Link: %d. Airfield: %s (%s).", dcs, or(plane, "unknown"), link, field, m)
 	p("")
-	p("RÉGLAGES")
+	p("SETTINGS")
 	keys := []string{}
 	for k := range set {
 		keys = append(keys, k)
 	}
 	sort.Strings(keys)
 	for _, k := range keys {
-		p("  %s : %v", k, set[k])
+		p("  %s: %v", k, set[k])
 	}
 	since := time.Now().AddDate(0, 0, -30).Format("2006-01-02 15:04:05")
 	list = slices.DeleteFunc(list, func(d defect) bool { return d.At < since })
 	p("")
-	p("DÉFAUTS SIGNALÉS : %d", len(list))
+	p("REPORTED FAULTS: %d", len(list))
 	want := map[string]bool{}
 	for i := len(list) - 1; i >= 0; i-- {
 		d := list[i]
@@ -163,28 +163,28 @@ func (a *App) makeReport() report {
 		p("")
 		p("  %s, version %s, %s", d.At, d.Version, d.Mode)
 		if d.Text != "" {
-			p("  Remarque : %s", d.Text)
+			p("  Remark: %s", d.Text)
 		}
-		p("  %s, %s, phase %s, station %s, fréquences %s", or(d.Plane, "avion inconnu"), or(d.Place, d.Field), or(d.Phase, "inconnue"), or(d.Station, "aucune"), or(mhz(d.Tuned), "inconnues"))
-		p("  %d ft, %d kt, route %03d, piste %s, vent %s, QNH %d", d.AltFt, d.GS, d.Hdg, or(d.Runway, "?"), or(d.Wind, "inconnu"), d.QNH)
+		p("  %s, %s, phase %s, station %s, frequencies %s", or(d.Plane, "unknown aircraft"), or(d.Place, d.Field), or(d.Phase, "unknown"), or(d.Station, "none"), or(mhz(d.Tuned), "unknown"))
+		p("  %d ft, %d kt, track %03d, runway %s, wind %s, QNH %d", d.AltFt, d.GS, d.Hdg, or(d.Runway, "?"), or(d.Wind, "unknown"), d.QNH)
 		for _, x := range d.Near {
-			p("  Autour : %s", x)
+			p("  Nearby: %s", x)
 		}
 		for _, x := range d.Lines {
 			lost := ""
 			if x.Lost != "" {
-				lost = " [non reçu : " + x.Lost + "]"
+				lost = " [not received: " + x.Lost + "]"
 			}
 			p("    %s %-4s %s%s", x.Time, x.Who, x.Text, lost)
 		}
 	}
 	if len(list) > 0 {
-		add("defauts.json", list)
+		add("faults.json", list)
 	}
 
 	l, _ := filepath.Glob(filepath.Join(flightDir(a.dir), "*.json"))
 	sort.Sort(sort.Reverse(sort.StringSlice(l)))
-	for _, f := range l { // le dernier vol, puis ceux des défauts signalés
+	for _, f := range l { // the last flight, then those of the reported defects
 		if len(want) == 0 {
 			want[strings.TrimSuffix(filepath.Base(f), ".json")] = true
 		}
@@ -197,42 +197,42 @@ func (a *App) makeReport() report {
 			continue
 		}
 		p("")
-		p("VOL DU %s, %s, %s, note %.1f", id, or(fl.Plane, "Phraseology training"), fl.Field, fl.Score)
+		p("FLIGHT %s, %s, %s, score %.1f", id, or(fl.Plane, "Phraseology training"), fl.Field, fl.Score)
 		for _, x := range fl.Lines {
 			p("  %s %-4s %s", x.Time, x.Who, x.Text)
 		}
 		if r, ok := readRerun(rerunPath(a.dir, id)); ok && r.Before != "" {
-			p("  Rejoué avec %s, comparé à %s : %d réponses identiques, %d différentes.", r.Result.Version, r.Before, r.Same, len(r.Diffs))
+			p("  Replayed with %s, compared with %s: %d identical answers, %d different.", r.Result.Version, r.Before, r.Same, len(r.Diffs))
 		}
 		if ev := recs[id]; len(ev) > 0 {
-			files["vols/"+id+".enreg"] = scrubRec(ev, s)
+			files["flights/"+id+".rec"] = scrubRec(ev, s)
 		}
 	}
 
-	if b, err := os.ReadFile(filepath.Join(a.dir, "phrases-incomprises.jsonl")); err == nil {
+	if b, err := os.ReadFile(dataPath(a.dir, "not-understood.jsonl")); err == nil {
 		x := strings.Split(strings.TrimSpace(string(b)), "\n")
 		if len(x) > 60 {
 			x = x[len(x)-60:]
 		}
 		p("")
-		p("PHRASES NON COMPRISES, LES PLUS RÉCENTES")
+		p("PHRASES NOT UNDERSTOOD, MOST RECENT")
 		for _, y := range x {
 			var v map[string]string
 			if json.Unmarshal([]byte(y), &v) == nil {
-				p("  %s, %s : %s", clip(strings.Replace(v["date"], "T", " ", 1), 16), v["phase"], v["entendu"])
+				p("  %s, %s: %s", clip(strings.Replace(v["date"], "T", " ", 1), 16), v["phase"], v["entendu"])
 			}
 		}
 	}
 	if b, err := os.ReadFile(crashFile(a.dir)); err == nil {
 		p("")
-		p("DERNIER PLANTAGE")
+		p("LAST CRASH")
 		for _, y := range strings.Split(strings.TrimSpace(string(b)), "\n") {
 			p("  %s", y)
 		}
 	}
 	if b, err := os.ReadFile(filepath.Join(a.dir, "ogma.log")); err == nil {
 		p("")
-		p("JOURNAL")
+		p("LOG")
 		x := strings.Split(string(b), "\n")
 		if len(x) > 3000 {
 			x = x[len(x)-3000:]
@@ -246,7 +246,7 @@ func (a *App) makeReport() report {
 	return report{s.clean(t.String()), files}
 }
 
-// scrubRec réécrit un enregistrement sans les noms.
+// scrubRec rewrites a recording without the names.
 func scrubRec(l []recEvent, s scrubber) []byte {
 	var z bytes.Buffer
 	w, _ := gzip.NewWriterLevel(&z, gzip.BestCompression)
@@ -277,7 +277,7 @@ func (a *App) reportFile() ([]byte, string, error) {
 		}
 		return err
 	}
-	if err := put("rapport.txt", []byte("\ufeff"+strings.ReplaceAll(r.text, "\n", "\r\n"))); err != nil {
+	if err := put("report.txt", []byte("\ufeff"+strings.ReplaceAll(r.text, "\n", "\r\n"))); err != nil {
 		return nil, "", err
 	}
 	names := []string{}
@@ -293,5 +293,5 @@ func (a *App) reportFile() ([]byte, string, error) {
 	if err := z.Close(); err != nil {
 		return nil, "", err
 	}
-	return b.Bytes(), "Ogma-rapport-" + time.Now().Format("2006-01-02-1504") + ".zip", nil
+	return b.Bytes(), "Ogma-report-" + time.Now().Format("2006-01-02-1504") + ".zip", nil
 }

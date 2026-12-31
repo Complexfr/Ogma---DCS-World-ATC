@@ -10,7 +10,7 @@ import (
 func (r *rig) tuned(svc, s string) {
 	r.t.Helper()
 	if m := r.e.Receive(r.p, s, []float64{r.e.F.Freqs(svc)[0]}); m != "" {
-		r.t.Errorf("%q sur %s : %s", s, svc, m)
+		r.t.Errorf("%q on %s: %s", s, svc, m)
 	}
 	r.p = r.e.Pilot("own", "Colt 1-1")
 }
@@ -59,7 +59,7 @@ func TestILSApproach(t *testing.T) {
 	r.until(400, "atterrissage", r.stopped2)
 	for _, s := range r.out[n:] {
 		if strings.Contains(s, "go around") || strings.Contains(s, "Approach") {
-			t.Error("inattendu :", s)
+			t.Error("unexpected:", s)
 		}
 	}
 }
@@ -76,11 +76,11 @@ func TestTalkdown(t *testing.T) {
 	all := strings.Join(r.out[n:], "\n")
 	for _, w := range []string{"approaching glide path", "begin descent now", "on course", "on glide path", "from touchdown", "cleared to land", "at decision height", "approaching threshold", "contact Batumi Ground"} {
 		if !strings.Contains(all, w) {
-			t.Errorf("manque %q", w)
+			t.Errorf("missing %q", w)
 		}
 	}
 	if strings.Contains(all, "go around") {
-		t.Error("remise de gaz inattendue")
+		t.Error("unexpected go-around")
 	}
 }
 
@@ -114,7 +114,7 @@ func TestProcedureIntents(t *testing.T) {
 		{"holding short runway 13", "ready"}, {"request landing", "landing"}, {"cleared to land runway 13", "landing"}, {"going around", "goaround"}, {"request vectors", "vectors"},
 	} {
 		if q := parse("Colt 1-1 "+c.s, "Colt 1-1", nil, batumi); q.Intent != c.want {
-			t.Errorf("%q -> %s %.2f [%s], attendu %s", c.s, q.Intent, q.Score, q.Norm, c.want)
+			t.Errorf("%q -> %s %.2f [%s], want %s", c.s, q.Intent, q.Score, q.Norm, c.want)
 		}
 	}
 	for s, v := range map[string]int{"flight level 1 6 0": 16000, "flight level 240": 24000, "angels 15": 15000, "5 thousand feet": 5000, "5000 feet": 5000, "1 2 thousand 5 hundred": 12500} {
@@ -124,7 +124,7 @@ func TestProcedureIntents(t *testing.T) {
 	}
 }
 
-// Le pilote répond pendant le guidage : rien ne doit le renvoyer ailleurs.
+// The pilot replies during the guidance: nothing must send them elsewhere.
 func TestTalkdownReplies(t *testing.T) {
 	r := newRig(t, "far")
 	r.tuned("approach", "Batumi Approach, Colt 1-1, request radar approach")
@@ -138,7 +138,7 @@ func TestTalkdownReplies(t *testing.T) {
 	}
 }
 
-// Terrains sans guidage sûr, et cartes sans ILS connu.
+// Airfields without safe guidance, and maps without a known ILS.
 func TestIFROtherFields(t *testing.T) {
 	for _, c := range []struct{ m, f, say, want string }{
 		{"Caucase", "Tbilisi", "request ILS approach", "unable vectors due to terrain"},
@@ -168,7 +168,7 @@ func TestIFROtherFields(t *testing.T) {
 	}
 }
 
-// Le plan de vol suit le pilote jusqu'à l'approche du terrain d'arrivée.
+// The flight plan follows the pilot up to the approach at the arrival airfield.
 func TestIFRDestination(t *testing.T) {
 	r := newRig(t, "far")
 	k := fieldNamed("Caucase", "Kobuleti")

@@ -5,18 +5,18 @@ import (
 	"testing"
 )
 
-// Chaque point de report doit être compris quand le pilote le nomme, sans être
-// pris pour un autre.
+// Every reporting point must be understood when the pilot names it, without being
+// taken for another.
 func TestEveryPoint(t *testing.T) {
 	n, bad := 0, 0
 	for _, f := range fields {
 		for _, s := range f.Strips {
 			if len(s.Points) != len(f.Points) {
-				t.Fatal(f.Name, "points perdus sur", s.RwyA)
+				t.Fatal(f.Name, "points lost out of", s.RwyA)
 			}
 			for i, p := range s.Points {
 				if d := s.Local(f.Geo(f.Points[i].Pos)).Sub(p.Pos).Len(); d > 60 {
-					t.Error(f.Name, s.RwyA, p.Name, "décalé de", d)
+					t.Error(f.Name, s.RwyA, p.Name, "off by", d)
 				}
 			}
 		}
@@ -35,10 +35,10 @@ func TestEveryPoint(t *testing.T) {
 			} {
 				if q := parse(x, "Colt 1-1", nil, f); q.Point != p.Key || q.Intent != want {
 					bad++
-					t.Errorf("%s %q : point %q intention %q (%s)", f.Name, x, q.Point, q.Intent, strings.Join(keys, ", "))
+					t.Errorf("%s %q: point %q intent %q (%s)", f.Name, x, q.Point, q.Intent, strings.Join(keys, ", "))
 				}
 			}
 		}
 	}
-	t.Log(n, "points,", bad, "erreurs")
+	t.Log(n, "points,", bad, "errors")
 }

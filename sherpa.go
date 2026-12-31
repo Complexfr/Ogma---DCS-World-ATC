@@ -15,9 +15,9 @@ import (
 	"github.com/ebitengine/purego"
 )
 
-// Liaison directe avec l'API C de sherpa-onnx v2.0.4 (sans cgo).
-// Les structures suivent c-api.h de cette version exacte : toute mise à jour
-// de la bibliothèque impose de les revérifier (voir sherpa_test.go).
+// Direct binding to the sherpa-onnx v2.0.4 C API (without cgo). The structs follow
+// c-api.h of that exact version: any library update requires checking them again
+// (see sherpa_test.go).
 
 type cstr = *byte
 
@@ -111,7 +111,7 @@ type cTTSModel struct {
 	vits              cVits
 	numThreads, debug int32
 	provider          cstr
-	// Autres familles de modèles, inutilisées : remplies de zéros.
+	// Other model families, unused: filled with zeros.
 	others [352]byte
 }
 type cTTSConfig struct {
@@ -167,8 +167,8 @@ func loadSherpa(dir string) error {
 		}
 		var h uintptr
 		for _, n := range names {
-			// Chemin complet : Windows fournit parfois un onnxruntime.dll
-			// plus ancien dans System32, qu'il ne faut pas charger.
+			// Full path: Windows sometimes ships an older onnxruntime.dll in System32, which
+			// must not be loaded.
 			if h, sh.err = openLib(filepath.Join(dir, n)); sh.err != nil {
 				return
 			}
@@ -204,24 +204,24 @@ func goStr(p cstr) string {
 	return string(unsafe.Slice(p, n))
 }
 
-// Recognizer transcrit une phrase entière.
+// Recognizer transcribes a whole phrase.
 type Recognizer struct {
 	h     uintptr
 	mu    sync.Mutex
 	hot   bool
-	words string // mots attendus, séparés par des barres obliques
-	tune  Tune   // réglage sur la voix du joueur
+	words string // expected words, separated by slashes
+	tune  Tune   // tuning to the player's voice
 }
 
-// Expect donne les mots à favoriser : indicatif, terrains, points, phraséologie.
+// Expect gives the words to favour: callsign, airfields, points, phraseology.
 func (r *Recognizer) Expect(l []string) {
 	r.mu.Lock()
 	r.words = strings.Join(l, "/")
 	r.mu.Unlock()
 }
 
-// bpeVocab écrit le vocabulaire au format attendu par la bibliothèque, à partir
-// de tokens.txt : chaque morceau et son rang.
+// bpeVocab writes the vocabulary in the format the library expects, from
+// tokens.txt: each piece and its rank.
 func bpeVocab(dir string) (string, error) {
 	f := filepath.Join(dir, "bpe.vocab")
 	if _, err := os.Stat(f); err == nil {
@@ -252,7 +252,7 @@ func newTuned(dir string, threads int, blank float32) (*Recognizer, error) {
 	if _, err := os.Stat(filepath.Join(dir, "encoder.int8.onnx")); err == nil {
 		m.transducer = cTransducer{cs(filepath.Join(dir, "encoder.int8.onnx")), cs(filepath.Join(dir, "decoder.int8.onnx")), cs(filepath.Join(dir, "joiner.int8.onnx"))}
 		m.modelType = cs("nemo_transducer")
-		// Recherche élargie : elle permet de favoriser les mots attendus.
+		// Beam search: it makes it possible to favour the expected words.
 		if v, err := bpeVocab(dir); err == nil {
 			c.decoding, c.hotwordsScore = cs(benchDecoding), 1.5
 			c.maxActive, c.blankPenalty = benchActive, blank
@@ -270,7 +270,7 @@ func newTuned(dir string, threads int, blank float32) (*Recognizer, error) {
 	return &Recognizer{h: h, hot: hot}, nil
 }
 
-// Transcribe écoute le joueur, avec son réglage.
+// Transcribe listens to the player, with their tuning.
 func (r *Recognizer) Transcribe(pcm []float32, rate int) string {
 	return r.transcribe(r.tune.prepare(pcm, rate), rate)
 }
@@ -298,15 +298,15 @@ func (r *Recognizer) transcribe(pcm []float32, rate int) string {
 	defer sh.destroyResult(res)
 	x := goStr(res.text)
 	if len(x) < 8 && fillers[strings.Trim(strings.ToLower(x), " .,!?")] && steady(pcm) {
-		return "" // souffle du micro pris pour un mot
+		return "" // mic noise mistaken for a word
 	}
 	return x
 }
 
-// Synth est la voix de synthèse.
+// Synth is the synthetic voice.
 type Synth struct {
 	h  uintptr
-	fr *Synth // voix française, si elle est chargée
+	fr *Synth // French voice, if loaded
 	mu sync.Mutex
 }
 
@@ -332,7 +332,7 @@ func newSynthFile(dir, file string, threads int) (*Synth, error) {
 	return &Synth{h: h}, nil
 }
 
-// Speak dit un message affiché ; une voix négative est française.
+// Speak says a displayed message; a negative voice is French.
 func (s *Synth) Speak(text string, voice int, speed float32) ([]float32, int) {
 	if voice < 0 && s.fr != nil {
 		return s.fr.sayFr(text, -voice-1, speed)
@@ -372,7 +372,7 @@ var benchDecoding, benchActive, benchBlank = "greedy_search", int32(4), float32(
 
 var fillers = map[string]bool{"yeah": true, "uh": true, "um": true, "okay": true, "ok": true, "mm": true, "mhm": true, "hmm": true, "yes": true, "no": true, "oh": true, "so": true, "right": true, "i": true, "you": true, "thank you": true, "bye": true, "hey": true}
 
-// steady dit si le niveau sonore ne varie pas : personne n'a parlé.
+// steady tells whether the sound level does not vary: nobody spoke.
 func steady(a []float32) bool {
 	n := max(1, len(a)/20)
 	var l []float64

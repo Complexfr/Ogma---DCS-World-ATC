@@ -11,8 +11,8 @@ import (
 	"time"
 )
 
-// Plusieurs joueurs au même terrain, chacun avec son moteur, comme en mode
-// Partagé. La piste ne doit jamais être donnée à deux avions à la fois.
+// Several players at the same airfield, each with their own engine, as in Shared
+// mode. The runway must never be given to two aircraft at once.
 
 type player struct {
 	name string
@@ -33,7 +33,7 @@ func manyPilots(t *testing.T, seed int64, f *Airfield, n int, minutes float64) (
 		log = append(log, fmt.Sprintf("%5.0fs %s", now.Sub(time.Unix(1e9, 0)).Seconds(), s))
 	}
 	fault := func(s string) {
-		t.Errorf("graine %d, %s : %s\n   %s", seed, f.Name, s, strings.Join(log[max(0, len(log)-14):], "\n   "))
+		t.Errorf("seed %d, %s: %s\n   %s", seed, f.Name, s, strings.Join(log[max(0, len(log)-14):], "\n   "))
 	}
 	wd, wk := r.Float64()*360, r.Float64()*15
 	for i := 0; i < n; i++ {
@@ -74,14 +74,14 @@ func manyPilots(t *testing.T, seed int64, f *Airfield, n int, minutes float64) (
 					note(fmt.Sprintf("      %s %s piste %s L=%.2f d=%.2f c=%.0f agl=%.0f gs=%.0f sol=%v trk=%.0f", y.name, y.p.Phase, y.p.Rwy, f.Length/nm, d/nm, c, y.e.Tr.Own.agl(f), y.e.Tr.Own.GS, y.e.Tr.Own.Ground, y.e.Tr.Own.Trk))
 				}
 				if y.p.Phase == phTakeoff && y.e.Tr.Own.Ground && (o == nil || o.GS < 40) {
-					fault("piste donnée à " + x.name + " alors que " + y.name + " est autorisé à décoller")
+					fault("runway given to " + x.name + " alors que " + y.name + " is cleared for takeoff")
 				}
 				if o != nil && o.GS < 40 && y.p.Phase != phNew && !strings.Contains(s, "line up") {
-					fault("piste donnée à " + x.name + ", occupée par " + y.name + " " + y.p.Phase)
+					fault("runway given to " + x.name + ", occupied by " + y.name + " " + y.p.Phase)
 				}
 				if !strings.Contains(s, "cleared to land") {
 					if l, d := y.e.Tr.Own.Leg(f, x.p.Rwy); l == "final" && y.e.Tr.Own.eta(d) < 45 {
-						fault(fmt.Sprintf("%s autorisé devant %s en finale à %.1f milles", x.name, y.name, d/nm))
+						fault(fmt.Sprintf("%s cleared ahead of %s on a %.1f mile final", x.name, y.name, d/nm))
 					}
 				}
 			}
@@ -151,7 +151,7 @@ func manyPilots(t *testing.T, seed int64, f *Airfield, n int, minutes float64) (
 				p, q := on(x), on(y)
 				if p != nil && q != nil && p.Pos.Sub(q.Pos).Len() < 600 && math.Max(p.GS, q.GS) > 60 && x.p.Phase != phLineup && y.p.Phase != phLineup && x.p.Phase != phNew && y.p.Phase != phNew && !together[x.name+y.name] {
 					together[x.name+y.name] = true
-					fault(fmt.Sprintf("%s (%s) et %s (%s) ensemble sur la piste", x.name, x.p.Phase, y.name, y.p.Phase))
+					fault(fmt.Sprintf("%s (%s) and %s (%s) on the runway together", x.name, x.p.Phase, y.name, y.p.Phase))
 				}
 			}
 		}
@@ -177,8 +177,8 @@ func TestManyPilots(t *testing.T) {
 		a, b := manyPilots(t, int64(i), f, 2+i%5, 25)
 		land, dep = land+a, dep+b
 	}
-	t.Logf("%d atterrissages, %d départs", land, dep)
+	t.Logf("%d landings, %d departures", land, dep)
 	if land == 0 || dep == 0 {
-		t.Error("personne ne vole")
+		t.Error("nobody is flying")
 	}
 }

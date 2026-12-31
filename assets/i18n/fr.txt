@@ -1696,7 +1696,7 @@ Ouvre <b>Planches kneeboard</b>, coche les aérodromes voulus, puis écris : une
 Écrire de nouvelles planches remplace les anciennes. <b>Supprimer ces planches</b> les retire toutes. Ogma n'efface que ses propres planches, jamais les autres fichiers du kneeboard.
 Langue de la fenêtre
 La langue de la fenêtre
-La liste en haut de la fenêtre change la langue d'Ogma et de ce guide : français, anglais, allemand, espagnol ou chinois. Au premier lancement, Ogma prend celle de Windows, ou l'anglais si elle n'y est pas. L'ATC ne change pas : il parle anglais, ou français en option. Les phrases radio de ce guide restent donc en anglais.
+La liste en haut de la fenêtre change la langue d'Ogma et de ce guide : français, anglais, allemand, espagnol ou chinois. Au premier lancement, Ogma est en anglais. L'ATC ne change pas : il parle anglais, ou français en option. Les phrases radio de ce guide restent donc en anglais.
 Les traductions ont été faites par une IA, sans relecture par des personnes dont c'est la langue. Une phrase bizarre ? Signale-la sur <a href="https://github.com/Complexfr/Ogma---DCS-World-ATC/issues" target="_blank" rel="noopener">GitHub</a>.
 Caucase
 Syrie

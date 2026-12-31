@@ -22,11 +22,11 @@ import (
 	"golang.org/x/image/math/fixed"
 )
 
-// Planches kneeboard : une image par terrain dans Parties enregistrées\DCS\Kneeboard. DCS la
-// lit au chargement de la mission, il ne la rafraîchit pas en vol.
+// Kneeboard pages: one image per airfield in Saved Games\DCS\Kneeboard. DCS reads
+// it when the mission loads, it does not refresh it in flight.
 
 type boardRow struct {
-	kind byte // t titre, s section, r ligne, n note
+	kind byte // t title, s section, r row, n note
 	a, b string
 }
 
@@ -117,16 +117,16 @@ func (e *Engine) board() ([]byte, error) {
 	return b.Bytes(), err
 }
 
-// boardMax borne le nombre de planches écrites en une fois.
+// boardMax limits the number of pages written at once.
 const boardMax = 40
 
-// ogmaBoard reconnaît les planches de terrain écrites par Ogma : « Ogma.png » avant la
-// 0.36.0, puis « Ogma-01-batumi.png ». Rien d'autre dans ce dossier n'est à nous.
+// ogmaBoard recognises the airfield pages written by Ogma: "Ogma.png" before
+// 0.36.0, then "Ogma-01-batumi.png". Nothing else in this folder is ours.
 var ogmaBoard = regexp.MustCompile(`^Ogma(-\d\d-[a-z0-9-]+)?\.png$`)
 
 func boardDir(profile string) string { return filepath.Join(profile, "Kneeboard") }
 
-// boardName garde l'ordre choisi : DCS range les planches par nom de fichier.
+// boardName keeps the chosen order: DCS sorts pages by file name.
 func boardName(i int, f *Airfield) string {
 	var b strings.Builder
 	for _, r := range frPlainText.Replace(strings.ToLower(f.Name)) {
@@ -143,7 +143,7 @@ func boardName(i int, f *Airfield) string {
 	return fmt.Sprintf("Ogma-%02d-%s.png", i+1, n)
 }
 
-// boardsIn liste les planches de terrain d'Ogma dans un profil.
+// boardsIn lists Ogma's airfield pages in a profile.
 func boardsIn(profile string) (l []string) {
 	d, _ := os.ReadDir(boardDir(profile))
 	for _, x := range d {
@@ -154,7 +154,7 @@ func boardsIn(profile string) (l []string) {
 	return l
 }
 
-// removeBoards supprime ces planches, et elles seules.
+// removeBoards deletes these pages, and only these.
 func removeBoards(profile string, keep map[string]bool) (n int, err error) {
 	for _, x := range boardsIn(profile) {
 		if keep[x] {
@@ -169,7 +169,7 @@ func removeBoards(profile string, keep map[string]bool) (n int, err error) {
 	return n, err
 }
 
-// boardFields donne les terrains à dessiner : la liste choisie, sinon le terrain en cours.
+// boardFields returns the airfields to draw: the chosen list, otherwise the current airfield.
 func (a *App) boardFields(arg string) ([]*Airfield, error) {
 	if arg == "" {
 		return []*Airfield{a.e.F}, nil
@@ -194,8 +194,8 @@ func (a *App) boardFields(arg string) ([]*Airfield, error) {
 	return l, nil
 }
 
-// writeBoards écrit une planche par terrain dans chaque profil DCS où la liaison est
-// installée, à la place des planches de terrain qu'Ogma y avait mises.
+// writeBoards writes one page per airfield in each DCS profile where the link is
+// installed, replacing the airfield pages Ogma had put there.
 func (a *App) writeBoards(arg string) error {
 	var l []*Airfield
 	var err error
@@ -234,8 +234,8 @@ func writeBoards(l []*Airfield, profiles []string) error {
 	return nil
 }
 
-// clearBoards supprime les planches de terrain d'Ogma dans tous les profils, et celle des
-// codes militaires si on le demande.
+// clearBoards deletes Ogma's airfield pages in every profile, and the military
+// codes page if asked to.
 func (a *App) clearBoards(codes bool) error {
 	bad := false
 	for _, d := range dcsProfiles() {
@@ -253,7 +253,7 @@ func (a *App) clearBoards(codes bool) error {
 	return nil
 }
 
-// boardsView dit à la page ce qu'Ogma a mis dans le kneeboard.
+// boardsView tells the page what Ogma has put in the kneeboard.
 func boardsView() map[string]any {
 	files, codes := []string{}, false
 	for _, d := range dcsProfiles() {

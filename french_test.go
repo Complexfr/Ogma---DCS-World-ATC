@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-// Messages relevés pendant tous les essais : tout doit être traduit.
+// Messages collected during all the tests: everything must be translated.
 func TestFrenchCorpus(t *testing.T) {
 	b, err := os.ReadFile("testdata/messages.txt")
 	if err != nil {
@@ -18,21 +18,21 @@ func TestFrenchCorpus(t *testing.T) {
 	english := regexp.MustCompile(`(?i)\b(the|you|your|report|runway|cleared|miles?|feet|heading|turn|contact|north|east|not)\b`)
 	for _, l := range strings.Split(strings.TrimSpace(string(b)), "\n") {
 		fr := toFrench(l, "", func(s string) {
-			if s != "Sukhoi" { // type d'avion
-				t.Error("inconnu :", s)
+			if s != "Sukhoi" { // aircraft type
+				t.Error("unknown:", s)
 			}
 		})
 		if m := english.FindString(strings.ReplaceAll(strings.ToLower(fr), " contact ", "")); m != "" && m != "contact" {
-			t.Errorf("%q dans %q", m, fr)
+			t.Errorf("%q in %q", m, fr)
 		}
 	}
 }
 
-// Les formats écrits dans le code sont tous traduits, même ceux qu'aucun essai ne dit.
+// The formats written in the code are all translated, even those no test says.
 func TestFrenchFormats(t *testing.T) {
 	files, _ := filepath.Glob("*.go")
 	re := regexp.MustCompile(`(?:e\.say\(p, [^,]+, [^,]+, |pre \+?= |return |Sprintf\()"((?:[^"\\]|\\.)+)"`)
-	// Débuts de phrase complétés dans le code, vus entiers dans messages.txt.
+	// Sentence beginnings completed in the code, seen whole in messages.txt.
 	partial := map[string]bool{}
 	for _, x := range strings.Split("turn right heading|turn left heading|continue heading|vacate via|vacate|when ready|information|I L S not available runway|I L S|frequency|you are at the|departing|-hand circuit runway|runway|enter the control zone via|the field is at your|after departure turn  heading|turn  heading|wingm31n 2 miles in trail|zone%d|cleared to|contact", "|") {
 		partial[x] = true
@@ -40,7 +40,7 @@ func TestFrenchFormats(t *testing.T) {
 	for _, x := range []string{"flank", "beam", "drag", "group", "target", "case recovery", "case  recovery", "no published  for runway", "cap", "%.0f NM", "Impact à %d m de l'objectif ()", "à %d h", "le meilleur à %d m de l'objectif ()", "%d m en moyenne", "aucun porte-avions visible dans cette mission", "marshal on the  radial"} {
 		partial[x] = true
 	}
-	partial["holding point"], partial["squawk"] = true, true // suivi du code
+	partial["holding point"], partial["squawk"] = true, true // followed by the code
 	partial["bird condition"], partial["flight level"] = true, true
 	partial["%d hectopascals"], partial["when vacated"] = true, true
 	seen := map[string]bool{}
@@ -73,18 +73,18 @@ func TestFrenchFormats(t *testing.T) {
 	}
 }
 
-// Phrases françaises courantes : la bonne intention, et l'anglais inchangé.
+// Common French phrases: the right intent, and English unchanged.
 func TestFrenchIn(t *testing.T) {
-	frenchFile(t, "testdata/francais.txt", 1)
-	frenchFile(t, "testdata/francais-controle.txt", 0.8)
+	frenchFile(t, "testdata/french.txt", 1)
+	frenchFile(t, "testdata/french-control.txt", 0.8)
 	for _, l := range loadCases(t) {
 		if got := fromFrench(l.Text); got != l.Text {
-			t.Errorf("anglais modifié : %q -> %q", l.Text, got)
+			t.Errorf("English changed: %q -> %q", l.Text, got)
 		}
 	}
 }
 
-// frenchFile vérifie qu'au moins cette part des phrases est comprise.
+// frenchFile checks that at least this share of the phrases is understood.
 func frenchFile(t *testing.T, name string, want float64) {
 	b, _ := os.ReadFile(name)
 	n, bad := 0, 0
@@ -101,16 +101,16 @@ func frenchFile(t *testing.T, name string, want float64) {
 		n++
 		if !slices.Contains(strings.Split(c[1], "/"), q.Intent) || c[2] != "" && q.Runway != c[2] || q.Score < 0.55 {
 			bad++
-			t.Logf("%s\n   %q : %s %.2f piste %q", l, en, q.Intent, q.Score, q.Runway)
+			t.Logf("%s\n   %q: %s %.2f runway %q", l, en, q.Intent, q.Score, q.Runway)
 		}
 	}
-	t.Log(name, n-bad, "sur", n)
+	t.Log(name, n-bad, "of", n)
 	if float64(n-bad) < want*float64(n) {
-		t.Error("trop de phrases incomprises")
+		t.Error("too many phrases not understood")
 	}
 }
 
-// Le collationnement soufflé en français est compris comme l'anglais.
+// The readback prompted in French is understood like the English one.
 func TestFrenchProcedures(t *testing.T) {
 	r := newRig(t, "inbound")
 	r.e.French = true
@@ -155,13 +155,13 @@ func TestFrenchReadback(t *testing.T) {
 			}
 		}
 	}
-	t.Log(bad, "écarts sur", n)
+	t.Log(bad, "mismatches out of", n)
 	if bad*20 > n {
-		t.Error("trop d'écarts")
+		t.Error("too many mismatches")
 	}
 }
 
-// Chaque demande de confirmation se dit entièrement en français.
+// Every confirmation request is said entirely in French.
 func TestFrenchConfirm(t *testing.T) {
 	for in, s := range requestText {
 		if y, _ := frPart("confirm " + s); leftover.MatchString(y) || strings.Contains(y, s) && len(s) > 7 {

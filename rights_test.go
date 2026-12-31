@@ -12,7 +12,7 @@ func TestRights(t *testing.T) {
 	yes, no := true, false
 	now := time.Now()
 	if a.rightsView(now) != nil {
-		t.Error("témoin sans donnée")
+		t.Error("indicator without data")
 	}
 	if _, s, _ := a.dcsState(); s != "DCS connecté, sans ta position" {
 		t.Error(s)
@@ -31,12 +31,12 @@ func TestRights(t *testing.T) {
 	} {
 		a.rights = rights{}
 		if !a.onOverlay(exportMsg{K: "e", Own: c.own, Obj: c.obj}) || !a.onOverlay(exportMsg{K: "e", MP: c.mp, Host: c.host}) {
-			t.Fatal("message non traité")
+			t.Fatal("message not handled")
 		}
 		v := a.rightsView(time.Now())
 		if c.who == "" {
 			if v != nil {
-				t.Error("témoin en solo :", v)
+				t.Error("indicator in single player:", v)
 			}
 		} else if v == nil || v["who"] != c.who || !strings.Contains(v["note"].(string), c.note) || v["own"] != *c.own || v["obj"] != *c.obj {
 			t.Error(v, c.who, c.note)
@@ -45,7 +45,7 @@ func TestRights(t *testing.T) {
 			t.Error(s, c.state)
 		}
 		if a.rightsView(time.Now().Add(time.Minute)) != nil {
-			t.Error("témoin périmé affiché")
+			t.Error("stale indicator shown")
 		}
 	}
 }

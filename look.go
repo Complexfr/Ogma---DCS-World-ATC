@@ -6,8 +6,8 @@ import (
 	"time"
 )
 
-// Aérodrome dont on consulte les fréquences, dans la fenêtre d'Ogma et dans
-// celle de DCS. L'ATC, lui, suit toujours l'avion.
+// Airfield whose frequencies are being looked up, in the Ogma window and in the
+// DCS one. ATC itself always follows the aircraft.
 
 const (
 	lookDep  = "@depart"
@@ -19,8 +19,8 @@ type lookState struct {
 	at        time.Time
 }
 
-// lookTick retient le terrain de départ, le dernier où l'avion était au sol, et
-// le plus proche (verrou tenu).
+// lookTick keeps the departure airfield, the last one where the aircraft was on
+// the ground, and the nearest one (lock held).
 func (a *App) lookTick(now time.Time) {
 	s, o := &a.look, a.e.Tr.Own
 	if o == nil || now.Sub(s.at) < time.Second {
@@ -33,7 +33,7 @@ func (a *App) lookTick(now time.Time) {
 		return
 	}
 	s.near = f
-	if s.dep != nil && s.dep.Map != f.Map { // autre mission
+	if s.dep != nil && s.dep.Map != f.Map { // another mission
 		s.dep = nil
 	}
 	if o.Ground && d < 5000 {
@@ -41,8 +41,8 @@ func (a *App) lookTick(now time.Time) {
 	}
 }
 
-// depField est le terrain de départ : celui que l'avion a quitté, sinon celui
-// du plan de vol déposé.
+// depField is the departure airfield: the one the aircraft left, or else the one
+// in the filed flight plan.
 func (a *App) depField() *Airfield {
 	if a.look.dep != nil {
 		return a.look.dep
@@ -53,7 +53,7 @@ func (a *App) depField() *Airfield {
 	return nil
 }
 
-// lookF est le terrain consulté (verrou tenu).
+// lookF is the airfield being looked up (lock held).
 func (a *App) lookF() *Airfield {
 	f := a.e.F.main()
 	var x *Airfield
@@ -73,7 +73,7 @@ func (a *App) lookF() *Airfield {
 	return f
 }
 
-// lookView donne à l'interface le terrain consulté et ceux des choix automatiques.
+// lookView gives the interface the airfield being looked up and those of the automatic choices.
 func (a *App) lookView() map[string]string {
 	name := func(f *Airfield) string {
 		if f == nil {
@@ -88,7 +88,7 @@ func (a *App) lookView() map[string]string {
 	return map[string]string{"id": id, "sel": a.cfg.Look, "dep": name(a.depField()), "near": name(a.look.near)}
 }
 
-// lookName est l'en-tête des fréquences dans la fenêtre de DCS.
+// lookName is the header of the frequencies in the DCS window.
 func (a *App) lookName() string {
 	n := a.lookF().Name
 	switch {

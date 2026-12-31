@@ -38,7 +38,7 @@ var guideHTML []byte
 //go:embed assets/codes.html
 var authHTML []byte
 
-//go:embed assets/calibrage.html
+//go:embed assets/calibration.html
 var calibHTML []byte
 
 //go:embed assets/logo.svg
@@ -50,77 +50,77 @@ var replayHTML []byte
 //go:embed assets/debrief.html
 var debriefHTML []byte
 
-//go:embed assets/licences.txt
+//go:embed assets/licenses.txt
 var licences []byte
 
-// Config est enregistrée dans le dossier de données d'Ogma.
+// Config is saved in Ogma's data folder.
 type Config struct {
 	Callsign  string   `json:"callsign"`
 	Pilot     string   `json:"pilot"`
-	Source    string   `json:"source"` // "dcs" ou "sim"
+	Source    string   `json:"source"` // "dcs" or "sim"
 	PTT       PTT      `json:"ptt"`
 	JoyPTT    PTT      `json:"joyPtt"`
 	Mic       string   `json:"mic"`
 	Out       string   `json:"out"`
 	Volume    float64  `json:"volume"`
 	Radio     bool     `json:"radio"`
-	Model     string   `json:"model"` // "precis" ou "leger"
+	Model     string   `json:"model"` // "precis" or "leger"
 	Threads   int      `json:"threads"`
 	Speed     float64  `json:"speed"`
 	Runway    string   `json:"runway"`
-	InHg      bool     `json:"inhg,omitempty"` // avant la 0.33.0
-	Press     string   `json:"press"`          // unité de pression : "" les deux, "hpa" ou "inhg"
+	InHg      bool     `json:"inhg,omitempty"` // before 0.33.0
+	Press     string   `json:"press"`          // pressure unit: "" both, "hpa" or "inhg"
 	TacviewOn bool     `json:"tacviewOn"`
 	Tacview   string   `json:"tacview"`
 	TacviewPw string   `json:"tacviewPw"`
-	Field     string   `json:"field"`     // "Carte|Terrain", ou "" : le plus proche
-	Look      string   `json:"look"`      // fréquences consultées : "", "@depart", "@proche" ou « Carte|Terrain »
-	Boards    []string `json:"boards"`    // planches choisies, « Carte|Terrain »
-	RealFreq  bool     `json:"realFreq"`  // chaque position n'entend que sa fréquence
-	SrsKeys   bool     `json:"srsKeys"`   // reprendre les touches radio de SRS
-	KeepVoice bool     `json:"keepVoice"` // garder les derniers messages dits au micro
-	Lang      string   `json:"lang"`      // langue des positions civiles : "en" ou "fr"
-	UI        string   `json:"ui"`        // langue de la fenêtre, vide : celle de Windows
-	Moods     bool     `json:"moods"`     // contrôleurs au caractère varié
-	Subs      string   `json:"subs"`      // sous-titres dans DCS : "haut", "centre" ou "bas"
-	Copilot   string   `json:"copilot"`   // "", "collationne" ou "tout"
-	Missions  bool     `json:"missions"`  // missions proposées à la radio
-	AIOrders  bool     `json:"aiOrders"`  // commander les avions IA de la mission
-	Presets   bool     `json:"presets"`   // canaux de l'avion chez les militaires
-	Awacs     string   `json:"awacs"`     // indicatif de l'AWACS, vide : celui de la mission
-	Trainer   bool     `json:"trainer"`   // entraîneur missile
-	Tune      Tune     `json:"tune"`      // réglage sur ta voix
-	Coach     bool     `json:"coach"`     // instructeur, bilan parlé après le vol
-	Transit   bool     `json:"transit"`   // rappel du calage à la transition
-	Slips     bool     `json:"slips"`     // erreurs du contrôleur, vite corrigées
-	Panel     string   `json:"panel"`     // touche de la fenêtre dans DCS, vide : pas de fenêtre
-	WithDCS   bool     `json:"withDcs"`   // démarrer Ogma avec DCS
-	Slots     bool     `json:"slots"`     // créneaux entre joueurs
-	Relief    bool     `json:"relief"`    // relève des contrôleurs
-	Range     bool     `json:"range"`     // portée radio réaliste, relief compris
-	Auth      Auth     `json:"auth"`      // authentification militaire
-	SubsOff   bool     `json:"subsOff"`   // sous-titres coupés
-	Phone     bool     `json:"phone"`     // accès depuis un téléphone du réseau
+	Field     string   `json:"field"`     // "Map|Airfield", or "": the nearest
+	Look      string   `json:"look"`      // frequencies looked up: "", "@depart", "@proche" or "Map|Airfield"
+	Boards    []string `json:"boards"`    // chosen kneeboard pages, "Map|Airfield"
+	RealFreq  bool     `json:"realFreq"`  // each position only hears its own frequency
+	SrsKeys   bool     `json:"srsKeys"`   // use the SRS radio keys
+	KeepVoice bool     `json:"keepVoice"` // keep the last messages spoken into the microphone
+	Lang      string   `json:"lang"`      // language of civil positions: "en" or "fr"
+	UI        string   `json:"ui"`        // window language; empty in settings from older versions: the Windows one
+	Moods     bool     `json:"moods"`     // controllers with varied personalities
+	Subs      string   `json:"subs"`      // subtitles in DCS: "haut", "centre" or "bas"
+	Copilot   string   `json:"copilot"`   // "", "collationne" or "tout"
+	Missions  bool     `json:"missions"`  // missions offered over the radio
+	AIOrders  bool     `json:"aiOrders"`  // command the mission's AI aircraft
+	Presets   bool     `json:"presets"`   // aircraft preset channels at military fields
+	Awacs     string   `json:"awacs"`     // AWACS callsign, empty: the mission's
+	Trainer   bool     `json:"trainer"`   // missile trainer
+	Tune      Tune     `json:"tune"`      // tuning to your voice
+	Coach     bool     `json:"coach"`     // instructor, spoken debrief after the flight
+	Transit   bool     `json:"transit"`   // altimeter reminder at transition
+	Slips     bool     `json:"slips"`     // controller mistakes, quickly corrected
+	Panel     string   `json:"panel"`     // key for the window in DCS, empty: no window
+	WithDCS   bool     `json:"withDcs"`   // start Ogma with DCS
+	Slots     bool     `json:"slots"`     // slots between players
+	Relief    bool     `json:"relief"`    // controller handover
+	Range     bool     `json:"range"`     // realistic radio range, terrain included
+	Auth      Auth     `json:"auth"`      // military authentication
+	SubsOff   bool     `json:"subsOff"`   // subtitles off
+	Phone     bool     `json:"phone"`     // access from a phone on the network
 	PhoneKey  string   `json:"phoneKey"`
-	SubsSize  string   `json:"subsSize"`  // "petit", "moyen" ou "grand"
-	SubsMe    bool     `json:"subsMe"`    // montrer aussi ce qu'Ogma a compris
-	Shared    bool     `json:"shared"`    // ATC pour tout le serveur SRS
-	SrsManual bool     `json:"srsManual"` // adresse écrite à la main
-	SrsAddr   string   `json:"srsAddr"`   // serveur SRS du mode Partagé
-	Group     bool     `json:"group"`     // avec Shared : entre amis, sans voix sur SRS
-	GroupCode string   `json:"groupCode"` // code commun aux amis
-	GroupAddr string   `json:"groupAddr"` // autre serveur SRS de relais, facultatif
-	Surprise  bool     `json:"surprise"`  // imprévus en vol, coupés par défaut
-	Often     int      `json:"often"`     // minutes entre deux imprévus, en moyenne
-	Chatter   bool     `json:"chatter"`   // entendre l'ATC parler aux autres avions
-	PlanDest  string   `json:"planDest"`  // plan de vol : terrain de destination
-	PlanLevel int      `json:"planLevel"` // niveau demandé, en pieds
-	Areas     bool     `json:"areas"`     // tenir compte des zones de la mission
-	Welcomed  bool     `json:"welcomed"`  // assistant de premier lancement vu
-	Learn     bool     `json:"learn"`     // retenir les phrases mal comprises
-	Common    bool     `json:"common"`    // liste commune, relue chaque jour
-	Updates   bool     `json:"updates"`   // chercher une nouvelle version chaque jour
-	School    bool     `json:"school"`    // souffler la prochaine phrase
+	SubsSize  string   `json:"subsSize"`  // "petit", "moyen" or "grand"
+	SubsMe    bool     `json:"subsMe"`    // also show what Ogma understood
+	Shared    bool     `json:"shared"`    // ATC for the whole SRS server
+	SrsManual bool     `json:"srsManual"` // address typed by hand
+	SrsAddr   string   `json:"srsAddr"`   // SRS server for "Shared" mode
+	Group     bool     `json:"group"`     // with Shared: with friends, no voice on SRS
+	GroupCode string   `json:"groupCode"` // code shared by the friends
+	GroupAddr string   `json:"groupAddr"` // other SRS server used as relay, optional
+	Surprise  bool     `json:"surprise"`  // in-flight surprises, off by default
+	Often     int      `json:"often"`     // minutes between two surprises, on average
+	Chatter   bool     `json:"chatter"`   // hear ATC talk to the other aircraft
+	PlanDest  string   `json:"planDest"`  // flight plan: destination airfield
+	PlanLevel int      `json:"planLevel"` // requested level, in feet
+	Areas     bool     `json:"areas"`     // take the mission's zones into account
+	Welcomed  bool     `json:"welcomed"`  // first-run wizard seen
+	Learn     bool     `json:"learn"`     // remember misunderstood phrases
+	Common    bool     `json:"common"`    // shared list, read again every day
+	Updates   bool     `json:"updates"`   // check for a new version every day
+	School    bool     `json:"school"`    // prompt the next phrase
 }
 
 type entry struct {
@@ -129,36 +129,36 @@ type entry struct {
 	Text string `json:"text"`
 	Time string `json:"time"`
 	Note string `json:"note,omitempty"`
-	Lost string `json:"lost,omitempty"` // message que personne n'a entendu
+	Lost string `json:"lost,omitempty"` // message nobody heard
 
-	Score int      `json:"score,omitempty"` // note de phraséologie sur 10
+	Score int      `json:"score,omitempty"` // phraseology score out of 10
 	Tips  []string `json:"tips,omitempty"`
 }
 
 type App struct {
 	look    lookState
-	panel   panelState // fenêtre dans DCS
+	panel   panelState // window in DCS
 	lb      *Logbook
 	squad   *Squad
 	camp    *Campaign
 	cards   cardCast
 	leg     leg
-	miz     mizMade // dernière mission créée
-	seen    string  // dernière version dont les nouveautés ont été vues
-	awacs   string  // indicatif de l'AWACS dans la mission
+	miz     mizMade // last mission created
+	seen    string  // last version whose news were seen
+	awacs   string  // AWACS callsign in the mission
 	awacsAt time.Time
 	srsKick chan struct{}
-	srsJoin bool   // attend que SRS soit connecté
-	srsAt   string // serveur où SRS est connecté
+	srsJoin bool   // waiting for SRS to be connected
+	srsAt   string // server SRS is connected to
 	presets presetBook
 	dtcKey  string
 	dtcCh   [][]float64
 	crew    crewState
 	ia      iaState
-	threats map[string]*threat // missiles qui viennent vers toi
+	threats map[string]*threat // missiles coming at you
 	phone   phoneServer
-	book    *Book  // scores au champ de tir
-	fire    firing // munitions en l'air
+	book    *Book  // range scores
+	fire    firing // munitions in the air
 	mu      sync.Mutex
 	dir     string
 	cfg     Config
@@ -170,83 +170,83 @@ type App struct {
 
 	mic              *Mic
 	micErr           string
-	voiceOK          string // "absente", "téléchargement", "chargement", "prête", ou erreur
+	voiceOK          string // "absente", "téléchargement", "chargement", "prête", or an error
 	busy             bool
 	dl               map[string]any
 	rec              *Recognizer
 	syn              *Synth
 	recName          string
 	recTune          Tune
-	tuning, tuneText string            // réglage sur la voix : avancement, résultat
-	online           *release          // version plus récente publiée
-	upErr            string            // pourquoi la mise à jour a échoué
-	areas            map[int]exportMsg // zones de la mission, par numéro
-	areaEnd          bool              // liste complète reçue
+	tuning, tuneText string            // tuning to the voice: progress, result
+	online           *release          // newer version published
+	upErr            string            // why the update failed
+	areas            map[int]exportMsg // mission zones, by number
+	areaEnd          bool              // full list received
 	areaAt           time.Time
 	areaSaid         string
-	looked           bool    // recherche faite au moins une fois
-	upPart           float64 // part téléchargée de la mise à jour, 0 au repos
+	looked           bool    // checked at least once
+	upPart           float64 // downloaded fraction of the update, 0 when idle
 	talking          bool
 	calib            map[int]calibResult
-	calibRec         int    // phrase du calibrage en cours de lecture, à partir de 1
-	txRadio          int    // radio en émission, 0 : toutes, -1 : aucune
-	rxSvc            string // position ATC en train de parler
-	capture          string // "key", "joy" ou ""
+	calibRec         int    // calibration phrase being read, starting at 1
+	txRadio          int    // radio transmitting, 0: all, -1: none
+	rxSvc            string // ATC position currently talking
+	capture          string // "key", "joy" or ""
 	pttName, joyName string
 
-	overlayAt, chatAt time.Time // dernier signe du script d'affichage, dernier message du chat
+	overlayAt, chatAt time.Time // last sign of life from the overlay script, last chat message
 	overlayOK         bool
-	sh                *Shared  // nil en mode Solo
-	aboard            []string // autres joueurs du même avion, d'après DCS
-	ownID             string   // identifiant de l'avion du joueur dans DCS
-	run               *Run     // exercice noté
-	fl                *Flight  // séance en cours, pour le débriefing
+	sh                *Shared  // nil in Solo mode
+	aboard            []string // other players in the same aircraft, according to DCS
+	ownID             string   // ID of the player's aircraft in DCS
+	run               *Run     // scored exercise
+	fl                *Flight  // current session, for the debrief
 	coach             coachState
 	control           controlState
 	plans             planBook
-	planSeen          map[string]string // plans annoncés par chaque Ogma
-	ends              []time.Time       // fins des derniers messages de l'ATC
-	wait              *waiting          // consigne à répéter
-	tips              []string          // conseils sur le dernier message
+	planSeen          map[string]string // plans announced by each Ogma
+	ends              []time.Time       // end times of the last ATC messages
+	wait              *waiting          // instruction to repeat
+	tips              []string          // tips on the last message
 	tipsAt            time.Time
-	atisAsk           bool // ATIS demandé d'un clic
+	atisAsk           bool // ATIS requested with a click
 	atisSaid          string
 	hint              Hint
 	hintAt            time.Time
-	chatID            string // joueur à qui répondre dans le chat
+	chatID            string // player to answer in the chat
 
 	lastOwn, lastDCS, lastWorld time.Time
 	rights                      rights
 	worldOK, ownDenied          bool
-	paused                      bool // DCS tourne mais n'envoie plus rien
-	called                      bool // terrain choisi à la radio, prioritaire sur le réglage
+	paused                      bool // DCS is running but no longer sends anything
+	called                      bool // airfield chosen over the radio, takes priority over the setting
 	shown                       *Airfield
 	recd                        recorder
 	defects                     []defect
-	player                      string // pseudo lu dans DCS ou Tacview
+	player                      string // player name read from DCS or Tacview
 	radios                      []cockpitRadio
-	radiosAt                    time.Time // dernière lecture des radios du cockpit
-	plane                       string    // type d'avion annoncé par DCS
+	radiosAt                    time.Time // last time the cockpit radios were read
+	plane                       string    // aircraft type reported by DCS
 	radioLog                    string
 	radioLogAt                  time.Time
-	radioSrc                    string    // "DCS" ou "SRS"
-	luaRadios                   time.Time // dernières radios reçues du cockpit
+	radioSrc                    string    // "DCS" or "SRS"
+	luaRadios                   time.Time // last radios received from the cockpit
 	raw                         [][]float64
-	linkV, devices              int // version de la liaison, appareils radio muets
+	linkV, devices              int // link version, radio sets that report nothing
 	srsPort                     int
 	srs                         []srsProfile
 	srsDir                      string
 	missed                      time.Time
-	heardNote                   string // pourquoi le dernier message n'a pas été reçu
+	heardNote                   string // why the last message was not received
 	heardAt                     time.Time
-	last                        attempt // ta dernière émission, pour le diagnostic
+	last                        attempt // your last transmission, for diagnostics
 	soundErr                    string
 	dcsLive, dcsRunning, hooked bool
-	tacLive                     bool // position reçue du Tacview de ce PC
+	tacLive                     bool // position received from this PC's Tacview
 	lastTacSeen                 time.Time
 	tacStatus                   string
 	tacLogged                   string
-	groundWind                  bool // vent au sol donné par la mission
+	groundWind                  bool // surface wind given by the mission
 	tacStop                     chan struct{}
 	lastTac                     time.Time
 	epoch                       int
@@ -254,29 +254,30 @@ type App struct {
 
 type speech struct {
 	p     *Pilot
-	who   string // station qui parle, pour les sous-titres
+	who   string // station talking, for the subtitles
 	text  string
 	epoch int
-	by    string    // membre de l'équipe, hors ATC
-	radio bool      // émis à la radio par le copilote
-	from  *groupMsg // dit par l'Ogma d'un ami
+	by    string    // crew member, not ATC
+	radio bool      // transmitted on the radio by the copilot
+	from  *groupMsg // said by a friend's Ogma
 	mine  bool
 }
 
 func defaults() Config {
-	return Config{Callsign: "Colt 1-1", RealFreq: true, SrsKeys: true, Source: "sim", PTT: PTT{Key: 0x13}, Volume: 0.8, Radio: true, Chatter: true, Often: 20, Moods: true, Range: true, Coach: true, Slips: true, Transit: true, Relief: true, Slots: true, Panel: "Ctrl+Shift+o", Missions: true, Presets: true, Areas: true, Learn: true, Common: true, Updates: true, Model: "precis", Speed: 1.1, Subs: "haut", SrsAddr: "127.0.0.1:5002", SubsSize: "moyen", SubsMe: true, Threads: min(4, max(2, runtime.NumCPU()/3))}
+	return Config{Callsign: "Colt 1-1", RealFreq: true, SrsKeys: true, Source: "sim", PTT: PTT{Key: 0x13}, Volume: 0.8, Radio: true, Chatter: true, Often: 20, Moods: true, Range: true, Coach: true, Slips: true, Transit: true, Relief: true, Slots: true, Panel: "Ctrl+Shift+o", Missions: true, Presets: true, Areas: true, Learn: true, Common: true, Updates: true, Model: "precis", UI: "en", Speed: 1.1, Subs: "haut", SrsAddr: "127.0.0.1:5002", SubsSize: "moyen", SubsMe: true, Threads: min(4, max(2, runtime.NumCPU()/3))}
 }
 
 func (a *App) load() {
 	a.cfg = defaults()
 	if b, err := os.ReadFile(filepath.Join(a.dir, "config.json")); err == nil {
-		a.cfg.Welcomed = true // déjà utilisé avant l'assistant
+		a.cfg.Welcomed = true // already used before the wizard existed
+		a.cfg.UI = ""         // settings without a language keep the Windows one
 		json.Unmarshal(b, &a.cfg)
 	}
 	a.apply()
 }
 
-// apply transmet les réglages au moteur (verrou tenu).
+// apply passes the settings to the engine (lock held).
 func (a *App) apply() {
 	a.cfg.Callsign = strings.Join(strings.Fields(strings.ReplaceAll(a.cfg.Callsign, "|", " ")), " ")
 	if a.cfg.Callsign == "" {
@@ -288,7 +289,7 @@ func (a *App) apply() {
 	if a.cfg.Lang != "fr" {
 		a.cfg.Lang = "en"
 	}
-	if a.cfg.Subs == "non" { // versions précédentes
+	if a.cfg.Subs == "non" { // previous versions
 		a.cfg.Subs, a.cfg.SubsOff = "haut", true
 	}
 	if a.cfg.Subs != "bas" && a.cfg.Subs != "centre" {
@@ -322,7 +323,7 @@ func (a *App) apply() {
 	a.cfg.Awacs = awacsWord(a.cfg.Awacs)
 	a.setAwacs()
 	a.setBook()
-	a.e.Range = a.cfg.Range && (!a.cfg.Shared || a.cfg.Group) // en Partagé, SRS règle la portée
+	a.e.Range = a.cfg.Range && (!a.cfg.Shared || a.cfg.Group) // in "Shared" mode, SRS handles the range
 	if a.e.Auth = a.cfg.Auth; a.e.Auth.On {
 		if n, err := a.e.Auth.normal(); err == nil {
 			a.e.Auth = n
@@ -363,7 +364,7 @@ func (a *App) apply() {
 	if n := radioName(name); len(n) > 2 {
 		p.Names = append(p.Names, n)
 	}
-	if a.cfg.PTT.Joy > 0 { // réglage des versions précédentes
+	if a.cfg.PTT.Joy > 0 { // setting from previous versions
 		a.cfg.JoyPTT, a.cfg.PTT = a.cfg.PTT, PTT{}
 	}
 	a.pttName, a.joyName = keyName(a.cfg.PTT), keyName(a.cfg.JoyPTT)
@@ -372,7 +373,7 @@ func (a *App) apply() {
 func (a *App) save() {
 	b, _ := json.MarshalIndent(a.cfg, "", "  ")
 	if err := replaceFile(filepath.Join(a.dir, "config.json"), b); err != nil {
-		log.Print("config : ", err)
+		log.Print("config: ", err)
 	}
 }
 
@@ -395,7 +396,7 @@ func (a *App) logLine(who, text, note string) {
 	log.Printf("%s : %s %s", who, text, note)
 }
 
-// reset recommence une séance (changement de source ou bouton).
+// reset starts a new session (source change or button).
 func (a *App) reset() {
 	old := a.e
 	a.epoch++
@@ -403,7 +404,7 @@ func (a *App) reset() {
 	a.saveFlight()
 	a.fl, a.wait, a.ends, a.coach = nil, nil, nil, coachState{}
 	a.control.asks = nil
-	if f := a.plans.Mine; f != nil { // le même plan ressert
+	if f := a.plans.Mine; f != nil { // the same plan is used again
 		f.Told, f.Active, f.Closed = false, "", ""
 	}
 	a.e = newEngine(old.F)
@@ -415,6 +416,7 @@ func (a *App) reset() {
 }
 
 func newApp(dir string) *App {
+	migrateData(dir)
 	loadLocal(filepath.Join(dir, "procedures.txt"))
 	a := &App{dir: dir, e: newEngine(batumi), sim: newSim(batumi), srsPort: 7082, srsKick: make(chan struct{}, 1), txRadio: -1, speech: make(chan speech, 20), voiceOK: "absente", tacStatus: "désactivé"}
 	a.book = loadBook(dir)
@@ -430,10 +432,10 @@ func newApp(dir string) *App {
 	}
 	a.e.Out = func(p *Pilot, text string) {
 		if a.standby() {
-			return // un autre Ogma contrôle
+			return // another Ogma controls
 		}
 		if a.propose(nil, a.e, p, text) {
-			return // une personne tient cette position
+			return // a person holds this position
 		}
 		a.emit(p, text)
 	}
@@ -445,7 +447,7 @@ func newApp(dir string) *App {
 	}
 	a.e.Grade = func(p *Pilot, g Grade) {
 		if a.crew.quiet {
-			return // phrase du copilote
+			return // copilot phrase
 		}
 		a.graded(g)
 		if r := a.run; r != nil && !r.over {
@@ -456,7 +458,7 @@ func newApp(dir string) *App {
 		if !a.crew.quiet {
 			a.last.missed = true
 		}
-		f, err := os.OpenFile(filepath.Join(a.dir, "phrases-incomprises.jsonl"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
+		f, err := os.OpenFile(dataPath(a.dir, "not-understood.jsonl"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
 		if err != nil {
 			return
 		}
@@ -476,13 +478,13 @@ func newApp(dir string) *App {
 	return a
 }
 
-// emit fait entendre un message de l'ATC au joueur de ce PC (verrou tenu).
+// emit plays an ATC message to the player on this PC (lock held).
 func (a *App) emit(p *Pilot, text string) {
 	a.last.answer = time.Now()
-	if a.sh != nil && a.sh.grp != nil { // les amis sur la même fréquence l'entendent aussi
+	if a.sh != nil && a.sh.grp != nil { // friends on the same frequency hear it too
 		a.sh.groupSay(a.sh.hostSeat(), p, text)
 	}
-	if !a.alone() { // l'hôte entend l'ATC par SRS, comme les autres
+	if !a.alone() { // the host hears ATC through SRS, like the others
 		svc := p.Svc
 		if svc == "" {
 			svc = svcTower
@@ -508,7 +510,7 @@ func (a *App) emit(p *Pilot, text string) {
 		svc = svcTower
 	}
 	who := a.e.shown(p, svc)
-	if a.syn == nil { // sans les voix, le sous-titre suffit
+	if a.syn == nil { // without the voices, the subtitle is enough
 		a.subtitle(who, text, 'a', readTime(text))
 		p.lastAt = a.e.Now()
 		a.spoke(p)
@@ -526,19 +528,19 @@ func (a *App) hear(text, note string) {
 	a.hearOn(text, note, l, on)
 }
 
-// hearOn traite un message émis sur ces fréquences ; on est faux quand elles ne
-// comptent pas.
+// hearOn handles a message transmitted on these frequencies; on is false when they
+// do not matter.
 func (a *App) hearOn(text, note string, tuned []float64, on bool) {
 	a.hearVoice(text, note, tuned, on, nil)
 }
 
-// hearVoice fait de même avec les mesures de la voix, si le message est parlé.
+// hearVoice does the same with the voice measurements, if the message is spoken.
 func (a *App) hearVoice(text, note string, tuned []float64, on bool, m *voiceMeta) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.add("moi", text, note)
 	if m == nil {
-		a.last = attempt{press: time.Now()} // message écrit
+		a.last = attempt{press: time.Now()} // written message
 	}
 	a.last.heard = text
 	defer func() {
@@ -560,7 +562,7 @@ func (a *App) hearVoice(text, note string, tuned []float64, on bool, m *voiceMet
 	a.transmit(text, tuned, on)
 }
 
-// transmit donne un message à la position qui écoute (verrou tenu).
+// transmit gives a message to the position listening (lock held).
 func (a *App) transmit(text string, tuned []float64, on bool) {
 	if a.follower() {
 		if why := a.sh.toLead(text, tuned, on); why != "" {
@@ -602,15 +604,15 @@ func (a *App) transmit(text string, tuned []float64, on bool) {
 	if len(tuned) > 0 && why != "" && a.onAtis(tuned) {
 		why = "l'ATIS est un enregistrement, il n'écoute pas"
 	}
-	if why != "" { // silence radio, comme en vrai : seule la fenêtre le dit
+	if why != "" { // radio silence, as in real life: only the window says so
 		a.log[len(a.log)-1].Lost = why
 		a.heardNote, a.heardAt = why, time.Now()
 		a.subtitle("", "Non reçu : "+why, 'r', 6*time.Second)
-		log.Print("non reçu : ", why)
+		log.Print("not received: ", why)
 	}
 }
 
-// own renvoie le pilote sans changer l'indicatif qu'il emploie.
+// own returns the pilot without changing the callsign they use.
 func (a *App) own() *Pilot {
 	if p := a.e.Pilots["own"]; p != nil {
 		return p
@@ -618,13 +620,13 @@ func (a *App) own() *Pilot {
 	return a.e.Pilot("own", a.cfg.Callsign)
 }
 
-// cockpit dit si les radios de l'avion sont lisibles en ce moment.
+// cockpit tells whether the aircraft's radios can be read right now.
 func (a *App) cockpit() bool {
 	return a.cfg.Source == "dcs" && len(a.radios) > 0 && time.Since(a.radiosAt) < 5*time.Second
 }
 
-// tuned donne les fréquences sur lesquelles tu émets. on est faux quand le
-// contrôle des fréquences est inactif ou impossible (verrou tenu).
+// tuned returns the frequencies you transmit on. on is false when frequency
+// checking is off or impossible (lock held).
 func (a *App) tuned() (l []float64, on bool) {
 	if !a.cfg.RealFreq {
 		return nil, false
@@ -637,12 +639,12 @@ func (a *App) tuned() (l []float64, on bool) {
 		}
 		return l, true
 	}
-	return nil, false // radios inconnues : toutes les positions entendent
+	return nil, false // radios unknown: every position hears
 }
 
-// keyRadio donne les fréquences d'une touche. radio est le rang de la radio,
-// ou 0 pour les touches d'Ogma, qui émettent sur toutes. why explique pourquoi
-// personne ne peut entendre (verrou tenu).
+// keyRadio returns the frequencies of a key. radio is the radio's number, or 0 for
+// Ogma's keys, which transmit on all of them. why explains why nobody can hear
+// (lock held).
 func (a *App) keyRadio(radio int) (l []float64, on bool, why string) {
 	if l, on = a.tuned(); !on {
 		return
@@ -675,7 +677,7 @@ func (a *App) keyRadio(radio int) (l []float64, on bool, why string) {
 	return
 }
 
-// logRadios note les radios dans le journal quand elles changent.
+// logRadios writes the radios to the log when they change.
 func (a *App) logRadios() {
 	src, why := a.radioState()
 	s := fmt.Sprintf("%s ; liaison %d ; %s%s", a.plane, a.linkV, src, why)
@@ -687,11 +689,11 @@ func (a *App) logRadios() {
 	}
 	if s != a.radioLog && time.Since(a.radioLogAt) > 5*time.Second {
 		a.radioLog, a.radioLogAt = s, time.Now()
-		log.Print("radios : ", s)
+		log.Print("radios: ", s)
 	}
 }
 
-// srsProfile donne le profil SRS valable pour l'avion (verrou tenu).
+// srsProfile returns the SRS profile that applies to the aircraft (lock held).
 func (a *App) srsProfile() *srsProfile {
 	if !a.cfg.SrsKeys {
 		return nil
@@ -703,7 +705,7 @@ func (a *App) srsProfile() *srsProfile {
 	return profileFor(a.srs, plane)
 }
 
-// watchSRS relit les réglages de SRS quand ils changent.
+// watchSRS reads the SRS settings again when they change.
 func (a *App) watchSRS() {
 	var seen time.Time
 	was := ""
@@ -721,7 +723,7 @@ func (a *App) watchSRS() {
 					a.mu.Unlock()
 					for _, p := range l {
 						for _, b := range p.Binds {
-							log.Printf("SRS, profil %s, radio %d : %s", p.Name, b.Radio, b.label())
+							log.Printf("SRS, profile %s, radio %d: %s", p.Name, b.Radio, b.label())
 						}
 					}
 				}
@@ -731,7 +733,7 @@ func (a *App) watchSRS() {
 	}
 }
 
-// reaches dit si un message d'une position arrive dans ton casque.
+// reaches tells whether a message from a position gets to your headset.
 func (a *App) reaches(p *Pilot) bool {
 	tuned, on := a.tuned()
 	if !on || p.Svc == "" {
@@ -745,9 +747,9 @@ func (a *App) reaches(p *Pilot) bool {
 	return false
 }
 
-// ---- Boucles ----------------------------------------------------------------
+// ---- Loops ------------------------------------------------------------------
 
-// put range la position d'un avion ou d'un navire (verrou tenu).
+// put stores the position of an aircraft or a ship (lock held).
 func (a *App) put(o Obs, now time.Time, ship bool) {
 	if ship {
 		a.e.Tr.PutShip(o, now)
@@ -768,11 +770,11 @@ func (a *App) onExport(m exportMsg) {
 	now := time.Now()
 	a.lastDCS = now
 	if !a.dcsLive {
-		// Première donnée depuis le lancement ou une coupure : DCS prend la main
-		// sur le simulateur. Un retour manuel au simulateur reste possible ensuite.
+		// First data since startup or a dropout: DCS takes over from the simulator. Going
+		// back to the simulator by hand remains possible afterwards.
 		a.dcsLive = true
 		if a.paused {
-			a.paused = false // simple reprise : la séance continue
+			a.paused = false // just resuming: the session continues
 		} else {
 			if a.cfg.Source != "dcs" {
 				a.cfg.Source = "dcs"
@@ -810,7 +812,7 @@ func (a *App) onExport(m exportMsg) {
 			me.ID = "x" + m.ID
 			a.sh.put(me, now, false)
 		}
-		// Le vent exporté est celui à l'avion : on ne le retient qu'à basse altitude.
+		// The exported wind is the one at the aircraft: it is only used at low altitude.
 		a.staleWeather(now)
 		a.stalePresets(now)
 		a.staleAwacs(now)
@@ -843,7 +845,7 @@ func (a *App) onExport(m exportMsg) {
 			a.put(o, now, true)
 		}
 		if now.Sub(a.lastTac) < 5*time.Second {
-			return // Tacview prioritaire : évite les doublons
+			return // Tacview takes priority: avoids duplicates
 		}
 		for _, o := range l {
 			a.put(o, now, false)
@@ -893,17 +895,17 @@ func (a *App) startTacview() {
 		defer a.mu.Unlock()
 		if a.tacStop == stop && a.tacStatus != s {
 			a.tacStatus = s
-			if s != "connexion…" && s != a.tacLogged { // un échec répété toutes les 3 s ne s'écrit qu'une fois
+			if s != "connexion…" && s != a.tacLogged { // a failure repeated every 3 s is only logged once
 				a.tacLogged = s
-				log.Print("Tacview : ", s)
+				log.Print("Tacview: ", s)
 			}
 		}
 	})
 }
 
-// localTac dit si le flux du Tacview local est utile (verrou tenu) : la liaison
-// Ogma est muette et ton avion est dans le flux. Il prend alors la main sur le
-// simulateur, une fois par connexion.
+// localTac tells whether the local Tacview stream is useful (lock held): the Ogma
+// link is silent and your aircraft is in the stream. It then takes over from the
+// simulator, once per connection.
 func (a *App) localTac(l []Obs, author string) bool {
 	if a.dcsLive {
 		return false
@@ -930,7 +932,7 @@ func (a *App) localTac(l []Obs, author string) bool {
 	return true
 }
 
-// setPlayer retient le pseudo du joueur, accepté comme indicatif.
+// setPlayer keeps the player's name, accepted as a callsign.
 func (a *App) setPlayer(name string) {
 	if name == "" || name == a.player {
 		return
@@ -944,7 +946,7 @@ func (a *App) setPlayer(name string) {
 	}
 }
 
-// teach met à jour la phrase soufflée, dans la fenêtre et dans le jeu.
+// teach updates the prompted phrase, in the window and in the game.
 func (a *App) teach(now time.Time) {
 	h := Hint{}
 	if a.cfg.School {
@@ -954,14 +956,14 @@ func (a *App) teach(now time.Time) {
 		a.hintAt = now
 	}
 	a.hint = h
-	// Dans le jeu : une fois par étape, après le message de l'ATC.
+	// In the game: once per step, after the ATC message.
 	if h.Say != "" && !a.hintAt.IsZero() && now.Sub(a.hintAt) > time.Second && a.rxSvc == "" && len(a.speech) == 0 && !a.talking {
 		a.hintAt = time.Time{}
 		a.subtitle("", a.subTr("À dire : "+h.Say), 'g', 9*time.Second)
 	}
 }
 
-// readTime est le temps qu'il faut pour lire un message.
+// readTime is the time it takes to read a message.
 func readTime(s string) time.Duration {
 	return 3*time.Second + time.Duration(len(s))*70*time.Millisecond
 }
@@ -1035,7 +1037,7 @@ func (a *App) ticks() {
 
 const dcsTimeout = 5 * time.Second
 
-// watchDCS regarde si le jeu tourne et si la liaison est installée.
+// watchDCS checks whether the game is running and the link is installed.
 func (a *App) watchDCS() {
 	for {
 		run, hook := dcsRunning(), false
@@ -1053,7 +1055,7 @@ func (a *App) watchDCS() {
 	}
 }
 
-// dcsState résume la liaison : couleur du voyant, état et explication.
+// dcsState summarises the link: indicator colour, state and explanation.
 func (a *App) dcsState() (color, text, help string) {
 	switch {
 	case a.dcsLive && a.ownDenied:
@@ -1091,7 +1093,7 @@ func (a *App) speakLoop() {
 		if m := s.from; m != nil {
 			voice, mood = m.Voice, m.Mood
 		}
-		if s.p == nil && s.from == nil && isFrench(s.text) { // phrase du guide
+		if s.p == nil && s.from == nil && isFrench(s.text) { // guide phrase
 			voice = -2
 		}
 		if s.by != "" {
@@ -1131,7 +1133,7 @@ func (a *App) speakLoop() {
 			a.add("info", "Son : "+err.Error(), "")
 		}
 		a.rxSvc = ""
-		// Le délai de collationnement part de la fin du message.
+		// The readback delay starts at the end of the message.
 		if s.p != nil {
 			s.p.lastAt = time.Now()
 			if s.epoch == a.epoch {
@@ -1144,7 +1146,7 @@ func (a *App) speakLoop() {
 	}
 }
 
-// listen fait entendre une phrase du guide, dite comme un pilote.
+// listen plays a phrase from the guide, spoken like a pilot.
 func (a *App) listen(text string) error {
 	a.mu.Lock()
 	ok, epoch := a.syn != nil, a.epoch
@@ -1165,7 +1167,7 @@ func (a *App) listen(text string) error {
 
 func (a *App) pttLoop() {
 	down, sending := false, false
-	last := 1 // dernière radio choisie par une touche SRS
+	last := 1 // last radio selected by an SRS key
 	var tuned []float64
 	var check, over bool
 	var press time.Time
@@ -1199,11 +1201,11 @@ func (a *App) pttLoop() {
 				a.talking = true
 				press, over = time.Now(), a.rxSvc != "" && a.rxSvc != "bord"
 				a.last = attempt{press: press}
-			} else { // personne à l'écoute : rien n'est enregistré
+			} else { // nobody listening: nothing is recorded
 				a.last = attempt{press: time.Now(), why: why}
 				a.heardNote, a.heardAt = why, time.Now()
 				a.subtitle("", "Non reçu : "+why, 'r', 6*time.Second)
-				log.Print("émission sans destinataire : ", why)
+				log.Print("transmission with no recipient: ", why)
 			}
 			a.mu.Unlock()
 			if sending {
@@ -1217,7 +1219,7 @@ func (a *App) pttLoop() {
 		if !sending {
 			continue
 		}
-		time.Sleep(120 * time.Millisecond) // fin du dernier mot
+		time.Sleep(120 * time.Millisecond) // end of the last word
 		pcm := m.Stop()
 		if len(pcm) < micRate*7/10 || rec == nil {
 			a.mu.Lock()
@@ -1264,7 +1266,7 @@ func (a *App) openMic() {
 	a.mu.Unlock()
 }
 
-// voicePacks liste les paquets utiles à une reconnaissance.
+// voicePacks lists the packs a speech recognition model needs.
 func voicePacks(model string) []string {
 	l := []string{"lib", "tts", model}
 	if model == "francais" {
@@ -1273,12 +1275,12 @@ func voicePacks(model string) []string {
 	return l
 }
 
-// frenchOn : le français attend sa voix, sauf quand Ogma ne fait qu'écrire (verrou tenu).
+// frenchOn: French waits for its voice, except when Ogma only writes (lock held).
 func (a *App) frenchOn() bool {
 	return a.cfg.Lang == "fr" && (a.syn == nil || a.syn.fr != nil && a.recName == "francais")
 }
 
-// voices télécharge si demandé, puis charge les modèles.
+// voices downloads if asked to, then loads the models.
 func (a *App) voices(download bool) {
 	a.mu.Lock()
 	if a.busy {
@@ -1327,7 +1329,7 @@ func (a *App) voices(download bool) {
 			a.mu.Unlock()
 		})
 		if err == errReplaced && k == "precis" {
-			log.Print("modèles : « Précise » remplacé en ligne, passage à « Légère »")
+			log.Print("models: \"Accurate\" replaced online, switching to \"Light\"")
 			a.mu.Lock()
 			a.cfg.Model, a.busy, a.dl = "leger", false, nil
 			a.save()
@@ -1338,7 +1340,7 @@ func (a *App) voices(download bool) {
 		}
 		if err != nil {
 			set("erreur : " + err.Error())
-			log.Print("modèles : ", err)
+			log.Print("models: ", err)
 			return
 		}
 		base += p.Size
@@ -1385,7 +1387,7 @@ func (a *App) voices(download bool) {
 		a.rec.Expect(a.e.Words())
 		a.mu.Unlock()
 		if old != nil {
-			old.mu.Lock() // attend la fin d'une transcription en cours
+			old.mu.Lock() // waits for a transcription in progress to finish
 			h := old.h
 			time.AfterFunc(5*time.Second, func() { sh.destroyRec(h) })
 			old.mu.Unlock()
@@ -1398,7 +1400,7 @@ func (a *App) voices(download bool) {
 	set("prête")
 }
 
-// exit est remplacé par l'icône, qui doit disparaître proprement.
+// exit is replaced by the tray icon, which must disappear cleanly.
 var exit = func() { os.Exit(0) }
 
 // ---- Interface ----------------------------------------------------------------
@@ -1451,7 +1453,7 @@ func (a *App) state(since int) map[string]any {
 		"tac": a.tacView(), "shut": a.e.shutView(), "arr": arr, "dep": dep, "wind": trim(a.e.windText()), "qnh": trim(a.e.qnhText()), "trans": a.e.transView(), "rights": a.rightsView(time.Now()), "wx": trim(a.e.wxText()), "source": a.cfg.Source, "field": fieldView(a.e, a.e.F, p), "look": a.lookView(), "radio": a.radioView(), "defects": len(a.defects), "learned": learned.count(), "diag": a.diagnose(time.Now())}
 }
 
-// radioView décrit ce qu'entend et ce qu'émet ta radio, pour l'interface.
+// radioView describes what your radio hears and transmits, for the interface.
 func (a *App) radioView() map[string]any {
 	tuned, on := a.tuned()
 	svcs := []string{}
@@ -1471,7 +1473,7 @@ func (a *App) radioView() map[string]any {
 	type rv struct {
 		Name  string `json:"name"`
 		Freq  string `json:"freq"`
-		Heard string `json:"heard"` // station à l'écoute
+		Heard string `json:"heard"` // station listening
 		Key   string `json:"key"`
 		Dev   int    `json:"dev"`
 		Rx    bool   `json:"rx"`
@@ -1526,7 +1528,7 @@ func (a *App) radioView() map[string]any {
 	return map[string]any{"tx": a.txRadio, "planeName": planeName(plane), "src": src, "why": why, "age": age, "link": a.linkV, "raw": raw, "on": on, "cockpit": a.cockpit(), "tuned": mhz(tuned), "heardBy": svcs, "note": note, "player": name, "plane": plane, "radios": list, "presets": a.e.channelList(), "presetSrc": a.presets.Src, "srs": len(a.srs) > 0, "profile": prof, "keys": keys}
 }
 
-// fieldChanged annonce un changement de terrain (verrou tenu).
+// fieldChanged announces a change of airfield (lock held).
 func (a *App) fieldChanged() {
 	f := a.e.F
 	if f == a.shown {
@@ -1543,8 +1545,8 @@ func (a *App) fieldChanged() {
 	a.add("info", fmt.Sprintf("Terrain : %s (%s). Sol %s, tour %s, approche %s.%s", f.Name, f.Map, f.FreqText(svcGround), f.FreqText(svcTower), f.FreqText(svcApproach), routeInfo(f)), "")
 }
 
-// fieldView décrit le terrain actif pour la carte de l'interface.
-// pathView est la route donnée par l'ATC : itinéraire au sol ou cap en vol.
+// fieldView describes the active airfield for the interface map. pathView is the
+// route given by ATC: taxi route on the ground or heading in flight.
 func (a *App) pathView() map[string]any {
 	e := a.e
 	p, o := e.Pilots["own"], e.Tr.Own
@@ -1575,7 +1577,7 @@ func (a *App) pathView() map[string]any {
 	return map[string]any{"l": l, "fields": near}
 }
 
-// lookField montre un autre terrain sans toucher à celui que suit l'ATC.
+// lookField shows another airfield without touching the one ATC follows.
 func (a *App) lookField(id string) map[string]any {
 	m, n, _ := strings.Cut(id, "|")
 	f := fieldNamed(m, n)
@@ -1603,7 +1605,7 @@ func (a *App) lookField(id string) map[string]any {
 	return v
 }
 
-// navText résume les balises du terrain.
+// navText summarises the airfield's beacons.
 func (f *Airfield) navText() string {
 	var l []string
 	for _, k := range [][2]string{{"t", "TACAN "}, {"v", "VOR "}, {"n", "NDB "}} {
@@ -1646,7 +1648,7 @@ func fieldView(e *Engine, f *Airfield, p *Pilot) map[string]any {
 
 const voicesKept = 60
 
-// keepVoice garde les derniers messages du micro sur ce PC, si l'option est cochée.
+// keepVoice keeps the last microphone messages on this PC, if the option is ticked.
 func (a *App) keepVoice(pcm []float32, text string) {
 	a.mu.Lock()
 	on := a.cfg.KeepVoice
@@ -1662,7 +1664,7 @@ func (a *App) keepVoice(pcm []float32, text string) {
 	os.WriteFile(filepath.Join(d, n+".wav"), wav(pcm, micRate), 0o644)
 	os.WriteFile(filepath.Join(d, n+".txt"), []byte(text), 0o644)
 	l, _ := filepath.Glob(filepath.Join(d, "*.wav"))
-	for i := 0; i < len(l)-voicesKept; i++ { // Glob trie par nom, donc par date
+	for i := 0; i < len(l)-voicesKept; i++ { // Glob sorts by name, hence by date
 		os.Remove(l[i])
 		os.Remove(strings.TrimSuffix(l[i], ".wav") + ".txt")
 	}
@@ -1712,21 +1714,21 @@ func (a *App) setup() map[string]any {
 	return map[string]any{"config": a.cfg, "in": in, "out": out, "profiles": prof, "download": size, "fields": list, "dir": a.dir}
 }
 
-// under agit sous verrou, et le rend même si f plante : net/http rattrape les
-// plantages d'une page, et un verrou gardé figerait tout Ogma.
+// under runs f under the lock, and releases it even if f panics: net/http recovers
+// from a page's panics, and a lock never released would freeze all of Ogma.
 func (a *App) under(f func()) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	f()
 }
 
-// locked lit une valeur sous verrou, avec la même garantie.
+// locked reads a value under the lock, with the same guarantee.
 func locked[T any](a *App, f func() T) (v T) {
 	a.under(func() { v = f() })
 	return
 }
 
-// setConfig applique les réglages reçus de la fenêtre et rend les anciens et les nouveaux.
+// setConfig applies the settings received from the window and returns the old and new ones.
 func (a *App) setConfig(raw []byte) (old, n Config, err error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -1735,7 +1737,7 @@ func (a *App) setConfig(raw []byte) (old, n Config, err error) {
 		a.cfg = old
 		return old, old, err
 	}
-	a.cfg.Tune, a.cfg.Auth = old.Tune, old.Auth // réglés sur leurs propres pages
+	a.cfg.Tune, a.cfg.Auth = old.Tune, old.Auth // set on their own pages
 	if a.cfg.Field != old.Field {
 		a.called, a.cfg.Runway = false, ""
 	}
@@ -2003,7 +2005,7 @@ func (a *App) command(body []byte) error {
 
 func (a *App) serve(l net.Listener) {
 	mux := http.NewServeMux()
-	// Seule la page d'Ogma peut parler au programme.
+	// Only Ogma's own page may talk to the program.
 	guard := func(h http.HandlerFunc) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
 			if r.Host != uiAddr || r.Header.Get("Origin") != "" && r.Header.Get("Origin") != "http://"+uiAddr {
@@ -2171,7 +2173,7 @@ func (a *App) serve(l net.Listener) {
 	mux.HandleFunc("GET /api/partage/fichier", guard(func(w http.ResponseWriter, r *http.Request) {
 		b, _ := json.MarshalIndent(a.shareAll().keep(picked(r)), "", " ")
 		w.Header().Set("Content-Type", "application/json")
-		w.Header().Set("Content-Disposition", `attachment; filename="Ogma-reglages.json"`)
+		w.Header().Set("Content-Disposition", `attachment; filename="Ogma-settings.json"`)
 		w.Write(b)
 	}))
 	mux.HandleFunc("POST /api/partage", guard(func(w http.ResponseWriter, r *http.Request) {
@@ -2267,11 +2269,11 @@ func (a *App) serve(l net.Listener) {
 }
 
 func main() {
-	noWin := flag.Bool("sans-fenetre", false, "ne pas ouvrir l'interface")
-	dir := flag.String("donnees", dataDir(), "dossier de données")
-	after := flag.Bool("apres-maj", false, "relance après une mise à jour")
-	quiet := flag.Bool("avec-dcs", false, "lancé par DCS : pas de fenêtre")
-	redo := flag.Bool("rejouer", false, "rejoue les vols enregistrés avec cette version, puis s'arrête")
+	noWin := flag.Bool("sans-fenetre", false, "do not open the window")
+	dir := flag.String("donnees", dataDir(), "data folder")
+	after := flag.Bool("apres-maj", false, "restart after an update")
+	quiet := flag.Bool("avec-dcs", false, "started by DCS: no window")
+	redo := flag.Bool("rejouer", false, "replay the recorded flights with this version, then exit")
 	flag.Parse()
 	if *redo {
 		log.SetOutput(io.Discard)
@@ -2280,7 +2282,7 @@ func main() {
 	}
 	url := "http://" + uiAddr + "/"
 	l, err := net.Listen("tcp4", uiAddr)
-	for i := 0; err != nil && *after && i < 40; i++ { // l'ancienne version se ferme
+	for i := 0; err != nil && *after && i < 40; i++ { // the old version is closing
 		time.Sleep(250 * time.Millisecond)
 		l, err = net.Listen("tcp4", uiAddr)
 	}
@@ -2288,7 +2290,7 @@ func main() {
 		return
 	}
 	if err != nil {
-		// Ogma tourne sans doute déjà : on lui demande d'afficher sa fenêtre.
+		// Ogma is probably already running: ask it to show its window.
 		c := http.Client{Timeout: 3 * time.Second}
 		if r, e := c.Post(url+"api/cmd", "application/json", strings.NewReader(`{"cmd":"show"}`)); e == nil && r.StatusCode == 200 {
 			return
@@ -2296,7 +2298,7 @@ func main() {
 		fatalBox("Le port local 47810 est déjà utilisé par un autre programme.")
 		return
 	}
-	// Mise à jour déposée pendant qu'Ogma était fermé.
+	// Update dropped in while Ogma was closed.
 	if !*after && updateReady() {
 		l.Close()
 		if applyUpdate() == nil {
@@ -2317,7 +2319,7 @@ func main() {
 	log.Print("Ogma ", version)
 	a := newApp(*dir)
 	if _, err := listenExport(a.onExport); err != nil {
-		log.Print("UDP : ", err)
+		log.Print("UDP: ", err)
 		a.add("info", "Liaison avec DCS impossible : le port local 47811 n'est pas disponible. Ferme le programme qui l'utilise, puis relance Ogma.", "")
 	}
 	refreshHooks(a.cfg.WithDCS)
@@ -2344,9 +2346,9 @@ func main() {
 	if !*noWin && !*quiet {
 		go showUI(*dir)
 	}
-	// Fermer la fenêtre n'arrête pas Ogma : il reste près de l'horloge.
+	// Closing the window does not stop Ogma: it stays next to the clock.
 	if err := runTray(a); err != nil {
-		log.Print("icône : ", err)
+		log.Print("icon: ", err)
 	}
 	select {}
 }

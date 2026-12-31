@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// Vol du 24/12 : l'approche transfère à la tour, qui renvoyait à l'approche.
+// Flight of 24/12: approach handed off to tower, which sent the pilot back to approach.
 func TestHandoffs(t *testing.T) {
 	r := fly(t, batumi, "", "far")
 	say := func(f float64, s string) string {
@@ -17,19 +17,19 @@ func TestHandoffs(t *testing.T) {
 	}
 	say(131.0, "Batumi Tower, Colt 1-1, request vectors")
 	r.want("contact Batumi Approach on 131.4")
-	say(131.4, "Batumi Approach, Colt 1-1, good day") // la demande a suivi
+	say(131.4, "Batumi Approach, Colt 1-1, good day") // the request carried over
 	r.want("radar contact, vectors")
-	r.until(600, "passage à la tour", r.said("contact Batumi Tower on 131.0"))
+	r.until(600, "handoff to tower", r.said("contact Batumi Tower on 131.0"))
 	n := len(r.out)
 	r.run(50)
 	for _, s := range r.out[n:] {
 		if strings.Contains(s, "contact Batumi Tower") {
-			t.Error("transfert répété trop tôt :", s)
+			t.Error("handoff repeated too early:", s)
 		}
 	}
 	back := func(s string) {
 		if strings.Contains(s, "Approach on") || s == "" {
-			t.Error("renvoyé ou muet :", s)
+			t.Error("sent back or silent:", s)
 		}
 	}
 	back(say(131.0, "Batumi Tower, Colt 1-1, good day, request visual approach final runway 13"))
@@ -39,18 +39,18 @@ func TestHandoffs(t *testing.T) {
 	for _, s := range r.out[n:] {
 		t.Log(s)
 	}
-	// Vraie raison : après une remise de gaz, le pilote redemande un guidage.
+	// Genuine reason: after a go-around, the pilot asks for vectors again.
 	say(131.0, "Colt 1-1 going around")
 	r.want("go around")
 	r.now = r.now.Add(40 * time.Second)
 	say(131.0, "Colt 1-1 request vectors")
 	r.want("contact Batumi Approach")
 
-	// Sol vers tour, puis tour vers sol.
+	// Ground to tower, then tower to ground.
 	r = fly(t, batumi, "", "parking")
 	say(131.2, "Batumi Ground, Colt 1-1, request taxi")
 	r.want("contact Batumi Tower")
-	r.until(300, "arrêt", func() bool { return r.stopped() && len(r.s.Own.q) == 0 })
+	r.until(300, "stop", func() bool { return r.stopped() && len(r.s.Own.q) == 0 })
 	for _, s := range []string{"Batumi Tower, Colt 1-1, good day", "Colt 1-1 request taxi"} {
 		if x := say(131.0, s); strings.Contains(x, "contact") || x == "" {
 			t.Error(s, "->", x)

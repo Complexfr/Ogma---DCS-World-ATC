@@ -24,15 +24,15 @@ import (
 	"golang.org/x/image/math/fixed"
 )
 
-// Authentification militaire, d'après l'ACP 125 (public) : « AUTHENTICATE », puis
-// « I AUTHENTICATE » dans les 30 secondes, nouveau défi si la réponse est fausse,
-// station ignorée après trois échecs, défi possible dans les deux sens. Les codes
-// sont inventés sur ce PC et servent au jeu seulement.
+// Military authentication, from ACP 125 (public): "AUTHENTICATE", then "I
+// AUTHENTICATE" within 30 seconds, new challenge if the answer is wrong, station
+// ignored after three failures, challenge possible both ways. The codes are made
+// up on this PC and are for the game only.
 
 const (
-	authTable  = "table"  // deux lettres, réponse lue dans la table
-	authRamrod = "ramrod" // deux chiffres, réponse en deux lettres du mot
-	authWord   = "mot"    // mot de passe et réponse
+	authTable  = "table"  // two letters, answer read from the table
+	authRamrod = "ramrod" // two digits, answer in two letters of the word
+	authWord   = "mot"    // password and reply
 
 	authWait  = 30 * time.Second
 	authGood  = time.Hour
@@ -40,28 +40,28 @@ const (
 	authTries = 3
 )
 
-// Auth est ce que le joueur remplit sur la page Authentification.
+// Auth is what the player fills in on the Authentication page.
 type Auth struct {
 	On     bool   `json:"on"`
 	Mode   string `json:"mode"`
-	Rule   string `json:"rule"`   // "dessous" ou "droite" : lettre à répondre
-	Table  string `json:"table"`  // une rangée par ligne
-	Ramrod string `json:"ramrod"` // dix lettres différentes : 1 2 3 4 5 6 7 8 9 0
-	Sign   string `json:"sign"`   // mot dit par la station
-	Reply  string `json:"reply"`  // réponse attendue
+	Rule   string `json:"rule"`   // "dessous" (below) or "droite" (right): letter to answer
+	Table  string `json:"table"`  // one row per line
+	Ramrod string `json:"ramrod"` // ten different letters: 1 2 3 4 5 6 7 8 9 0
+	Sign   string `json:"sign"`   // word said by the station
+	Reply  string `json:"reply"`  // expected reply
 }
 
-// authState suit les défis d'un joueur, station par station.
+// authState tracks a player's challenges, station by station.
 type authState struct {
-	ok   map[string]time.Time // identifiée depuis
-	mute map[string]time.Time // ignorée jusque-là
+	ok   map[string]time.Time // identified since
+	mute map[string]time.Time // ignored until
 	wait *challenge
 }
 
 type challenge struct {
 	p      *Pilot
 	key    string
-	want   string // lettres, ou mot de passe
+	want   string // letters, or password
 	tries  int
 	resume func()
 }
@@ -99,8 +99,8 @@ func authText(s string) string {
 	return strings.TrimSpace(reNotWord.ReplaceAllString(reNoMark.Replace(strings.ToLower(s)), " "))
 }
 
-// letters relève les lettres épelées. want guide l'oreille : un mot proche de la
-// lettre attendue est accepté s'il n'est pas une autre lettre.
+// letters extracts the spelled letters. want guides the ear: a word close to the
+// expected letter is accepted if it is not another letter.
 func letters(t, want string) string {
 	if loc := reAuth.FindStringIndex(t); loc != nil {
 		t = t[loc[1]:]
@@ -113,7 +113,7 @@ func letters(t, want string) string {
 			continue
 		}
 		if len(x) == 1 && x[0] >= 'a' && (len(w) <= 3 || i >= len(w)-2) {
-			o += strings.ToUpper(x) // écrit au clavier
+			o += strings.ToUpper(x) // typed on the keyboard
 			continue
 		}
 		if k := len(o); k < len(want) && len(x) > 2 {
@@ -125,7 +125,7 @@ func letters(t, want string) string {
 	return o
 }
 
-// normal nettoie ce que le joueur a écrit et dit ce qui manque.
+// normal cleans up what the player wrote and says what is missing.
 func (a Auth) normal() (Auth, error) {
 	keep := func(s string) string {
 		return strings.Map(func(r rune) rune {
@@ -198,7 +198,7 @@ var ramrods = strings.Fields("BLACKHORSE BACKGROUND DUPLICATES IMPORTANCE WORKPL
 
 var signs = strings.Fields("thunder flash granite harbor lantern copper saddle winter falcon marble anchor timber desert silver hammer canyon ribbon planet garden castle")
 
-// newAuth tire des codes au hasard, en gardant les choix du joueur.
+// newAuth draws random codes, keeping the player's choices.
 func newAuth(a Auth) Auth {
 	var rows []string
 	for range 25 {
@@ -217,7 +217,7 @@ func newAuth(a Auth) Auth {
 	return a
 }
 
-// answer lit la réponse à un défi ; vide si les codes ne permettent pas de répondre.
+// answer reads the answer to a challenge; empty if the codes cannot provide one.
 func (a Auth) answer(ch string) string {
 	switch a.Mode {
 	case authTable:
@@ -250,7 +250,7 @@ func (a Auth) answer(ch string) string {
 	return ""
 }
 
-// challenge tire un défi ; said est ce que la station dit.
+// challenge draws a challenge; said is what the station says.
 func (a Auth) challenge() (ch, said string) {
 	switch a.Mode {
 	case authTable:
@@ -273,7 +273,7 @@ func title(s string) string {
 	return strings.ToUpper(s[:1]) + s[1:]
 }
 
-// saidAs est la forme parlée d'une réponse.
+// saidAs is the spoken form of an answer.
 func (a Auth) saidAs(ans string) string {
 	if a.Mode == authWord {
 		return title(ans)
@@ -281,13 +281,13 @@ func (a Auth) saidAs(ans string) string {
 	return spell(ans)
 }
 
-// example montre un échange, pour la page.
+// example shows an exchange, for the page.
 func (a Auth) example() (ask, reply string) {
 	ch, said := a.challenge()
 	return "authenticate " + said, "I authenticate " + a.saidAs(a.answer(ch))
 }
 
-// match compare la réponse du pilote à celle attendue.
+// match compares the pilot's answer with the expected one.
 func (a Auth) match(t, want string) bool {
 	if a.Mode == authWord {
 		if loc := reAuth.FindStringIndex(t); loc != nil {
@@ -308,7 +308,7 @@ func (a Auth) match(t, want string) bool {
 	return l != "" && strings.HasSuffix(l, want)
 }
 
-// asked lit un défi lancé par le pilote.
+// asked reads a challenge issued by the pilot.
 func (a Auth) asked(t string) string {
 	loc := reAuth.FindStringIndex(t)
 	if loc == nil || reAuthMe.MatchString(t) {
@@ -348,8 +348,8 @@ func authKey(svc string) string {
 	return ""
 }
 
-// authHear passe avant la demande : vrai si le message est entièrement traité.
-// why explique un silence. again reprend la demande une fois le pilote identifié.
+// authHear runs before the request: true if the message is fully handled. why
+// explains a silence. again resumes the request once the pilot is identified.
 func (e *Engine) authHear(p *Pilot, svc, raw, intent string, again func()) (done bool, why string) {
 	key := authKey(svc)
 	if key == "" || !e.Auth.On {
@@ -385,7 +385,7 @@ func (e *Engine) authHear(p *Pilot, svc, raw, intent string, again func()) (done
 			n := p.lastAt
 			p.pre = "authentication correct, "
 			w.resume()
-			if p.pre != "" && p.lastAt.Equal(n) { // la demande n'appelait pas de réponse
+			if p.pre != "" && p.lastAt.Equal(n) { // the request did not call for a reply
 				p.pre = ""
 				e.say(p, "", "", "authentication correct")
 			}
@@ -431,7 +431,7 @@ func (e *Engine) authFail(p *Pilot, pre string) {
 	e.authAsk(p, w.key, pre, w.tries, w.resume)
 }
 
-// authTick relance un défi resté sans réponse 30 secondes.
+// authTick repeats a challenge left unanswered for 30 seconds.
 func (e *Engine) authTick() {
 	w := e.auth.wait
 	switch {
@@ -443,7 +443,7 @@ func (e *Engine) authTick() {
 	}
 }
 
-// ---- Page et planche ---------------------------------------------------------
+// ---- Page and kneeboard ---------------------------------------------------------
 
 func (a *App) authView() map[string]any {
 	c := a.cfg.Auth
@@ -460,7 +460,7 @@ func (a *App) authView() map[string]any {
 	return v
 }
 
-// setAuth enregistre les codes ; incomplets, ils sont gardés mais coupés.
+// setAuth saves the codes; if incomplete, they are kept but turned off.
 func (a *App) setAuth(c Auth) error {
 	n, err := c.normal()
 	on := n.On
@@ -483,7 +483,7 @@ func authBoardPath(profile string) string {
 	return filepath.Join(profile, "Kneeboard", "Ogma-codes.png")
 }
 
-// board dessine les codes en cours pour le kneeboard.
+// board draws the current codes for the kneeboard.
 func (c Auth) board() ([]byte, error) {
 	const W, H = 768, 1024
 	face := func(b []byte, size float64) font.Face {

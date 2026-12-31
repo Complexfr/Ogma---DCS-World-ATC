@@ -10,9 +10,9 @@ import (
 	"time"
 )
 
-// Écran de contrôleur : une personne tient une ou plusieurs positions, Ogma
-// garde les autres. Sur une position tenue, Ogma n'émet plus : ce qu'il aurait
-// dit devient une proposition, à dire soi-même sur SRS ou à faire dire.
+// Controller screen: a person holds one or more positions, Ogma keeps the others.
+// On a held position, Ogma no longer transmits: what it would have said becomes a
+// suggestion, to say yourself on SRS or have Ogma say.
 
 //go:embed assets/control.html
 var controlHTML []byte
@@ -20,7 +20,7 @@ var controlHTML []byte
 type proposal struct {
 	id   int
 	at   time.Time
-	key  string // joueur : "own" ou sa place
+	key  string // player: "own" or their seat
 	x    *seat
 	e    *Engine
 	p    *Pilot
@@ -31,7 +31,7 @@ type proposal struct {
 type controlState struct {
 	n     int
 	asks  []*proposal
-	delay int // secondes avant qu'Ogma parle à ta place, 0 : jamais
+	delay int // seconds before Ogma speaks for you, 0: never
 }
 
 const askLife = 3 * time.Minute
@@ -48,12 +48,12 @@ func pilotSvc(p *Pilot) string {
 	return svcTower
 }
 
-// controls dit si une position au moins est tenue ici (verrou tenu).
+// controls says whether at least one position is held here (lock held).
 func (a *App) controls() bool { return a.e.Air != nil && len(a.e.Air.held) > 0 }
 
 func (e *Engine) isHeld(svc string) bool { return e.Air != nil && e.Air.held[seatKey(e, svc)] }
 
-// propose garde le message si une personne tient la position (verrou tenu).
+// propose keeps the message if a person holds the position (lock held).
 func (a *App) propose(x *seat, e *Engine, p *Pilot, text string) bool {
 	svc := pilotSvc(p)
 	if !e.isHeld(svc) {
@@ -72,9 +72,9 @@ func (a *App) propose(x *seat, e *Engine, p *Pilot, text string) bool {
 	return true
 }
 
-// utter fait dire un message par la voix d'Ogma, sans repasser par l'écran.
+// utter has a message spoken by Ogma's voice, without going through the screen again.
 func (a *App) utter(x *seat, p *Pilot, svc, text string) {
-	if p.Svc != svc && p.Svc != "" { // il a changé de fréquence depuis
+	if p.Svc != svc && p.Svc != "" { // they have changed frequency since
 		q := *p
 		q.Svc = svc
 		p = &q
@@ -86,8 +86,8 @@ func (a *App) utter(x *seat, p *Pilot, svc, text string) {
 	a.emit(p, text)
 }
 
-// controlTick oublie les propositions anciennes et répond à la place du
-// contrôleur s'il l'a demandé (verrou tenu).
+// controlTick forgets old suggestions and answers for the controller if they asked
+// for it (lock held).
 func (a *App) controlTick(now time.Time) {
 	c := &a.control
 	for _, k := range slices.Clone(c.asks) {
@@ -105,9 +105,8 @@ func (c *controlState) drop(id int) {
 	c.asks = slices.DeleteFunc(c.asks, func(k *proposal) bool { return k.id == id })
 }
 
-// controlSaid reconnaît la voix du contrôleur sur une position qu'il tient :
-// elle n'est pas un message de pilote. La proposition qu'il vient de dire
-// disparaît (verrou tenu).
+// controlSaid recognises the controller's voice on a position they hold: it is not
+// a pilot message. The suggestion they have just spoken disappears (lock held).
 func (a *App) controlSaid(text string, l []float64) bool {
 	if !a.controls() {
 		return false
@@ -154,7 +153,7 @@ func (a *App) controlSaid(text string, l []float64) bool {
 	return true
 }
 
-// orders sont les phrases toutes prêtes de l'écran. %s : la piste.
+// orders are the screen's ready-made phrases. %s: the runway.
 var orders = []struct{ key, name, text, kind, phase string }{
 	{"taxi", "Rouler", "taxi to holding point runway %s", "taxi", phTaxi},
 	{"lineup", "S'aligner", "runway %s, line up and wait", "lineup", phLineup},
@@ -166,7 +165,7 @@ var orders = []struct{ key, name, text, kind, phase string }{
 	{"standby", "Attendre", "standby", "", ""},
 }
 
-// controlCmd exécute une commande de l'écran (verrou tenu).
+// controlCmd runs a screen command (lock held).
 func (a *App) controlCmd(arg string) error {
 	var c struct {
 		Do, Svc, Key, Text, Order string
@@ -286,7 +285,7 @@ func (a *App) controlSeat(key string) (*seat, *Engine) {
 
 var phaseNames = map[string]string{phNew: "Contact", phStart: "Mise en route", phTaxi: "Roulage", phHold: "Point d'attente", phLineup: "Aligné", phTakeoff: "Décollage", phDep: "Départ", phInbound: "Arrivée", phPattern: "Tour de piste", phCleared: "Autorisé à atterrir", phRollout: "Roule sur la piste", phLeft: "Parti", phEnroute: "En route"}
 
-// controlView est l'état de l'écran de contrôleur.
+// controlView is the state of the controller screen.
 func (a *App) controlView() map[string]any {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -296,7 +295,7 @@ func (a *App) controlView() map[string]any {
 		Name  string  `json:"name"`
 		Type  string  `json:"type"`
 		Svc   string  `json:"svc"`
-		At    string  `json:"at"` // station en contact
+		At    string  `json:"at"` // station in contact
 		Phase string  `json:"phase"`
 		Rwy   string  `json:"rwy"`
 		Code  string  `json:"code"`
@@ -362,7 +361,7 @@ func (a *App) controlView() map[string]any {
 	for _, svc := range heldSvcs {
 		q := &Pilot{Svc: svc, Rule: a.own().Rule}
 		if len(a.e.svcFreqs(q)) == 0 {
-			continue // pas de contrôle en route sur les théâtres d'époque
+			continue // no en-route control on the historical maps
 		}
 		pos = append(pos, map[string]any{"svc": svc, "name": a.e.station(q, svc), "freq": svcFreq(a.e, q), "held": a.e.isHeld(svc)})
 	}

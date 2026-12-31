@@ -12,23 +12,23 @@ func TestTunePrepare(t *testing.T) {
 		x[i] = float32(0.01 * math.Sin(float64(i)/8))
 	}
 	if y := (Tune{}).prepare(x, 16000); &y[0] != &x[0] {
-		t.Error("sans réglage, le son ne change pas")
+		t.Error("without tuning, the sound does not change")
 	}
 	y := Tune{Tempo: 0.9, Level: true}.prepare(x, 16000)
 	if r := float64(len(y)) / 16000; math.Abs(r-1/0.9) > 0.01 {
-		t.Error("vitesse :", r)
+		t.Error("speed:", r)
 	}
 	if z, rate := unwav(wav(x, 16000)); rate != 16000 || len(z) != len(x) || math.Abs(float64(z[9]-x[9])) > 1e-3 {
-		t.Error("relecture :", rate, len(z))
+		t.Error("read back:", rate, len(z))
 	}
 }
 
-// Avec les modèles : une voix à fort accent français lit les phrases, le
-// réglage choisi ne fait jamais moins bien que le réglage normal.
+// With the models: a voice with a strong French accent reads the phrases, the
+// chosen setting never does worse than the normal one.
 func TestTuneSearch(t *testing.T) {
 	d := os.Getenv("OGMA_TUNE")
 	if d == "" {
-		t.Skip("OGMA_TUNE absent")
+		t.Skip("OGMA_TUNE not set")
 	}
 	if err := loadSherpa(d + "/lib"); err != nil {
 		t.Fatal(err)
@@ -56,7 +56,7 @@ func TestTuneSearch(t *testing.T) {
 			}
 			return r, func() { sh.destroyRec(r.h) }, err
 		}, func(int, int) {})
-		t.Logf("%+v : %d puis %d sur %d, %v", best, was, now, len(l), err)
+		t.Logf("%+v: %d then %d out of %d, %v", best, was, now, len(l), err)
 		if err != nil || best != plainTune && now < was+2 {
 			t.Fail()
 		}

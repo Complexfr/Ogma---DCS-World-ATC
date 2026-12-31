@@ -14,41 +14,41 @@ import (
 	"time"
 )
 
-// Mode « Entre amis » : un contrôle commun pour ceux qui ont Ogma et le même
-// code, sur le serveur d'un autre. Rien ne passe en voix par SRS : chaque Ogma
-// comprend et parle sur son PC, et n'échange que du texte. Le serveur SRS ne
-// sert que de relais ; il voit une connexion sans radio par Ogma, et des données
-// chiffrées par le code.
+// "Friends only" mode: shared control for those who have Ogma and the same code,
+// on someone else's server. No voice goes through SRS: each Ogma understands and
+// speaks on its own PC, and only exchanges text. The SRS server is only a relay;
+// it sees one connection without a radio per Ogma, and data encrypted with the
+// code.
 
 const (
 	groupTag  = "Ogma-groupe"
 	groupName = "Ogma, sans voix"
-	groupKeep = 9 * time.Second // un message reste répété ce temps
-	groupBeat = 2 * time.Second // position en vol
-	groupMin  = 8               // longueur du code
+	groupKeep = 9 * time.Second // a message is repeated for this long
+	groupBeat = 2 * time.Second // position in flight
+	groupMin  = 8               // code length
 )
 
-// Sortes de messages.
+// Kinds of messages.
 const (
-	saidPilot = "p" // un pilote parle à l'ATC
-	saidATC   = "a" // l'ATC parle
-	saidNote  = "n" // l'ATC n'a pas reçu, et pourquoi
+	saidPilot = "p" // a pilot talks to ATC
+	saidATC   = "a" // ATC talks
+	saidNote  = "n" // ATC did not receive, and why
 )
 
 type groupMsg struct {
 	N     int64     `json:"n"`
 	T     string    `json:"t"`
-	To    string    `json:"to,omitempty"` // connexion visée
-	Crew  []string  `json:"cr,omitempty"` // autres membres du même équipage
-	Name  string    `json:"nm,omitempty"` // pilote visé, pour l'affichage
-	F     []float64 `json:"f,omitempty"`  // fréquences ; vide : toutes
-	On    bool      `json:"on,omitempty"` // les fréquences comptent
+	To    string    `json:"to,omitempty"` // target connection
+	Crew  []string  `json:"cr,omitempty"` // other members of the same crew
+	Name  string    `json:"nm,omitempty"` // target pilot, for display
+	F     []float64 `json:"f,omitempty"`  // frequencies; empty: all
+	On    bool      `json:"on,omitempty"` // frequencies matter
 	Text  string    `json:"x"`
 	Who   string    `json:"w,omitempty"`
 	Svc   string    `json:"s,omitempty"`
 	Voice int       `json:"v,omitempty"`
 	Mood  float32   `json:"m,omitempty"`
-	Ref   int       `json:"r,omitempty"` // ligne du journal de l'expéditeur
+	Ref   int       `json:"r,omitempty"` // line in the sender's log
 
 	at time.Time
 }
@@ -66,13 +66,13 @@ type groupState struct {
 	ID    string      `json:"id,omitempty"`
 	Side  string      `json:"side,omitempty"`
 	Call  string      `json:"call,omitempty"`
-	Pos   *[4]float64 `json:"pos,omitempty"` // latitude, longitude, altitude, hauteur
-	F     []float64   `json:"f,omitempty"`   // fréquences réglées
-	XP    *[2]int     `json:"xp,omitempty"`  // code du transpondeur, ident
-	Ask   []string    `json:"ask,omitempty"` // l'ATC veut lire ces transpondeurs
+	Pos   *[4]float64 `json:"pos,omitempty"` // latitude, longitude, altitude, height
+	F     []float64   `json:"f,omitempty"`   // tuned frequencies
+	XP    *[2]int     `json:"xp,omitempty"`  // transponder code, ident
+	Ask   []string    `json:"ask,omitempty"` // ATC wants to read these transponders
 	Wind  *groupWind  `json:"wind,omitempty"`
 	Plans string      `json:"plans,omitempty"`
-	Card  string      `json:"card,omitempty"` // fiche d'escadrille, si partagée
+	Card  string      `json:"card,omitempty"` // squadron record, if shared
 	Out   []groupMsg  `json:"out,omitempty"`
 }
 
@@ -80,7 +80,7 @@ type groupPeer struct {
 	unit string
 	st   groupState
 	at   time.Time
-	last int64 // dernier message traité
+	last int64 // last message handled
 }
 
 type friends struct {
@@ -88,13 +88,13 @@ type friends struct {
 	n       int64
 	out     []groupMsg
 	got     map[string]*groupPeer
-	foreign int // Ogma d'un autre groupe sur ce serveur
+	foreign int // Ogmas from another group on this server
 	sentAt  time.Time
 	role    string
-	wantXP  time.Time // l'ATC veut lire notre transpondeur
+	wantXP  time.Time // ATC wants to read our transponder
 }
 
-// groupCode met un code en forme : lettres et chiffres, coupés en deux.
+// groupCode formats a code: letters and digits, split in two.
 func groupCode(s string) string {
 	s = strings.Map(func(r rune) rune {
 		if r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' {
@@ -146,7 +146,7 @@ func (g *friends) open(guid, unit string) (st groupState, ok bool) {
 	return st, json.Unmarshal(b, &st) == nil
 }
 
-// groupUnits copie l'état annoncé par les Ogma en mode groupe.
+// groupUnits copies the state announced by the Ogmas in group mode.
 func (n *srsNet) groupUnits() (unit map[string]string, seen map[string]time.Time) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
@@ -159,13 +159,13 @@ func (n *srsNet) groupUnits() (unit map[string]string, seen map[string]time.Time
 	return
 }
 
-// follower dit si l'Ogma d'un ami contrôle pour nous (verrou tenu).
+// follower tells whether a friend's Ogma controls for us (lock held).
 func (a *App) follower() bool { return a.standby() && a.sh.grp != nil }
 
-// alone dit si le son et le micro passent par ce PC, et non par SRS (verrou tenu).
+// alone tells whether sound and microphone go through this PC, and not through SRS (lock held).
 func (a *App) alone() bool { return a.sh == nil || a.sh.grp != nil }
 
-// groupRead lit ce que les amis ont annoncé (verrou tenu).
+// groupRead reads what friends announced (lock held).
 func (s *Shared) groupRead() {
 	g := s.grp
 	unit, seen := s.net.groupUnits()
@@ -197,14 +197,14 @@ func (s *Shared) groupRead() {
 			if m.N <= p.last {
 				continue
 			}
-			if p.last = m.N; !first { // à l'arrivée, ce qui est déjà dit est passé
+			if p.last = m.N; !first { // on joining, what was already said is skipped
 				s.groupHear(id, p, m)
 			}
 		}
 	}
 }
 
-// groupHear traite un message d'un ami (verrou tenu).
+// groupHear handles a message from a friend (lock held).
 func (s *Shared) groupHear(from string, p *groupPeer, m groupMsg) {
 	a := s.a
 	me := s.net.linkGuid()
@@ -222,7 +222,7 @@ func (s *Shared) groupHear(from string, p *groupPeer, m groupMsg) {
 	case m.T == saidATC && p.st.Role == roleATC && !s.active():
 		s.groupPlay(m, m.To == me || slices.Contains(m.Crew, me))
 	case m.T == saidNote && m.To == me:
-		// Il nous répond « personne ici » alors que notre Ogma connaît cette fréquence.
+		// It answers "nobody here" although our Ogma knows this frequency.
 		if l, on := a.tuned(); on && strings.HasPrefix(m.Text, a.e.deaf(l)) && len(a.e.listeners(l)) > 0 {
 			m.Text += ". Réponse de l'Ogma de " + p.name() + ", qui contrôle : il n'est pas sur la même carte que toi. Mettez tous Ogma à jour"
 		}
@@ -236,7 +236,7 @@ func (s *Shared) groupHear(from string, p *groupPeer, m groupMsg) {
 	}
 }
 
-// groupPlay fait entendre l'ATC sur ce PC, si une radio est sur la fréquence.
+// groupPlay plays ATC on this PC, if a radio is on the frequency.
 func (s *Shared) groupPlay(m groupMsg, mine bool) {
 	a := s.a
 	l, on := a.tuned()
@@ -253,7 +253,7 @@ func (s *Shared) groupPlay(m groupMsg, mine bool) {
 	if mine || len(m.F) == 0 {
 		a.add("atc", m.Text, "")
 	} else {
-		if m.Name == "" { // un autre avion
+		if m.Name == "" { // another aircraft
 			a.logLine("autre", m.Text, m.Who)
 		} else {
 			a.logLine("atc", m.Text, "à "+m.Name)
@@ -269,7 +269,7 @@ func (s *Shared) groupPlay(m groupMsg, mine bool) {
 	}
 }
 
-// groupSay répond à un ami, et aux autres sur la même fréquence (verrou tenu).
+// groupSay answers a friend, and the others on the same frequency (lock held).
 func (s *Shared) groupSay(x *seat, p *Pilot, text string) {
 	e := s.engine(x)
 	svc := p.Svc
@@ -282,20 +282,20 @@ func (s *Shared) groupSay(x *seat, p *Pilot, text string) {
 	}
 	if x.host {
 		m.Name = s.a.own().Callsign
-		s.cast(m) // ce PC le dit lui-même
+		s.cast(m) // this PC says it itself
 		return
 	}
 	s.a.logLine("atc", text, "à "+x.peer.Name)
 	m.To, m.Name = x.peer.ClientGuid, x.peer.Name
 	s.cast(m)
-	// Le délai de collationnement part de la fin du message.
+	// The readback delay starts at the end of the message.
 	p.lastAt = time.Now().Add(time.Duration(len(text)) * 65 * time.Millisecond)
 	if l, on := s.a.tuned(); on && len(l) > 0 {
 		s.groupPlay(m, false)
 	}
 }
 
-// toLead donne un message du pilote à l'Ogma qui contrôle (verrou tenu).
+// toLead gives a pilot message to the Ogma in control (lock held).
 func (s *Shared) toLead(text string, l []float64, on bool) (why string) {
 	for id, p := range s.grp.got {
 		if p.st.Role == roleATC && time.Since(p.at) < linkDead {
@@ -306,7 +306,7 @@ func (s *Shared) toLead(text string, l []float64, on bool) (why string) {
 	return "le contrôle change de main, répète dans quelques secondes"
 }
 
-// cast envoie un message au groupe sans attendre (verrou tenu).
+// cast sends a message to the group without waiting (lock held).
 func (s *Shared) cast(m groupMsg) {
 	g := s.grp
 	g.n++
@@ -315,7 +315,7 @@ func (s *Shared) cast(m groupMsg) {
 	s.groupSend(m.at, true)
 }
 
-// groupSend annonce notre état : tout de suite, ou à son heure (verrou tenu).
+// groupSend announces our state: right away, or when due (lock held).
 func (s *Shared) groupSend(now time.Time, force bool) {
 	a, g := s.a, s.grp
 	st := groupState{Ver: s.vote.tag(), Role: s.vote.role, Pilot: a.player, Call: a.cfg.Callsign}
@@ -363,7 +363,7 @@ func (s *Shared) groupSend(now time.Time, force bool) {
 	}
 }
 
-// post remplace le texte de la connexion de liaison.
+// post replaces the text of the link connection.
 func (n *srsNet) post(text func(guid string) string) bool {
 	n.mu.Lock()
 	defer n.mu.Unlock()
@@ -383,7 +383,7 @@ func (p *groupPeer) name() string {
 	return p.st.Call
 }
 
-// peer présente un ami comme un joueur du mode Partagé.
+// peer presents a friend as a Shared mode player.
 func (p *groupPeer) peer(guid string) srsPeer {
 	i := &srsInfo{Unit: p.st.Type}
 	for _, c := range p.st.ID {
@@ -405,7 +405,7 @@ func (p *groupPeer) peer(guid string) srsPeer {
 	return srsPeer{ClientGuid: guid, Name: p.name(), RadioInfo: i}
 }
 
-// peers liste les joueurs contrôlés : ceux de SRS, ou les amis (verrou tenu).
+// peers lists the controlled players: those from SRS, or the friends (lock held).
 func (s *Shared) peers() (l []srsPeer) {
 	if s.grp == nil {
 		return s.net.Peers()
@@ -419,7 +419,7 @@ func (s *Shared) peers() (l []srsPeer) {
 	return
 }
 
-// mates donne les autres Ogma avec qui partager le contrôle (verrou tenu).
+// mates returns the other Ogmas to share control with (lock held).
 func (s *Shared) mates(now time.Time) (l []mate, old bool) {
 	if s.grp == nil {
 		return s.net.mates(now)
@@ -440,7 +440,7 @@ func (s *Shared) mates(now time.Time) (l []mate, old bool) {
 	return
 }
 
-// groupCall donne l'indicatif choisi par un ami, s'il est le seul à l'avoir.
+// groupCall returns the callsign chosen by a friend, if no one else has it.
 func (s *Shared) groupCall(guid string) string {
 	p := s.grp.got[guid]
 	if p == nil || p.st.Call == "" || pilotKey(p.st.Call) == pilotKey(s.a.cfg.Callsign) {
@@ -454,7 +454,7 @@ func (s *Shared) groupCall(guid string) string {
 	return p.st.Call
 }
 
-// groupTick tient à jour les places et ce que l'ATC partage (verrou tenu).
+// groupTick keeps the seats and what ATC shares up to date (lock held).
 func (s *Shared) groupTick(now time.Time) {
 	a := s.a
 	if s.active() {
@@ -468,7 +468,7 @@ func (s *Shared) groupTick(now time.Time) {
 			}
 			p := s.grp.got[x.peer.ClientGuid]
 			if p == nil {
-				if now.Sub(x.talked) > time.Minute { // parti, ou relié de nouveau
+				if now.Sub(x.talked) > time.Minute { // gone, or reconnected
 					delete(s.seats, k)
 				}
 				continue

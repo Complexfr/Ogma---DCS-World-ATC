@@ -10,16 +10,16 @@ import (
 	"time"
 )
 
-// NoFly est une zone interdite ou un champ de tir de la mission DCS : un cercle,
-// ou un contour. OgmaHook.lua les lit ; seul leur nom dit ce qu'elles sont.
+// NoFly is a restricted zone or a range from the DCS mission: a circle, or an
+// outline. OgmaHook.lua reads them; only their name tells what they are.
 type NoFly struct {
 	Map    string
 	Name   string
 	Lat    float64
 	Lon    float64
-	Radius float64 // NM ; avec un contour, distance du point le plus éloigné
-	Top    int     // pieds, 0 : sans plafond
-	Range  bool    // champ de tir, pas zone interdite
+	Radius float64 // NM; with an outline, distance to the farthest point
+	Top    int     // feet, 0: no ceiling
+	Range  bool    // range, not a restricted zone
 	Pts    [][2]float64
 }
 
@@ -31,8 +31,8 @@ var (
 	reSplitAN  = regexp.MustCompile(`([a-z])(\d)`)
 )
 
-// areaKind lit le nom d'une zone. ok est faux pour toutes les autres : une
-// mission en contient beaucoup, qui ne servent qu'à ses scripts.
+// areaKind reads the name of a zone. ok is false for all the others: a mission
+// contains many that only serve its scripts.
 func areaKind(name string) (label string, top int, isRange, ok bool) {
 	s := strings.Map(func(r rune) rune {
 		if r >= 'a' && r <= 'z' || r >= '0' && r <= '9' {
@@ -67,8 +67,8 @@ func areaKind(name string) (label string, top int, isRange, ok bool) {
 	return strings.Join(w, " "), top, isRange, true
 }
 
-// onArea reçoit une zone de la mission, ou la fin de la liste (verrou tenu par
-// l'appelant).
+// onArea receives a zone from the mission, or the end of the list (lock held by
+// the caller).
 func (a *App) onArea(m exportMsg) {
 	if a.cfg.Source != "dcs" || m.N < 0 || m.N > 60 {
 		return
@@ -102,11 +102,11 @@ func (a *App) staleAreas(now time.Time) {
 		a.setAreas()
 	}
 	if l := a.e.NoFly; len(l) > 0 && l[0].Map != a.e.F.Map {
-		a.setAreas() // la carte a été corrigée après coup
+		a.setAreas() // the map was corrected afterwards
 	}
 }
 
-// setAreas donne à l'ATC les zones reconnues, si l'option est cochée.
+// setAreas gives ATC the recognised zones, if the option is ticked.
 func (a *App) setAreas() {
 	a.e.NoFly = nil
 	if !a.cfg.Areas || a.cfg.Source != "dcs" {
@@ -130,7 +130,7 @@ func (a *App) setAreas() {
 		z := NoFly{Map: a.e.F.Map, Name: label, Lat: m.Lat, Lon: m.Lon, Radius: m.Radius / nm, Top: top, Range: isRange}
 		if len(m.Pts) > 2 {
 			z.Pts, z.Radius = m.Pts, 0
-			// Le centre d'un contour dessiné est son premier point : prendre le milieu.
+			// The centre of a drawn outline is its first point: use the middle.
 			var c Vec
 			for _, p := range m.Pts {
 				c = c.Add(a.e.F.Local(p[0], p[1]))
@@ -149,12 +149,12 @@ func (a *App) setAreas() {
 			continue
 		}
 		key := fmt.Sprint(isRange, z.Name, math.Round(z.Lat*1000), math.Round(z.Lon*1000))
-		if !seen[key] { // même zone tracée et déclarée
+		if !seen[key] { // same zone both drawn and declared
 			seen[key] = true
 			a.e.NoFly = append(a.e.NoFly, z)
 		}
 	}
-	for _, z := range unnamed { // sans nom à elles : la première lettre libre
+	for _, z := range unnamed { // no name of their own: the first free letter
 		z.Name = free[len(free)-1]
 		for _, w := range free {
 			if !taken(w) {
@@ -198,7 +198,7 @@ func (e *Engine) inZone(z NoFly, pos Vec, alt float64) bool {
 	return in
 }
 
-// zoneAhead donne la distance d'entrée en suivant ce cap, -1 s'il n'y entre pas.
+// zoneAhead returns the distance to entry on this heading, -1 if it does not enter.
 func (e *Engine) zoneAhead(z NoFly, pos Vec, hdg, alt, far float64) float64 {
 	step := math.Max(150, far/400)
 	for d := step; d <= far; d += step {
@@ -209,14 +209,14 @@ func (e *Engine) zoneAhead(z NoFly, pos Vec, hdg, alt, far float64) float64 {
 	return -1
 }
 
-// zoneOut donne le cap de sortie le plus court.
+// zoneOut returns the heading of the shortest way out.
 func (e *Engine) zoneOut(z NoFly, o *Track) float64 {
 	best, bd := o.Trk, math.Inf(1)
 	step := math.Max(100, z.Radius*nm/200)
 	for h := 0.0; h < 360; h += 5 {
 		for d := step; d < bd+step && d < 2.2*z.Radius*nm; d += step {
 			if !e.inZone(z, o.Pos.Add(dirVec(o.Trk+h).Mul(d)), o.AltFt) {
-				in := d - step // affiner : deux caps voisins se valent sinon
+				in := d - step // refine: otherwise two neighbouring headings are equal
 				for range 8 {
 					if m := (in + d) / 2; e.inZone(z, o.Pos.Add(dirVec(o.Trk+h).Mul(m)), o.AltFt) {
 						in = m
@@ -234,13 +234,13 @@ func (e *Engine) zoneOut(z NoFly, o *Track) float64 {
 	return best
 }
 
-// zoneWatch prévient avant l'entrée, ordonne la sortie, puis annonce
-// l'interception sur la fréquence de détresse.
+// zoneWatch warns before entry, orders the exit, then announces the interception
+// on the guard frequency.
 func (e *Engine) zoneWatch(o *Track, quiet bool) {
 	if o == nil {
 		return
 	}
-	if o.Ground { // la zone d'où l'on décolle ne nous est pas interdite
+	if o.Ground { // the zone we take off from is not forbidden to us
 		e.zoneHome = map[string]bool{}
 		for _, z := range e.NoFly {
 			if e.inZone(z, o.Pos, o.AltFt) {
@@ -255,7 +255,7 @@ func (e *Engine) zoneWatch(o *Track, quiet bool) {
 	g := e.sidePilot(svcGuard)
 	g.Svc, g.greeted = svcGuard, true
 	p := e.Pilots["own"]
-	// En contact avec un contrôleur : il s'en charge. Sinon, la fréquence de détresse.
+	// In contact with a controller: they handle it. Otherwise, the guard frequency.
 	by := g
 	if p != nil && p.contacted && p.Phase != phLeft && p.Svc != svcGround {
 		by = p
@@ -294,7 +294,7 @@ func (e *Engine) zoneWatch(o *Track, quiet bool) {
 		if z.Top != 0 && o.AltFt+o.VS*2 > float64(z.Top) {
 			continue
 		}
-		// Entrée prévue dans les deux minutes.
+		// Entry expected within two minutes.
 		far := 120 * o.GS * kt
 		if o.Pos.Sub(e.F.Local(z.Lat, z.Lon)).Len() > far+z.Radius*nm {
 			continue
@@ -326,7 +326,7 @@ func (e *Engine) zoneWatch(o *Track, quiet bool) {
 	}
 }
 
-// interceptor : un avion venu voler à côté de toi.
+// interceptor: an aircraft that came to fly next to you.
 func (e *Engine) interceptor(o *Track) *Track {
 	for _, t := range e.Tr.List() {
 		if !t.Ground && t.Pos.Sub(o.Pos).Len() < 1500 && math.Abs(t.AltFt-o.AltFt) < 1500 && math.Abs(angDiff(t.Trk, o.Trk)) < 30 && t.GS > 60 {

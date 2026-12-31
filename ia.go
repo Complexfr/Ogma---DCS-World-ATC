@@ -9,16 +9,16 @@ import (
 	"time"
 )
 
-// Avions IA de la mission : l'ATC les met en attente pour toi, une escorte
-// t'obéit à la voix, les missiles s'arrêtent avant l'impact. En solo, ou sur ta
-// propre partie même en Partagé, et seulement si l'option est cochée. Les ordres passent par
-// OgmaHook.lua, qui n'accepte que ceux de sa liste.
+// The mission's AI aircraft: ATC holds them for you, an escort obeys your voice,
+// missiles stop before impact. In solo, or in your own game even in "Shared" mode,
+// and only if the option is ticked. Orders go through OgmaHook.lua, which only
+// accepts those on its list.
 
 type iaState struct {
-	state   string // dernière réponse de DCS : "ok", "client" ou "ferme"
+	state   string // last reply from DCS: "ok", "client" or "ferme"
 	at      time.Time
 	asked   time.Time
-	trained string // réglage envoyé à l'entraîneur
+	trained string // setting sent to the trainer
 	sentAt  time.Time
 	escort  bool
 }
@@ -41,7 +41,7 @@ func (a *App) iaLive() bool {
 	return a.cfg.AIOrders && a.cfg.Source == "dcs" && a.ia.state == "ok" && time.Since(a.ia.at) < 15*time.Second
 }
 
-// iaMay : jamais entre amis, la partie est celle d'un autre.
+// iaMay: never with friends, the game belongs to someone else.
 func (a *App) iaMay() bool { return a.iaLive() && (a.sh == nil || a.sh.grp == nil) }
 
 func (a *App) iaText() string {
@@ -65,7 +65,7 @@ func (a *App) iaText() string {
 	return "Actif dans cette mission."
 }
 
-// iaTick garde le contact avec la mission (verrou tenu, une fois par seconde).
+// iaTick keeps in touch with the mission (lock held, once per second).
 func (a *App) iaTick(now time.Time) {
 	if a.cfg.AIOrders && a.cfg.Source == "dcs" && now.Sub(a.ia.asked) > 5*time.Second {
 		a.ia.asked = now
@@ -80,7 +80,7 @@ func (a *App) iaTick(now time.Time) {
 		a.ia.trained = ""
 		return
 	}
-	// L'entraîneur est redit régulièrement : une mission neuve repart de zéro.
+	// The trainer setting is resent regularly: a new mission starts from scratch.
 	want := map[bool]string{true: "1", false: "0"}[a.cfg.Trainer]
 	if want != a.ia.trained || want == "1" && now.Sub(a.ia.sentAt) > 20*time.Second {
 		a.ia.trained, a.ia.sentAt = want, now
@@ -88,7 +88,7 @@ func (a *App) iaTick(now time.Time) {
 	}
 }
 
-// ---- Trafic IA mis en attente ----------------------------------------------------
+// ---- AI traffic on hold ----------------------------------------------------------
 
 type iaHold struct {
 	name string
@@ -96,7 +96,7 @@ type iaHold struct {
 	at   time.Time
 }
 
-// iaTraffic écarte les avions IA quand tu es prioritaire, puis les relâche.
+// iaTraffic moves AI aircraft out of the way when you have priority, then releases them.
 func (e *Engine) iaTraffic() {
 	p := e.Pilots["own"]
 	if e.Order == nil || p == nil {
@@ -120,12 +120,12 @@ func (e *Engine) iaTraffic() {
 			delete(e.iaHolds, id)
 			e.Order("go", h.name)
 			e.iaSay(h.call, "resume approach", "resuming approach")
-			return // un à la fois
+			return // one at a time
 		}
 		return
 	}
 	for id, h := range e.iaHolds {
-		if now.Sub(h.at) > 5*time.Minute { // la mission l'a déjà relâché
+		if now.Sub(h.at) > 5*time.Minute { // the mission already released it
 			delete(e.iaHolds, id)
 		}
 	}
@@ -160,12 +160,12 @@ func (e *Engine) iaTraffic() {
 	}
 }
 
-// heldBy : un autre joueur fait déjà attendre cet avion.
+// heldBy: another player is already holding this aircraft.
 func (e *Engine) heldBy(t *Track) bool {
 	return slices.ContainsFunc(e.Peers, func(x *Engine) bool { _, ok := x.iaHolds[t.ID]; return ok && x != e })
 }
 
-// iaSay fait entendre l'échange sur la fréquence de la tour.
+// iaSay plays the exchange on the tower frequency.
 func (e *Engine) iaSay(call, atc, reply string) {
 	p := e.Pilots["own"]
 	q := *p
@@ -174,7 +174,7 @@ func (e *Engine) iaSay(call, atc, reply string) {
 		Line{Who: call, Text: reply + ", " + call, Pilot: true, Voice: clearVoices[hash(call)%len(clearVoices)]})
 }
 
-// ---- Escorte ---------------------------------------------------------------------
+// ---- Escort ----------------------------------------------------------------------
 
 var reEscort = regexp.MustCompile(`^(?:hey |ok )?(?:escorte?s?|my escort|mon escorte|l'escorte)\b[ ,.:]*`)
 
@@ -186,7 +186,7 @@ var escortOrders = []struct{ re, what, en, fr string }{
 	{`\b(cover|join|rejoin|follow|form|close|with me|protect|escort|come back|couvr\w*|rejoin\w*|rejoign\w*|suis|suivez|suivre|proteg\w*|revien\w*|rassembl\w*)\b`, "cover", "Joining you, we cover you.", "On te rejoint, on te couvre."},
 }
 
-// escortHear traite « Escort, cover me » (verrou tenu).
+// escortHear handles "Escort, cover me" (lock held).
 func (a *App) escortHear(t string) bool {
 	if regexpHas(`\b(request|need|want|demande|besoin|veux|voudrais|call|send)\b.*\b(escorte?)\b`, t) && !strings.Contains(t, "mission") {
 		a.escortCall()
@@ -239,7 +239,7 @@ func (a *App) escortCall() {
 	a.bord(byEscort, "Two aircraft joining on your right side, we cover you.", "Deux avions te rejoignent à droite, on te couvre.")
 }
 
-// ---- Entraîneur missile ------------------------------------------------------------
+// ---- Missile trainer ---------------------------------------------------------------
 
 const byTrainer = "Instructor"
 
@@ -256,7 +256,7 @@ type threat struct {
 	seen       int
 }
 
-// missiles suit ceux qui viennent vers toi, dix fois par seconde (verrou tenu).
+// missiles tracks the ones coming at you, ten times per second (lock held).
 func (a *App) missiles(m exportMsg, now time.Time) {
 	o := a.e.Tr.Own
 	if !a.cfg.Trainer || o == nil {
@@ -272,7 +272,7 @@ func (a *App) missiles(m exportMsg, now time.Time) {
 		if len(r) < 7 {
 			continue
 		}
-		if k, _ := r[6].(float64); k != 4 { // missiles seulement
+		if k, _ := r[6].(float64); k != 4 { // missiles only
 			continue
 		}
 		id, _ := r[0].(string)
@@ -300,7 +300,7 @@ func (a *App) missiles(m exportMsg, now time.Time) {
 			continue
 		}
 		to := me.Sub(pos)
-		aim := to.Len() < 500 || math.Abs(angDiff(v.Hdg(), to.Hdg())) < 25 // pointe vers toi, avance comprise
+		aim := to.Len() < 500 || math.Abs(angDiff(v.Hdg(), to.Hdg())) < 25 // pointing at you, lead included
 		if !t.said && aim && d < 25*nm && d > 800 {
 			t.said, t.clock = true, clock(pos.Sub(me).Hdg(), o.Trk)
 			hour, _, _ := strings.Cut(t.clock, " ")
@@ -317,16 +317,16 @@ func (a *App) missiles(m exportMsg, now time.Time) {
 			continue
 		}
 		if gone && now.Sub(t.at) < 300*time.Millisecond {
-			continue // trou d'une image
+			continue // one-frame gap
 		}
 		delete(a.threats, id)
 		if past && !gone {
-			a.threats[id] = &threat{pos: t.pos, at: now, mine: true, dist: t.dist, min: t.min} // jugé, plus suivi
+			a.threats[id] = &threat{pos: t.pos, at: now, mine: true, dist: t.dist, min: t.min} // already judged, no longer tracked
 		}
 		if !t.said {
 			continue
 		}
-		// Disparu en se rapprochant encore, à moins d'une demi-seconde : touché.
+		// Gone while still closing, less than half a second away: hit.
 		if gone && t.closing > 100 && t.dist < math.Max(250, t.closing*0.6) || t.min < 20 {
 			a.bord(byTrainer, "You would have been hit.", "Tu aurais été touché.")
 			a.note("vol", "Missile : touché, venu de "+strings.Replace(t.clock, " o'clock", " h", 1)+".", nil)

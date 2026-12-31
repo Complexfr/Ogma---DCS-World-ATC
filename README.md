@@ -1,135 +1,137 @@
-# Ogma, contrôleur aérien vocal pour DCS World
+# Ogma, a voice air traffic controller for DCS World
 
-**Français** · [English](README.en.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [中文](README.zh.md)
+**English** · [Français](README.fr.md) · [Deutsch](README.de.md) · [Español](README.es.md) · [中文](README.zh.md)
 
-**Tu parles à la radio, Ogma comprend et te répond de vive voix.** Il tient le sol, la tour, l'approche, le contrôle en route, l'AWACS, le JTAC et le porte-avions, à vue comme aux instruments. Il te guide, te sépare des autres avions et t'aide à apprendre la phraséologie.
+**You talk on the radio, Ogma understands and answers out loud.** It handles ground, tower, approach, en-route control, AWACS, JTAC and the carrier, under visual and instrument rules. It guides you, separates you from other aircraft and helps you learn radio phraseology.
 
-Gratuit, sans abonnement ni compte. Tout tourne sur ton PC, rien n'est à installer sur le serveur DCS. En anglais par défaut, en français en option.
+Free, with no subscription or account. Everything runs on your PC, and nothing has to be installed on the DCS server. ATC speaks English by default, French as an option.
 
-Fenêtre et guide en français, anglais, allemand, espagnol et chinois.
+The window and the guide are available in English, French, German, Spanish and Chinese.
 
-### [⬇ Télécharger Ogma.exe](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
+### [⬇ Download Ogma.exe](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
 
-Version 0.47.1 · Windows 10 ou 11, 64 bits · [Nouveautés](CHANGELOG.md)
+Version 0.47.1 · Windows 10 or 11, 64-bit · [Changelog (in French)](CHANGELOG.md)
 
-![La fenêtre d'Ogma : radios de l'avion, carte, échanges avec le sol de Batumi et menus](docs/images/fenetre.png)
+![The Ogma window: aircraft radios, map, exchanges with Batumi Ground and menus](docs/images/window.en.png)
 
-*La fenêtre d'Ogma, avec un vol d'exemple.*
+*The Ogma window, with a sample flight.*
 
-## Ce qu'il sait faire
+## What it can do
 
-**Contrôle aérien**
-- Mise en route, roulage, décollage, tour de piste, arrivée à vue, approche aux instruments ou guidée au radar.
-- « Line up and wait », puis autorisation de décollage. Collationnements vérifiés, sans réponse inutile.
-- Piste occupée à tort ? Réponds « runway is clear », l'ATC te la donne.
-- Réponse à tes demandes : QNH, piste en service, vent, météo, niveau de transition, fréquence d'une station.
-- Pression dans l'unité de ton avion, altitude et niveau de transition selon le terrain et le QNH du jour.
-- Carte de la mission reconnue, même quand un terrain existe sur deux cartes (Syrie et Sinaï, Normandie et La Manche).
-- Piste choisie selon le vent, ATIS, météo de la mission, plan de vol.
-- Séparation avec les avions que le serveur laisse voir. S'il les cache, Ogma te guide comme si tu étais seul.
-- Témoin qui montre ce qu'un serveur multijoueur autorise : ta position, les autres avions.
-- Fréquences lues dans le cockpit : chaque position n'entend que la sienne. Changements de fréquence et de code transpondeur en route.
-- Contrôle civil et militaire selon le théâtre. Les militaires peuvent donner un canal de tes presets (« push channel 5 »).
-- Créneaux de départ et d'arrivée quand plusieurs joueurs utilisent le même terrain.
-- Multi-équipage : les joueurs du même avion forment un seul vol, et chacun peut parler à l'ATC. En Partagé et entre amis.
+**Air traffic control**
+- Start-up, taxi, takeoff, traffic pattern, visual arrival, instrument or radar-guided approach.
+- “Line up and wait”, then takeoff clearance. Readbacks are checked, without needless replies.
+- Runway wrongly reported as occupied? Answer “runway is clear” and ATC gives it to you.
+- Answers your questions: QNH, runway in use, wind, weather, transition level, a station's frequency.
+- Pressure in your aircraft's unit, transition altitude and level based on the airfield and the QNH of the day.
+- Recognises the mission's map, even when an airfield exists on two maps (Syria and Sinai, Normandy and The Channel).
+- Runway chosen from the wind, ATIS, mission weather, flight plan.
+- Separation from the aircraft the server lets you see. If it hides them, Ogma guides you as if you were alone.
+- An indicator shows what a multiplayer server allows: your position, the other aircraft.
+- Frequencies read from the cockpit: each position only hears its own. Frequency and transponder code changes along the way.
+- Civil and military control depending on the theatre. Military controllers can give you one of your preset channels (“push channel 5”).
+- Departure and arrival slots when several players use the same airfield.
+- Multicrew: players in the same aircraft form a single flight, and each can talk to ATC. In Shared and Friends only modes.
 
-**Missions militaires**
-- AWACS, sous l'indicatif de la mission : image radar, interception guidée, missions à la radio.
-- Zones interdites et champs de tir lus dans la mission DCS, d'après leur nom.
-- JTAC, champ de tir avec score, ravitaillement, raid à plusieurs, alerte et sauvetage.
-- Porte-avions : départ, Case I, II et III, notation de l'appontage.
-- Avions IA mis en attente quand ils te gênent, escorte IA, entraîneur missile. Seulement si la partie tourne sur le PC d'un joueur qui a Ogma.
-- Campagne : des missions qui s'enchaînent, seul ou à plusieurs. Le résultat de l'une change la suivante.
+**Military missions**
+- AWACS, with the callsign used in the mission: picture, guided intercept, missions over the radio.
+- Restricted areas and ranges read from the DCS mission, by their name.
+- JTAC, scored bombing range, air refuelling, coordinated strikes, scramble and rescue.
+- Carrier: departure, Case I, II and III, landing grades.
+- AI aircraft held when they are in your way, AI escort, missile trainer. Only if the game is hosted on the PC of a player who has Ogma.
+- Campaign: a chain of missions, alone or with others. The result of one changes the next.
 
-**Apprendre**
-- Créateur de missions : carte, avion, météo, trafic IA, adversaires, AWACS, ravitailleur, porte-avions, champ de tir. Tu choisis, Ogma écrit le fichier .miz. Toutes les cartes sauf l'Irak.
-- Météo réelle du moment dans une mission, d'un clic, par Open-Meteo. Gratuit, sans compte.
-- Mission à héberger sur un serveur privé, seul ou jusqu'à huit, avec un avion par joueur. Trafic IA continu en option : des départs et des arrivées sans fin.
-- « Phraseology training » : un avion virtuel, sans lancer DCS, et neuf exercices notés.
-- Mode école, qui souffle la prochaine phrase. Note de chaque message et débriefing avec graphiques.
-- Guide intégré, avec toutes les phrases à écouter.
-- « Ogma, note that » : signale un défaut à la voix, en vol. Un rapport en un seul fichier, sans données personnelles, à envoyer si tu veux.
-- Tes vols dans DCS sont rejoués par chaque nouvelle version, pour repérer ce qui se dégrade.
-- Carnet et qualifications VFR, IFR, porte-avions et ravitaillement, d'après tes vols dans DCS.
-- Il apprend : une phrase mal comprise puis redite autrement est retenue. Une liste commune, relue chaque jour sur GitHub, profite à tout le monde. Tu peux y proposer tes phrases : tu relis le texte et tu le publies toi-même.
+**Learning**
+- Mission creator: map, aircraft, weather, AI traffic, opponents, AWACS, tanker, carrier, range. You choose, Ogma writes the .miz file. Every map except Iraq.
+- Real current weather in a mission, in one click, from Open-Meteo. Free, no account.
+- Mission to host on a private server, alone or up to eight, with one aircraft per player. Optional continuous AI traffic: endless departures and arrivals.
+- “Phraseology training”: a virtual aircraft, without starting DCS, and nine graded exercises.
+- School mode, which prompts your next phrase. Each message is graded, with a debriefing and charts.
+- Built-in guide, with every phrase to listen to.
+- “Ogma, note that”: report a fault by voice, in flight. A single-file report, without personal data, to send if you wish.
+- Your DCS flights are replayed by each new version, to spot anything that gets worse.
+- Logbook and VFR, IFR, carrier and refueling qualifications, from your flights in DCS.
+- It learns: a phrase that was misunderstood and then said another way is remembered. A shared list, re-read every day from GitHub, benefits everyone. You can suggest your phrases: you check the text and publish it yourself.
 
-**Confort**
-- Assistant de premier lancement, avec essai radio. « Pourquoi l'ATC ne répond pas » : la cause la plus probable et sa solution.
-- Les avions IA parlent à l'ATC sur la bonne fréquence, selon ce qu'ils font vraiment, seul ou à plusieurs.
-- Imprévus en vol, en option : avion en détresse, piste occupée, terrain fermé.
-- Page d'escadrille : qualifications et progrès de chacun, sans compte ni serveur.
-- Fenêtre et guide en cinq langues, au choix en haut de la fenêtre. Traductions faites par une IA, sans relecture par des personnes dont c'est la langue.
-- Sous-titres dans DCS et demandes par le chat du jeu.
-- Fenêtre d'Ogma dans DCS, fermée au lancement, ouverte par un raccourci : dernier message, phrase à dire, fréquences, boutons de demande. Aucun fichier du dossier de DCS n'est modifié.
-- Touches radio reprises de SRS, ou bouton de joystick.
-- Sur l'accueil, les fréquences, pistes et balises de l'aérodrome de ton choix, de celui de départ ou du plus proche. La fenêtre dans DCS suit ce choix.
-- Planches kneeboard : une par aérodrome choisi, écrites en une fois et supprimées d'un clic.
-- Copilote, checklists vocales, affichage sur téléphone ou tablette.
-- Après chaque mise à jour, une page présente les nouveautés. La version est affichée en haut de la fenêtre.
-- Page « Contrôleur », pour qu'une personne tienne une position elle-même.
+**Comfort**
+- First-launch assistant with a radio check. “Why ATC does not answer”: the most likely cause and its fix.
+- AI aircraft talk to ATC on the right frequency, according to what they are really doing, alone or with others.
+- Optional in-flight surprises: aircraft in distress, blocked runway, closed field.
+- Squadron page: everyone's qualifications and progress, without account or server.
+- Window and guide in five languages, chosen at the top of the window. Translations were made by an AI and have not been proofread by native speakers.
+- Subtitles in DCS and requests through the game chat.
+- Ogma window inside DCS, closed at launch, opened with a shortcut: last message, what to say, frequencies, request buttons. No file in the DCS folder is changed.
+- Radio keys taken from SRS, or a joystick button.
+- On the home page, the frequencies, runways and beacons of any airfield, the departure one or the nearest. The window in DCS follows this choice.
+- Kneeboard pages: one per chosen airfield, written in one go and deleted with one click.
+- Copilot, voice checklists, display on a phone or tablet.
+- After each update, a page presents what is new. The version is shown at the top of the window.
+- “Controller” page, so that a person can hold a position themselves.
 
-**Théâtres :** Caucase, Syrie, Golfe Persique, Nevada, Sinaï, Kola, Afghanistan, Irak, Allemagne, Atlantique Sud, Normandie et La Manche. 473 terrains. Le détail du roulage, avec les voies et les traversées de piste, existe pour le Caucase et 211 terrains de Syrie, d'Allemagne, du Kola et du Golfe Persique. Sur 73 autres (Nevada, Sinaï, Irak, Afghanistan, Atlantique Sud, Syrie), les voies sont celles du monde réel, d'après OpenStreetMap : un nom peut différer des panneaux de DCS.
+**Theatres:** Caucasus, Syria, Persian Gulf, Nevada, Sinai, Kola, Afghanistan, Iraq, Germany, South Atlantic, Normandy and The Channel. 473 airfields. Detailed taxi routes, with taxiways and runway crossings, exist for the Caucasus and for 211 airfields in Syria, Germany, Kola and the Persian Gulf. At 73 others (Nevada, Sinai, Iraq, Afghanistan, South Atlantic, Syria), the taxiways are the real-world ones from OpenStreetMap: a name may differ from the signs in DCS.
 
-## Quel mode choisir
+## Which mode to choose
 
-| Mode | Où | Qui entend l'ATC |
+| Mode | Where | Who hears ATC |
 | --- | --- | --- |
-| **Solo** | Partout, même sur un serveur public | Toi seul |
-| **Entre amis** | Sur le serveur d'un autre | Ceux qui ont Ogma et votre code. L'Ogma le plus récent contrôle |
-| **Partagé** | Sur votre serveur privé, avec [SRS](https://github.com/ciribob/DCS-SimpleRadioStandalone) | Tous les joueurs réglés sur l'ATC. Un seul Ogma suffit |
+| **Solo** | Anywhere, even on a public server | Only you |
+| **Friends only** | On someone else's server | Those who have Ogma and your code. The most recent Ogma controls |
+| **Shared** | On your private server, with [SRS](https://github.com/ciribob/DCS-SimpleRadioStandalone) | Every player tuned to ATC. One Ogma is enough |
 
-N'utilise le mode Partagé que si l'hôte du serveur est d'accord.
+Only use Shared mode if the server's host agrees.
 
-## Ce que tu télécharges
+## What you download
 
-- **`Ogma.exe`** : tout le programme, en un seul fichier d'environ 17 Mo.
-- **Les voix et la reconnaissance vocale** : environ 600 Mo, téléchargés une seule fois depuis Ogma. Ensuite, tout fonctionne hors ligne.
-- **Le code source** : dans ce dépôt, pour ceux qui veulent le lire ou le compiler. Il n'est pas nécessaire pour voler.
+- **`Ogma.exe`**: the whole program, in a single file of about 17 MB.
+- **Voices and speech recognition**: about 600 MB, downloaded once from Ogma. After that, everything works offline.
+- **The source code**: in this repository, for those who want to read or build it. You do not need it to fly.
 
-## Installer
+## Installing
 
-1. [Télécharge `Ogma.exe`](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe) et mets-le dans un dossier à toi.
-2. Lance-le. Windows peut afficher un avertissement, car le programme n'est pas signé : « Informations complémentaires », puis « Exécuter quand même ».
-3. Clique sur **Télécharger les voix**.
-4. Clique sur **Installer la liaison**, puis redémarre DCS.
-5. En vol, règle une fréquence de l'ATC, garde ta touche radio enfoncée et parle : « Batumi Ground, Colt 1-1, request taxi ».
+1. [Download `Ogma.exe`](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe) and put it in a folder of your own.
+2. Run it. Windows may show a warning because the program is not signed: “More info”, then “Run anyway”.
+3. Click **Download the voices**.
+4. Click **Install the link**, then restart DCS.
+5. In flight, tune an ATC frequency, hold your radio key and talk: “Batumi Ground, Colt 1-1, request taxi”.
 
-Il faut un micro. SRS n'est obligatoire que pour les modes Entre amis et Partagé.
+You need a microphone. SRS is only required for the Friends only and Shared modes.
 
-Ogma cherche les nouvelles versions tout seul : clique sur « Installer et relancer Ogma » en haut à droite. Avant la version 0.34.4, ou si ça échoue, ferme Ogma et remplace `Ogma.exe` par [la dernière version](../../raw/telechargement/Ogma.exe). Tes réglages sont gardés.
+Ogma looks for new versions by itself: click “Install and restart Ogma” at the top right. Before version 0.34.4, or if that fails, close Ogma and replace `Ogma.exe` with [the latest version](../../raw/telechargement/Ogma.exe). Your settings are kept.
 
-## Où en sont les essais
+## Where testing stands
 
-Ogma est jeune. Voici ce qui a vraiment été vérifié :
+Ogma is young. Here is what has really been checked:
 
-- **En vol dans DCS** : la liaison, la lecture des radios, l'ATIS, le vent et les changements de fréquence, en F/A-18C au Caucase avec la version 0.19.0. La météo de la mission, les presets et les échanges avec le sol, la tour, l'approche et le contrôle militaire, en F-16C à Senaki avec la 0.32.0. La 0.33.0 corrige les défauts relevés pendant ce vol.
-- **Entre amis, dans DCS** : le contact avec le sol et la tour, à trois en Su-25 à Ramat David (Syrie). La 0.34.3 corrige les défauts relevés pendant ce vol ; elle n'a pas encore volé.
-- **Sur un vrai serveur SRS, hors DCS** : le contrôle partagé entre trois Ogma et le mode Entre amis.
-- **Par des tests automatiques et le simulateur intégré seulement** : tout le reste, dont la transition, le porte-avions, les avions IA, les presets et les missions.
+- **In flight in DCS**: the link, reading the radios, ATIS, wind and frequency changes, in the F/A-18C over the Caucasus with version 0.19.0. Mission weather, presets and exchanges with ground, tower, approach and military control, in the F-16C at Senaki with 0.32.0. Version 0.33.0 fixes the faults found during that flight.
+- **With friends, in DCS**: contact with ground and tower, three Su-25s at Ramat David (Syria). Version 0.34.3 fixes the faults found during that flight; it has not flown yet.
+- **On a real SRS server, outside DCS**: control shared between three Ogmas, and Friends only mode.
+- **Only through automated tests and the built-in simulator**: everything else, including transition, the carrier, AI aircraft, presets and missions.
 
-Quelque chose ne marche pas ? Écris-le dans [Issues](../../issues), avec l'avion, le théâtre et la phrase dite.
+Something not working? Report it in [Issues](../../issues), with the aircraft, the theatre and the phrase you said.
 
-## Ce qu'Ogma change sur ton PC
+## What Ogma changes on your PC
 
-- Rien dans le dossier d'installation de DCS.
-- Dans `Parties enregistrées\DCS` : un script dans `Scripts\Ogma`, un autre dans `Scripts\Hooks`, une ligne à la fin d'`Export.lua`, et les planches kneeboard que tu demandes. Le bouton de désinstallation les retire.
-- Tes réglages, les voix et les journaux : `%LOCALAPPDATA%\Ogma`.
+- Nothing in the DCS installation folder.
+- In `Saved Games\DCS`: a script in `Scripts\Ogma`, another in `Scripts\Hooks`, a line at the end of `Export.lua`, and the kneeboard pages you ask for. The uninstall button removes them.
+- Your settings, the voices and the logs: `%LOCALAPPDATA%\Ogma`.
 
-Ton micro n'est écouté que pendant l'appui sur ta touche radio. Le son ne quitte pas ton PC, sauf en mode Partagé où tu parles par SRS. Entre amis, le texte de tes messages et ta position passent, chiffrés, par le serveur SRS.
+Your microphone is only listened to while you hold your radio key. The sound never leaves your PC, except in Shared mode, where you talk through SRS. With friends, the text of your messages and your position go through the SRS server, encrypted.
 
-## Compiler
+## Building
 
-Go 1.27 ou plus récent, depuis n'importe quel système :
+Go 1.27 or later, from any system:
 
 ```
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -H windowsgui" -o Ogma.exe .
 go test .
 ```
 
-## Licence
+`go run ./tools/check all` runs every check, as CI does. Contributing, by hand or with a coding agent: see [AGENTS.md](AGENTS.md).
 
-Copyright (C) 2026 Complexfr et les contributeurs. Ogma est un logiciel libre, sous [licence publique générale GNU, version 3](LICENSE) ou, à ton choix, toute version ultérieure. Il est fourni sans aucune garantie. Les données et composants tiers gardent leur propre licence.
+## License
 
-## Composants
+Copyright (C) 2026 Complexfr and contributors. Ogma is free software, under the [GNU General Public License, version 3](LICENSE) or, at your option, any later version. It comes with no warranty. Third-party data and components keep their own licenses.
 
-Voir [assets/licences.txt](assets/licences.txt). Plans de roulage : faits relevés sur [DCS Aerodrome Charts](https://github.com/sivar2311/DCS-Aerodrome-Charts) de sivar2311, CC BY 4.0. Autres voies : © les contributeurs d'[OpenStreetMap](https://www.openstreetmap.org/copyright), par Overture Maps, ODbL 1.0. Ogma n'est lié ni à Eagle Dynamics, ni à SRS. DCS World est une marque d'Eagle Dynamics.
+## Components
+
+See [assets/licenses.txt](assets/licenses.txt). Taxi layouts: facts taken from [DCS Aerodrome Charts](https://github.com/sivar2311/DCS-Aerodrome-Charts) by sivar2311, CC BY 4.0. Other taxiways: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, via Overture Maps, ODbL 1.0. Ogma is not affiliated with Eagle Dynamics or SRS. DCS World is a trademark of Eagle Dynamics.

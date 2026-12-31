@@ -46,14 +46,14 @@ async function book(){cur='';[...$('l').children].forEach(b=>b.classList.remove(
  $('m').replaceChildren(...M);$('m').scrollTop=0}
 $('car').onclick=book;
 
-// ---- graphiques
+// ---- charts
 const S='http://www.w3.org/2000/svg',sv=(t,a,x)=>{const e=document.createElementNS(S,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;return e};
 const svg=(w,h,l)=>{const s=sv('svg',{viewBox:`0 0 ${w} ${h}`,role:'img','aria-label':l});s.style.maxWidth=w+'px';return s};
 function tip(e,t,x){e.setAttribute('tabindex',0);const T=$('tip');
  const on=(x0,y0)=>{T.replaceChildren(el('b',t),...x.filter(Boolean).map(v=>el('div',v)));T.hidden=false;const r=T.getBoundingClientRect();T.style.left=Math.max(6,Math.min(innerWidth-r.width-8,x0+14))+'px';T.style.top=Math.max(6,y0+r.height+20>innerHeight?y0-r.height-10:y0+16)+'px'};
  e.addEventListener('pointermove',v=>on(v.clientX,v.clientY));e.addEventListener('focus',()=>{const r=e.getBoundingClientRect();on(r.x+r.width/2,r.y+r.height/2)});for(const n of['pointerleave','blur'])e.addEventListener(n,()=>T.hidden=true)}
 const bar=(x,y,w,h)=>{const r=Math.min(4,w);return sv('path',{class:'bar',d:`M${x} ${y}h${w-r}a${r} ${r} 0 0 1 ${r} ${r}v${h-2*r}a${r} ${r} 0 0 1 ${-r} ${r}h${r-w}z`})};
-// Barres horizontales. rows : {name,v,txt,tip,past,none}
+// Horizontal bars. rows: {name,v,txt,tip,past,none}
 function bars(rows,max,label,ref,W=500){const L=128,R=74,h=34,H=rows.length*h+(ref!=null?22:4),s=svg(W,H,label),k=(W-L-R)/max;
  s.append(sv('line',{class:'gl',x1:L,x2:L,y1:0,y2:rows.length*h}));
  rows.forEach((r,i)=>{const y=i*h+8,w=Math.max(2,Math.min(r.v,max)*k);s.append(sv('text',{class:'n',x:L-10,y:y+14,'text-anchor':'end'},r.name));
@@ -80,7 +80,7 @@ async function show(id){cur=id;$('tir').classList.remove('on');$('car').classLis
  const R=B.report,D=B.trend||[],M=[el('h2','Vol du '+day(id)),el('p',[f.field,f.sim?'Phraseology training':f.plane].filter(Boolean).join(' · '),'m')],ph={};
  if(R){R.phases.forEach(p=>ph[p.key]=p.name);
  if(B.replay){const a=el('a','Revoir le vol sur la carte','go');a.href='/rejeu?id='+q;M.push(a)}
- // chiffres
+ // figures
  const top=R.phases.filter(p=>p.load>=0).sort((a,b)=>b.load-a.load)[0],K=el('div',null,'k'),tile=(l,v,s)=>{const d=el('div');d.append(el('span',l),el('b',v),el('small',s));K.append(d)};
  const old=D.slice(0,-1).slice(-5),d=old.length?f.score-old.reduce((s,x)=>s+x.score,0)/old.length:0;
  tile('Note radio',nb(f.score)+' / 10',!old.length?pl(f.said,'message'):Math.abs(d)<.3?'comme tes derniers vols':(d>0?'+':'−')+nb(Math.abs(d).toFixed(1))+' sur tes derniers vols');
@@ -88,12 +88,12 @@ async function show(id){cur=id;$('tir').classList.remove('on');$('car').classLis
  tile('Charge estimée la plus forte',top?top.name:'inconnue',top?top.load+' sur 100, '+lev(top.load):'pas assez de messages');
  tile('Consignes sans réponse',R.mute,[R.again?'répétition demandée '+R.again+' fois':'',R.over?pl(R.over,'message')+' par-dessus l\'ATC':''].filter(Boolean).join(', ')||'aucune répétition demandée');M.push(K);
  if(f.coach&&f.coach.length){M.push(el('h3','L\'avis de l\'instructeur'),el('p',f.coach.join(' ')))}
- // forts, faibles
+ // strengths, weaknesses
  const T=el('div',null,'two'),col=(t,l,no)=>{const c=el('div',null,'c');c.append(el('h4',t));if(!l.length)c.append(el('p',no,'m'));l.forEach(x=>{const e=el('div',null,'pt');e.append(el('b',x.title),el('p',x.text));if(x.said)e.append(el('q',x.said));if(x.tip)e.append(el('p',x.tip,'s'));c.append(e)});return c};
  const few=R.skills.length<3?'Pas assez de messages pour juger.':'';M.push(el('h3','Ta radio'));T.append(col('✓ Points forts',R.good,few||'Aucune compétence au-dessus de 8,5 sur ce vol.'),col('△ À travailler',R.bad,few||'Rien de marquant sur ce vol.'));M.push(T);
  if(R.skills.length){const past=R.skills.some(s=>s.past>=0),c=card('Compétences, sur 10',past?'Barre : ce vol. Trait blanc : moyenne de tes 5 vols précédents.':'',bars(R.skills.map(s=>({name:s.name,v:s.score,txt:nb(s.score),past:s.past,tip:[nb(s.score)+' sur 10, '+pl(s.n,'message'),s.past>=0?'Vols précédents : '+nb(s.past):'',s.why]})),10,'Compétences radio sur 10',null,960));c.classList.add('one');
   c.append(why('Voir les nombres',table(['Compétence','Ce vol','Avant','Messages','Ce qui est compté'],R.skills.map(s=>[s.name,nb(s.score),s.past>=0?nb(s.past):'',s.n,s.why]))));M.push(c)}
- // réaction et charge
+ // reaction and workload
  M.push(el('h3','Réaction et charge selon la phase de vol'));
  if(R.reacts.length){const c=card('Temps de réaction à chaque consigne','Secondes entre la fin du message de l\'ATC et ton premier mot. Pointillé : repère de 3 s.',points(R.reacts,ph,R.react));c.classList.add('one');M.push(c)}
  else M.push(el('p','Aucun temps de réaction : il se mesure quand tu réponds à la voix à une consigne.','m'));
@@ -103,7 +103,7 @@ async function show(id){cur=id;$('tir').classList.remove('on');$('car').classLis
   M.push(why('Voir les nombres',table(['Phase','Durée','Tes messages','À problème','Sans réponse','Réaction','Pauses','Messages/min','Charge'],R.phases.map(p=>[p.name,dur(p.sec),p.said,p.miss,p.mute,p.nr?nb(p.react)+' s':'',p.gap?Math.round(p.gap*100)+' %':'',p.rate?nb(p.rate):'',p.load<0?'':p.load]))));
   const u=el('ul');['Temps de réaction, 40 % : 0 à 3 s ou moins, 100 à 12 s ou plus.','Messages à problème, 30 % : consigne mal répétée ou sans réponse, message non compris, répétition demandée. 100 quand la moitié des messages sont touchés.','Hésitations, 20 % : part de silence entre tes mots et « euh ». 0 à 10 %, 100 à 50 %.','Densité radio, 10 % : messages par minute dans les deux sens, 100 à partir de 6.'].forEach(x=>u.append(el('li',x)));
   M.push(why('Comment la charge est estimée',el('p','Personne ne peut lire ta charge mentale dans ta voix. Ogma additionne quatre indices qui bougent souvent avec elle :'),u,el('p','Un indice qui manque est retiré du calcul. Sous deux messages dans une phase, rien n\'est affiché. Une réponse lente peut aussi venir d\'une distraction, d\'un choix volontaire ou d\'une consigne longue. Compare surtout tes phases entre elles et tes vols entre eux.'),el('p','Repère de 3 s : délai de répétition relevé chez des pilotes de ligne (Cardosi, cité par le DLR en 2025). Les autres bornes sont des choix d\'Ogma, pas une échelle validée.','s')))}
- // progrès
+ // progress
  if(D.length>1){const W=el('div',null,'two');W.append(card('Note radio, sur 10','',line(D,'score',10,'','Note par vol')));if(D.filter(x=>x.react>0).length>1)W.append(card('Temps de réaction médian, en secondes','',line(D,'react',nice(Math.max(...D.map(x=>x.react))),' s','Temps de réaction par vol')));M.push(el('h3','Tes progrès'),W,why('Voir les nombres',table(['Vol','Note','Réaction','Charge la plus forte'],D.map(x=>[day(x.id),nb(x.score),x.react?nb(x.react)+' s':'',x.load<0?'':x.load]))))}
  }else M.push(el('p',B.error||'','m'));
  if(f.lands.length){const u=el('ul');f.lands.forEach(x=>u.append(el('li',x)));M.push(el('h3','Atterrissages'),u)}

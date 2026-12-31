@@ -7,17 +7,17 @@ import (
 	"slices"
 )
 
-// Zone est un pays d'un théâtre : ses organismes en route et ses usages.
+// Zone is a country of a theatre: its en-route agencies and its practices.
 type Zone struct {
 	Map, Name string
-	Civ, Mil  string // indicatifs radio des contrôles civil et militaire
-	OAT       bool   // le pays emploie les termes OAT et GAT
-	VFRMax    int    // plafond du vol à vue, en pieds
-	Codes     string // usage du transpondeur : "", "us", "georgia", "germany"
-	Old       bool   // époque sans contrôle en route ni transpondeur
+	Civ, Mil  string // radio callsigns of the civil and military controls
+	OAT       bool   // the country uses the terms OAT and GAT
+	VFRMax    int    // visual flight ceiling, in feet
+	Codes     string // transponder usage: "", "us", "georgia", "germany"
+	Old       bool   // era without en-route control or transponder
 	Fields    []string
-	East      float64 // terrains à l'est de cette longitude, en plus de Fields
-	TA, TL    int     // altitude (pieds) et niveau de transition publiés, 0 sinon
+	East      float64 // airfields east of this longitude, in addition to Fields
+	TA, TL    int     // published altitude (feet) and transition level, 0 otherwise
 	FreqC     []float64
 	FreqM     []float64
 }
@@ -32,7 +32,7 @@ var takenFreqs = func() map[string][]float64 {
 	return m
 }()
 
-// pickFreq choisit une fréquence libre du théâtre, à l'écart des autres.
+// pickFreq picks a free frequency of the theatre, away from the others.
 func pickFreq(m string, from float64) float64 {
 	for v := from; ; v += 0.35 {
 		v = math.Round(v*1000) / 1000
@@ -43,9 +43,9 @@ func pickFreq(m string, from float64) float64 {
 	}
 }
 
-// Indicatifs civils : publications aéronautiques des pays. Militaires : Nellis
-// Control et Kingpin sont réels ; ailleurs, rien n'est publié et le nom est neutre.
-// La dernière zone d'un théâtre prend les terrains que les autres n'ont pas.
+// Civil callsigns: the countries' aeronautical publications. Military: Nellis
+// Control and Kingpin are real; elsewhere, nothing is published and the name is
+// neutral. The last zone of a theatre takes the airfields the others do not have.
 var zones = func() []*Zone {
 	l := []*Zone{
 		{Map: "Caucase", Name: "Georgia", TA: 7000, TL: 90, Civ: "Tbilisi Radar", Codes: "georgia", Fields: []string{"Batumi", "Kobuleti", "Kutaisi", "Senaki", "Soganlug", "Tbilisi", "Vaziani", "Sukhumi", "Gudauta"}},
@@ -86,7 +86,7 @@ var zones = func() []*Zone {
 			z.Mil = z.Name + " Military"
 		}
 		if z.VFRMax == 0 {
-			z.VFRMax = 20000 // plafond OACI
+			z.VFRMax = 20000 // ICAO ceiling
 			if z.OAT || z.Name == "Finland" || z.Name == "Cyprus" {
 				z.VFRMax = 19500
 			}
@@ -133,7 +133,7 @@ func (z *Zone) station(svc string) string {
 	return z.Civ
 }
 
-// zone est celle de l'organisme en contact, sinon celle du terrain le plus proche.
+// zone is that of the agency in contact, otherwise that of the nearest airfield.
 func (e *Engine) zone(p *Pilot) *Zone {
 	if p != nil && p.Zone != nil && p.Zone.Map == e.F.Map && (routeSvc(p.Svc) || routeSvc(p.sent)) {
 		return p.Zone
@@ -141,7 +141,7 @@ func (e *Engine) zone(p *Pilot) *Zone {
 	return zoneOf[e.F]
 }
 
-// station nomme la position qui parle au pilote.
+// station names the position talking to the pilot.
 func (e *Engine) station(p *Pilot, svc string) string {
 	if sideSvc(svc) {
 		return e.sideName(svc)
@@ -152,7 +152,7 @@ func (e *Engine) station(p *Pilot, svc string) string {
 	return e.F.Name + " " + svcNames[svc]
 }
 
-// regimeText dit le régime comme le pays le dit.
+// regimeText says the flight rules the way the country says them.
 func (z *Zone) regimeText(reg, rule string) string {
 	n := map[string]string{"V": "V F R", "I": "I F R", "T": "tactical"}[rule]
 	switch {
@@ -170,14 +170,14 @@ func (z *Zone) regimeText(reg, rule string) string {
 	return "civil " + n
 }
 
-// vfrCode est le code commun du vol à vue.
+// vfrCode is the common code for visual flight.
 func (z *Zone) vfrCode(altFt float64) string {
 	switch z.Codes {
 	case "us":
 		return "1200"
 	case "georgia":
 		return fmt.Sprintf("00%d%d", 6+rand.Intn(2), rand.Intn(8))
-	case "germany": // en vigueur jusqu'en 2007
+	case "germany": // in force until 2007
 		if altFt < 5000 {
 			return "0021"
 		}

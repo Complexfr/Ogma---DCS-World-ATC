@@ -1,10 +1,9 @@
--- Ogma : affiche dans DCS les sous-titres de l'ATC et sa fenêtre, et transmet à Ogma les
--- messages du chat qui commencent par « atc ». Échange en UDP sur ce PC
--- seulement (127.0.0.1). Lit aussi la carte et la météo de la mission, les canaux
--- radio des avions, l'indicatif de l'AWACS et les zones interdites ou de tir. Ne modifie rien dans
--- le jeu, ni dans la mission sauf si tu coches « Commander les avions IA » dans
--- Ogma : il n'envoie alors que les ordres de la liste ORDERS, en solo ou sur ta
--- propre partie.
+-- Ogma: shows the ATC subtitles and its window in DCS, and passes on to Ogma the
+-- chat messages that start with "atc". Talks over UDP on this PC only (127.0.0.1).
+-- Also reads the mission's map and weather, the aircraft radio channels, the AWACS
+-- callsign and the restricted or firing zones. Changes nothing in the game, nor in
+-- the mission unless you tick the option to command AI aircraft in Ogma: it then
+-- sends only the orders in the ORDERS list, in single player or in a game you host.
 local function load()
   package.path = package.path .. ";.\\LuaSocket\\?.lua;.\\Scripts\\?.lua;.\\Scripts\\UI\\?.lua"
   package.cpath = package.cpath .. ";.\\LuaSocket\\?.dll"
@@ -17,7 +16,7 @@ local function load()
 
   local rx = socket.udp()
   if not rx:setsockname("127.0.0.1", 47812) then
-    net.log("[Ogma] port 47812 occupé, pas de sous-titres")
+    net.log("[Ogma] port 47812 in use, no subtitles")
     return
   end
   rx:settimeout(0)
@@ -25,15 +24,15 @@ local function load()
   tx:settimeout(0)
   local function send(s) tx:sendto(s, "127.0.0.1", 47811) end
 
-  -- La fenêtre d'Ogma est à part : une erreur chez elle laisse les sous-titres.
+  -- Ogma's window is separate: an error there leaves the subtitles working.
   local panel
   local fine, why = pcall(function() panel = assert(loadfile(lfs.writedir() .. "Scripts\\Ogma\\OgmaPanel.lua"))()(send) end)
-  if not fine then net.log("[Ogma] fenêtre d'Ogma : " .. tostring(why)) end
+  if not fine then net.log("[Ogma] Ogma window: " .. tostring(why)) end
 
-  -- « Démarrer Ogma avec DCS » : Ogma écrit lui-même son chemin dans ce fichier
-  -- quand la case est cochée, et l'efface sinon.
+  -- "Start Ogma with DCS": Ogma writes its own path in this file when the box is
+  -- ticked, and removes it otherwise.
   pcall(function()
-    local f = io.open(lfs.writedir() .. "Scripts\\Ogma\\demarrer.txt", "r")
+    local f = io.open(lfs.writedir() .. "Scripts\\Ogma\\start.txt", "r")
     if not f then return end
     local exe = f:read("*l")
     f:close()
@@ -52,7 +51,7 @@ local function load()
     for _, n in ipairs({ "Amber", "White", "Red", "Green" }) do window[n]:setVisible(false) end
     window:setSkin(Skin.windowSkinChatMin())
     window:setHasCursor(false)
-    window:setVisible(true) -- une fenêtre rendue invisible est détruite par DCS
+    window:setVisible(true) -- DCS destroys a window made invisible
     window:setSize(0, 0)
   end
 
@@ -60,7 +59,7 @@ local function load()
     if not window or not shown then return end
     shown = false
     for i = 1, LINES do rows[i]:setVisible(false) end
-    window:setSize(0, 0) -- ne prend pas les clics quand rien n'est affiché
+    window:setSize(0, 0) -- does not take clicks when nothing is shown
   end
 
   local function show(dur, pos, size, lines)
@@ -85,7 +84,7 @@ local function load()
     shown, untilT = true, socket.gettime() + dur
   end
 
-  -- Ordres aux avions IA. Le code est celui de OgmaMission.lua, rien d'autre.
+  -- Orders to AI aircraft. The code is that of OgmaMission.lua, nothing else.
   local function q(s) return string.format("%q", (tostring(s or ""):gsub("[%c]", " "))) end
   local HOW = { cover = true, quiet = true, attack = true, orbit = true, home = true }
   local ORDERS = {
@@ -112,7 +111,7 @@ local function load()
       end
       local r = net.dostring_in("mission", 'return "ogma"')
       if not tostring(r):find("ogma") then
-        st = "ferme" -- DCS interdit aux scripts de parler à la mission
+        st = "ferme" -- DCS forbids scripts to talk to the mission
       elseif verb ~= "ping" then
         local text = "if not (OGMA_M and OGMA_M.v == 1) then\n" .. code .. "\nend\n" .. call
         net.dostring_in("mission", "a_do_script(" .. string.format("%q", text) .. ")")
@@ -140,14 +139,14 @@ local function load()
       if id > 0 and DCS.isServer() and id ~= net.get_my_player_id() then
         net.send_chat_to(body, id)
       else
-        net.recv_chat(body, 0) -- affiché sur ce PC seulement
+        net.recv_chat(body, 0) -- shown on this PC only
       end
     end
   end
 
   local function esc(s) return (tostring(s or ""):gsub('[%c"\\]', " ")) end
 
-  -- Météo de la mission chargée, lue une fois puis renvoyée toutes les 3 s.
+  -- Weather of the loaded mission, read once then sent again every 3 s.
   local wx, fogs
   local function readWeather()
     wx, fogs = "", nil
@@ -161,7 +160,7 @@ local function load()
     num("mmhg", w.qnh)
     num("vis", w.visibility and w.visibility.distance)
     local g = w.wind and w.wind.atGround
-    if g and tonumber(g.speed) and tonumber(g.dir) then -- dir : vers où souffle le vent
+    if g and tonumber(g.speed) and tonumber(g.dir) then -- dir: where the wind blows to
       num("wn", g.speed * math.cos(math.rad(g.dir)))
       num("we", g.speed * math.sin(math.rad(g.dir)))
     end
@@ -183,7 +182,7 @@ local function load()
   local function sendWeather()
     if not wx then
       local ok, err = pcall(readWeather)
-      if not ok then net.log("[Ogma] météo de la mission illisible : " .. tostring(err)) end
+      if not ok then net.log("[Ogma] unreadable mission weather: " .. tostring(err)) end
     end
     if wx == "" then return end
     local s, best = wx, nil
@@ -199,8 +198,8 @@ local function load()
     send('{"k":"m",' .. s .. "}")
   end
 
-  -- Canaux radio préréglés des avions pilotables, lus dans la mission chargée.
-  -- Un message par type si tous ses avions ont les mêmes, un pour ton avion.
+  -- Preset radio channels of the flyable aircraft, read from the loaded mission.
+  -- One message per type if all its aircraft share them, one for your aircraft.
   local units, kinds, busy, eyes
   local function list(v) return type(v) == "table" and v or {} end
   local function channels(u)
@@ -214,7 +213,7 @@ local function load()
       end
       for i = 1, last do
         local f = tonumber(radio.channels[i])
-        if not f or f ~= f or list(radio.modulations)[i] == 1 then f = 0 end -- AM seulement
+        if not f or f ~= f or list(radio.modulations)[i] == 1 then f = 0 end -- AM only
         ch[i] = string.format("%.3f", f)
       end
       out[r] = "[" .. table.concat(ch, ",") .. "]"
@@ -243,7 +242,7 @@ local function load()
             take(g.frequency)
             for _, u in pairs(list(g.units)) do
               if cat == "ship" then take(u.frequency) end
-              -- Indicatif de l'AWACS : « Overlord11 ». Les Russes n'ont qu'un numéro.
+              -- AWACS callsign: "Overlord11". The Russians only have a number.
               local call = g.task == "AWACS" and type(u.callsign) == "table" and tostring(u.callsign.name or ""):match("^%a+")
               if call and u.skill ~= "Client" and u.skill ~= "Player" then
                 eyes[#eyes + 1] = { name = call, side = name, late = g.lateActivation and 1 or 0 }
@@ -271,7 +270,7 @@ local function load()
     for _, u in pairs(units) do if u.player then one, n = u, n + 1 end end
     if n == 1 then return one end
   end
-  -- Joueurs du même avion : leur place porte le même numéro, « 2744 » puis « 2744_2 ».
+  -- Players in the same aircraft: their seats share a number, "2744" then "2744_2".
   local crewed = false
   local function sendCrew()
     local me = net.get_my_player_id()
@@ -286,7 +285,7 @@ local function load()
   local function sendPresets()
     if not units then
       local ok, err = pcall(readUnits)
-      if not ok then units, kinds = {}, {} net.log("[Ogma] presets de la mission illisibles : " .. tostring(err)) end
+      if not ok then units, kinds = {}, {} net.log("[Ogma] unreadable mission presets: " .. tostring(err)) end
     end
     local function one(kind, ch, own, more)
       if ch and ch:find("%d") then
@@ -312,7 +311,7 @@ local function load()
     end
   end
 
-  -- Ce que le serveur autorise, et si la partie est la tienne.
+  -- What the server allows, and whether you host the game.
   local function sendRights()
     local part = {}
     local function one(k, f, ...)
@@ -328,15 +327,14 @@ local function load()
     if #part > 0 then send('{"k":"e",' .. table.concat(part, ",") .. "}") end
   end
 
-  -- Carte de la mission : deux cartes peuvent contenir le même terrain.
+  -- Mission map: two maps can hold the same airfield.
   local function sendTheatre()
     local ok, name = pcall(function() return DCS.getCurrentMission().mission.theatre end)
     send('{"k":"t","text":"' .. (ok and esc(name) or "") .. '"}')
   end
 
-  -- Zones de la mission dont le nom évoque une interdiction ou un champ de tir :
-  -- zones de déclenchement, et dessins communs, neutres ou de ton camp. Ogma
-  -- décide ensuite d'après le nom exact.
+  -- Mission zones whose name suggests a restriction or a range: trigger zones, and
+  -- common, neutral or own-side drawings. Ogma then decides from the exact name.
   local areas, seen
   local HINT = { "fly", "nfz", "roz", "restrict", "prohib", "forbid", "interdi", "range", "tir" }
   local function camp()
@@ -396,10 +394,10 @@ local function load()
     areas = out
   end
   local function sendAreas()
-    if not areas or seen ~= camp() then -- le camp n'est connu qu'une fois en place
+    if not areas or seen ~= camp() then -- the side is only known once seated
       seen = camp()
       local ok, err = pcall(readAreas)
-      if not ok then areas = {} net.log("[Ogma] zones de la mission illisibles : " .. tostring(err)) end
+      if not ok then areas = {} net.log("[Ogma] unreadable mission zones: " .. tostring(err)) end
     end
     for i, s in ipairs(areas) do send('{"k":"z","n":' .. i .. "," .. s .. "}") end
     send('{"k":"z","n":' .. #areas .. ',"end":true}')
@@ -411,7 +409,7 @@ local function load()
       local ok, err = pcall(create)
       if not ok then
         failed = true
-        net.log("[Ogma] fenêtre : " .. tostring(err))
+        net.log("[Ogma] window: " .. tostring(err))
       end
     end
     local now = socket.gettime()
@@ -429,7 +427,7 @@ local function load()
       local s = rx:receive()
       if not s then break end
       local ok, err = pcall(handle, s)
-      if not ok then net.log("[Ogma] message : " .. tostring(err)) end
+      if not ok then net.log("[Ogma] message: " .. tostring(err)) end
     end
     if panel then pcall(panel.frame, now) end
     if shown and now > untilT then pcall(hide) end
@@ -437,7 +435,7 @@ local function load()
   function h.onSimulationStop() pcall(hide) if panel then pcall(panel.stop) end wx, units, areas = nil, nil, nil end
   function h.onMissionLoadEnd() wx, units, areas = nil, nil, nil end
 
-  -- Seulement les messages adressés à l'ATC : « atc request taxi ».
+  -- Only the messages addressed to ATC: "atc request taxi".
   function h.onChatMessage(message, from)
     pcall(function()
       local t = tostring(message or ""):match("^%s*[@/%-]?[aA][tT][cC][%s,:]+(.+)$")
@@ -448,8 +446,8 @@ local function load()
     end)
   end
   DCS.setUserCallbacks(h)
-  net.log("[Ogma] sous-titres prêts")
+  net.log("[Ogma] subtitles ready")
 end
 
 local ok, err = pcall(load)
-if not ok then net.log("[Ogma] chargement : " .. tostring(err)) end
+if not ok then net.log("[Ogma] loading: " .. tostring(err)) end

@@ -29,10 +29,10 @@ const (
 	hookLine  = `pcall(function() local l = require("lfs"); dofile(l.writedir() .. [[Scripts\Ogma\OgmaExport.lua]]) end)`
 )
 
-// savedGames est remplacé par les essais, qui ne doivent pas toucher aux vrais profils.
+// savedGames is replaced by the tests, which must not touch the real profiles.
 var savedGames = savedGamesDirs
 
-// dcsProfiles cherche les profils DCS de l'utilisateur.
+// dcsProfiles finds the user's DCS profiles.
 func dcsProfiles() []string {
 	var l []string
 	for _, base := range savedGames() {
@@ -54,7 +54,7 @@ func stripHook(s string) string {
 		}
 		j := strings.Index(s[i:], markEnd)
 		if j < 0 {
-			return s // marque de fin absente : ne rien supprimer à l'aveugle
+			return s // end marker missing: do not delete anything blindly
 		}
 		j += i + len(markEnd)
 		for j < len(s) && (s[j] == '\r' || s[j] == '\n') {
@@ -73,7 +73,7 @@ func hookInstalled(profile string) bool {
 	return err == nil && string(cur) == string(exportLua)
 }
 
-// installHook ajoute la ligne d'Ogma à la fin de l'Export.lua existant.
+// installHook adds Ogma's line at the end of the existing Export.lua.
 func installHook(profile string) error {
 	dir := filepath.Join(profile, "Scripts")
 	if err := os.MkdirAll(filepath.Join(dir, "Ogma"), 0o755); err != nil {
@@ -91,8 +91,11 @@ func installHook(profile string) error {
 		return err
 	}
 	if err == nil {
-		// Sauvegarde de l'original, une seule fois.
-		bak := f + ".avant-ogma"
+		// Backup of the original, only once.
+		bak := f + ".before-ogma"
+		if !exists(bak) {
+			os.Rename(f+".avant-ogma", bak) // name used up to 0.47.1
+		}
 		if _, e := os.Stat(bak); errors.Is(e, os.ErrNotExist) {
 			if e := os.WriteFile(bak, old, 0o644); e != nil {
 				return e
@@ -110,8 +113,8 @@ func installHook(profile string) error {
 	return replaceFile(f, []byte(s))
 }
 
-// refreshHooks met à jour le script d'Ogma là où la liaison est déjà installée.
-// L'Export.lua de l'utilisateur n'est pas touché.
+// refreshHooks updates Ogma's script where the link is already installed. The
+// user's Export.lua is left alone.
 func refreshHooks(start bool) {
 	for _, d := range dcsProfiles() {
 		b, err := os.ReadFile(filepath.Join(d, "Scripts", "Export.lua"))
@@ -153,7 +156,7 @@ func uninstallHook(profile string) error {
 	os.Remove(filepath.Join(profile, "Scripts", "Ogma", "OgmaExport.lua"))
 	removeBoards(profile, nil)
 	os.Remove(authBoardPath(profile))
-	os.Remove(filepath.Join(profile, "Scripts", "Ogma")) // seulement s'il est vide
+	os.Remove(filepath.Join(profile, "Scripts", "Ogma")) // only if it is empty
 	return nil
 }
 
@@ -165,40 +168,40 @@ func replaceFile(f string, b []byte) error {
 	return os.Rename(tmp, f)
 }
 
-// ---- Réception UDP ---------------------------------------------------------
+// ---- UDP reception ---------------------------------------------------------
 
 type exportMsg struct {
 	K, ID, Type, Pilot string
-	Text               string // message du chat du jeu
+	Text               string // game chat message
 	Lat, Lon, Alt, AGL float64
 	Gear, Bank         *float64
 	MmHg               float64
 	WN, WE             *float64
 	Side               string
-	X, Y               float64 // place de la fenêtre d'Ogma dans DCS
-	TOD                float64 // heure de la mission, en secondes
+	X, Y               float64 // position of the Ogma window in DCS
+	TOD                float64 // mission time, in seconds
 	Own, OK            *bool
-	Obj, MP, Host      *bool // droits d'export, partie multijoueur, partie hébergée ici
+	Obj, MP, Host      *bool // export rights, multiplayer game, game hosted here
 	L                  [][]any
-	R                  *[][]float64 // radios du cockpit : appareil, fréquence en Hz, allumée ou non
-	V                  int          // version de la liaison
-	RN                 int          // appareils radio sans fréquence exploitable
+	R                  *[][]float64 // cockpit radios: device, frequency in Hz, on or off
+	V                  int          // link version
+	RN                 int          // radio devices without a usable frequency
 
-	// Météo de la mission (OgmaHook.lua).
-	Dyn               bool     // météo dynamique : nuages, visibilité et vent au sol inconnus
-	T, Dens           *float64 // température, densité des nuages de 0 à 10
-	Vis, Base         float64  // mètres
+	// Mission weather (OgmaHook.lua).
+	Dyn               bool     // dynamic weather: clouds, visibility and surface wind unknown
+	T, Dens           *float64 // temperature, cloud density from 0 to 10
+	Vis, Base         float64  // metres
 	Preset            string
 	Prec              int
 	Fog, FogTop, Dust float64
 
-	// Canaux préréglés d'un avion de la mission (OgmaHook.lua).
+	// Preset channels of an aircraft in the mission (OgmaHook.lua).
 	Ch        [][]float64
-	Av        []float64 // fréquences des autres vols et navires
+	Av        []float64 // frequencies of the other flights and ships
 	Dtc, File string
-	Who       []string // autres joueurs du même avion
+	Who       []string // other players in the same aircraft
 
-	// Zone de la mission (OgmaHook.lua) : numéro, contour, ou rayon en mètres.
+	// Mission zone (OgmaHook.lua): number, outline, or radius in metres.
 	N      int
 	End    bool
 	Radius float64
@@ -250,7 +253,7 @@ func (m exportMsg) objects() (l, ships []Obs) {
 	return
 }
 
-// ---- Tacview temps réel -----------------------------------------------------
+// ---- Real-time Tacview ------------------------------------------------------
 
 func crc64we(b []byte) uint64 {
 	c := ^uint64(0)
@@ -280,7 +283,7 @@ func tacviewHash(pw string) string {
 
 type tacObj struct {
 	lon, lat, alt     float64
-	agl               float64 // -1 si inconnue
+	agl               float64 // -1 if unknown
 	typ, name, pilot  string
 	side              string
 	hdg               float64
@@ -288,11 +291,11 @@ type tacObj struct {
 	haveAlt, reported bool
 }
 
-// acmi décode le flux texte ACMI 2.x.
+// acmi decodes the ACMI 2.x text stream.
 type acmi struct {
 	refLon, refLat float64
-	delay          float64 // retard de diffusion en secondes, 10 min par défaut en multijoueur
-	author         string  // joueur dont le DCS produit le flux
+	delay          float64 // broadcast delay in seconds, 10 min by default in multiplayer
+	author         string  // player whose DCS produces the stream
 	objs           map[string]*tacObj
 }
 
@@ -406,7 +409,7 @@ func (a *acmi) objects() (l, ships []Obs) {
 	return
 }
 
-// localTacview : le Tacview installé dans le DCS de ce PC, essayé d'office.
+// localTacview: the Tacview installed in this PC's DCS, tried automatically.
 const localTacview = "127.0.0.1:42674"
 
 var (
@@ -414,7 +417,7 @@ var (
 	errTacDelay   = errors.New("positions diffusées en retard par Tacview, inutilisables")
 )
 
-// runTacview reste connecté jusqu'à la fermeture de stop.
+// runTacview stays connected until stop is closed.
 func runTacview(addr, pw string, stop <-chan struct{}, emit func(l, ships []Obs, author string), status func(string)) {
 	if _, _, err := net.SplitHostPort(addr); err != nil {
 		addr = net.JoinHostPort(addr, "42674")
@@ -438,7 +441,7 @@ func runTacview(addr, pw string, stop <-chan struct{}, emit func(l, ships []Obs,
 		case <-time.After(wait):
 		}
 		if wait = min(wait*2, time.Minute); addr == localTacview && err == errTacOffline {
-			wait = 3 * time.Second // DCS pas encore en mission
+			wait = 3 * time.Second // DCS not in a mission yet
 		}
 	}
 }
@@ -486,7 +489,7 @@ func tacviewSession(addr, pw string, stop <-chan struct{}, emit func(l, ships []
 		}
 		s = cont + strings.TrimRight(s, "\r\n")
 		cont = ""
-		if strings.HasSuffix(s, "\\") && len(s) < 1<<16 { // valeur sur plusieurs lignes
+		if strings.HasSuffix(s, "\\") && len(s) < 1<<16 { // value spanning several lines
 			cont = s[:len(s)-1] + " "
 			continue
 		}

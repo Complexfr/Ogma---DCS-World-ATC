@@ -8,17 +8,17 @@ import (
 	"strings"
 )
 
-// Plantages : Ogma n'a pas de console, Go écrit donc sa trace dans le journal. Au
-// lancement suivant, elle est gardée à part, car le journal repart de zéro.
+// Crashes: Ogma has no console, so Go writes its trace to the log. At the next
+// startup it is kept aside, because the log starts from scratch.
 
 const crashLines = 200
 
 var reCrash = regexp.MustCompile(`(?m)^(?:panic: |fatal error: |Exception 0x|runtime: )`)
 
-func crashFile(dir string) string { return filepath.Join(dir, "plantage.txt") }
+func crashFile(dir string) string { return filepath.Join(dir, "crash.txt") }
 
-// crashOf tire d'un journal sa première ligne, qui donne la date et la version,
-// et la trace du plantage ; "" s'il n'y en a pas.
+// crashOf extracts from a log its first line, which gives the date and version,
+// and the crash trace; "" if there is none.
 func crashOf(s string) string {
 	s = strings.ReplaceAll(s, "\r\n", "\n")
 	at := reCrash.FindStringIndex(s)
@@ -33,7 +33,7 @@ func crashOf(s string) string {
 	return strings.TrimSpace(head+"\n"+strings.Join(l[:min(len(l), crashLines)], "\n")) + "\n"
 }
 
-// openLog ouvre un journal neuf, qui reçoit aussi la trace d'un plantage.
+// openLog opens a new log, which also receives a crash trace.
 func openLog(dir string) (*os.File, error) {
 	name := filepath.Join(dir, "ogma.log")
 	if b, err := os.ReadFile(name); err == nil {

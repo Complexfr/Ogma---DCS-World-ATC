@@ -7,14 +7,14 @@ import (
 	"time"
 )
 
-// Créneaux : quand plusieurs joueurs utilisent le même terrain, le sol donne à
-// chacun une heure de décollage et l'approche une heure d'arrivée. Un créneau
-// met les avions en ordre ; il ne retarde personne quand la piste est libre.
+// Slots: when several players use the same airfield, ground gives each one a
+// take-off time and approach an arrival time. A slot puts the aircraft in order;
+// it delays nobody when the runway is free.
 
 const (
-	slotGap  = 2 * time.Minute  // entre deux mouvements
-	slotWake = 3 * time.Minute  // derrière un avion lourd
-	slotLate = 10 * time.Minute // au-delà, le créneau est perdu
+	slotGap  = 2 * time.Minute  // between two movements
+	slotWake = 3 * time.Minute  // behind a heavy aircraft
+	slotLate = 10 * time.Minute // beyond this, the slot is lost
 )
 
 type slot struct {
@@ -24,7 +24,7 @@ type slot struct {
 	f     *Airfield
 }
 
-// slotted : ce pilote compte encore pour les créneaux.
+// slotted: this pilot still counts for slots.
 func (e *Engine) slotted(p *Pilot) bool {
 	if !p.contacted || p.slot == nil || p.slot.f != e.F || e.Now().Sub(p.slot.at) > slotLate {
 		return false
@@ -35,7 +35,7 @@ func (e *Engine) slotted(p *Pilot) bool {
 	return p.Phase == phNew || p.Phase == phStart || p.Phase == phTaxi || p.Phase == phHold || p.Phase == phLineup
 }
 
-// slotMates parcourt les autres joueurs en contact avec ce terrain.
+// slotMates iterates over the other players in contact with this airfield.
 func (e *Engine) slotMates(f func(x *Engine, p *Pilot)) {
 	for _, x := range e.Peers {
 		if x == e || x.F != e.F {
@@ -49,8 +49,8 @@ func (e *Engine) slotMates(f func(x *Engine, p *Pilot)) {
 	}
 }
 
-// takeSlot réserve le premier créneau libre à partir de want. Un départ
-// s'écarte aussi des arrivées ; une arrivée, déjà en l'air, des arrivées seules.
+// takeSlot books the first free slot from want onwards. A departure also keeps
+// clear of arrivals; an arrival, already airborne, only of other arrivals.
 func (e *Engine) takeSlot(p *Pilot, want time.Time, arr bool) {
 	var l []slot
 	e.slotMates(func(x *Engine, q *Pilot) {
@@ -67,7 +67,7 @@ func (e *Engine) takeSlot(p *Pilot, want time.Time, arr bool) {
 		}
 		return slotGap
 	}
-	up := func(t time.Time) time.Time { // minute entière, à l'heure de la mission
+	up := func(t time.Time) time.Time { // whole minute, in mission time
 		c := e.clock(t)
 		if r := c.Sub(c.Truncate(time.Minute)); r > 0 {
 			return t.Add(time.Minute - r)
@@ -85,7 +85,7 @@ func (e *Engine) takeSlot(p *Pilot, want time.Time, arr bool) {
 
 func (e *Engine) slotClock(t time.Time) string { return e.clock(t).Format("1504") }
 
-// company : un autre joueur part d'ici ou y arrive.
+// company: another player is departing from here or arriving.
 func (e *Engine) company(arr bool) (ok bool) {
 	e.slotMates(func(x *Engine, q *Pilot) {
 		o := x.Tr.Own
@@ -99,7 +99,7 @@ func (e *Engine) company(arr bool) (ok bool) {
 	return
 }
 
-// depSlot donne ou revoit le créneau de départ, d'après le temps qu'il reste.
+// depSlot gives or revises the departure slot, based on the time left.
 func (e *Engine) depSlot(p *Pilot, need time.Duration) string {
 	if !e.Slots || p.Circuits {
 		return ""
@@ -120,7 +120,7 @@ func (e *Engine) depSlot(p *Pilot, need time.Duration) string {
 	return "slot " + e.slotClock(p.slot.at) + ", time check " + e.slotClock(e.Now()) + ", "
 }
 
-// slotAhead : un joueur prêt lui aussi, au créneau plus proche, passe d'abord.
+// slotAhead: a player who is also ready, with an earlier slot, goes first.
 func (e *Engine) slotAhead(p *Pilot) *Track {
 	if !e.Slots || !e.slotted(p) || p.slot.arr {
 		return nil
@@ -138,7 +138,7 @@ func (e *Engine) slotAhead(p *Pilot) *Track {
 	return t
 }
 
-// slotAsk répond à « say my slot » et à « request new slot ».
+// slotAsk answers "say my slot" and "request new slot".
 func (e *Engine) slotAsk(p *Pilot, q Parsed) {
 	o := e.track(p)
 	air := o != nil && !o.Ground
@@ -178,7 +178,7 @@ func (e *Engine) slotAsk(p *Pilot, q Parsed) {
 
 var reNewSlot = regexpMust(`\b(?:new|later|another|other|different|change|revised|unable|miss(?:ed)?|cannot|cant|delay\w*)\b`)
 
-// slotTick annonce l'heure d'arrivée quand un autre joueur arrive aussi.
+// slotTick announces the arrival time when another player is arriving too.
 func (e *Engine) slotTick(p *Pilot, o *Track, quiet bool) {
 	if !e.Slots || p.Phase != phInbound || o.Ground || !quiet || p.Circuits || p.IFR.Talk || e.slotted(p) && p.slot.arr {
 		return
@@ -201,13 +201,13 @@ type slotView struct {
 	Name string `json:"name"`
 	At   string `json:"at"`
 	Arr  bool   `json:"arr"`
-	Hot  bool   `json:"hot"` // prêt au point d'arrêt
-	In   int    `json:"in"`  // minutes restantes
+	Hot  bool   `json:"hot"` // ready at the holding point
+	In   int    `json:"in"`  // minutes left
 	At0  string `json:"field"`
 	t    time.Time
 }
 
-// slots liste les créneaux de tous les joueurs (verrou tenu).
+// slots lists the slots of all players (lock held).
 func (s *Shared) slots() []slotView {
 	l := []slotView{}
 	for _, x := range s.seats {

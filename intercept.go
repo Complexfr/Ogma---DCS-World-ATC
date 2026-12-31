@@ -7,20 +7,20 @@ import (
 	"time"
 )
 
-// Contrôle d'interception par l'AWACS : engagement, caps de coupe, manœuvres de
-// la cible, fusion, puis groupe suivant.
+// Intercept control by the AWACS: commit, cut-off headings, target manoeuvres,
+// merge, then next group.
 
 type icpt struct {
 	id     string
-	bogey  bool // identité inconnue : identification à vue, sans tir
+	bogey  bool // unknown identity: visual identification, no firing
 	hdg    float64
-	asp    string // présentation annoncée, sans la direction
-	last   Vec    // dernière position connue
+	asp    string // aspect called, without the direction
+	last   Vec    // last known position
 	alt    float64
-	at     time.Time // dernier message
-	lost   time.Time // cible perdue depuis
+	at     time.Time // last message
+	lost   time.Time // target lost since
 	merged time.Time
-	own    bool // le pilote a la cible sur son radar : plus de caps
+	own    bool // the pilot has the target on their radar: no more headings
 }
 
 const icptMax = 100 * nm
@@ -39,8 +39,8 @@ func (e *Engine) groupOf(id string) *group {
 	return nil
 }
 
-// pointAt donne le cap d'interception : devant une cible hostile, puis derrière
-// un inconnu qu'il faut identifier.
+// pointAt gives the intercept heading: ahead of a hostile target, or behind an
+// unknown that must be identified.
 func (e *Engine) pointAt(g *group) float64 {
 	o, t := e.Tr.Own, g.lead
 	if g.side == "bogey" && g.dist < 15*nm {
@@ -98,7 +98,7 @@ func (e *Engine) climbTo(o *Track, alt float64) string {
 	return ""
 }
 
-// icptAsk traite les mots du pilote pendant une interception.
+// icptAsk handles the pilot's words during an intercept.
 func (e *Engine) icptAsk(p *Pilot, in, norm string) bool {
 	i := e.icpt
 	switch in {
@@ -134,7 +134,7 @@ func (e *Engine) icptAsk(p *Pilot, in, norm string) bool {
 	return true
 }
 
-// icptWatch suit l'interception ; vrai si un message vient d'être dit.
+// icptWatch follows the intercept; true if a message has just been said.
 func (e *Engine) icptWatch(p *Pilot, quiet bool) bool {
 	i, o, now := e.icpt, e.Tr.Own, e.Now()
 	if i == nil || o == nil {
@@ -167,7 +167,7 @@ func (e *Engine) icptWatch(p *Pilot, quiet bool) bool {
 		return true
 	}
 	i.lost, i.last, i.alt = time.Time{}, g.lead.Pos, g.lead.AltFt
-	p.told["group"+i.id] = now // pas d'alerte en double
+	p.told["group"+i.id] = now // no duplicate alert
 	since := now.Sub(i.at)
 	asp := strings.Fields(aspect(g.lead, o.Pos))[0]
 	switch {
@@ -225,7 +225,7 @@ func (e *Engine) icptWatch(p *Pilot, quiet bool) bool {
 	return false
 }
 
-// splashed : après une victoire annoncée, la suite.
+// splashed: what comes next after a kill is called.
 func (e *Engine) splashed(p *Pilot) {
 	s := "copy splash"
 	if e.icpt != nil {

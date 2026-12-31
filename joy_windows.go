@@ -9,8 +9,8 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-// Raw Input : reçoit tous les boutons (au-delà de 32), même quand DCS est au
-// premier plan, sans prendre le contrôleur au jeu.
+// Raw Input: receives every button (beyond 32), even when DCS is in the
+// foreground, without taking the controller away from the game.
 
 var (
 	hid        = windows.NewLazySystemDLL("hid.dll")
@@ -30,7 +30,7 @@ type rawDevice struct {
 
 type rawPad struct {
 	path string
-	pre  []uint64 // données préanalysées, alignées
+	pre  []uint64 // preparsed data, aligned
 	max  uint32
 }
 
@@ -56,7 +56,7 @@ func loadPad(h uintptr) *rawPad {
 	}
 	m, _, _ := maxUsages.Call(0, 9, uintptr(unsafe.Pointer(&p.pre[0])))
 	if p.max = uint32(m); p.max == 0 {
-		return nil // aucun bouton
+		return nil // no button
 	}
 	joys.add(p.path, padName(p.path))
 	return p
@@ -83,7 +83,7 @@ func (p *rawPad) read(rep []byte) {
 	l := make([]uint16, p.max)
 	n := p.max
 	r, _, _ := getUsages.Call(0, 9, 0, uintptr(unsafe.Pointer(&l[0])), uintptr(unsafe.Pointer(&n)), uintptr(unsafe.Pointer(&p.pre[0])), uintptr(unsafe.Pointer(&rep[0])), uintptr(len(rep)))
-	if uint32(r) != 0x00110000 { // rapport sans boutons
+	if uint32(r) != 0x00110000 { // report without buttons
 		return
 	}
 	b := make([]int, 0, n)
@@ -102,7 +102,7 @@ func runJoysticks() {
 			p = loadPad(h)
 			pads[h] = p
 			if p != nil {
-				log.Print("contrôleur : ", padName(p.path), ", ", p.max, " boutons")
+				log.Print("controller: ", padName(p.path), ", ", p.max, " buttons")
 			}
 		}
 		return p
@@ -125,7 +125,7 @@ func runJoysticks() {
 					}
 				}
 			}
-		case 0xFE: // branchement ou débranchement
+		case 0xFE: // plugged in or unplugged
 			if wp == 1 {
 				delete(pads, lp)
 				pad(lp)
@@ -144,13 +144,13 @@ func runJoysticks() {
 	c.size = uint32(unsafe.Sizeof(c))
 	registerCls.Call(uintptr(unsafe.Pointer(&c)))
 	hwnd, _, _ := createWin.Call(0, uintptr(unsafe.Pointer(c.name)), 0, 0, 0, 0, 0, 0, ^uintptr(2), 0, uintptr(inst), 0) // HWND_MESSAGE
-	const flags = 0x100 | 0x2000                                                                                         // même en arrière-plan ; signaler les branchements
+	const flags = 0x100 | 0x2000                                                                                         // even in the background; report devices being plugged in
 	d := []rawDevice{{1, 4, flags, hwnd}, {1, 5, flags, hwnd}, {1, 8, flags, hwnd}}
 	if r, _, err := regRaw.Call(uintptr(unsafe.Pointer(&d[0])), 3, unsafe.Sizeof(d[0])); r == 0 {
-		log.Print("joystick : ", err)
+		log.Print("joystick: ", err)
 		return
 	}
-	log.Print("écoute des joysticks active")
+	log.Print("listening to joysticks")
 	var m winMsg
 	for {
 		if r, _, _ := getMsg.Call(uintptr(unsafe.Pointer(&m)), 0, 0, 0); int32(r) <= 0 {

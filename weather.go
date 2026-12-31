@@ -8,24 +8,24 @@ import (
 	"time"
 )
 
-// Météo de la mission, lue par OgmaHook.lua. DCS ne donne pas les nuages ni la
-// visibilité à l'export : ils viennent du fichier de la mission chargée.
-// Rien de tout cela n'existe avec la météo dynamique, sauf la température.
+// Mission weather, read by OgmaHook.lua. DCS does not export clouds or visibility:
+// they come from the loaded mission file. None of this exists with dynamic
+// weather, except the temperature.
 
 type Weather struct {
-	At     time.Time // zéro : météo inconnue
+	At     time.Time // zero: weather unknown
 	Sky    string    // "", "few", "scattered", "broken", "overcast"
-	SkyOK  bool      // nuages connus, même s'il n'y en a pas
-	BaseM  float64   // base des nuages, mètres au-dessus de la mer
-	Precip int       // 0 rien, 1 pluie, 2 orage, 3 neige, 4 tempête de neige
-	VisM   float64   // visibilité sans le brouillard, 0 si inconnue
-	FogM   float64   // visibilité dans le brouillard, 0 s'il n'y en a pas
-	FogTop float64   // sommet du brouillard, mètres au-dessus de la mer
+	SkyOK  bool      // clouds known, even if there are none
+	BaseM  float64   // cloud base, metres above sea level
+	Precip int       // 0 none, 1 rain, 2 thunderstorm, 3 snow, 4 snowstorm
+	VisM   float64   // visibility without the fog, 0 if unknown
+	FogM   float64   // visibility in the fog, 0 if there is none
+	FogTop float64   // fog top, metres above sea level
 	Dust   bool
-	Temp   *float64 // au niveau de la mer
+	Temp   *float64 // at sea level
 }
 
-// weatherOf traduit le message du script : unités et codes de DCS.
+// weatherOf translates the script's message: DCS units and codes.
 func weatherOf(m exportMsg, now time.Time) Weather {
 	w := Weather{At: now, Temp: m.T}
 	if m.Dyn {
@@ -43,15 +43,15 @@ func weatherOf(m exportMsg, now time.Time) Weather {
 		}
 		w.Sky = "overcast"
 		if n > 3 {
-			w.Sky = "broken" // pluies légères
-		} else { // DCS annonce 3 à 5 km, 1 à 5 km pour la deuxième
+			w.Sky = "broken" // light rain presets
+		} else { // DCS states 3 to 5 km, 1 to 5 km for the second one
 			v := 4000.0
 			if n == 2 {
 				v = 3000
 			}
 			w.VisM = minKnown(w.VisM, v)
 		}
-	case p != "" && n >= 0: // nom donné par DCS : Light Scattered, Scattered, Broken, Overcast
+	case p != "" && n >= 0: // name given by DCS: Light Scattered, Scattered, Broken, Overcast
 		switch {
 		case n >= 21:
 			w.Sky = "overcast"
@@ -94,7 +94,7 @@ func minKnown(a, b float64) float64 {
 
 const ftM = 0.3048
 
-// visibility au terrain, en mètres ; 0 si inconnue.
+// visibility at the airfield, in metres; 0 if unknown.
 func (e *Engine) visibility() float64 {
 	if w := &e.Wx; w.FogM > 0 && w.FogTop > e.F.ElevFt*ftM {
 		return minKnown(w.VisM, w.FogM)
@@ -102,7 +102,7 @@ func (e *Engine) visibility() float64 {
 	return e.Wx.VisM
 }
 
-// skyFt est la hauteur de la couche au-dessus du terrain, en pieds.
+// skyFt is the height of the layer above the airfield, in feet.
 func (e *Engine) skyFt() int {
 	h := e.Wx.BaseM/ftM - e.F.ElevFt
 	if h < 10000 {
@@ -111,7 +111,7 @@ func (e *Engine) skyFt() int {
 	return round(h, 1000)
 }
 
-// ceiling : hauteur de la première couche qui couvre plus de la moitié du ciel.
+// ceiling: height of the first layer covering more than half the sky.
 func (e *Engine) ceiling() (ft int, ok bool) {
 	if e.Wx.Sky != "broken" && e.Wx.Sky != "overcast" {
 		return 0, false
@@ -119,15 +119,15 @@ func (e *Engine) ceiling() (ft int, ok bool) {
 	return e.skyFt(), true
 }
 
-// below dit si le temps est sous une visibilité ou un plafond.
+// below tells whether the weather is below a visibility or a ceiling.
 func (e *Engine) below(vis float64, ceil int) bool {
 	v := e.visibility()
 	c, ok := e.ceiling()
 	return v > 0 && v < vis || ok && c < ceil
 }
 
-// imc : conditions sous les minimums du vol à vue dans une zone de contrôle
-// (5 km de visibilité, plafond de 1500 pieds).
+// imc: conditions below the visual flight minimums in a control zone (5 km
+// visibility, 1500-foot ceiling).
 func (e *Engine) imc() bool { return e.below(5000, 1500) }
 
 func (e *Engine) visText() string {
@@ -135,7 +135,7 @@ func (e *Engine) visText() string {
 	switch {
 	case v <= 0:
 		return ""
-	case e.InHg: // usage américain : milles terrestres
+	case e.InHg: // American usage: statute miles
 		if n := v / 1609.34; n >= 10 {
 			return "visibility 10 miles or more"
 		} else if n >= 1.5 {
@@ -165,7 +165,7 @@ func (e *Engine) skyText() string {
 	return fmt.Sprintf("%s clouds %d feet", w.Sky, e.skyFt())
 }
 
-// wxText : visibilité, temps présent, nuages, température. Vide si inconnu.
+// wxText: visibility, present weather, clouds, temperature. Empty if unknown.
 func (e *Engine) wxText() string {
 	w := &e.Wx
 	l := []string{e.visText()}
@@ -192,7 +192,7 @@ func (e *Engine) wxText() string {
 	return s
 }
 
-// expected est l'approche annoncée par l'ATIS, vide si le temps est inconnu.
+// expected is the approach announced by the ATIS, empty if the weather is unknown.
 func (e *Engine) expected(arr string) string {
 	switch {
 	case !e.Wx.SkyOK:
@@ -207,8 +207,8 @@ func (e *Engine) expected(arr string) string {
 	return ""
 }
 
-// vfrNotice prévient une fois un pilote à vue que le temps ne le permet pas.
-// En dessous de 1500 m ou 600 pieds, même le VFR spécial n'est pas conseillé.
+// vfrNotice warns a visual pilot once that the weather does not allow it. Below
+// 1500 m or 600 feet, even special VFR is not advised.
 func (e *Engine) vfrNotice(p *Pilot, arriving bool) {
 	if p.svfr || p.IFR.On || !e.imc() {
 		return
@@ -232,11 +232,11 @@ func (e *Engine) vfrNotice(p *Pilot, arriving bool) {
 	p.pre += s
 }
 
-// boatCase choisit la procédure d'appontage : 3000 pieds et 5 nautiques pour la
-// Case I, 1000 pieds pour la Case II, sinon Case III, comme de nuit.
+// boatCase picks the recovery procedure: 3000 feet and 5 NM for Case I, 1000 feet
+// for Case II, otherwise Case III, as at night.
 func (e *Engine) boatCase() int {
 	_, layer := e.ceiling()
-	ft, v := e.Wx.BaseM/ftM, e.Wx.VisM // le bateau est au niveau de la mer
+	ft, v := e.Wx.BaseM/ftM, e.Wx.VisM // the boat is at sea level
 	if e.Wx.FogM > 0 {
 		v = minKnown(v, e.Wx.FogM)
 	}
@@ -249,7 +249,7 @@ func (e *Engine) boatCase() int {
 	return 1
 }
 
-// onWeather reçoit la météo de la mission (verrou tenu).
+// onWeather receives the mission weather (lock held).
 func (a *App) onWeather(m exportMsg) {
 	if a.cfg.Source != "dcs" {
 		return
@@ -257,7 +257,7 @@ func (a *App) onWeather(m exportMsg) {
 	now := time.Now()
 	fresh := a.e.Wx.At.IsZero()
 	a.e.Wx = weatherOf(m, now)
-	// Vent au sol de la mission : meilleur que celui mesuré à l'avion.
+	// Mission surface wind: better than the one measured at the aircraft.
 	if a.groundWind = !m.Dyn && m.WN != nil && m.WE != nil; a.groundWind {
 		a.setWind(*m.WN, *m.WE)
 	}
@@ -265,7 +265,7 @@ func (a *App) onWeather(m exportMsg) {
 		a.e.QNH = q
 	}
 	if fresh {
-		log.Printf("Météo de la mission : %q, %s%s", m.Preset, a.e.windText(), trim(a.e.wxText()))
+		log.Printf("Mission weather: %q, %s%s", m.Preset, a.e.windText(), trim(a.e.wxText()))
 	}
 }
 
@@ -274,7 +274,7 @@ func (a *App) setWind(north, east float64) {
 	a.e.WindDir, a.e.WindKt, a.e.WindOK = norm360(d-a.e.F.GridVar), k, true
 }
 
-// staleWeather oublie la météo quand le script ne l'envoie plus.
+// staleWeather forgets the weather when the script no longer sends it.
 func (a *App) staleWeather(now time.Time) {
 	if !a.e.Wx.At.IsZero() && now.Sub(a.e.Wx.At) > 15*time.Second {
 		a.e.Wx, a.groundWind = Weather{}, false

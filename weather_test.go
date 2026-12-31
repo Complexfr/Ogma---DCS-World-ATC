@@ -6,11 +6,11 @@ import (
 	"time"
 )
 
-// Vent de la mission : la piste en service est face au vent, partout.
+// Mission wind: the runway in use faces the wind, everywhere.
 func TestRunwayIntoWind(t *testing.T) {
 	senaki := fieldNamed("Caucase", "Senaki")
 	if senaki == nil {
-		t.Fatal("Senaki absent")
+		t.Fatal("Senaki missing")
 	}
 	e := newEngine(senaki)
 	set := func(dir, kt float64) string {
@@ -23,10 +23,10 @@ func TestRunwayIntoWind(t *testing.T) {
 		want    string
 	}{{270, 8, "27/27"}, {270, 2, "27/27"}, {90, 4, "09/09"}, {180, 12, "09/09"}, {0, 12, "09/09"}, {280, 3, "27/27"}} {
 		if g := set(x.dir, x.kt); g != x.want {
-			t.Errorf("vent %v/%v : %s au lieu de %s", x.dir, x.kt, g, x.want)
+			t.Errorf("wind %v/%v: %s instead of %s", x.dir, x.kt, g, x.want)
 		}
 	}
-	// Batoumi : arrivées de la mer et départs vers elle, sauf vent établi.
+	// Batumi: arrivals from the sea and departures towards it, unless there is a steady wind.
 	e.SetField(batumi)
 	if g := set(300, 6); g != "13/31" {
 		t.Error(g)
@@ -37,14 +37,14 @@ func TestRunwayIntoWind(t *testing.T) {
 	if g := set(120, 9); g != "13/13" {
 		t.Error(g)
 	}
-	// Chaque terrain à piste unique : jamais plus de 6 nœuds de vent arrière.
+	// Every single-runway airfield: never more than 6 knots of tailwind.
 	for _, f := range fields {
 		e := newEngine(f)
 		for d := 0.0; d < 360; d += 30 {
 			e.WindOK, e.WindDir, e.WindKt = true, d, 12
 			arr, dep := e.Runways()
 			if m := f.calmTail(6); e.tail(arr) > m || e.tail(dep) > m {
-				t.Errorf("%s : vent %v, pistes %s %s", f.Name, d, arr, dep)
+				t.Errorf("%s: wind %v, runways %s %s", f.Name, d, arr, dep)
 			}
 		}
 	}
@@ -64,14 +64,14 @@ func TestWeatherText(t *testing.T) {
 		{exportMsg{Vis: 80000, Base: 2500, Dens: f64(0), Preset: "Preset2", T: f64(20)}, "visibility 10 kilometers or more, few clouds 8200 feet, temperature 20", false},
 		{exportMsg{Vis: 80000, Base: 2500, Preset: "RainyPreset2", T: f64(2)}, "visibility 3000 meters, snow, overcast 8200 feet, temperature 2", true},
 		{exportMsg{Vis: 80000, Dens: f64(0), Dust: 900}, "visibility 900 meters, dust, sky clear", true},
-		{exportMsg{Vis: 80000, Dens: f64(0), Fog: 300, FogTop: 5}, "visibility 10 kilometers or more, sky clear", false}, // sous le terrain
+		{exportMsg{Vis: 80000, Dens: f64(0), Fog: 300, FogTop: 5}, "visibility 10 kilometers or more, sky clear", false}, // below the airfield
 		{exportMsg{Dyn: true, Vis: 80000, Dens: f64(9), T: f64(15)}, "temperature 15", false},
 	} {
 		e.Wx = weatherOf(x.m, time.Now())
 		if g := trim(e.wxText()); g != x.want || e.imc() != x.imc {
-			t.Errorf("%s, mauvais temps %v", g, e.imc())
+			t.Errorf("%s, bad weather %v", g, e.imc())
 		}
-		toFrench(e.atisText(), "", func(s string) { t.Error("sans traduction :", s) })
+		toFrench(e.atisText(), "", func(s string) { t.Error("no translation:", s) })
 	}
 	e.InHg = true
 	e.Wx = weatherOf(exportMsg{Vis: 80000, Dens: f64(0), Fog: 3000, FogTop: 100}, time.Now())
@@ -80,7 +80,7 @@ func TestWeatherText(t *testing.T) {
 	}
 }
 
-// Par mauvais temps, le pilote à vue est prévenu une fois, le porte-avions change de procédure.
+// In bad weather, the visual pilot is warned once, the carrier changes procedure.
 func TestBadWeather(t *testing.T) {
 	r := newRig(t, "inbound")
 	r.e.Wx = weatherOf(exportMsg{Vis: 3000, Base: 300, Dens: f64(9)}, time.Now())
@@ -101,7 +101,7 @@ func TestBadWeather(t *testing.T) {
 	}
 }
 
-// Phrases d'un vrai vol, telles que la reconnaissance les a écrites.
+// Phrases from a real flight, as recognition wrote them.
 func TestRealFlight(t *testing.T) {
 	r := newRig(t, "hold")
 	r.hear("Batumi Tower, Colt One One, ready for departure.")
@@ -128,7 +128,7 @@ func TestRealFlight(t *testing.T) {
 	}
 }
 
-// Suite du même vol, à Soukhoumi.
+// Rest of the same flight, at Sukhumi.
 func TestRealFlight2(t *testing.T) {
 	r := newRig(t, "inbound")
 	r.hear("Batumi Tower, Colt one one, request landing.")
@@ -147,7 +147,7 @@ func TestRealFlight2(t *testing.T) {
 		"Colt one one, only mode three":                                                 "noxp",
 	} {
 		if q := parse(s, "Colt 1-1", nil, batumi); q.Intent != want || q.Score < sureScore {
-			t.Errorf("%q : %s %.2f au lieu de %s (%s)", s, q.Intent, q.Score, want, q.Norm)
+			t.Errorf("%q: %s %.2f instead of %s (%s)", s, q.Intent, q.Score, want, q.Norm)
 		}
 	}
 	r = newRig(t, "parking")

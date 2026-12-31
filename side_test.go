@@ -22,10 +22,10 @@ func TestSideFreqs(t *testing.T) {
 					}
 				}
 				if svc == svcGuard {
-					n++ // réservée : aucune autre station dessus
+					n++ // reserved: no other station on it
 				}
 				if n != 1 {
-					t.Errorf("%s %s %.3f prise %d fois", m, svc, x, n)
+					t.Errorf("%s %s %.3f taken %d times", m, svc, x, n)
 				}
 			}
 		}
@@ -55,7 +55,7 @@ func TestAwacs(t *testing.T) {
 	r.e.Tr.SeesOthers = false
 	r.side(svcAwacs, "Colt 1-1, picture")
 	r.want("no picture available")
-	// L'ATC reste en contact, indépendant.
+	// ATC stays in contact, independently.
 	r.tuned("approach", "Batumi Approach, Colt 1-1, radio check")
 	r.want("read you five")
 }
@@ -117,7 +117,7 @@ func TestCaseThree(t *testing.T) {
 	all := strings.Join(r.out[n:], "\n")
 	for _, w := range []string{"10 miles, ", "dirty up", "begin descent", "on course", "on glide path"} {
 		if !strings.Contains(all, w) {
-			t.Errorf("manque %q", w)
+			t.Errorf("missing %q", w)
 		}
 	}
 	r.side(svcBoatApp, "Colt 1-1, Hornet ball, 4.8")
@@ -166,7 +166,7 @@ func TestAddressed(t *testing.T) {
 		"Tbilisi Radar, Colt 1-1, VFR":               "",
 	} {
 		if g := r.e.addressed(s); g != w {
-			t.Errorf("%q : %q, attendu %q", s, g, w)
+			t.Errorf("%q: %q, want %q", s, g, w)
 		}
 	}
 }

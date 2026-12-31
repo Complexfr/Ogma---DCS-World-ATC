@@ -6,18 +6,18 @@ import (
 	"sync"
 )
 
-// joyState suit les boutons de tous les contrôleurs HID.
+// joyState tracks the buttons of all HID controllers.
 type joyState struct {
 	mu    sync.Mutex
 	devs  map[string]*joyDev
 	watch bool
-	seen  map[PTT]bool // boutons enfoncés pendant l'affectation
+	seen  map[PTT]bool // buttons pressed during binding
 	pick  *PTT
 }
 
 type joyDev struct {
 	name string
-	on   map[byte]map[int]bool // par numéro de rapport HID
+	on   map[byte]map[int]bool // by HID report number
 }
 
 var joys = joyState{devs: map[string]*joyDev{}}
@@ -32,7 +32,7 @@ func (j *joyState) add(path, name string) {
 
 func (j *joyState) remove(path string) { j.mu.Lock(); delete(j.devs, path); j.mu.Unlock() }
 
-// report enregistre les boutons enfoncés annoncés par un rapport.
+// report records the pressed buttons given by a report.
 func (j *joyState) report(path string, id byte, btns []int) {
 	j.mu.Lock()
 	defer j.mu.Unlock()
@@ -48,8 +48,8 @@ func (j *joyState) report(path string, id byte, btns []int) {
 		}
 	}
 	for b := range d.on[id] {
-		// On retient un bouton quand il est relâché : un interrupteur resté
-		// enclenché sur la manette des gaz n'est ainsi jamais choisi.
+		// A button is picked when it is released: that way, a switch left on on the
+		// throttle is never chosen.
 		if k := (PTT{Dev: path, Name: d.name, Btn: b}); j.watch && !now[b] && j.seen[k] && j.pick == nil {
 			j.pick = &k
 		}
@@ -72,8 +72,8 @@ func (j *joyState) picked() (PTT, bool) {
 	return *j.pick, true
 }
 
-// named dit si un bouton est enfoncé sur le contrôleur que SRS désigne par son
-// nom, ou à défaut par son modèle.
+// named tells whether a button is pressed on the controller SRS identifies by
+// name, or failing that by model.
 func (j *joyState) named(name, model string, btn int) bool {
 	j.mu.Lock()
 	defer j.mu.Unlock()
@@ -102,8 +102,8 @@ func (j *joyState) names() []string {
 
 var reVid = regexp.MustCompile(`(?i)VID_[0-9A-F]{4}&PID_[0-9A-F]{4}`)
 
-// down dit si le bouton est enfoncé. Si le contrôleur a changé de prise USB,
-// un contrôleur du même modèle le remplace.
+// down tells whether the button is pressed. If the controller moved to another USB
+// port, a controller of the same model replaces it.
 func (j *joyState) down(p PTT) bool {
 	j.mu.Lock()
 	defer j.mu.Unlock()

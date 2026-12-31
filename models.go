@@ -39,24 +39,24 @@ func suffix(l ...string) func(string) bool {
 	}
 }
 
-// hearing : depuis le 25/12/2026, l'encodeur des modèles « 0.6b » range ses
-// poids dans un fichier .weights à côté du .onnx.
+// hearing: since 25/12/2026, the encoder of the "0.6b" models keeps its weights in
+// a .weights file next to the .onnx.
 var hearing = suffix(".onnx", ".weights", "/tokens.txt", "/README.md")
 
-// Versions et empreintes figées : un fichier modifié est refusé.
+// Pinned versions and checksums: a modified file is refused.
 var packs = map[string]pack{
 	"lib": {"lib-2.0.4", ghRel + "v2.0.4/sherpa-onnx-v2.0.4-win-x64-shared-MT-Release.tar.bz2", "111d4a471e049b65137bef589837f4fdcab4d4732cc4e4a7f2412f16063d41bc", 33731595,
 		suffix("/onnxruntime.dll", "/sherpa-onnx-c-api.dll")},
-	"tts": {"voix-libritts", ghRel + "tts-models/vits-piper-en_US-libritts_r-medium.tar.bz2", "10dc268f3e371696d721486123e2705a9fc1faa113491979fde4d88dba1f1b1c", 82038311,
+	"tts": {"voice-libritts", ghRel + "tts-models/vits-piper-en_US-libritts_r-medium.tar.bz2", "10dc268f3e371696d721486123e2705a9fc1faa113491979fde4d88dba1f1b1c", 82038311,
 		suffix("medium.onnx", "/tokens.txt", "/MODEL_CARD")},
-	"precis": {"ecoute-parakeet-0.6b-v2", ghRel + "asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8.tar.bz2", "32138e576b4f074155bb3c51f3a7c242c741948b5fce2c6e670cfbf43ccd4775", 482423982,
+	"precis": {"listen-parakeet-0.6b-v2", ghRel + "asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8.tar.bz2", "32138e576b4f074155bb3c51f3a7c242c741948b5fce2c6e670cfbf43ccd4775", 482423982,
 		hearing},
-	// Vingt-cinq langues d'Europe, dont le français et l'anglais.
-	"francais": {"ecoute-parakeet-0.6b-v3", ghRel + "asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2", "45894326b0394a80b928be7f80dad937e94275acd0ebbd8de356c95f4d539f9d", 488140948,
+	// Twenty-five European languages, including French and English.
+	"francais": {"listen-parakeet-0.6b-v3", ghRel + "asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2", "45894326b0394a80b928be7f80dad937e94275acd0ebbd8de356c95f4d539f9d", 488140948,
 		hearing},
-	"voix-fr": {"voix-upmc", ghRel + "tts-models/vits-piper-fr_FR-upmc-medium.tar.bz2", "e9830a331a16f6cc5ef3116a287065e015d3495c3f56b974889a266da7f89a7f", 80422639,
+	"voix-fr": {"voice-upmc", ghRel + "tts-models/vits-piper-fr_FR-upmc-medium.tar.bz2", "e9830a331a16f6cc5ef3116a287065e015d3495c3f56b974889a266da7f89a7f", 80422639,
 		suffix("medium.onnx", "/tokens.txt", "/MODEL_CARD")},
-	"leger": {"ecoute-parakeet-110m", ghRel + "asr-models/sherpa-onnx-nemo-parakeet_tdt_ctc_110m-en-36000-int8.tar.bz2", "17f945007b52ccd8b7200ffc7c5652e9e8e961dfdf479cefcabd06cf5703630b", 104337827,
+	"leger": {"listen-parakeet-110m", ghRel + "asr-models/sherpa-onnx-nemo-parakeet_tdt_ctc_110m-en-36000-int8.tar.bz2", "17f945007b52ccd8b7200ffc7c5652e9e8e961dfdf479cefcabd06cf5703630b", 104337827,
 		hearing},
 }
 
@@ -66,7 +66,7 @@ func init() {
 	}
 }
 
-func (p pack) path(root string) string { return filepath.Join(root, "modeles", p.Dir) }
+func (p pack) path(root string) string { return dataPath(dataPath(root, "models"), p.Dir) }
 func (p pack) ready(root string) bool {
 	_, err := os.Stat(filepath.Join(p.path(root), "ok"))
 	return err == nil
@@ -84,18 +84,20 @@ var (
 	errReplaced = errors.New("ce modèle vient d'être remplacé par son éditeur, mets Ogma à jour ou réessaie demain")
 )
 
-// packsURL donne les empreintes à jour. Quand un éditeur remplace un fichier,
-// il suffit de corriger cette liste : les Ogma déjà installés la relisent.
-var packsURL = "https://raw.githubusercontent.com/" + updateRepo + "/main/assets/paquets.json"
+// packsURL gives the up-to-date checksums. When a publisher replaces a file,
+// fixing this list is enough: Ogma copies already installed read it again.
+// Versions up to 0.47.1 read assets/paquets.json, the same list with "taille" for
+// the size: keep both files on main, TestPackList compares them.
+var packsURL = "https://raw.githubusercontent.com/" + updateRepo + "/main/assets/packages.json"
 
 type packSum struct {
 	URL  string `json:"url"`
 	Sum  string `json:"sha256"`
-	Size int64  `json:"taille"`
+	Size int64  `json:"size"`
 }
 
-// current applique la liste en ligne au paquet k ; sans réponse ou si la ligne
-// est douteuse, les valeurs du programme restent.
+// current applies the online list to pack k; with no answer, or if the line looks
+// wrong, the program's own values stay.
 func (p pack) current(k string) pack {
 	if k == "lib" && runtime.GOOS != "windows" {
 		return p
@@ -119,15 +121,15 @@ func (p pack) current(k string) pack {
 	return p
 }
 
-// fetch télécharge, vérifie puis décompresse un paquet.
+// fetch downloads, checks then unpacks a pack.
 func (p pack) fetch(root string, progress func(done int64, step string)) error {
 	if p.ready(root) {
 		return nil
 	}
-	if err := os.MkdirAll(filepath.Join(root, "modeles"), 0o755); err != nil {
+	if err := os.MkdirAll(dataPath(root, "models"), 0o755); err != nil {
 		return err
 	}
-	tmp := p.path(root) + ".telechargement"
+	tmp := p.path(root) + ".download"
 	defer os.Remove(tmp)
 	cl := &http.Client{Transport: &http.Transport{Proxy: http.ProxyFromEnvironment, ResponseHeaderTimeout: 30 * time.Second}}
 	r, err := cl.Get(p.URL)
@@ -153,7 +155,7 @@ func (p pack) fetch(root string, progress func(done int64, step string)) error {
 		return errors.New("téléchargement interrompu, relance-le")
 	}
 	if hex.EncodeToString(h.Sum(nil)) != p.Sum {
-		log.Printf("modèles : %s refusé, %d octets reçus pour %d attendus, annoncés %d, début %q", p.Dir, got, p.Size, r.ContentLength, head)
+		log.Printf("models: %s refused, %d bytes received out of %d expected, %d announced, start %q", p.Dir, got, p.Size, r.ContentLength, head)
 		if string(head) != "BZh" {
 			return errOther
 		}
@@ -163,7 +165,7 @@ func (p pack) fetch(root string, progress func(done int64, step string)) error {
 		return errors.New("fichier abîmé pendant le téléchargement, relance-le")
 	}
 	progress(p.Size, "décompression")
-	part := p.path(root) + ".partiel"
+	part := p.path(root) + ".part"
 	os.RemoveAll(part)
 	if err := os.MkdirAll(part, 0o755); err != nil {
 		return err

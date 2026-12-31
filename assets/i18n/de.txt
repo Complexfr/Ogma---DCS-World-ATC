@@ -1696,7 +1696,7 @@ Auf der Startseite zeigt die Liste <b>Frequenzen eines Platzes</b> Rollkontrolle
 Neue Seiten ersetzen die alten. <b>Diese Seiten löschen</b> entfernt alle. Ogma löscht nur seine eigenen Seiten, nie andere Kniebrettdateien.
 Sprache des Fensters
 Die Sprache des Fensters
-Die Liste oben im Fenster ändert die Sprache von Ogma und diesem Handbuch: Französisch, Englisch, Deutsch, Spanisch oder Chinesisch. Beim ersten Start nimmt Ogma die Sprache von Windows, oder Englisch, wenn sie nicht dabei ist. Der ATC ändert sich nicht: Er spricht Englisch, oder Französisch als Option. Die Funksprüche in diesem Handbuch bleiben daher auf Englisch.
+Die Liste oben im Fenster ändert die Sprache von Ogma und diesem Handbuch: Französisch, Englisch, Deutsch, Spanisch oder Chinesisch. Beim ersten Start ist Ogma auf Englisch. Der ATC ändert sich nicht: Er spricht Englisch, oder Französisch als Option. Die Funksprüche in diesem Handbuch bleiben daher auf Englisch.
 Die Übersetzungen stammen von einer KI und wurden nicht von Muttersprachlern geprüft. Ein seltsamer Satz? Melde ihn auf <a href="https://github.com/Complexfr/Ogma---DCS-World-ATC/issues" target="_blank" rel="noopener">GitHub</a>.
 Kaukasus
 Syrien

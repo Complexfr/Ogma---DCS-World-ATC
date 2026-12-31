@@ -6,11 +6,11 @@ import (
 	"testing"
 )
 
-// Les demandes à l'AWACS et au porte-avions passent-elles la reconnaissance vocale ?
+// Do requests to the AWACS and the carrier get through speech recognition?
 func TestSideVoice(t *testing.T) {
 	d := os.Getenv("OGMA_MODELS")
 	if d == "" {
-		t.Skip("modèles absents")
+		t.Skip("models missing")
 	}
 	if err := loadSherpa(d + "/lib"); err != nil {
 		t.Fatal(err)
@@ -49,9 +49,9 @@ func TestSideVoice(t *testing.T) {
 			if g := pickOrder(ordersOf(m[0]), plainText(x), 0.3); g == m[1] {
 				ok[v]++
 			} else {
-				t.Logf("%s %q entendu %q -> %q", v, m[2], strings.TrimSpace(x), g)
+				t.Logf("%s %q heard %q -> %q", v, m[2], strings.TrimSpace(x), g)
 			}
 		}
 	}
-	t.Log(ok, "sur", n)
+	t.Log(ok, "of", n)
 }

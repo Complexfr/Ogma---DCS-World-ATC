@@ -30,14 +30,14 @@ func TestFlight(t *testing.T) {
 	r.put("w", "FA-18C_hornet", "", o.Pos.Add(Vec{900, 0}), o.AltFt, 250, o.Trk)
 	r.hear("Batumi Tower, Colt 1-1, flight of two, request overhead approach")
 	if l := r.e.others(r.p); len(l) != 0 {
-		t.Error("l'ailier compte comme trafic")
+		t.Error("the wingman counts as traffic")
 	}
 	r.hear("Colt 1-1 initial")
 	r.want("5 seconds break interval")
 	r.hear("Colt 1-1, request split the flight for individual landings")
 	r.want("flight split approved")
 	if l := r.e.others(r.p); len(l) != 1 {
-		t.Error("après la séparation, l'ailier compte")
+		t.Error("after the split, the wingman counts")
 	}
 }
 
@@ -57,7 +57,7 @@ func TestTankerJoin(t *testing.T) {
 			r.want("steer")
 		}
 		p := r.e.Side[svcAwacs]
-		if p != nil && p.tank != "" { // le pilote suit les caps, à 450 noeuds
+		if p != nil && p.tank != "" { // the pilot follows the headings, at 450 knots
 			h := p.vecHdg
 			if v := tk.Sub(r.s.Own.pos); v.Len() < 6*nm {
 				h = v.Hdg()
@@ -72,7 +72,7 @@ func TestTankerJoin(t *testing.T) {
 			return
 		}
 	}
-	t.Error("ravitailleur jamais rejoint :", strings.Join(said, "\n"))
+	t.Error("tanker never joined:", strings.Join(said, "\n"))
 }
 
 func TestGuardAndDivert(t *testing.T) {
@@ -105,7 +105,7 @@ func TestCodesAndGear(t *testing.T) {
 	r.e.SetXP(7600, false)
 	r.run(2)
 	r.want("transmitting in the blind")
-	// Train rentré en finale, sur un avion dont la valeur est connue fiable.
+	// Gear up on final, on an aircraft whose value is known to be reliable.
 	r = newRig(t, "hold")
 	r.e.SetGear(1)
 	r.e.GearAt = time.Time{}
@@ -122,10 +122,10 @@ func TestCodesAndGear(t *testing.T) {
 		saw = strings.Contains(r.last, "gear appears up")
 	}
 	if !saw {
-		t.Error("train rentré non signalé")
+		t.Error("gear up not reported")
 	}
 	if d, _ := batumi.Rel("13", r.e.Tr.Own.Pos); math.Abs(d) > 2*nm {
-		t.Error("prévenu trop tôt")
+		t.Error("warned too early")
 	}
 }
 

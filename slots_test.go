@@ -49,10 +49,10 @@ func (x *slotSeat) ask(t *testing.T, say string, want ...string) {
 	t.Log(say, "=>", x.out)
 	for _, w := range want {
 		if ok, _ := regexp.MatchString(w, x.out); !ok {
-			t.Errorf("%q : %q, attendu %q", say, x.out, w)
+			t.Errorf("%q: %q, want %q", say, x.out, w)
 		}
 	}
-	toFrench(x.out, x.p.Callsign, func(s string) { t.Errorf("sans français : %q", s) })
+	toFrench(x.out, x.p.Callsign, func(s string) { t.Errorf("no French: %q", s) })
 }
 
 func TestSlots(t *testing.T) {
@@ -74,13 +74,13 @@ func TestSlots(t *testing.T) {
 	park()
 	a.ask(t, "request start-up", "start-up approved")
 	if strings.Contains(a.out, "slot") {
-		t.Fatal("seul : pas de créneau")
+		t.Fatal("alone: no slot")
 	}
 	b.ask(t, "request start-up", `slot 1441, time check 1430`)
 	now = now.Add(4 * time.Second)
 	b.ask(t, "start-up approved, slot 1441, Colt 1-1")
 	if b.out != "" {
-		t.Errorf("collationnement : %q", b.out)
+		t.Errorf("readback: %q", b.out)
 	}
 	c.ask(t, "request start-up", `slot 1443`)
 	c.ask(t, "say my slot", `slot 1443, time check 1430`)
@@ -89,9 +89,9 @@ func TestSlots(t *testing.T) {
 	a.ask(t, "request taxi", `slot 1436`)
 	b.ask(t, "request taxi", "taxi to")
 	if strings.Contains(b.out, "slot") {
-		t.Errorf("créneau répété : %q", b.out)
+		t.Errorf("slot repeated: %q", b.out)
 	}
-	// Prêts ensemble, piste prise : le créneau le plus proche passe d'abord.
+	// Ready together, runway taken: the earliest slot goes first.
 	hold := batumi.HoldPos(rwy)
 	put := func() {
 		now = now.Add(time.Second)
@@ -109,9 +109,9 @@ func TestSlots(t *testing.T) {
 		b.e.Tick()
 	}
 	if a.p.Phase != phLineup || b.p.Phase != phHold {
-		t.Errorf("ordre : %s / %s", a.p.Phase, b.p.Phase)
+		t.Errorf("order: %s / %s", a.p.Phase, b.p.Phase)
 	}
-	// Bien plus tard : le créneau perdu est remplacé au roulage.
+	// Much later: the lost slot is replaced at taxi.
 	now = now.Add(25 * time.Minute)
 	b.p.Phase = phNew
 	a.p.Phase = phTaxi
@@ -129,7 +129,7 @@ func TestSlotsOff(t *testing.T) {
 	l[0].ask(t, "request start-up")
 	l[1].ask(t, "request start-up")
 	if strings.Contains(l[0].out+l[1].out, "slot") {
-		t.Fatal("créneau malgré le réglage")
+		t.Fatal("slot despite the setting")
 	}
 	l[1].ask(t, "request slot", "no slot required")
 }
@@ -164,9 +164,9 @@ func TestSlotsArrival(t *testing.T) {
 	re := regexp.MustCompile(`expect approach at (\d{4}), time check 1430`)
 	x, y := re.FindStringSubmatch(got[0]), re.FindStringSubmatch(got[1])
 	if x == nil || y == nil || x[1] == y[1] || !strings.Contains(got[1], "delay") {
-		t.Fatal("heures d'arrivée")
+		t.Fatal("arrival times")
 	}
-	toFrench(got[1], "Colt 1-1", func(s string) { t.Errorf("sans français : %q", s) })
+	toFrench(got[1], "Colt 1-1", func(s string) { t.Errorf("no French: %q", s) })
 	l[1].ask(t, "say expected approach time", "expect approach at")
 }
 

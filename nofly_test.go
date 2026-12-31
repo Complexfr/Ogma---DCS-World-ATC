@@ -29,7 +29,7 @@ func TestAreaKind(t *testing.T) {
 	}
 }
 
-// Du message de DCS à l'ordre de l'ATC, avec un contour en L.
+// From the DCS message to the ATC order, with an L-shaped outline.
 func TestMissionAreas(t *testing.T) {
 	a := newApp(t.TempDir())
 	a.cfg.Source = "dcs"
@@ -59,7 +59,7 @@ func TestMissionAreas(t *testing.T) {
 		}
 	}
 	if o := (&Track{Pos: Vec{21 * nm, 15 * nm}, Trk: 90, GS: 300}); angDiff(a.e.zoneOut(z, o), 270) != 0 {
-		t.Error("sortie", a.e.zoneOut(z, o))
+		t.Error("exit", a.e.zoneOut(z, o))
 	}
 	var said []string
 	a.e.Out = func(p *Pilot, s string) { said = append(said, s) }
@@ -71,7 +71,7 @@ func TestMissionAreas(t *testing.T) {
 	if len(said) != 1 || !strings.Contains(said[0], "restricted area Lima ahead, 8 miles, turn") {
 		t.Fatal(said)
 	}
-	// Décoller de l'intérieur n'est pas une faute.
+	// Taking off from inside is not a violation.
 	o.Pos, o.Ground, o.GS = Vec{25 * nm, 5 * nm}, true, 0
 	a.e.zoneWatch(o, true)
 	o.Ground, o.GS = false, 300
@@ -80,10 +80,10 @@ func TestMissionAreas(t *testing.T) {
 	if len(said) != 1 {
 		t.Error(said)
 	}
-	// Mission suivante sans zone, puis option décochée.
+	// Next mission without a zone, then option unticked.
 	a.onArea(exportMsg{N: 0, End: true})
 	if len(a.e.NoFly) != 0 {
-		t.Error("zones de l'ancienne mission gardées")
+		t.Error("zones from the previous mission kept")
 	}
 	send(1, "NFZ", 9260)
 	a.onArea(exportMsg{N: 1, End: true})
@@ -93,12 +93,12 @@ func TestMissionAreas(t *testing.T) {
 	a.cfg.Areas = false
 	a.apply()
 	if len(a.e.NoFly) != 0 {
-		t.Error("option décochée")
+		t.Error("option unticked")
 	}
 	a.cfg.Areas = true
 	a.apply()
 	a.staleAreas(time.Now().Add(time.Minute))
 	if len(a.e.NoFly) != 0 {
-		t.Error("DCS fermé")
+		t.Error("DCS closed")
 	}
 }

@@ -11,28 +11,27 @@ import (
 	"time"
 )
 
-// Plans de roulage hors Caucase : lignes de guidage, panneaux et points d'arrêt
-// de DCS, relevés sur les cartes de sivar2311 (CC BY 4.0). Des faits seulement :
-// aucun dessin n'est repris.
+// Taxi charts outside the Caucasus: DCS guide lines, signs and holding points,
+// surveyed from sivar2311's maps (CC BY 4.0). Facts only: no drawing is reused.
 //
-//go:embed assets/roulage.json.gz
+//go:embed assets/taxiways.json.gz
 var chartsGz []byte
 
-// Cartes sans plan relevé : voies d'OpenStreetMap (licence ODbL), prises dans
-// Overture Maps et gardées seulement là où la piste et les parkings de DCS
-// tombent au même endroit. Le fichier reste séparé, sous sa licence.
+// Maps without a surveyed chart: taxiways from OpenStreetMap (ODbL licence), taken
+// from Overture Maps and kept only where the DCS runway and parking spots fall in
+// the same place. The file stays separate, under its own licence.
 //
-//go:embed assets/roulage-osm.json.gz
+//go:embed assets/taxiways-osm.json.gz
 var osmGz []byte
 
-// chart est le plan d'un terrain, en mètres autour de O.
+// chart is an airfield's chart, in metres around O.
 type chart struct {
 	M, N string
 	O    [2]float64
-	P    []float64 // noeuds : x, y
-	V    []string  // noms de voies ; le premier est vide
-	E    []int     // tronçons : noeud, noeud, nom
-	H    [][4]any  // points d'arrêt : voie, x, y, piste
+	P    []float64 // nodes: x, y
+	V    []string  // taxiway names; the first is empty
+	E    []int     // segments: node, node, name
+	H    [][4]any  // holding points: taxiway, x, y, runway
 	osm  bool
 }
 
@@ -53,37 +52,37 @@ var charts = func() map[string]*chart {
 		c.osm = true
 		m[c.M+"|"+c.N] = c
 	}
-	for _, c := range readCharts(chartsGz) { // un relevé dans DCS passe devant
+	for _, c := range readCharts(chartsGz) { // a survey made in DCS takes precedence
 		m[c.M+"|"+c.N] = c
 	}
 	return m
 }()
 
-// Stop est un point d'arrêt marqué par un panneau dans DCS.
+// Stop is a holding point marked by a sign in DCS.
 type Stop struct {
 	Name string
 	Pos  Vec
 }
 
 const (
-	rwyBand  = 27.0  // demi-largeur retenue pour « sur l'axe » dans ces plans
-	crossFee = 500.0 // détour accepté pour ne pas traverser une piste
+	rwyBand  = 27.0  // half-width used for "on the centreline" in these charts
+	crossFee = 500.0 // detour accepted to avoid crossing a runway
 )
 
-// inBand dit si un point est sur la piste, prolongements compris.
+// inBand tells whether a point is on the runway, extensions included.
 func (a *Airfield) inBand(p Vec) bool {
 	d, c := a.Rel(a.RwyA, p)
 	return math.Abs(c) < rwyBand && d < 90 && -d < a.Length+90
 }
 
-// useChart installe le plan de roulage du terrain dans le repère de cette piste.
+// useChart sets up the airfield's taxi chart in this runway's frame.
 func (a *Airfield) useChart(strips []*Airfield) {
 	c := charts[a.Map+"|"+a.Name]
 	if c == nil {
 		return
 	}
 	if !c.osm {
-		a.half = 30 // les seuils viennent de DCS
+		a.half = 30 // the thresholds come from DCS
 	}
 	b := &Airfield{Lat: c.O[0], Lon: c.O[1]}
 	at := func(x, y float64) Vec { return a.Local(b.Geo(Vec{x, y})) }
@@ -107,7 +106,7 @@ func (a *Airfield) useChart(strips []*Airfield) {
 	a.net, a.stops = n, nil
 	for _, h := range c.H {
 		p := at(h[1].(float64), h[2].(float64))
-		// Le panneau appartient à la piste la plus proche.
+		// The sign belongs to the nearest runway.
 		mine, best := false, 250.0
 		for _, s := range strips {
 			d, x := s.Rel(s.RwyA, s.Local(a.Geo(p)))
@@ -119,7 +118,7 @@ func (a *Airfield) useChart(strips []*Airfield) {
 			a.stops = append(a.stops, Stop{h[0].(string), p})
 		}
 	}
-	// Point d'arrêt par défaut de chaque seuil : le plus proche du seuil, côté parking.
+	// Default holding point of each threshold: the nearest to the threshold, on the parking side.
 	_, side := a.Rel(a.RwyA, a.Parking)
 	for i, rwy := range []string{a.RwyA, a.RwyB} {
 		best := 700.0
@@ -134,7 +133,7 @@ func (a *Airfield) useChart(strips []*Airfield) {
 	}
 }
 
-// chartHold place le point d'arrêt d'un itinéraire sur le panneau de DCS.
+// chartHold puts the holding point of a route on the DCS sign.
 func (a *Airfield) chartHold(r *TaxiRoute) (Stop, bool) {
 	for i := len(r.Path) - 1; i > 0; i-- {
 		best, bd, bt := -1, 35.0, 0.0
@@ -153,7 +152,7 @@ func (a *Airfield) chartHold(r *TaxiRoute) (Stop, bool) {
 	return Stop{}, false
 }
 
-// signHold cherche le point d'arrêt du seuil, du même côté que l'avion.
+// signHold finds the holding point of the threshold, on the same side as the aircraft.
 func (a *Airfield) signHold(from Vec, rwy string) *TaxiRoute {
 	_, side := a.Rel(rwy, from)
 	best, bd := -1, 400.0
@@ -170,14 +169,14 @@ func (a *Airfield) signHold(from Vec, rwy string) *TaxiRoute {
 	return &TaxiRoute{Hold: s.Name, Pos: s.Pos, Path: []Vec{from, s.Pos}, Loose: true}
 }
 
-// sameSide écarte les voies situées de l'autre côté de la piste : un avion à
-// côté de la piste ne la traverse pas pour rejoindre une voie.
+// sameSide rules out taxiways on the other side of the runway: an aircraft beside
+// the runway does not cross it to reach a taxiway.
 func (n *taxiNet) sameSide(i, j int, p Vec) bool {
 	c, m := n.side(p), (n.side(n.pos[i])+n.side(n.pos[j]))/2
 	return math.Abs(c) < rwyBand || c*m > 0
 }
 
-// backOff recule un point d'arrêt posé trop près de l'axe.
+// backOff moves back a holding point placed too close to the centreline.
 func (a *Airfield) backOff(r *TaxiRoute, rwy string) {
 	const gap = 45.0
 	for len(r.Path) > 1 {
@@ -201,7 +200,7 @@ func (a *Airfield) backOff(r *TaxiRoute, rwy string) {
 	r.Pos = r.Path[len(r.Path)-1]
 }
 
-// crossed donne les pistes que traverse un itinéraire, dans l'ordre.
+// crossed returns the runways a route crosses, in order.
 func (a *Airfield) crossed(path []Vec) (l []*Airfield) {
 	for i := 1; i < len(path); i++ {
 		for _, s := range a.Strips {
@@ -219,10 +218,10 @@ func (a *Airfield) crossed(path []Vec) (l []*Airfield) {
 	return
 }
 
-// ---- Traversée de piste ----------------------------------------------------
+// ---- Runway crossing -------------------------------------------------------
 
-// crossName nomme la piste à traverser par le bout le plus proche de la
-// traversée : le même nom de la première consigne à la dernière.
+// crossName names the runway to cross by the end nearest the crossing: the same
+// name from the first instruction to the last.
 func (e *Engine) crossName(p *Pilot, s *Airfield) string {
 	for i := 1; i < len(p.crossPath); i++ {
 		d1, c1 := s.Rel(s.RwyA, s.Local(e.F.Geo(p.crossPath[i-1])))
@@ -239,7 +238,7 @@ func (e *Engine) crossName(p *Pilot, s *Airfield) string {
 	return s.RwyA
 }
 
-// crossText annonce la première piste à ne pas franchir sans autorisation.
+// crossText announces the first runway not to be crossed without clearance.
 func (e *Engine) crossText(p *Pilot, path []Vec) string {
 	p.cross, p.crossed, p.crossPath = e.F.crossed(path), false, path
 	if len(p.cross) == 0 {
@@ -248,7 +247,7 @@ func (e *Engine) crossText(p *Pilot, path []Vec) string {
 	return ", hold short runway " + e.crossName(p, p.cross[0])
 }
 
-// stripBusy dit qui empêche de traverser une piste.
+// stripBusy tells who prevents crossing a runway.
 func (e *Engine) stripBusy(p *Pilot, s *Airfield) string {
 	for _, t := range e.others(p) {
 		x := *t
@@ -270,19 +269,19 @@ func (e *Engine) stripBusy(p *Pilot, s *Airfield) string {
 	return ""
 }
 
-// crossing autorise ou refuse la traversée à l'approche de la piste.
+// crossing clears or refuses the crossing when nearing the runway.
 func (e *Engine) crossing(p *Pilot, o *Track) {
 	if len(p.cross) == 0 || !o.Ground {
 		return
 	}
 	if !p.crossed && p.hold != nil && !p.hold.Loose && o.Pos.Sub(p.hold.Pos).Len() < 120 {
-		p.cross = nil // arrivé au point d'arrêt : plus rien à traverser
+		p.cross = nil // reached the holding point: nothing left to cross
 		return
 	}
 	s := p.cross[0]
 	pos := s.Local(e.F.Geo(o.Pos))
 	d, c := s.Rel(s.RwyA, pos)
-	if p.crossed { // autorisé : la piste est derrière dès qu'on s'en éloigne de l'autre côté
+	if p.crossed { // cleared: the runway is behind as soon as you move away from it on the other side
 		if c*p.crossSide < 0 && math.Abs(c) > 50 {
 			p.cross, p.crossed = p.cross[1:], false
 			if len(p.cross) > 0 {
@@ -306,8 +305,8 @@ func (e *Engine) crossing(p *Pilot, o *Track) {
 	e.say(p, "hold", rw, "cross runway %s", rw)
 }
 
-// stillCrossing : « prêt » alors qu'une piste reste à traverser avant le point
-// d'arrêt. La traversée d'abord, l'alignement ensuite.
+// stillCrossing: "ready" while a runway is still to be crossed before the holding
+// point. Crossing first, line-up next.
 func (e *Engine) stillCrossing(p *Pilot) bool {
 	o := e.track(p)
 	if len(p.cross) == 0 || o == nil || o.onRunway(e.F) || p.hold != nil && o.Pos.Sub(p.hold.Pos).Len() < 120 {
@@ -327,7 +326,7 @@ func (e *Engine) stillCrossing(p *Pilot) bool {
 	return true
 }
 
-// askCross répond à « request cross runway » quand l'itinéraire en traverse une.
+// askCross answers "request cross runway" when the route crosses one.
 func (e *Engine) askCross(p *Pilot, rwy string) bool {
 	o := e.track(p)
 	if len(p.cross) == 0 || o == nil || rwy != "" && !strings.EqualFold(p.cross[0].Runway(rwy), p.cross[0].RwyA) && p.cross[0].Runway(rwy) == "" {
@@ -347,7 +346,7 @@ func (e *Engine) askCross(p *Pilot, rwy string) bool {
 	return true
 }
 
-// halfWidth est la demi-largeur retenue pour « sur la piste ».
+// halfWidth is the half-width used for "on the runway".
 func (a *Airfield) halfWidth() float64 {
 	if a.half == 0 {
 		return 40
@@ -357,8 +356,8 @@ func (a *Airfield) halfWidth() float64 {
 
 var reRunways = regexp.MustCompile(`runway 0?(\d{1,2}[LRC]?)\b`)
 
-// alsoRunway : la consigne last citait aussi la piste rwy, à ne pas franchir ou
-// à traverser. Les deux bouts d'une piste se valent.
+// alsoRunway: the instruction last also mentioned runway rwy, to hold short of or
+// to cross. Both ends of a runway count as the same.
 func (e *Engine) alsoRunway(last, rwy, main string) bool {
 	if rwy == "" || main == "" || rwy == main || !strings.Contains(last, "hold short") && !strings.Contains(last, "cross runway") {
 		return false
