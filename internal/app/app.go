@@ -1,21 +1,33 @@
 package app
 
 import (
+	"encoding/json"
+	"os"
+	"path/filepath"
 	"time"
 
+	"ogma/internal/adapter/dcs"
+	"ogma/internal/adapter/store"
 	"ogma/internal/app/cockpit"
 	"ogma/internal/app/core"
 	"ogma/internal/app/link"
 	"ogma/internal/app/logs"
 	"ogma/internal/app/multi"
-	"ogma/internal/app/update"
 	"ogma/internal/app/party"
 	"ogma/internal/app/play"
 	"ogma/internal/app/radio"
 	"ogma/internal/app/reports"
+	"ogma/internal/app/update"
 	"ogma/internal/app/voices"
 	"ogma/internal/app/web"
+	"ogma/internal/domain/analysis"
+	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
+	"ogma/internal/domain/atc/tactical"
+	"ogma/internal/domain/geo"
+	"ogma/internal/domain/nlu"
+	"ogma/internal/domain/sim"
 )
 
 // App is the whole program: its parts, and the answers to the window.
@@ -102,4 +114,93 @@ func wire(s *core.State) *App {
 	e.Phone = &web.Phone{Base: d, Control: e.Control}
 	e.Link = &link.Link{Base: d, Boards: e.Boards, Areas: e.Areas, Sky: e.Sky, Channels: e.Channels, Field: e.Field, Wingmates: e.Wingmates, Sharing: e.Sharing, Scores: e.Scores, Radio: e.Radio, Voices: e.Voices, Settings: e.Settings, Panel: e.Panel}
 	return e
+}
+
+// emptyApp connects the parts, without any data.
+func emptyApp() *App {
+	a := wire(&core.State{})
+	a.Friends = a.Sharing.Linked
+	a.Mode, a.Reapply, a.Phone.Obey, a.Phone.Describe = a.Sharing.Sharing, a.Settings.Apply, a.command, a.state
+	a.Sharing.Above = struct {
+		*radio.Control
+		*radio.Radio
+		*voices.Voices
+	}{a.Control, a.Radio, a.Voices}
+	a.Noted = func(who, text string) {
+		if who == "atc" || who == "moi" {
+			a.Session.Note(who, text, nil)
+		}
+		if who == "atc" {
+			a.Recorder.RecReply(text)
+		}
+	}
+	return a
+}
+
+func newApp(dir string) *App {
+	store.MigrateData(dir)
+	if b, err := os.ReadFile(filepath.Join(dir, "procedures.txt")); err == nil { // added by the pilot
+		nlu.UseLocal(string(b))
+	}
+	a := emptyApp()
+	a.Dir, a.E, a.Sim = dir, atc.New(geo.Batumi), sim.New(geo.Batumi)
+	a.SrsPort, a.Finder.Kick, a.TxRadio = 7082, make(chan struct{}, 1), -1
+	a.Speech, a.VoiceOK, a.Link.TacStatus = make(chan core.Speech, 20), "absente", "désactivé"
+	a.Scores.Book = tactical.LoadBook(store.DataFile(dir, "range.json"))
+	a.Logbooks.Lb = analysis.LoadLogbook(store.DataFile(dir, "logbook.json"))
+	a.Squads.Mine = party.LoadSquad(dir)
+	a.Campaigns.Current = play.LoadCampaign(dir)
+	a.Panel.Window = dcs.LoadPanel(dir)
+	a.E.Ranges.Book = a.Scores.Book
+	a.E.Light = func(color, mean string) {
+		text := "Signal de la tour : " + color + ", " + mean + "."
+		a.Add("info", text, "")
+		a.Subtitle(a.SubTr("Tour"), a.SubTr("Signal")+" "+a.SubTr(color)+" : "+a.SubTr(mean), 'a', 12*time.Second)
+	}
+	a.E.Out = func(p *model.Pilot, text string) {
+		if a.Standby() {
+			return // another Ogma controls
+		}
+		if a.Control.Propose(nil, a.E, p, text) {
+			return // a person holds this position
+		}
+		a.Radio.Emit(p, text)
+	}
+	a.E.Lost = func(p *model.Pilot) {
+		if now := time.Now(); now.Sub(a.Missed) > 20*time.Second {
+			a.Missed = now
+			a.Add("info", a.E.Station(p, p.Svc)+" t'a répondu, mais tu es "+desk.TooFar+".", "")
+		}
+	}
+	a.E.Grade = func(p *model.Pilot, g model.Grade) {
+		if a.Crew.Duty.Quiet {
+			return // copilot phrase
+		}
+		a.Reviews.Graded(g)
+		if r := a.Exercises.Run; r != nil && !r.Over {
+			r.N, r.Sum = r.N+1, r.Sum+g.Score
+		}
+	}
+	a.E.Miss = func(p *model.Pilot, heard, norm string) {
+		if !a.Crew.Duty.Quiet {
+			a.Last.Missed = true
+		}
+		f, err := os.OpenFile(store.DataPath(a.Dir, "not-understood.jsonl"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
+		if err != nil {
+			return
+		}
+		defer f.Close()
+		b, _ := json.Marshal(map[string]string{"date": time.Now().Format(time.RFC3339), "phase": p.Phase, "entendu": heard, "normalise": norm})
+		f.Write(append(b, '\n'))
+	}
+	a.E.Teach = a.Lessons.TaughtBy
+	a.Lessons.StartLessons()
+	a.Defects.List = logs.ReadDefects(a.Defects.DefectFile())
+	a.Plans.LoadPlans()
+	a.LoadSeen()
+	a.Settings.Load()
+	a.Calibration.LoadCalib()
+	a.Sim = sim.New(a.E.F)
+	a.Field.Shown = a.E.F
+	return a
 }

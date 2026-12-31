@@ -4,10 +4,7 @@ import (
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/pbkdf2"
-	"crypto/rand"
 	"crypto/sha256"
-	"encoding/base64"
-	"encoding/json"
 	"math"
 	"strings"
 	"time"
@@ -84,17 +81,6 @@ type GroupPeer struct {
 	Last int64 // last message handled
 }
 
-type Friends struct {
-	seal    cipher.AEAD
-	N       int64
-	Out     []GroupMsg
-	Got     map[string]*GroupPeer
-	Foreign int // Ogmas from another group on this server
-	SentAt  time.Time
-	Role    string
-	WantXP  time.Time // ATC wants to read our transponder
-}
-
 // GroupCode formats a code: letters and digits, split in two.
 func GroupCode(s string) string {
 	s = strings.Map(func(r rune) rune {
@@ -122,55 +108,6 @@ func NewGroup(code string) (*Friends, error) {
 	}
 	s, err := cipher.NewGCM(b)
 	return &Friends{seal: s, N: time.Now().UnixMilli(), Got: map[string]*GroupPeer{}}, err
-}
-
-func (g *Friends) Lock(guid string, st GroupState) string {
-	b, _ := json.Marshal(st)
-	nonce := make([]byte, g.seal.NonceSize())
-	rand.Read(nonce)
-	return GroupTag + "|1|" + base64.RawStdEncoding.EncodeToString(g.seal.Seal(nonce, nonce, b, []byte(guid)))
-}
-
-func (g *Friends) Open(guid, unit string) (st GroupState, ok bool) {
-	l := strings.SplitN(unit, "|", 3)
-	if len(l) < 3 || l[0] != GroupTag || l[1] != "1" {
-		return st, false
-	}
-	b, err := base64.RawStdEncoding.DecodeString(l[2])
-	if err != nil || len(b) < g.seal.NonceSize() {
-		return st, false
-	}
-	k := g.seal.NonceSize()
-	if b, err = g.seal.Open(nil, b[:k], b[k:], []byte(guid)); err != nil {
-		return st, false
-	}
-	return st, json.Unmarshal(b, &st) == nil
-}
-
-// GroupUnits copies the state announced by the Ogmas in group mode.
-func (n *Net) GroupUnits() (unit map[string]string, seen map[string]time.Time) {
-	n.Mu.Lock()
-	defer n.Mu.Unlock()
-	unit, seen = map[string]string{}, map[string]time.Time{}
-	for g, p := range n.Clients {
-		if !n.mine(g) && p.RadioInfo != nil && strings.HasPrefix(p.RadioInfo.Unit, GroupTag+"|") {
-			unit[g], seen[g] = p.RadioInfo.Unit, n.seen[g]
-		}
-	}
-	return
-}
-
-// Post replaces the text of the link connection.
-func (n *Net) Post(text func(guid string) string) bool {
-	n.Mu.Lock()
-	defer n.Mu.Unlock()
-	c := n.link
-	if c == nil || !c.ready || c.closed {
-		return false
-	}
-	c.text = text(c.guid)
-	c.send(msgRadio)
-	return true
 }
 
 func (p *GroupPeer) Name() string {

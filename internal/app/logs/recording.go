@@ -18,12 +18,76 @@ import (
 	"ogma/internal/adapter/desktop"
 	"ogma/internal/adapter/online"
 	"ogma/internal/adapter/store"
+	"ogma/internal/app/core"
+	"ogma/internal/domain/analysis"
 	"ogma/internal/domain/atc"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/traffic"
 )
+
+// Recorder records the flights to replay them with a newer version.
+type Recorder struct {
+	*core.Base
+	Session *Session
+}
+
+// Replay prepares the replay: everything in miles around the first point.
+func (a *Recorder) Replay(id string) map[string]any {
+	a.Mu.Lock()
+	a.Session.SaveFlight()
+	a.Mu.Unlock()
+	none := map[string]any{"error": "Aucune trajectoire gardée pour ce vol."}
+	if id != filepath.Base(id) || strings.ContainsAny(id, `/\`) {
+		return none
+	}
+	var r analysis.Trail
+	b, err := os.ReadFile(TrailPath(a.Dir, id))
+	if err != nil || json.Unmarshal(b, &r) != nil || len(r.Own) == 0 {
+		return none
+	}
+	f, _ := NearestOn(r.Map, r.Own[0][1], r.Own[0][2])
+	if f == nil {
+		return none
+	}
+	xy := func(lat, lon float64) (float64, float64) {
+		v := f.Local(lat, lon)
+		return math.Round(v.X/geo.Nm*1000) / 1000, math.Round(v.Y/geo.Nm*1000) / 1000
+	}
+	own := make([][6]float64, len(r.Own))
+	for i, p := range r.Own {
+		x, y := xy(p[1], p[2])
+		own[i] = [6]float64{p[0], x, y, p[3], p[4], p[5]}
+	}
+	oth := []map[string]any{}
+	for _, m := range r.Oth {
+		if m == nil || len(m.P) < 2 {
+			continue
+		}
+		l := make([][4]float64, len(m.P))
+		for i, p := range m.P {
+			x, y := xy(p[1], p[2])
+			l[i] = [4]float64{p[0], x, y, p[3]}
+		}
+		oth = append(oth, map[string]any{"type": m.Type, "p": l})
+	}
+	fl := []map[string]any{}
+	for _, x := range geo.Fields {
+		if x.Map != r.Map {
+			continue
+		}
+		for _, s := range x.Strips {
+			d := geo.DirVec(s.Course).Mul(s.Length)
+			ax, ay := xy(s.Lat, s.Lon)
+			bx, by := xy(s.Geo(d))
+			if math.Hypot(ax, ay) < 400 {
+				fl = append(fl, map[string]any{"name": x.Name, "a": [2]float64{ax, ay}, "b": [2]float64{bx, by}})
+			}
+		}
+	}
+	return map[string]any{"t0": r.T0, "own": own, "oth": oth, "fields": fl}
+}
 
 // Flight recording: everything ATC knew, to be able to replay the flight with
 // another version of Ogma and compare its answers. One JSON line per event,

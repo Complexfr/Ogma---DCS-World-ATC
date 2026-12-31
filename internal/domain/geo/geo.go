@@ -19,18 +19,12 @@ const (
 	Rad = math.Pi / 180
 )
 
-// Vec is a local position in metres: X east, Y north.
-type Vec struct{ X, Y float64 }
+func DirVec(h float64) Vec { return Vec{math.Sin(h * Rad), math.Cos(h * Rad)} }
 
-func (a Vec) Sub(b Vec) Vec         { return Vec{a.X - b.X, a.Y - b.Y} }
-func (a Vec) Add(b Vec) Vec         { return Vec{a.X + b.X, a.Y + b.Y} }
-func (a Vec) Mul(k float64) Vec     { return Vec{a.X * k, a.Y * k} }
-func (a Vec) Len() float64          { return math.Hypot(a.X, a.Y) }
-func (a Vec) Dot(b Vec) float64     { return a.X*b.X + a.Y*b.Y }
-func (a Vec) Hdg() float64          { return Norm360(math.Atan2(a.X, a.Y) / Rad) }
-func DirVec(h float64) Vec          { return Vec{math.Sin(h * Rad), math.Cos(h * Rad)} }
-func Norm360(h float64) float64     { return math.Mod(math.Mod(h, 360)+360, 360) }
-func AngDiff(a, b float64) float64  { return math.Mod(math.Mod(a-b, 360)+540, 360) - 180 }
+func Norm360(h float64) float64 { return math.Mod(math.Mod(h, 360)+360, 360) }
+
+func AngDiff(a, b float64) float64 { return math.Mod(math.Mod(a-b, 360)+540, 360) - 180 }
+
 func Clamp(v, a, b float64) float64 { return math.Max(a, math.Min(b, v)) }
 
 // Point is a visual reporting point.

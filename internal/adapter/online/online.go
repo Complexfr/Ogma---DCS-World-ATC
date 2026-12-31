@@ -191,10 +191,3 @@ func (v *Release) Download(dst string, progress func(int64)) error {
 	}
 	return os.Rename(tmp, dst)
 }
-
-type Counter struct {
-	n  int64
-	Fn func(int64) `json:"-"`
-}
-
-func (c *Counter) Write(b []byte) (int, error) { c.n += int64(len(b)); c.Fn(c.n); return len(b), nil }

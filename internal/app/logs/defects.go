@@ -1,8 +1,11 @@
 package logs
 
 import (
+	"bytes"
 	"cmp"
+	"encoding/json"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -15,7 +18,117 @@ import (
 	"ogma/internal/adapter/online"
 	"ogma/internal/adapter/store"
 	"ogma/internal/app/core"
+	"ogma/internal/domain/geo"
+	"ogma/internal/domain/phrase"
+	"ogma/internal/domain/traffic"
 )
+
+func (a *Defects) DefectFile() string { return store.DataPath(a.Dir, "defects.jsonl") }
+
+// NoteDefect keeps a report (lock held). own says that the last phrase in the log
+// is the report itself.
+func (a *Defects) NoteDefect(text string, voice bool) error {
+	now, e := a.E.Now(), a.E
+	arr, dep := e.Runways()
+	d := Defect{At: now.Format("2006-01-02 15:04:05"), Version: online.Version, Text: phrase.Clip(text, 500), Voice: voice, Lines: []DefectLine{}, Map: e.F.Map, Field: e.F.Name, Plane: traffic.PlaneName(a.Plane), Phase: a.Session.LegNow(), Mode: a.ModeName(), Runway: strings.Join(slices.Compact([]string{arr, dep}), " / ")}
+	if a.Cfg.Source == "sim" {
+		d.Plane = "Phraseology training"
+	}
+	l := a.Log
+	if voice && len(l) > 0 {
+		l = l[:len(l)-1]
+	}
+	for i := len(l) - 1; i >= 0 && len(d.Lines) < 8; i-- {
+		if x := l[i]; slices.Contains([]string{"moi", "atc", "bord", "info"}, x.Who) && x.Text != "" {
+			d.Lines = append(d.Lines, DefectLine{x.Time, x.Who, x.Text, x.Lost})
+		}
+	}
+	slices.Reverse(d.Lines)
+	if a.Session.Fl != nil {
+		d.Flight = a.Session.Fl.ID
+	}
+	if p := e.Pilots["own"]; p != nil && p.Svc != "" {
+		d.Station = e.Station(p, p.Svc)
+	}
+	if t, on := a.Tuned(); on {
+		d.Tuned = t
+	}
+	if e.WindOK {
+		d.Wind = fmt.Sprintf("%03d / %d kt", int(e.WindDir), int(e.WindKt))
+	}
+	d.QNH = int(math.Round(e.QNH))
+	if o := e.Tr.Own; o != nil {
+		lat, lon := e.F.Geo(o.Pos)
+		d.Lat, d.Lon, d.AltFt, d.GS, d.Hdg, d.Ground = round5(lat), round5(lon), int(o.AltFt), int(o.GS), int(o.Trk), o.Ground
+		v := o.Pos.Sub(e.F.Center())
+		d.Place = fmt.Sprintf("%s %03d°, %.1f NM", e.F.Name, int(v.Hdg()), v.Len()/geo.Nm)
+		for _, t := range e.Tr.List() {
+			if r := t.Pos.Sub(o.Pos).Len(); r < 10*geo.Nm && len(d.Near) < 8 {
+				s := "airborne"
+				if t.Ground {
+					s = "on the ground"
+				}
+				d.Near = append(d.Near, fmt.Sprintf("%s, %.1f NM, %d ft, %s", traffic.PlaneName(t.Type), r/geo.Nm, int(t.AltFt), s))
+			}
+		}
+	}
+	all := append(ReadDefects(a.DefectFile()), d)
+	if len(all) > maxDefects {
+		all = all[len(all)-maxDefects:]
+	}
+	var b bytes.Buffer
+	for _, x := range all {
+		j, _ := json.Marshal(x)
+		b.Write(append(j, '\n'))
+	}
+	if err := store.ReplaceFile(a.DefectFile(), b.Bytes()); err != nil {
+		return err
+	}
+	a.List = all
+	if r := a.Recorder.recording(); r != nil {
+		r.Put(RecEvent{K: "n", T: r.at(now), Text: d.Text})
+	}
+	if a.Session.Fl != nil {
+		s := "Défaut signalé."
+		if d.Text != "" {
+			s = "Défaut signalé : " + d.Text
+		}
+		a.Session.Note("vol", s, nil)
+	}
+	return nil
+}
+
+// DefectAsk handles a spoken or typed report. True if it is one (lock held).
+func (a *Defects) DefectAsk(text string) bool {
+	rest, ok := DefectHear(text)
+	if !ok {
+		return false
+	}
+	if err := a.NoteDefect(rest, true); err != nil {
+		a.LogLine("info", "Défaut non enregistré : "+err.Error()+".", "")
+		return true
+	}
+	a.Bord(byOgma, "Noted.", "C'est noté.")
+	return true
+}
+
+func (a *Defects) ModeName() string {
+	switch {
+	case a.Cfg.Source == "sim":
+		return "Phraseology training"
+	case a.Cfg.Shared && a.Cfg.Group:
+		return "Friends only"
+	case a.Cfg.Shared:
+		return "Shared"
+	}
+	return "Solo"
+}
+
+// ClearDefects empties the list of reports (lock held).
+func (a *Defects) ClearDefects() error {
+	a.List = nil
+	return Cleared(store.Remove(a.Dir, "defects.jsonl"))
+}
 
 // Defects notes the faults reported by the player.
 type Defects struct {

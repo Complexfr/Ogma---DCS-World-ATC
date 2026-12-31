@@ -1,17 +1,112 @@
 package play
 
 import (
+	"encoding/json"
+	"errors"
 	"fmt"
 	"path/filepath"
 	"sort"
 	"strings"
+	"time"
 
 	"ogma/internal/adapter/dcs"
 	"ogma/internal/adapter/mission"
 	"ogma/internal/app/core"
+	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/desk"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/atc/tactical"
 	"ogma/internal/domain/geo"
+	"ogma/internal/domain/phrase"
+	"ogma/internal/domain/station"
+	"ogma/internal/domain/traffic"
 )
+
+// CampTick watches the mission, once per second (lock held).
+func (a *Campaigns) CampTick(now time.Time) {
+	c := a.Current
+	if c == nil {
+		return
+	}
+	a.E.Camp = nil
+	if !c.On() || !c.Next.Made || a.Cfg.Source != "dcs" {
+		return
+	}
+	w, m, tag, tr := &c.watch, &c.Next, c.Tag(), a.E.Tr
+	if w.seen == nil {
+		w.seen, w.near = map[string]time.Time{}, map[string]bool{}
+	}
+	var last time.Time // last picture of the world
+	here := 0
+	o := tr.Own
+	for _, l := range []map[string]*traffic.Track{tr.Others, tr.Ships} {
+		for _, t := range l {
+			if t.Seen.After(last) {
+				last = t.Seen
+			}
+			if !strings.Contains(t.Pilot, tag+"-") {
+				continue
+			}
+			here++
+			if old := w.seen[t.Pilot]; !old.IsZero() && t.Seen.Sub(old) > campGone {
+				// Back again: the mission was restarted.
+				*w = campWatch{seen: map[string]time.Time{}, near: map[string]bool{}}
+				m.Seen = CampSeen{}
+			}
+			w.seen[t.Pilot] = t.Seen
+			w.near[t.Pilot] = !t.Land || o != nil && t.Pos.Sub(o.Pos).Len() < 45*geo.Nm
+		}
+	}
+	if len(w.seen) == 0 {
+		return // another mission
+	}
+	live := now.Sub(last) < 4*time.Second && (here > 0 || o != nil)
+	was := m.Seen
+	if o != nil {
+		w.ownAt = now
+		if w.air = !o.Ground; w.air {
+			if w.upAt.IsZero() {
+				w.upAt = now
+			}
+			w.gndAt = time.Time{}
+			if now.Sub(w.upAt) > 20*time.Second {
+				m.Seen.Flown, m.Seen.Lost, m.Seen.Landed = true, false, ""
+			}
+		} else if m.Seen.Flown && o.GS < 30 {
+			if w.gndAt.IsZero() {
+				w.gndAt = now
+			}
+			if now.Sub(w.gndAt) > 5*time.Second && m.Seen.Landed == "" {
+				lat, lon := a.E.F.Geo(o.Pos)
+				if f, d := geo.NearestMap(lat, lon, a.E.Theatre.Map, a.E.F.Map); f != nil && d < 3*geo.Nm {
+					m.Seen.Landed = f.Name
+				}
+			}
+			w.upAt = time.Time{}
+		}
+	} else if live && w.air && m.Seen.Flown && now.Sub(w.ownAt) > 12*time.Second {
+		m.Seen.Lost, w.air = true, false
+	}
+	if live && m.Seen.Flown {
+		m.Seen.Kills, m.Seen.Targets = 0, 0
+		for n, at := range w.seen {
+			if now.Sub(at) < campGone || !w.near[n] {
+				continue
+			}
+			if strings.HasPrefix(n, "Hostile ") {
+				m.Seen.Kills++
+			} else if strings.HasPrefix(n, "Target ") {
+				m.Seen.Targets++
+			}
+		}
+	}
+	if m.Seen != was {
+		c.save()
+	}
+	order := *m
+	a.E.Camp = func(e *desk.State, bears func(geo.Vec) string) string { return campOrder(e, &order, bears) }
+	a.campRadio(m, w, now)
+}
 
 // Campaigns runs the campaign and creates its missions.
 type Campaigns struct {
@@ -19,6 +114,133 @@ type Campaigns struct {
 
 	Current *Campaign
 	Miz     mission.Made // last mission created
+}
+
+// campSpoken is the briefing to listen to on the page, seen from the departure airfield.
+func (a *Campaigns) campSpoken(m *campMission) string {
+	from := geo.FieldNamed(a.Current.Ask.Map, m.From)
+	if from == nil {
+		return ""
+	}
+	e := atc.New(from)
+	e.French = a.E.French
+	s := campText(e.State, m, func(v geo.Vec) string {
+		v = v.Sub(e.F.Center())
+		return "heading " + e.Mag(v.Hdg()) + ", " + phrase.Miles(v.Len())
+	})
+	return e.InFrench(station.Awacs, "tasking, "+s, "")
+}
+
+// campRadio announces the steps: the AWACS in flight, tower on the ground.
+func (a *Campaigns) campRadio(m *campMission, w *campWatch, now time.Time) {
+	e, o := a.E, a.E.Tr.Own
+	if o == nil || !m.Seen.Flown {
+		return
+	}
+	if m.Seen.Landed != "" && w.told != "sol" {
+		g := m.Guess()
+		if g == "" {
+			return
+		}
+		w.told = "sol"
+		p := a.Own()
+		say := map[string]string{CpOK: "mission accomplished", CpPartial: "mission partly accomplished", CpFail: "mission not accomplished"}[g]
+		if m.Kind == CpStrike {
+			say += fmt.Sprintf(", %d of 6 vehicles destroyed", m.Seen.Targets)
+		} else if m.Foes > 0 {
+			say += fmt.Sprintf(", %d of %d hostile fighters destroyed", m.Seen.Kills, m.Foes)
+		}
+		q := *p
+		if q.Svc != station.Ground && q.Svc != station.Approach {
+			q.Svc = station.Tower
+		}
+		e.Banter.Talks = append(e.Banter.Talks, &model.Talk{F: e.F, Svc: q.Svc, At: now.Add(15 * time.Second), Lines: []model.Line{e.Banter.LineOf(q.Svc, e.F.Name+" "+station.Names[q.Svc], p.Callsign, p.Callsign+", message from operations, "+say+", welcome back", false, e.SeatVoice(&q))}})
+		return
+	}
+	done := m.Kind == CpStrike && m.Seen.Targets >= 6 || m.Kind != CpFerry && m.Kind != CpStrike && m.Seen.Kills >= m.Foes
+	if done && !o.Ground && w.told == "" {
+		w.told = "vol"
+		what := "all hostile fighters destroyed"
+		if m.Kind == CpStrike {
+			what = "enemy column destroyed"
+		}
+		e.Tasks.CampSay = what + ", mission accomplished, return to " + m.To
+	}
+}
+
+// ---- Page --------------------------------------------------------------------------
+
+func (a *Campaigns) CampView() map[string]any {
+	c := a.Current
+	v := map[string]any{"on": c.ID != ""}
+	if c.ID == "" {
+		return v
+	}
+	v["c"], v["guess"], v["voice"] = c, c.Next.Guess(), a.VoiceOK
+	v["plane"] = traffic.PlaneName(c.Ask.Plane)
+	if c.On() && c.Next.Made {
+		v["speak"] = a.campSpoken(&c.Next)
+	}
+	return v
+}
+
+// CampDo runs a page action (without the lock).
+func (a *Campaigns) CampDo(do, arg string) (map[string]any, error) {
+	switch do {
+	case "new":
+		var q CampAsk
+		if json.Unmarshal([]byte(arg), &q) != nil {
+			return nil, errors.New("Réglages illisibles.")
+		}
+		a.Mu.Lock()
+		defer a.Mu.Unlock()
+		if a.Current.On() {
+			return nil, errors.New("Une campagne est déjà en cours.")
+		}
+		c, err := NewCampaign(a.Current.Path, q)
+		if err != nil {
+			return nil, err
+		}
+		a.Current = c
+		c.save()
+	case "stop":
+		a.Mu.Lock()
+		defer a.Mu.Unlock()
+		a.Current = &Campaign{Path: a.Current.Path}
+		a.Current.save()
+	case "result":
+		a.Mu.Lock()
+		defer a.Mu.Unlock()
+		return nil, a.Current.Settle(arg)
+	case "make":
+		a.Mu.Lock()
+		if !a.Current.On() {
+			a.Mu.Unlock()
+			return nil, errors.New("Aucune campagne en cours.")
+		}
+		q, id, n := a.Current.Target(), a.Current.ID, a.Current.Next.N
+		a.Mu.Unlock()
+		v, err := a.CreateMission(q)
+		if err != nil {
+			return nil, err
+		}
+		a.Mu.Lock()
+		defer a.Mu.Unlock()
+		if c := a.Current; c.ID == id && c.Next.N == n {
+			m := &c.Next
+			m.Made, m.Brief = true, v["brief"].(string)
+			m.Path, _ = v["path"].(string)
+			m.Seen, c.watch = CampSeen{}, campWatch{}
+			if q.Strike != nil {
+				m.Lat, m.Lon = q.Strike.Lat, q.Strike.Lon
+			}
+			c.save()
+		}
+		return v, nil
+	default:
+		return nil, errors.New("Action inconnue.")
+	}
+	return nil, nil
 }
 
 func (a *Campaigns) MissionView() map[string]any {

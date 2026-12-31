@@ -1,6 +1,7 @@
 package desk
 
 import (
+	"regexp"
 	"time"
 )
 
@@ -31,4 +32,29 @@ func (r *Raid) Plan() {
 			}
 		}
 	}
+}
+
+type RaidSlot struct {
+	E      *State
+	Role   string
+	Tot    time.Time
+	Block  int // thousands of feet, bottom of the block
+	Pushed bool
+	Done   bool
+	At     time.Time // last reminder
+	Abort  func()    // tells this player that the raid is cancelled
+}
+
+const raidGap = time.Minute
+
+type raidRole struct {
+	Name string
+	Off  time.Duration // offset from the time on target
+	Re   *regexp.Regexp
+}
+
+var RaidRoles = []raidRole{
+	{"escort", -3 * time.Minute, regexp.MustCompile(`\b(escort|sweep|cap|fighter)\b`)},
+	{"suppression", -2 * time.Minute, regexp.MustCompile(`\b(sead|seed|suppression|weasel|harm)\b`)},
+	{"strike", 0, regexp.MustCompile(`\b(strike|striker|bomber|attack)\b`)},
 }

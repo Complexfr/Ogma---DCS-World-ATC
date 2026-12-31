@@ -19,8 +19,6 @@ import (
 
 	"ogma/internal/adapter/desktop"
 	"ogma/internal/adapter/store"
-	"ogma/internal/domain/nlu"
-	"ogma/internal/domain/phrase"
 )
 
 // Direct binding to the sherpa-onnx v2.0.4 C API (without cgo). The structs follow
@@ -30,27 +28,34 @@ import (
 type cstr = *byte
 
 type cTransducer struct{ encoder, decoder, joiner cstr }
+
 type cWhisper struct {
 	encoder, decoder, language, task cstr
 	tail, tokTs, segTs               int32
 }
+
 type cCanary struct {
 	encoder, decoder, src, tgt cstr
 	pnc                        int32
 }
+
 type cCohere struct {
 	encoder, decoder, language cstr
 	punct, itn                 int32
 }
+
 type cMoonshine struct{ pre, enc, uncached, cached, merged cstr }
+
 type cLM struct {
 	model cstr
 	scale float32
 }
+
 type cSense struct {
 	model, language cstr
 	itn             int32
 }
+
 type cFunASR struct {
 	encoder, llm, embedding, tokenizer, system, user cstr
 	maxNew                                           int32
@@ -60,6 +65,7 @@ type cFunASR struct {
 	itn                                              int32
 	hotwords                                         cstr
 }
+
 type cQwen struct {
 	conv, encoder, decoder, tokenizer cstr
 	maxTotal, maxNew                  int32
@@ -67,6 +73,7 @@ type cQwen struct {
 	seed                              int32
 	hotwords                          cstr
 }
+
 type cOfflineModel struct {
 	transducer         cTransducer
 	paraformer         cstr
@@ -92,6 +99,7 @@ type cOfflineModel struct {
 	cohere             cCohere
 	w2v, kaldi         cstr
 }
+
 type cRecognizerConfig struct {
 	sampleRate, featureDim int32
 	model                  cOfflineModel
@@ -106,15 +114,18 @@ type cRecognizerConfig struct {
 	ctcGraph               cstr
 	ctcMaxActive           int32
 }
+
 type cResult struct {
 	text cstr
 	rest [15]uintptr
 }
+
 type cVits struct {
 	model, lexicon, tokens, dataDir cstr
 	noise, noiseW, length           float32
 	dictDir                         cstr
 }
+
 type cTTSModel struct {
 	vits              cVits
 	numThreads, debug int32
@@ -122,6 +133,7 @@ type cTTSModel struct {
 	// Other model families, unused: filled with zeros.
 	others [352]byte
 }
+
 type cTTSConfig struct {
 	model        cTTSModel
 	ruleFsts     cstr
@@ -129,6 +141,7 @@ type cTTSConfig struct {
 	ruleFars     cstr
 	silence      float32
 }
+
 type cGenConfig struct {
 	silence, speed float32
 	sid            int32
@@ -144,6 +157,7 @@ type cGenConfig struct {
 	tokensLens     *int32
 	tokensN        int32
 }
+
 type cAudio struct {
 	samples *float32
 	n, rate int32
@@ -336,19 +350,6 @@ func (r *Recognizer) Raw(pcm []float32, rate int) string {
 	return x
 }
 
-// Synth is the synthetic voice.
-type Synth struct {
-	h  uintptr
-	fr atomic.Pointer[Synth] // French voice, if loaded
-	mu sync.Mutex
-}
-
-// HasFrench tells whether the French voice is loaded.
-func (s *Synth) HasFrench() bool { return s.fr.Load() != nil }
-
-// AddFrench gives the French voice.
-func (s *Synth) AddFrench(fr *Synth) { s.fr.Store(fr) }
-
 func NewSynth(dir string, threads int) (*Synth, error) {
 	l, _ := filepath.Glob(filepath.Join(dir, "*.onnx"))
 	if len(l) == 0 {
@@ -369,42 +370,6 @@ func NewSynthFile(dir, file string, threads int) (*Synth, error) {
 		return nil, errors.New("la voix de synthèse n'a pas pu être chargée")
 	}
 	return &Synth{h: h}, nil
-}
-
-// Speak says a displayed message; a negative voice is French.
-func (s *Synth) Speak(text string, voice int, speed float32) ([]float32, int) {
-	if fr := s.fr.Load(); voice < 0 && fr != nil {
-		return fr.sayFr(text, -voice-1, speed)
-	}
-	return s.Say(phrase.Spoken(text), max(voice, 0), speed)
-}
-
-func (s *Synth) Say(text string, voice int, speed float32) ([]float32, int) {
-	var cps, lens []int32
-	for _, sen := range nlu.Phonemize(text) {
-		cps = append(cps, sen...)
-		lens = append(lens, int32(len(sen)))
-	}
-	return s.SayPhonemes(cps, lens, voice, speed)
-}
-
-func (s *Synth) SayPhonemes(cps, lens []int32, voice int, speed float32) ([]float32, int) {
-	if len(cps) == 0 {
-		return nil, 0
-	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	g := &cGenConfig{silence: 0.25, speed: speed, sid: int32(voice), codepoints: &cps[0], lens: &lens[0], sentences: int32(len(lens))}
-	a := sh.generate(s.h, cs(""), g, 0, 0)
-	runtime.KeepAlive(g)
-	if a == nil {
-		return nil, 0
-	}
-	defer sh.destroyAudio(a)
-	if a.n <= 0 {
-		return nil, 0
-	}
-	return append([]float32(nil), unsafe.Slice(a.samples, a.n)...), int(a.rate)
 }
 
 var benchDecoding, benchActive, BenchBlank = "greedy_search", int32(4), float32(1)

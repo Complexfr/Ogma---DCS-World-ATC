@@ -122,6 +122,7 @@ func static() {
 	defer os.RemoveAll(tmp)
 	run("Ogma.exe builds", []string{"GOOS=windows", "GOARCH=amd64", "CGO_ENABLED=0"}, "build", "-trimpath", "-ldflags", "-s -w -H windowsgui", "-o", filepath.Join(tmp, "Ogma.exe"), ".")
 	rule("comments are in English", french())
+	shape()
 	rule("the layers are respected (see Architecture in AGENTS.md)", layers())
 	rule(".claude/skills matches .agents/skills (go run ./tools/check sync)", stale())
 }
