@@ -2475,3 +2475,6 @@ Puedes dar tus zonas a un amigo con «Compartir los ajustes».
 Corregido: varios bloqueos y cierres inesperados, sobre todo con SRS y entre amigos. Ogma guarda el vuelo antes de cerrarse.
 Mejorado: aviones, helicópteros y aeródromos comprobados con los archivos de DCS. Corregidas unidades de presión, ILS, balizas, pistas que faltaban y cruces de pista.
 Ogma es ahora software libre, con licencia GPL-3.0 o posterior.
+Instalar la actualización no verificada y reiniciar
+Actualización de Ogma no verificada
+Ogma no ha descargado este archivo. Instálalo solo si lo has puesto ahí tú mismo: clic derecho en el icono.

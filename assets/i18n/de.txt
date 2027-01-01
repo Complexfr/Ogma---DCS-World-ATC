@@ -2475,3 +2475,6 @@ Deine Zonen kannst du mit „Einstellungen teilen“ an einen Freund weitergeben
 Behoben: mehrere Hänger und Abstürze, vor allem mit SRS und unter Freunden. Ogma speichert den Flug vor dem Schließen.
 Verbessert: Flugzeuge, Hubschrauber und Flugplätze mit den DCS-Dateien abgeglichen. Druckeinheiten, ILS, Funkfeuer, fehlende Pisten und Pistenkreuzungen korrigiert.
 Ogma ist jetzt freie Software unter der Lizenz GPL-3.0 oder später.
+Nicht geprüftes Update installieren und neu starten
+Nicht geprüftes Ogma-Update
+Ogma hat diese Datei nicht heruntergeladen. Installiere sie nur, wenn du sie selbst dort abgelegt hast: Rechtsklick auf das Symbol.

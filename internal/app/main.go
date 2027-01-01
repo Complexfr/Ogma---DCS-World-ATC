@@ -16,6 +16,7 @@ import (
 	"ogma/internal/adapter/online"
 	"ogma/internal/app/core"
 	"ogma/internal/app/logs"
+	"ogma/internal/app/update"
 	"ogma/internal/config"
 )
 
@@ -51,8 +52,8 @@ func Main(version, news string) {
 		desktop.FatalBox("Le port local 47810 est déjà utilisé par un autre programme.")
 		return
 	}
-	// Update dropped in while Ogma was closed.
-	if !*after && desktop.UpdateReady() {
+	// Update downloaded, then Ogma closed before installing it.
+	if !*after && update.Waiting(*dir) {
 		l.Close()
 		if desktop.ApplyUpdate() == nil {
 			return

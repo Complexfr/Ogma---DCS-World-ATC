@@ -13,6 +13,7 @@ import (
 	"ogma/internal/adapter/desktop"
 	"ogma/internal/adapter/online"
 	"ogma/internal/app/core"
+	"ogma/internal/app/update"
 	"ogma/internal/config"
 )
 
@@ -76,7 +77,11 @@ func (t *tray) menu() {
 	add(0, desktop.MRadios, t.tr("Radios de l'avion"))
 	add(desktop.MfGrey, 0, strings.ReplaceAll(t.tip(), "\n", " : "))
 	if desktop.UpdateReady() {
-		add(0, desktop.MUpdate, t.tr("Installer la mise à jour et relancer"))
+		label := "Installer la mise à jour et relancer"
+		if !update.Genuine(t.a.Dir, desktop.UpdateFile()) {
+			label = "Installer la mise à jour non vérifiée et relancer"
+		}
+		add(0, desktop.MUpdate, t.tr(label))
 	}
 	add(desktop.MfSep, 0, "")
 	add(0, desktop.MQuit, t.tr("Quitter Ogma"))
@@ -192,6 +197,16 @@ func (t *tray) message(h, m, wp, lp uintptr) uintptr {
 	return 0
 }
 
+// offer says that an update is waiting. Ogma did not download the one dropped by hand: only
+// the player knows where it comes from.
+func (t *tray) offer() {
+	if update.Genuine(t.a.Dir, desktop.UpdateFile()) {
+		t.notify("Mise à jour d'Ogma prête", "Clic droit sur l'icône, puis « Installer la mise à jour et relancer ».")
+		return
+	}
+	t.notify("Mise à jour d'Ogma non vérifiée", "Ogma n'a pas téléchargé ce fichier. Installe-le seulement si tu l'as mis là toi-même : clic droit sur l'icône.")
+}
+
 // watch warns when the window closes and keeps the tooltip up to date.
 func (t *tray) watch() {
 	seen, gone, last, told := false, 0, "", false
@@ -210,7 +225,7 @@ func (t *tray) watch() {
 		}
 		if u := desktop.UpdateReady(); u && !told {
 			told = true
-			t.notify("Mise à jour d'Ogma prête", "Clic droit sur l'icône, puis « Installer la mise à jour et relancer ».")
+			t.offer()
 		} else if !u {
 			told = false
 		}

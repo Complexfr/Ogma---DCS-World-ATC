@@ -2475,3 +2475,6 @@ Your zones can be given to a friend with “Share settings”.
 Fixed: several freezes and crashes, mostly with SRS and among friends. Ogma saves the flight before closing.
 Improved: aircraft, helicopters and airfields checked against the DCS files. Pressure units, ILS, beacons, missing runways and runway crossings corrected.
 Ogma is now free software, under the GPL-3.0 licence or later.
+Install the unverified update and restart
+Unverified Ogma update
+Ogma did not download this file. Install it only if you put it there yourself: right-click the icon.

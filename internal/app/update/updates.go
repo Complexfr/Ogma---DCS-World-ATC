@@ -78,6 +78,9 @@ func (a *Updates) Upgrade() error {
 	a.upPart, a.UpErr = 0.001, ""
 	a.Mu.Unlock()
 	go func() {
+		if err := expect(a.Dir, v.Sum()); err != nil { // the next start would ask before installing
+			log.Print("update: ", err)
+		}
 		err := v.Download(dst, func(n int64) {
 			a.Mu.Lock()
 			a.upPart = max(0.001, float64(n)/float64(v.Size))
