@@ -76,14 +76,15 @@ func (a *Scores) Shots(m dcs.ExportMsg, now time.Time) {
 	}
 }
 
-// shooter picks the nearest aircraft at the time of release.
+// shooter picks the nearest aircraft at the time of release; pos is in the frame of f, which
+// is no longer that of the aircraft after a change of runway.
 func (a *Scores) shooter(f *geo.Airfield, pos geo.Vec, alt float64, now time.Time) (string, float64) {
 	id, hdg, best := "", 0.0, 400.0
 	try := func(t *traffic.Track, name string) {
 		if t == nil || now.Sub(t.Seen) > config.Crew.ShooterFresh || t.Ground {
 			return
 		}
-		p := t.Pos.Add(geo.DirVec(t.Trk).Mul(t.GS * geo.Kt * now.Sub(t.Seen).Seconds()))
+		p := f.Local(a.E.F.Geo(t.Pos)).Add(geo.DirVec(t.Trk).Mul(t.GS * geo.Kt * now.Sub(t.Seen).Seconds()))
 		if d := math.Hypot(p.Sub(pos).Len(), t.AltFt*geo.Ft-alt); d < best {
 			id, hdg, best = name, t.Trk, d
 		}

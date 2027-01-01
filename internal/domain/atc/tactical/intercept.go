@@ -31,7 +31,8 @@ type icpt struct {
 	bogey  bool // unknown identity: visual identification, no firing
 	Hdg    float64
 	asp    string  // aspect called, without the direction
-	last   geo.Vec // last known position
+	lat    float64 // last known position, which stays right if the airfield followed changes
+	lon    float64
 	alt    float64
 	at     time.Time // last message
 	lost   time.Time // target lost since
@@ -89,7 +90,8 @@ func (e *Intercept) commit(p *model.Pilot, skip string) {
 		return
 	}
 	h := e.pointAt(best)
-	i := &icpt{id: best.Lead.ID, bogey: best.Side == "bogey", Hdg: h, asp: aspectWord(best.Lead, o.Pos), last: best.Lead.Pos, alt: best.Lead.AltFt, at: e.Now()}
+	i := &icpt{id: best.Lead.ID, bogey: best.Side == "bogey", Hdg: h, asp: aspectWord(best.Lead, o.Pos), alt: best.Lead.AltFt, at: e.Now()}
+	i.lat, i.lon = e.F.Geo(best.Lead.Pos)
 	e.Icpt = i
 	p.Told["group"+i.id] = e.Now()
 	what := "commit, target group " + e.Braa(*best)
@@ -162,7 +164,8 @@ func (e *Intercept) icptWatch(p *model.Pilot, quiet bool) bool {
 	if g == nil {
 		return e.targetLost(p, quiet)
 	}
-	i.lost, i.last, i.alt = time.Time{}, g.Lead.Pos, g.Lead.AltFt
+	i.lost, i.alt = time.Time{}, g.Lead.AltFt
+	i.lat, i.lon = e.F.Geo(g.Lead.Pos)
 	p.Told["group"+i.id] = now // no duplicate alert
 	asp := aspectWord(g.Lead, o.Pos)
 	switch {
@@ -201,7 +204,7 @@ func (e *Intercept) targetLost(p *model.Pilot, quiet bool) bool {
 		return false
 	}
 	e.Icpt = nil
-	d := i.last.Sub(e.Tr.Own.Pos)
+	d := e.F.Local(i.lat, i.lon).Sub(e.Tr.Own.Pos)
 	if d.Len() >= config.Intercept.FadedFar {
 		e.Say(p, "", "", "target group faded, last position %s, %s, %s, resume", e.Mag(d.Hdg()), phrase.Miles(d.Len()), model.Thousands(i.alt))
 		return true
@@ -265,7 +268,7 @@ func (e *Intercept) steer(p *model.Pilot, g *model.Group) bool {
 func (e *Intercept) splashed(p *model.Pilot) {
 	s := "copy splash"
 	if e.Icpt != nil {
-		if e.groupOf(e.Icpt.id) == nil || e.Icpt.last.Sub(e.Tr.Own.Pos).Len() > config.Intercept.Resume {
+		if e.groupOf(e.Icpt.id) == nil || e.F.Local(e.Icpt.lat, e.Icpt.lon).Sub(e.Tr.Own.Pos).Len() > config.Intercept.Resume {
 			e.Icpt = nil
 		} else if g := e.groupOf(e.Icpt.id); g.N > 1 {
 			s += fmt.Sprintf(", %d contacts remaining, %s", g.N-1, "group "+e.Braa(*g))

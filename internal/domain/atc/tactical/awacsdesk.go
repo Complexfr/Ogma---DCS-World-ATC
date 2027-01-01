@@ -171,7 +171,7 @@ func (e *AwacsDesk) AwacsWatch(p *model.Pilot, quiet bool) {
 		return
 	}
 	for _, g := range e.Groups(config.Awacs.Threat) {
-		if g.Side != "hostile" || e.Intercept.Icpt != nil && g.Lead.Pos.Sub(e.Intercept.Icpt.last).Len() < config.Awacs.SameTarget {
+		if g.Side != "hostile" || e.Intercept.Icpt != nil && g.Lead.Pos.Sub(e.F.Local(e.Intercept.Icpt.lat, e.Intercept.Icpt.lon)).Len() < config.Awacs.SameTarget {
 			continue
 		}
 		if a := desk.Aspect(g.Lead, o.Pos); a != "hot" && g.Dist > config.Awacs.ColdThreat {

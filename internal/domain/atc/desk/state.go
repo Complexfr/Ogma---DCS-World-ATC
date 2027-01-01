@@ -170,6 +170,33 @@ func (e *State) Once(p *model.Pilot, key string, every time.Duration) bool {
 	return true
 }
 
+// Rebase puts the positions kept here in the frame of another airfield, which becomes the
+// reference: what has not moved must stay where it is.
+func (e *State) Rebase(f *geo.Airfield) {
+	old := e.F
+	conv := func(v *geo.Vec) { *v = f.Local(old.Geo(*v)) }
+	track := func(t *traffic.Track) {
+		if t == nil {
+			return
+		}
+		conv(&t.Pos)
+		for i := range t.Hist {
+			conv(&t.Hist[i].P)
+		}
+	}
+	track(e.Tr.Own)
+	for _, l := range []map[string]*traffic.Track{e.Tr.Others, e.Tr.Ships} {
+		for _, t := range l {
+			track(t)
+		}
+	}
+	if e.Cas != nil {
+		conv(&e.Cas.Pos)
+	}
+	conv(&e.LastPos)
+	e.F, e.Tr.F = f, f
+}
+
 // SetField changes airfield: the air picture is converted, radio contacts start
 // from scratch.
 func (e *State) SetField(f *geo.Airfield) {
@@ -177,25 +204,11 @@ func (e *State) SetField(f *geo.Airfield) {
 	if f == nil || f == old {
 		return
 	}
-	conv := func(t *traffic.Track) {
-		if t == nil {
-			return
-		}
-		t.Pos = f.Local(old.Geo(t.Pos))
-		for i := range t.Hist {
-			t.Hist[i].P = f.Local(old.Geo(t.Hist[i].P))
-		}
-	}
-	conv(e.Tr.Own)
-	for _, l := range []map[string]*traffic.Track{e.Tr.Others, e.Tr.Ships} {
-		for _, t := range l {
-			conv(t)
-		}
-	}
+	e.Rebase(f)
 	if e.WindOK { // the wind follows the new airfield's declination
 		e.WindDir = geo.Norm360(e.WindDir + old.GridVar - f.GridVar)
 	}
-	e.F, e.Tr.F, e.Force = f, f, ""
+	e.Force = ""
 	for id, p := range e.Pilots {
 		delete(e.Pilots, id)
 		n := e.Pilot(id, p.Callsign)

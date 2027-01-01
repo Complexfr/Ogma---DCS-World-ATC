@@ -87,7 +87,8 @@ func (e *Banter) Chatter(idle bool, skip func(*traffic.Track) bool) (out []*mode
 		}
 		c := e.chat[t.ID]
 		if c == nil {
-			c = &model.ChatState{Call: e.chatCall(t), Parked: t.Pos}
+			c = &model.ChatState{Call: e.chatCall(t)}
+			c.Lat, c.Lon = e.F.Geo(t.Pos)
 			e.chat[t.ID] = c
 		}
 		out = append(out, e.chatOf(p, t, c)...)
@@ -205,7 +206,8 @@ func (e *Banter) parked(t *traffic.Track, c *model.ChatState) {
 		c.Still = e.Now()
 	}
 	if stageIn(c, "clear", "out") && !c.Still.IsZero() && e.Now().Sub(c.Still) > config.Ambiance.ParkedAfter {
-		c.Stage, c.Parked, c.Rwy = "", t.Pos, ""
+		c.Stage, c.Rwy = "", ""
+		c.Lat, c.Lon = e.F.Geo(t.Pos)
 	}
 }
 
@@ -217,7 +219,7 @@ func (e *Banter) groundStage(t *traffic.Track, c *model.ChatState) string {
 		return e.runwayStage(t, c)
 	}
 	d, a := e.F.Rel(dep, t.Pos)
-	moved := t.Pos.Sub(c.Parked).Len()
+	moved := t.Pos.Sub(e.F.Local(c.Lat, c.Lon)).Len()
 	switch {
 	case stageIn(c, "landed"):
 		return "clear"
