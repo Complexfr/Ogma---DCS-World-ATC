@@ -173,7 +173,7 @@ func (s *Shared) groupSend(now time.Time, force bool) {
 		if o.Ground {
 			agl = 0
 		}
-		st.Type, st.ID, st.Side, st.Pos = o.Type, a.OwnID, o.Side, &[4]float64{lat, lon, o.AltFt * geo.Ft, agl}
+		st.Type, st.Heli, st.ID, st.Side, st.Pos = o.Type, o.Heli, a.OwnID, o.Side, &[4]float64{lat, lon, o.AltFt * geo.Ft, agl}
 	}
 	every := config.Srs.LinkBeat
 	if st.Pos != nil {
@@ -235,7 +235,7 @@ func (s *Shared) mates(now time.Time) (l []srs.Mate, old bool) {
 		if now.Sub(p.At) >= config.Srs.LinkDead {
 			continue
 		}
-		m := srs.Mate{Guid: id, Role: p.St.Role, Typ: p.St.Type, Pilot: p.Name(), Side: p.St.Side, Agl: -1, Plans: p.St.Plans, Seen: p.At}
+		m := srs.Mate{Guid: id, Role: p.St.Role, Typ: p.St.Type, Heli: p.St.Heli, Pilot: p.Name(), Side: p.St.Side, Agl: -1, Plans: p.St.Plans, Seen: p.At}
 		m.Ver, m.Claim = srs.VerOf(p.St.Ver)
 		if x := p.St.Pos; x != nil {
 			m.ID, m.Pos, m.Agl = p.St.ID, map[string]float64{"lat": x[0], "lng": x[1], "alt": x[2]}, x[3]

@@ -58,6 +58,7 @@ type GroupState struct {
 	Ver   string      `json:"v,omitempty"`
 	Role  string      `json:"role"`
 	Type  string      `json:"type,omitempty"`
+	Heli  bool        `json:"heli,omitempty"` // helicopter, according to DCS
 	Pilot string      `json:"pilot,omitempty"`
 	ID    string      `json:"id,omitempty"`
 	Side  string      `json:"side,omitempty"`

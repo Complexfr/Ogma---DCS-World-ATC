@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"ogma/internal/config"
-	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/phrase"
@@ -311,7 +310,7 @@ func (e *State) Wingmen(p *model.Pilot) map[string]bool {
 		if now := e.Now(); !o.Ground && now.Sub(o.GndAt) < config.Spacing.JoinTime && now.Sub(t.GndAt) < config.Spacing.JoinTime {
 			r, h = config.Spacing.JoinRange, 6000
 		}
-		if t.Pos.Sub(o.Pos).Len() < r && aircraft.Of(t.Type).Spoken == aircraft.Of(o.Type).Spoken && math.Abs(t.AltFt-o.AltFt) < h {
+		if t.Pos.Sub(o.Pos).Len() < r && t.Alike(o) && math.Abs(t.AltFt-o.AltFt) < h {
 			l = append(l, t)
 		}
 	}
@@ -334,7 +333,7 @@ func (e *State) FieldPos(f *geo.Airfield) geo.Vec {
 
 // HeloPad: helicopter landed off the runway.
 func HeloPad(f *geo.Airfield, o *traffic.Track) bool {
-	return o != nil && o.Ground && aircraft.Of(o.Type).Helicopter && !o.OnRunway(f)
+	return o != nil && o.Ground && o.Kind().Helicopter && !o.OnRunway(f)
 }
 
 // ---- Shift change --------------------------------------------------------------

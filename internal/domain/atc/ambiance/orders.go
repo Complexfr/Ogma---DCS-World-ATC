@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"ogma/internal/config"
-	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/phrase"
@@ -88,7 +87,7 @@ func (e *Orders) holdOne(p *model.Pilot, o *traffic.Track, wait bool) {
 
 // canHold says whether an aircraft takes orders and can orbit where it is.
 func (e *Orders) canHold(t *traffic.Track) bool {
-	if _, ok := e.IaHolds[t.ID]; ok || t.Ground || t.Pilot == "" || aircraft.Of(t.Type).Helicopter || t.GS < 80 || t.Agl(e.F) < 700 {
+	if _, ok := e.IaHolds[t.ID]; ok || t.Ground || t.Pilot == "" || t.Kind().Helicopter || t.GS < 80 || t.Agl(e.F) < 700 {
 		return false
 	}
 	return e.SideOf(t) != "hostile" && !e.heldBy(t) && (e.Human == nil || !e.Human(t))

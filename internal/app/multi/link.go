@@ -87,16 +87,13 @@ func (s *Shared) whom() string {
 func (s *Shared) linkTell(now time.Time) {
 	a := s.A
 	var own *traffic.Obs
-	typ, id := "", ""
+	typ, id, heli := "", "", false
 	if o := a.E.Tr.Own; o != nil && a.Cfg.Source == "dcs" && now.Sub(o.Seen) < config.Dcs.Live {
 		lat, lon := a.E.F.Geo(o.Pos)
-		own, typ, id = &traffic.Obs{Lat: lat, Lon: lon, AltM: o.AltFt * geo.Ft}, o.Type, a.OwnID
+		own, typ, id, heli = &traffic.Obs{Lat: lat, Lon: lon, AltM: o.AltFt * geo.Ft}, o.Type, a.OwnID, o.Heli
 	}
 	text := srs.LinkText(s.Vote.Tag(), s.Vote.Role, typ, a.Player, id)
-	if c := a.Plans.PlanCast(); c != "" {
-		text += "|" + c
-	}
-	s.Net.Tell(text, own, now)
+	s.Net.Tell(srs.LinkMore(text, a.Plans.PlanCast(), heli), own, now)
 }
 
 // linkPlanes adds the others' aircraft, when DCS does not show them to us.
@@ -115,7 +112,7 @@ func (s *Shared) linkPlanes(l []srs.Mate, now time.Time) {
 			known = known || !w.link && now.Sub(w.at) < config.Multi.SamePilot && (k == key || m.Pilot != "" && traffic.PilotKey(w.o.Pilot) == traffic.PilotKey(m.Pilot))
 		}
 		if !known {
-			a.Put(traffic.Obs{ID: key, Pilot: m.Pilot, Type: m.Typ, Side: m.Side, Lat: lat, Lon: lon, AltM: m.Pos["alt"], AGLm: m.Agl}, m.Seen, false)
+			a.Put(traffic.Obs{ID: key, Pilot: m.Pilot, Type: m.Typ, Side: m.Side, Lat: lat, Lon: lon, AltM: m.Pos["alt"], AGLm: m.Agl, Heli: m.Heli}, m.Seen, false)
 			if w, ok := s.world[key]; ok {
 				w.link = true
 				s.world[key] = w

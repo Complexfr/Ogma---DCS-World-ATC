@@ -45,6 +45,21 @@ func LinkText(ver, role, typ, pilot, id string) string {
 	return strings.Join(l, "|")
 }
 
+// linkHeli follows the flight plans when the aircraft is a helicopter according to DCS. An
+// older Ogma does not read that far.
+const linkHeli = "heli"
+
+// LinkMore adds to LinkText what not every Ogma sends.
+func LinkMore(text, plans string, heli bool) string {
+	switch {
+	case heli:
+		return text + "|" + plans + "|" + linkHeli
+	case plans != "":
+		return text + "|" + plans
+	}
+	return text
+}
+
 func parseMate(p *Peer) (m Mate, ok bool) {
 	if p == nil || p.RadioInfo == nil {
 		return m, false
@@ -58,6 +73,7 @@ func parseMate(p *Peer) (m Mate, ok bool) {
 	if len(l) > 6 {
 		m.Plans = l[6]
 	}
+	m.Heli = len(l) > 7 && l[7] == linkHeli
 	return m, true
 }
 

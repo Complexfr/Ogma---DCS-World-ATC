@@ -21,6 +21,7 @@ type simAC struct {
 	targetSpd float64
 	homing    bool
 	Side      string
+	Heli      bool // helicopter, according to DCS
 }
 
 func (s *simAC) step(dt float64) (reached string) {
@@ -63,5 +64,5 @@ func (s *simAC) step(dt float64) (reached string) {
 func (s *simAC) Obs(f *geo.Airfield) traffic.Obs {
 	lat, lon := f.Geo(s.Pos)
 	agl := s.Alt * geo.Ft
-	return traffic.Obs{ID: s.ID, Type: s.Typ, Lat: lat, Lon: lon, AltM: (f.ElevFt+s.Alt)*geo.Ft + 2, AGLm: agl + 2}
+	return traffic.Obs{ID: s.ID, Type: s.Typ, Lat: lat, Lon: lon, AltM: (f.ElevFt+s.Alt)*geo.Ft + 2, AGLm: agl + 2, Heli: s.Heli}
 }

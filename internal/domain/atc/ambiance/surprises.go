@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"ogma/internal/config"
-	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/atc/tactical"
@@ -106,7 +105,7 @@ func (e *Surprises) delicate(x *desk.State, p *model.Pilot) bool {
 // available says whether a pilot, in contact with the airfield, is taxiing or arriving.
 func (e *Surprises) available(p *model.Pilot) bool {
 	o := e.Track(p)
-	if o == nil || aircraft.Of(o.Type).Helicopter || !p.Contacted || p.Svc != "" && p.Svc != station.Tower && p.Svc != station.Approach && p.Svc != station.Ground || e.Now().Sub(p.LastAt) < config.Surprises.AfterTalk {
+	if o == nil || o.Kind().Helicopter || !p.Contacted || p.Svc != "" && p.Svc != station.Tower && p.Svc != station.Approach && p.Svc != station.Ground || e.Now().Sub(p.LastAt) < config.Surprises.AfterTalk {
 		return false
 	}
 	switch p.Phase {

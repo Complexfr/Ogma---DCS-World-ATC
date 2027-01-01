@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"ogma/internal/config"
-	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/flightdata"
 	"ogma/internal/domain/atc/model"
@@ -225,7 +224,7 @@ func (e *Instruments) approachFor(p *model.Pilot, q nlu.Parsed, o *traffic.Track
 	case strings.Contains(n, " radar ") || strings.Contains(n, " par ") || strings.Contains(n, " gca ") || strings.Contains(n, "precision") || strings.Contains(n, "talkdown") || strings.Contains(n, "surveillance"):
 		return model.AppRadar
 	}
-	if aircraft.Of(o.Type).Ils {
+	if o.Kind().Ils {
 		return model.AppILS
 	}
 	return model.AppRadar

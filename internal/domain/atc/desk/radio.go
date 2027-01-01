@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"ogma/internal/config"
-	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/french"
 	"ogma/internal/domain/geo"
@@ -319,7 +318,7 @@ func (e *Radio) Press(name, us string, v float64) string {
 	}
 	unit := ""
 	if e.Tr.Own != nil {
-		unit = aircraft.Of(e.Tr.Own.Type).Pressure
+		unit = e.Tr.Own.Kind().Pressure
 	}
 	if unit == "" && e.Us() {
 		unit = "inhg"

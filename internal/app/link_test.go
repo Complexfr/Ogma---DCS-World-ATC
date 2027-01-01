@@ -50,7 +50,7 @@ func TestLinkedOgmas(t *testing.T) {
 				case now := <-time.After(200 * time.Millisecond):
 					a.Mu.Lock()
 					lat, lon := geo.Batumi.Geo(geo.Batumi.Parking.Add(geo.Vec{X: float64(i) * 3000, Y: 0}))
-					a.E.Tr.SetOwn(traffic.Obs{ID: a.OwnID, Type: "F-16C_50", Pilot: a.Player, Lat: lat, Lon: lon, AltM: 800, AGLm: 790}, now)
+					a.E.Tr.SetOwn(traffic.Obs{ID: a.OwnID, Type: "F-16C_50", Heli: true, Pilot: a.Player, Lat: lat, Lon: lon, AltM: 800, AGLm: 790}, now)
 					if a.Sharing.Sh != nil {
 						a.Sharing.Sh.Tick(now)
 					}
@@ -99,6 +99,11 @@ func TestLinkedOgmas(t *testing.T) {
 	first.Mu.Lock()
 	if n := len(first.E.Tr.Others); n != 2 || first.Sharing.Sh.Shared != 2 {
 		t.Errorf("others' aircraft: %d, %d", n, first.Sharing.Sh.Shared)
+	}
+	for _, x := range first.E.Tr.Others {
+		if !x.Heli {
+			t.Error("the others do not know that", x.Pilot, "flies a helicopter")
+		}
 	}
 	if p := first.Sharing.Sh.Net.Peers(); len(p) != 0 {
 		t.Errorf("the other Ogmas are taken for players: %+v", p)

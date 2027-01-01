@@ -82,7 +82,7 @@ func (e *Picture) Braa(g model.Group) string {
 	if g.N > 1 {
 		s += fmt.Sprintf(", %d contacts", g.N)
 	}
-	if n := model.ExactType(t.Type); g.Side != "bogey" && n != "" && n != "aircraft" {
+	if n := model.ExactType(t); g.Side != "bogey" && n != "" && n != "aircraft" {
 		s += ", " + n
 	}
 	return s

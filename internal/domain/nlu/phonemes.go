@@ -53,6 +53,8 @@ var extraWords = map[string]string{
 	"niner": "N AY1 N ER0", "takeoff": "T EY1 K AO2 F", "touchdown": "T AH1 CH D AW2 N",
 	"wilco": "W IH1 L K OW0", "backtrack": "B AE1 K T R AE2 K", "go-around": "G OW1 ER0 AW2 N D",
 	"mig": "M IH1 G", "sukhoi": "S UW0 K OY1", "mirage": "M ER0 AA1 ZH", "alfa": "AE1 L F AH0",
+	"growler": "G R AW1 L ER0", "starfighter": "S T AA1 R F AY2 T ER0", "viggen": "V IH1 G AH0 N", "spitfire": "S P IH1 T F AY2 ER0",
+	"focke": "F AO1 K AH0", "tucano": "T UW0 K AA1 N OW0", "pucara": "P UW2 K AH0 R AA1", "lavochkin": "L AH0 V AO1 CH K IH0 N",
 	"juliett": "JH UW2 L IY0 EH1 T", "airspeed": "EH1 R S P IY2 D",
 	"downwind": "D AW1 N W IH2 N D", "crosswind": "K R AO1 S W IH2 N D", "wind": "W IH1 N D",
 	"unrestricted": "AH2 N R IY0 S T R IH1 K T IH0 D", "deconflict": "D IY2 K AH0 N F L IH1 K T",

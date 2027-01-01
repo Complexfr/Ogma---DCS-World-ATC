@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"ogma/internal/config"
-	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/nlu"
 	"ogma/internal/domain/traffic"
@@ -120,7 +119,7 @@ func (e *Engine) cable(p *model.Pilot, q nlu.Parsed, o *traffic.Track) {
 		e.Say(p, "", "", "%s", e.CableText())
 	case short:
 		e.Say(p, "", "", "negative cable at this field, say if you want to divert")
-	case o != nil && !aircraft.Of(o.Type).Hook:
+	case o != nil && !o.Kind().Hook:
 		e.Say(p, "", "", "your type has no hook, full length runway available, emergency services standing by")
 	case p.Cable && nlu.RegexpHas(`\bhook\b.*\bdown\b`, n):
 		if p.Phase == model.PhCleared || p.Phase == model.PhPattern && e.nearFinal(p, o) {

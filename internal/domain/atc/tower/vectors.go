@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"ogma/internal/config"
-	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
@@ -257,7 +256,7 @@ func (e *Vectors) catchingUp(p *model.Pilot, o *traffic.Track, d float64, quiet 
 		e.Runway.GoAround(p, "too close to preceding traffic, ")
 		return true
 	}
-	e.Say(p, "", "", "reduce to minimum approach speed, preceding %s %d knots slower", aircraft.Of(a.Type).Spoken, phrase.Round(o.GS-a.GS, 10))
+	e.Say(p, "", "", "reduce to minimum approach speed, preceding %s %d knots slower", a.Kind().Spoken, phrase.Round(o.GS-a.GS, 10))
 	return true
 }
 

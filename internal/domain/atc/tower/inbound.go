@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"ogma/internal/config"
-	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/nlu"
@@ -24,7 +23,7 @@ func (e *Vectors) Inbound(p *model.Pilot, q nlu.Parsed) {
 		return
 	}
 	e.SetArr(p, q)
-	if p.Pad = o != nil && aircraft.Of(o.Type).Helicopter && q.Runway == "" && !q.Circuits && !p.Overhead; p.Pad {
+	if p.Pad = o != nil && o.Kind().Helicopter && q.Runway == "" && !q.Circuits && !p.Overhead; p.Pad {
 		e.padInbound(p, o)
 		return
 	}

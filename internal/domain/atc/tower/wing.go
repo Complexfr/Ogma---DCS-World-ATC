@@ -5,7 +5,6 @@ import (
 	"math"
 
 	"ogma/internal/config"
-	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
@@ -44,13 +43,13 @@ func (e *Wing) tanker(id string) *traffic.Track {
 		if id != "" && t.ID != id {
 			continue
 		}
-		if s := e.SideOf(t); !t.Ground && t.GS > config.Tracks.Flying && aircraft.Of(t.Type).Tanker && s != "hostile" && s != "neutral" {
+		if s := e.SideOf(t); !t.Ground && t.GS > config.Tracks.Flying && t.Kind().Tanker && s != "hostile" && s != "neutral" {
 			if id != "" {
 				return t
 			}
 			best := t
 			for _, x := range e.Tr.List() {
-				if y := e.SideOf(x); !x.Ground && x.GS > config.Tracks.Flying && aircraft.Of(x.Type).Tanker && y != "hostile" && y != "neutral" && x.Pos.Sub(o.Pos).Len() < best.Pos.Sub(o.Pos).Len() {
+				if y := e.SideOf(x); !x.Ground && x.GS > config.Tracks.Flying && x.Kind().Tanker && y != "hostile" && y != "neutral" && x.Pos.Sub(o.Pos).Len() < best.Pos.Sub(o.Pos).Len() {
 					best = x
 				}
 			}

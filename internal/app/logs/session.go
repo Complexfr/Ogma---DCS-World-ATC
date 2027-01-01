@@ -178,7 +178,8 @@ type RecEvent struct {
 	ID   string    `json:"id,omitempty"`
 	Type string    `json:"type,omitempty"`
 	Side string    `json:"side,omitempty"`
-	P    []float64 `json:"p,omitempty"` // latitude, longitude, metres, 1 on the ground, gear
+	Heli bool      `json:"heli,omitempty"` // helicopter, according to DCS
+	P    []float64 `json:"p,omitempty"`    // latitude, longitude, metres, 1 on the ground, gear
 	Text string    `json:"text,omitempty"`
 	F    []float64 `json:"f,omitempty"` // transmitted frequencies
 	On   bool      `json:"on,omitempty"`

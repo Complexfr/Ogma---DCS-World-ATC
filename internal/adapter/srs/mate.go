@@ -15,6 +15,7 @@ type Mate struct {
 	Plans                      string // filed flight plans, encoded
 	Side                       string
 	Agl                        float64 // height, negative if unknown
+	Heli                       bool    // flies a helicopter, according to DCS
 	Seen                       time.Time
 }
 

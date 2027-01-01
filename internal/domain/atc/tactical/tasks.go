@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"ogma/internal/config"
-	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
@@ -43,7 +42,7 @@ func (e *Tasks) fieldsWithin(from geo.Vec, lo, hi float64, helo bool) (l []*geo.
 
 func (e *Tasks) newMission(kind string) *Mission {
 	o := e.Tr.Own
-	h := aircraft.Of(o.Type).Helicopter
+	h := o.Kind().Helicopter
 	if kind == "" {
 		kind = []string{MisRescue, MisFerry, MisVIP, MisRecon}[e.rnd(4)]
 	}
@@ -93,7 +92,7 @@ func (e *Tasks) missionBrief(m *Mission) string {
 	switch m.Kind {
 	case MisRescue:
 		s := "a pilot is down, position " + e.Bears(m.Pos(e.State)) + ", "
-		if aircraft.Of(o.Type).Helicopter {
+		if o.Kind().Helicopter {
 			return s + "land or hover overhead below 200 feet to pick up the survivor"
 		}
 		return s + "find the position and orbit for 2 minutes below 5000 feet"
@@ -140,7 +139,7 @@ func (e *Tasks) missionAsk(p *model.Pilot, in, norm string) bool {
 		if m.Kind == MisVIP {
 			d := e.FieldPos(m.Dest).Sub(e.FieldPos(m.From)).Len() + e.FieldPos(m.From).Sub(e.Tr.Own.Pos).Len()
 			v := 300.0
-			if aircraft.Of(e.Tr.Own.Type).Helicopter {
+			if e.Tr.Own.Kind().Helicopter {
 				v = 90
 			}
 			t := time.Duration(d/geo.Nm/v*60+25) * time.Minute
@@ -211,7 +210,7 @@ func (e *Tasks) judge(p *model.Pilot, m *Mission) {
 			e.complete(p, "good pictures received")
 		}
 	case MisRescue:
-		if aircraft.Of(e.Tr.Own.Type).Helicopter {
+		if e.Tr.Own.Kind().Helicopter {
 			e.pickUp(p, m)
 		} else {
 			e.orbit(p, m)

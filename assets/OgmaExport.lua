@@ -83,6 +83,8 @@ local function own()
   if type(g) == "number" and g == g then gear = string.format(',"gear":%.2f', g) end
   -- Bank: rocking the wings signals an aircraft without radio.
   if type(d.Bank) == "number" and d.Bank == d.Bank then gear = gear .. string.format(',"bank":%.0f', math.deg(d.Bank)) end
+  -- Helicopter, for a type that Ogma does not know (Scripts/Database/wsTypes.lua: 1, 2).
+  if type(d.Type) == "table" and d.Type.level1 == 1 and d.Type.level2 == 2 then gear = gear .. ',"heli":true' end
   send(string.format('{"k":"o","id":%s,"type":%s,"pilot":%s,"lat":%.7f,"lon":%.7f,"alt":%.1f,"agl":%.1f,"mmhg":%.2f,"side":%s,"tod":%.0f,"v":9%s%s%s}',
     str(call(LoGetPlayerPlaneId)), str(d.Name), str(call(LoGetPilotName)), num(p.Lat), num(p.Long), num(p.Alt),
     num(call(LoGetAltitudeAboveGroundLevel)), num(call(LoGetBasicAtmospherePressure)), str(d.Coalition),
@@ -114,8 +116,8 @@ local function world()
       or math.abs(num(p.Long) - num(at.Long)) * math.cos(math.rad(num(at.Lat))) > 1) then k = nil end
     if k == 2 then land = land + 1 elseif k == 1 or k == 3 then n = n + 1 end
     if (k == 2 or (k == 1 or k == 3) and n <= 200) and tostring(id) ~= me then
-      part[#part + 1] = string.format('[%s,%s,%s,%.6f,%.6f,%.1f,%s,%d,%.1f]', str(id), str(o.Name), str(o.UnitName), num(p.Lat), num(p.Long), num(p.Alt),
-        str(o.Coalition), t.level1, math.deg(num(o.Heading)))
+      part[#part + 1] = string.format('[%s,%s,%s,%.6f,%.6f,%.1f,%s,%d,%.1f,%d]', str(id), str(o.Name), str(o.UnitName), num(p.Lat), num(p.Long), num(p.Alt),
+        str(o.Coalition), t.level1, math.deg(num(o.Heading)), num(t.level2))
       if #part >= 40 then flush() end
     end
   end

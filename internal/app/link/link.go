@@ -108,7 +108,7 @@ func (a *Link) ownAircraft(m dcs.ExportMsg, now time.Time) {
 		a.Sets, a.RadiosAt, a.LuaRadios, a.RadioSrc = srs.CockpitRadios(m.Type, a.Raw), now, now, "DCS"
 	}
 	a.LogRadios()
-	me := traffic.Obs{ID: m.ID, Side: m.Side, Type: m.Type, Pilot: m.Pilot, Lat: m.Lat, Lon: m.Lon, AltM: m.Alt, AGLm: max(m.AGL, 0)}
+	me := traffic.Obs{ID: m.ID, Side: m.Side, Type: m.Type, Pilot: m.Pilot, Lat: m.Lat, Lon: m.Lon, AltM: m.Alt, AGLm: max(m.AGL, 0), Heli: m.Heli}
 	a.E.Tr.SetOwn(me, now)
 	a.OwnID = m.ID
 	if a.Sharing.Sh != nil {
