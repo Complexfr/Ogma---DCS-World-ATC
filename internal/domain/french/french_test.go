@@ -153,7 +153,7 @@ var notWhole = []string{
 	// Names of the moments of a flight, in the talk between aircraft.
 	"final", "clear", "ready", "taxi", "landed", "roll", "away", "around", "wait", "pattern", "inbound",
 	// Followed by a value that the translation needs.
-	"revised slot", "slot", "authenticate", "vector", "climb", "next group", "raid as", "safe route to", "no safe route to", "expect runway", "join", "straight-in approach", "hold short runway",
+	"no  at", "circling to runway", "airfield colour", "revised slot", "slot", "authenticate", "vector", "climb", "next group", "raid as", "safe route to", "no safe route to", "expect runway", "join", "straight-in approach", "hold short runway",
 }
 
 // Every confirmation request is said entirely in French.

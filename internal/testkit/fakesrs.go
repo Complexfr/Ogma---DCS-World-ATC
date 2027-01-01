@@ -21,15 +21,8 @@ type fakeSRS struct {
 }
 
 func NewFakeSRS(t *testing.T) *fakeSRS {
-	l, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
+	l, u := samePort(t)
 	s := &fakeSRS{Addr: l.Addr().String(), cl: map[string]map[string]any{}, to: map[string]net.Conn{}}
-	u, err := net.ListenPacket("udp", s.Addr) // the voice uses the same port
-	if err != nil {
-		t.Fatal(err)
-	}
 	t.Cleanup(func() { l.Close(); u.Close() })
 	go relay(u)
 	go func() {
@@ -42,6 +35,26 @@ func NewFakeSRS(t *testing.T) *fakeSRS {
 		}
 	}()
 	return s
+}
+
+// samePort opens one port for the data (TCP) and the voice (UDP), like SRS. Windows reserves blocks of
+// ports for one of the two only, so a port that is free for one may be refused for the other: try again.
+func samePort(t *testing.T) (net.Listener, net.PacketConn) {
+	var last error
+	for range 50 {
+		u, err := net.ListenPacket("udp", "127.0.0.1:0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		l, err := net.Listen("tcp", u.LocalAddr().String())
+		if err == nil {
+			return l, u
+		}
+		u.Close()
+		last = err
+	}
+	t.Fatal(last)
+	return nil, nil
 }
 
 // relay sends each voice packet to the other clients. A client makes itself known with a

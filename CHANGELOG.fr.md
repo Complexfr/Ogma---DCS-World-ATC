@@ -1,11 +1,17 @@
 # Ogma, journal des modifications
 
-## 0.49.2 — 01/01/2027
+## 0.50.1 — 01/01/2027
 
 - Corrigé : « Créer la mission » ne faisait rien après « Mettre la météo réelle du moment » par ciel clair. Un réglage caché hors limites ne bloque plus le bouton, et un réglage visible est signalé à côté.
 - Corrigé : avec « Trafic continu », DCS affichait une erreur de script au lancement de la mission et aucun avion n'apparaissait. Il faut recréer les missions faites avant cette version.
 - Corrigé : sur l'auto-info militaire, Ogma répondait « aucun porte-avions visible ». Il avait donné cette fréquence au porte-avions, parce qu'elle était dans les presets de la mission.
 - Nouveau : « Zones de toute la carte », sous les fréquences de l'aérodrome et sur le téléphone : contrôles civils et militaires, SIV et auto-info de chaque pays, avec leurs fréquences.
+
+## 0.50.0 — 01/01/2027
+
+- Nouveau : trente demandes de plus à l'ATC, tirées de la documentation d'IVAO France : approches TACAN, VOR, NDB ou RNAV, manœuvre à vue, route directe, cap, évitement de la météo, VFR spécial, départs en patrouille, alpha scramble, travail dans une zone. La liste est dans le guide.
+- Nouveau : la couleur du terrain, du bleu au rouge, selon la visibilité et le plafond. « Say airfield colour ».
+- Corrigé : un exercice de panne moteur était pris pour une vraie urgence, et une panne de transpondeur recevait un nouveau code.
 
 ## 0.49.1 — 01/01/2027
 

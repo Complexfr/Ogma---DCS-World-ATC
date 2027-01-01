@@ -318,6 +318,10 @@ func (e *Instruments) Holding(p *model.Pilot, q nlu.Parsed, o *traffic.Track) {
 		e.Say(p, "hold", "", "hold position")
 		return
 	}
+	if f := model.AnyDest(q.Norm, e.F); reOver.MatchString(q.Norm) && (f != nil || reField.MatchString(q.Norm)) {
+		e.holdOver(p, f, o)
+		return
+	}
 	e.SetArr(p, q)
 	p.Vector, p.Via, p.Phase = false, "", model.PhInbound
 	p.IFR.Hold, p.IFR.App, p.IFR.Talk = true, "", false
@@ -328,6 +332,25 @@ func (e *Instruments) Holding(p *model.Pilot, q nlu.Parsed, o *traffic.Track) {
 	fix := e.F.From(p.Rwy, config.Approach.RadarFix, 0)
 	v := fix.Sub(o.Pos)
 	e.Say(p, "", "", "hold at %.0f mile final runway %s, heading %s, %s, inbound track %s, %s turns, 1 minute legs, maintain %s, no delay expected, report ready for approach", config.Approach.RadarFix/geo.Nm, p.Rwy, e.Mag(v.Hdg()), phrase.Miles(v.Len()), e.Mag(e.F.RwyHdg(p.Rwy)), geo.SideWord(e.F.PatternSide(p.Rwy)), e.SafeLvl(e.Above(fix, config.Approach.HoldOffset, e.VecFt(4000))))
+}
+
+var (
+	reOver  = phrase.RegexpMust(`\b(?:over|overhead|above|at)\b`)
+	reField = phrase.RegexpMust(`\b(?:field|airfield|base|airport)\b`)
+)
+
+// holdOver gives a hold overhead an airfield, the active one by default.
+func (e *Instruments) holdOver(p *model.Pilot, f *geo.Airfield, o *traffic.Track) {
+	at := e.F.Center()
+	name := e.F.Name
+	if f != nil && f != e.F.Main() {
+		at, name = e.F.Local(f.Geo(f.Center())), f.Name
+	}
+	p.Vector, p.Via, p.Phase = false, "", model.PhInbound
+	p.IFR.Hold, p.IFR.App, p.IFR.Talk = true, "", false
+	v := at.Sub(o.Pos)
+	alt := e.Above(at, config.Approach.HoldOffset, max(phrase.Round(o.AltFt, 500), e.VecFt(3000)))
+	e.Say(p, "", "", "hold overhead %s, heading %s, %s, right turns, 1 minute legs, maintain %s, report ready to proceed", name, e.Mag(v.Hdg()), phrase.Miles(v.Len()), e.SafeLvl(alt))
 }
 
 // Established: the aircraft is on the final course, reported by the pilot or observed.
@@ -399,6 +422,7 @@ func (e *Instruments) IfrWatch(p *model.Pilot, o *traffic.Track, quiet bool) boo
 
 // Missed: missed approach, on the side where the terrain is safe.
 func (e *Instruments) Missed(p *model.Pilot, pre string) {
+	p.CircleTo = ""
 	i := &p.IFR
 	rad := i.App == model.AppRadar && p.Svc != station.Tower
 	i.Talk, i.Fix, i.Est, i.Descent, i.Out = false, false, false, 0, e.Now().Add(config.Approach.ClimbOut)

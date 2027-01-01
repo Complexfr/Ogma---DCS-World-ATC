@@ -2525,6 +2525,47 @@ Sur un serveur multijoueur, Ogma affiche en haut de sa fenêtre ce que l'ATC voi
 Dessous, <b>✓</b> et <b>✗</b> montrent ce que le propriétaire du serveur autorise, d'après DCS lui-même :
 Amélioré : le témoin du serveur dit en clair ce que l'ATC voit : tous les avions, toi seul, toi et tes amis, ou personne. Tu sais ainsi s'il peut te séparer des autres. Il est aussi dans la fenêtre en jeu et sur le téléphone.
 %s (SIV)
+Autres demandes à l'ATC
+Ces demandes viennent de la documentation des contrôleurs d'IVAO France, adaptées à DCS. Elles marchent aussi en français.
+DCS n'a pas de départ ni d'arrivée publiés, et Ogma ne connaît pas l'état réel du revêtement : il le dit au lieu d'inventer.
+Exercices et entraînement
+Panne moteur simulée. Jamais prise pour une vraie urgence
+Panne simulée au décollage
+Tour de piste basse hauteur, à 500 pieds
+Appontages simulés sur piste (ASSP) : break à 800 pieds, vent arrière à 600
+Plusieurs approches radar à la suite, chacune avec un passage bas
+Travailler ou faire de la voltige dans une tranche d'altitude
+Approches
+Aussi VOR, NDB ou RNAV : canal et axe de finale, navigation à ta charge
+ILS d'un côté, atterrissage de l'autre. Annonce « breaking left » en quittant l'axe
+Rallonger la vent arrière
+Attendre à la verticale d'un terrain
+En route
+Route directe vers un terrain, avec cap et distance
+Prendre un cap de ton choix
+Contourner la météo
+Choisir ta vitesse
+Temps de vol restant, à ta vitesse actuelle
+Ta position par rapport au terrain
+Vol à basse altitude, en tactique militaire
+Fin du service radar
+Descente d'urgence, avec l'altitude minimale
+Départ à vue. « Radar departure » donne un départ aux instruments
+Mettre en route avant d'avoir la clairance
+Recevoir la clairance de départ
+Décollage l'un derrière l'autre. « Formation departure » pour partir ensemble
+Alerte réelle, ou « tango scramble » pour un exercice : montée sans restriction
+Point fixe moteur
+État du terrain
+Bleu, blanc, vert, jaune, ambre ou rouge, selon la visibilité et le plafond
+VFR spécial, quand la météo passe sous les minimums
+Longueur de piste et altitude du terrain
+Piste libre ou non, et freinage signalé par les pilotes
+Nombre d'avions dans le circuit
+Heure de la mission
+Nouveau : trente demandes de plus à l'ATC, tirées de la documentation d'IVAO France : approches TACAN, VOR, NDB ou RNAV, manœuvre à vue, route directe, cap, évitement de la météo, VFR spécial, départs en patrouille, alpha scramble, travail dans une zone. La liste est dans le guide.
+Nouveau : la couleur du terrain, du bleu au rouge, selon la visibilité et le plafond. « Say airfield colour ».
+Corrigé : un exercice de panne moteur était pris pour une vraie urgence, et une panne de transpondeur recevait un nouveau code.
 🟣 <b>Tu es invisible</b> : L'ATC voit les autres avions, mais pas toi (violet). Il répond d'après ce que tu annonces et ne peut pas te séparer d'eux.
 Amélioré : le témoin du serveur a une couleur, un dessin et un verdict différents pour chaque cas. Trois cases montrent qui l'ATC voit : toi, tes amis, les autres avions.
 Séparation totale
@@ -2546,3 +2587,4 @@ Zones de toute la carte
 Mes zones
 Corrigé : sur l'auto-info militaire, Ogma répondait « aucun porte-avions visible ». Il avait donné cette fréquence au porte-avions, parce qu'elle était dans les presets de la mission.
 Nouveau : « Zones de toute la carte », sous les fréquences de l'aérodrome et sur le téléphone : contrôles civils et militaires, SIV et auto-info de chaque pays, avec leurs fréquences.
+Joueurs reliés

@@ -14,6 +14,10 @@ type request struct {
 	ground, air bool           // both false without radar contact
 }
 
+// replaces: the requests that give up a circling approach.
+var replaces = map[string]bool{"ifr": true, "vectors": true, "navapp": true, "rodeo": true, "deckland": true, "lowcircuit": true, "sfo": true, "overhead": true, "circuits": true,
+	"inbound": true, "mayday": true, "pan": true, "divert": true, "abortapp": true, "cancelifr": true, "emdescent": true}
+
 // actions gives the answer to each request. Without an entry ("affirm", "negative",
 // "ack"...), the message is an acknowledgement: normal radio silence.
 var actions = map[string]func(*Engine, *request){
@@ -90,6 +94,38 @@ var actions = map[string]func(*Engine, *request){
 	"level":     func(e *Engine, r *request) { e.Instruments.Level(r.p, r.q, r.o) },
 	"holding":   func(e *Engine, r *request) { e.Instruments.Holding(r.p, r.q, r.o) },
 
+	// Exercises, kinds of departure and approach, route, state of the airfield
+	"efato":        (*Engine).failAfterTakeoff,
+	"lowcircuit":   (*Engine).lowCircuit,
+	"deckland":     (*Engine).carrierPractice,
+	"rodeo":        (*Engine).rodeo,
+	"work":         (*Engine).workArea,
+	"navapp":       (*Engine).beaconApproach,
+	"circling":     (*Engine).circling,
+	"extenddw":     (*Engine).longDownwind,
+	"steer":        (*Engine).ownHeading,
+	"deviate":      (*Engine).deviate,
+	"direct":       (*Engine).directTo,
+	"speed":        (*Engine).ownSpeed,
+	"eta":          (*Engine).arrivalTime,
+	"radarend":     (*Engine).endRadar,
+	"lowroute":     (*Engine).lowRoute,
+	"myposition":   (*Engine).tellPosition,
+	"colour":       (*Engine).tellColour,
+	"rwydata":      (*Engine).tellRunway,
+	"rwycond":      (*Engine).tellRunwayState,
+	"timeq":        (*Engine).tellTime,
+	"circuitq":     (*Engine).tellCircuit,
+	"svfr":         (*Engine).specialVFR,
+	"depkind":      (*Engine).departureKind,
+	"clrcopy":      (*Engine).copyClearance,
+	"techstart":    (*Engine).technicalStart,
+	"formdep":      (*Engine).formationDeparture,
+	"scramble":     (*Engine).scramble,
+	"runup":        (*Engine).runUp,
+	"intersection": (*Engine).intersection,
+	"emdescent":    (*Engine).emergencyDescent,
+
 	// Emergencies
 	"mayday":  (*Engine).mayday,
 	"pan":     (*Engine).panPan,
@@ -112,6 +148,9 @@ func (e *Engine) act(p *model.Pilot, q nlu.Parsed) {
 	}
 	if e.procs(p, r.q, o) {
 		return
+	}
+	if replaces[r.q.Intent] && (r.q.Intent != "ifr" || r.q.Request) {
+		r.p.CircleTo = "" // another approach, or an emergency: no circling any more
 	}
 	if do := actions[r.q.Intent]; do != nil {
 		do(e, r)

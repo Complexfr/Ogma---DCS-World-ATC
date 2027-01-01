@@ -90,6 +90,9 @@ func TestSight(t *testing.T) {
 	check("friends", "L'ATC ne voit que toi et tes amis", "entre vous : Viper, Tom.")
 	group = false
 	check("friends", "L'ATC ne voit que toi et les joueurs reliés", "Viper")
+	if _, v := a.Rights.Sight(time.Now()); v["pals"] != "Joueurs reliés" {
+		t.Errorf("the box names %v", v["pals"])
+	}
 	set(&no, &yes)
 	check("others", "L'ATC voit les autres avions, mais pas toi", "")
 	set(&no, &no)

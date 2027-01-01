@@ -13,7 +13,7 @@ import (
 var FrPlainText = strings.NewReplacer("à", "a", "â", "a", "ä", "a", "é", "e", "è", "e", "ê", "e", "ë", "e", "î", "i", "ï", "i", "ô", "o", "ö", "o", "ù", "u", "û", "u", "ü", "u", "ç", "c", "œ", "oe", "’", "'", "-", " ")
 
 // Words that only exist in French: one is enough to recognise the language.
-var reFrench = regexp.MustCompile(`\b(piste|je|j'\w*|l'\w+|d'\w+|n'\w+|s'\w+|qu'\w+|tu|vous|nous|est|pour|de|du|des|la|le|les|au|aux|avec|sol|tour|approche|demande\w*|pret|autorise|autorisation|roul\w+|decoll\w*|atterri\w*|vent|arriere|finale|degage\w*|cap|mont\w+|descen\w+|recu|compris|repet\w+|negatif|affirmatif|oui|non|bonjour|bonsoir|au revoir|trafic|en vue|nord|ouest|sud|nautiques?|pieds|milles?|essai|remise|remets|urgence|panne|carburant|mise en route|point|transpond\w*|affiche|annule\w*|quitte\w*|merci|deux|trois|quatre|cinq|sept|huit|neuf|dix|on|passe\w*|bonne|voudr\w+|xdecolle|train|verts?|onze|douze|treize|quinze|seize|vingt|trente|quarante|cinquante|soixante|cent|mille|zero|un|attente|parking|verticale|base|etabli\w*|toucher|passage|guidage|meteo|pression|vol|attend\w*|une|minute|patiente\w*|maintiens|contacte|munition|desarmement|freinage|brin|crosse|givrage|oiseaux?|cisaillement|forte|legere)\b`)
+var reFrench = regexp.MustCompile(`\b(piste|je|j'\w*|l'\w+|d'\w+|n'\w+|s'\w+|qu'\w+|tu|vous|nous|est|pour|de|du|des|la|le|les|au|aux|avec|sol|tour|approche|demande\w*|pret|autorise|autorisation|roul\w+|decoll\w*|atterri\w*|vent|arriere|finale|degage\w*|cap|mont\w+|descen\w+|recu|compris|repet\w+|negatif|affirmatif|oui|non|bonjour|bonsoir|au revoir|trafic|en vue|nord|ouest|sud|nautiques?|pieds|milles?|essai|remise|remets|urgence|panne|carburant|mise en route|point|transpond\w*|affiche|annule\w*|quitte\w*|merci|deux|trois|quatre|cinq|sept|huit|neuf|dix|on|passe\w*|bonne|voudr\w+|xdecolle|train|verts?|onze|douze|treize|quinze|seize|vingt|trente|quarante|cinquante|soixante|cent|mille|zero|un|attente|parking|verticale|base|etabli\w*|toucher|passage|guidage|meteo|pression|vol|attend\w*|une|minute|patiente\w*|maintiens|contacte|munition|desarmement|freinage|brin|crosse|givrage|oiseaux?|cisaillement|forte|legere|donne[zr]?|ma|couleur|longueur|evitement|combien)\b`)
 var reEnglish = regexp.MustCompile(`\b(the|request|ready|for|runway|cleared|tower|ground|to|inbound|landing|turning|downwind|squawk|report|wilco|with|you|have|miles|feet|taxi|takeoff|airborne|leaving|say|is|of|north|south|east|west|heading|vacated|going|around|one|two|three|four|five|nine|and)\b`)
 
 func looksFrench(t string) bool {
@@ -32,6 +32,10 @@ func frRe(s, to string) frRewrite { return frRewrite{regexp.MustCompile(`\b(?:` 
 
 // Order matters: long expressions first.
 var frIn = []frRewrite{
+	// Said of an exercise, but not to start one: before the filler words go away.
+	frRe(`(ceci |ce |c' ?)?(n'est |est )?pas (un |1 |l'|d')?(exercice|simulation)`, "real emergency"),
+	frRe(`(ceci |ce |c' ?)?(n'est |est )?pas (une |un |1 |la )?panne (de |du )?(moteur|reacteur) simulee?`, "real emergency mayday"),
+	frRe(`(fin (de )?|termine\w* )(l'|le |la |d' ?)?(exercice|simulation)( (de |d')?(la |une )?panne( (de |du )?(moteur|reacteur))?)?|(exercice|simulation)( (de |d')?(la |une )?panne( (de |du )?(moteur|reacteur))?)? (est )?termine\w*`, "exercise complete"),
 	// Misheard
 	frRe(`(cols?|cole|colle|colte?|call|troll) (a|un|ta|en|au) (main|mains|un|an)`, "colt 1 1"), frRe(`an impie`, "piste"), frRe(`i f r`, "ifr"), frRe(`i l s|irr?eles|il est l'?esse`, "ils"), frRe(`v f r`, "vfr"),
 	frRe(`(vent|vend|ventre) (a |en )?(rayar|yar|l'air|arrier\w*|ariere|ailleurs)`, "vent arriere"), frRe(`(autorise\w*|request) (des |de )?collages?`, "$1 decollage"), frRe(`(col|cole|colle|colte?) (un |1 )?nain`, "colt 1 1"),
@@ -41,6 +45,27 @@ var frIn = []frRewrite{
 	frRe(`(est ce que )?(je|on|nous) (peux|peut|pouvons|voudrais|voudrait|voudrions|aimerais|aimerait|aimerions|veux|veut|souhaite|souhaiterais|souhaitons|aurais besoin d'?e?)( avoir)?|(puis|peut) (je|on)|j'aimerais|je voudrais`, "request "),
 	frRe(`(je |on |nous )?(demande|demandes|demandons|demander|demandant|requiers|sollicite)( (a|de|la|le|les|une?))*( l'| d')?`, "request "),
 	frRe(`autorisation|permission|clairance`, "request"),
+	// Exercises, kinds of departure and approach, route, state of the airfield
+	frRe(`(simul\w+ |exercice (de |d')?)+(une |de )?panne (de |du )?(moteur|reacteur) (apres|au) (le )?decollage|panne (de |du )?(moteur|reacteur) simulee? (apres|au) (le )?decollage`, "simulated engine failure after takeoff"),
+	frRe(`(simul\w+ |exercice (de |d')?)+(une |de |d')?(panne (de |du )?(moteur|reacteur)|encadrement|p t e|pte|p t u|ptu)|panne (de |du )?(moteur|reacteur) simulee?|atterrissage force simule|exercice (a la )?verticale`, "sfo"),
+	frRe(`descente d'urgence`, "emergency descent"), frRe(`(assistance|urgence|aide) medicale|ambulance`, "medical assistance"),
+	frRe(`(tours? de piste|circuits?) (a |en )?basse (hauteur|altitude)`, "low level circuit"),
+	frRe(`appontages? simules?( sur piste)?|a s s p|assp`, "simulated carrier landings"), frRe(`approches? (successives?|multiples?|enchainees?)|rodeo`, "rodeo"),
+	frRe(`approche (tacan|vor|ndb|rnav|rnp)|percee (tacan|vor|ndb|rnav|rnp)`, "$1$2 approach"), frRe(`(approche )?(manoeuvre a vue( libre)?|m v l|mvl|indirecte)`, "circling approach"),
+	frRe(`(vfr|cam v|cag v) special`, "special vfr"), frRe(`depart (a vue)`, "visual departure"), frRe(`depart omnidirectionnel`, "omnidirectional departure"), frRe(`depart (par |via |en )?guidage( radar)?|depart radar`, "radar departure"), frRe(`depart (publie|standard|normalise)`, "standard departure"),
+	frRe(`(pret|prets|prete) (a |pour )?copier (la |ma )?(clairance|autorisation|request)( de depart)?`, "ready to copy departure clearance"), frRe(`mise en route technique`, "technical startup"),
+	frRe(`(pret|prets) (au |pour (le |un )?)?(depart|decollage) en (trail|colonne)|(depart|decollage) en (trail|colonne)`, "ready for trail departure"), frRe(`((pret|prets) (au |pour (le |un )?)?)?(depart|decollage) en (formation|patrouille)( serree)?`, "ready for formation departure"),
+	frRe(`secondes?`, "seconds"), frRe(`point fixe|essais? moteurs?`, "engine run up"), frRe(`(depart|decollage) (depuis (une |l')|d')?intersection`, "intersection departure"),
+	frRe(`(rallonger|allonger|prolonger) (la |le |ma |mon )?vent arriere|vent arriere (rallongee?|prolongee?)`, "request extended downwind"),
+	frRe(`(deviation|evitement|eviter|contourner|contournement)( (de |du |des |la |le |les |l'))?(meteo|orages?|nuages?|cellules?)?`, "deviation"), frRe(`degres (a )?(gauche|droite)`, "degrees $2"), frRe(`degrees gauche`, "degrees left"), frRe(`degrees droite`, "degrees right"),
+	frRe(`(route )?directe? (vers |sur |pour )?(`+fieldNames()+`)`, "direct $3"),
+	frRe(`vitesse (et (la )?direction )?du vent|direction et (la )?vitesse du vent`, "wind"), frRe(`(grande |haute )vitesse`, "high speed"), frRe(`vitesse`, "speed"), frRe(`(heure|temps) (estimee? )?d'arrivee( estimee?)?|dans combien de temps`, "estimated time of arrival"),
+	frRe(`fin (du |de )?(service |guidage |contact )?radar`, "terminate radar"), frRe(`reseau (tres )?basse altitude|r t b a|rtba|(itineraire|vol|navigation) (a |en )?(tres )?basse altitude`, "low level route"),
+	frRe(`(donne\w* |confirme\w* |quelle est |request )(moi )?ma position`, "say my position"),
+	frRe(`couleur( (du |de la )?(terrain|base))?|condition operationnelle`, "airfield colour"), frRe(`longueur( de)?( la)? piste`, "runway length"), frRe(`altitude (du )?terrain|elevation`, "field elevation"),
+	frRe(`etat( de)?( la)? piste`, "runway condition"), frRe(`top horaire|quelle heure( est il)?|l'heure`, "time check"), frRe(`(est ce que )?(l'|le )?ils (est |en )*(service|marche|fonctionne|disponible)`, "ils status"),
+	frRe(`combien d'(avions|appareils|aeronefs)|nombre d'(avions|appareils|aeronefs)`, "how many aircraft"),
+	frRe(`(travail|travailler|evoluer|evolutions|voltige) ((dans |sur |en )?(la |le |cette )?(zone|secteur)|entre)`, "work in area between"), frRe(`voltige`, "aerobatics"), frRe(`between entre`, "between"),
 	// Special procedures
 	frRe(`(munition|bombe|missile|roquette|charge|emport)s? (\w+ )?(coincee?s?|bloquee?s?|non larguee?s?|accrochee?s?)`, "hung ordnance"),
 	frRe(`desarmement (est )?(termine|fini|effectue)|(munitions?|armement) securisee?s?`, "dearm complete"),
@@ -91,7 +116,7 @@ var frIn = []frRewrite{
 	frRe(`(pret|prets|prete) (au |a |pour (le |un )?)?(depart|decollage|decoller|partir)`, "ready for departure"),
 	frRe(`(pret|prets|prete) (a |pour )?(s'aligner|m'aligner|l'alignement|alignement)`, "ready for line up"),
 	frRe(`(roule|roulons|roulage|rouler)`, "taxi"),
-	frRe(`(je )?(maintiens|maintenons|maintien|maintenir|attends) (la )?position`, "holding position"),
+	frRe(`(je )?(maintiens|maintenons|maintien|maintenir|attends) (la |ma |notre )?position`, "holding position"),
 	frRe(`(je )?(maintiens|maintenons|tiens|reste) avant( la)? piste`, "holding short runway"),
 	frRe(`(au |le |a )?point d'(attente|arret)|(au |le )?seuil de piste|au point`, "holding point"),
 	frRe(`(je )?(m'|nous )?(align\w+)( et (j'|on )?(attends|attend|attendons|attendez))?|(entrer|penetrer) (sur )?(la )?piste|remont\w+ (de |la )*piste|remonter`, "lineup"),

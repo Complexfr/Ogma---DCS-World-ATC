@@ -211,12 +211,13 @@ func pointLimit(w pointWords, p *geo.Point, word bool) float64 {
 }
 
 var (
-	reRwySide = regexp.MustCompile(`\b(\d{1,2}) (left|right|center)\b( (?:hand|downwind|base|turn|break|circuit|pattern|traffic))?`)
-	reRunway  = regexp.MustCompile(`\brunway (\d{1,3})\b`)
-	reBare    = regexp.MustCompile(`\b(?:land|landing|takeoff|final|base|downwind|initial|touchandgo|lowpass|correction|short|lineup|departure) (?:on )?(\d{2})\b(?: (miles|feet))?`)
-	reDist    = regexp.MustCompile(`\b(\d+(?:\.\d+)?) miles\b`)
-	reDir     = regexp.MustCompile(`\b(northeast|northwest|southeast|southwest|north|south|east|west)\b`)
-	rePoint   = regexp.MustCompile(`\bpoint_(\w+)`)
+	reRwySide  = regexp.MustCompile(`\b(\d{1,2}) (left|right|center)\b( (?:hand|downwind|base|turn|break|circuit|pattern|traffic))?`)
+	reRunway   = regexp.MustCompile(`\brunway (\d{1,3})\b`)
+	reInterval = regexp.MustCompile(`\b\d{1,3} seconds?\b`)
+	reBare     = regexp.MustCompile(`\b(?:land|landing|takeoff|final|base|downwind|initial|touchandgo|lowpass|correction|short|lineup|departure) (?:on )?(\d{2})\b(?: (miles|feet))?`)
+	reDist     = regexp.MustCompile(`\b(\d+(?:\.\d+)?) miles\b`)
+	reDir      = regexp.MustCompile(`\b(northeast|northwest|southeast|southwest|north|south|east|west)\b`)
+	rePoint    = regexp.MustCompile(`\bpoint_(\w+)`)
 	// "will report on final" announces a future message, not a position.
 	reFuture = regexp.MustCompile(`\b(will|ill|wilco) (report|call)( you)?( (?:on|at|in|the|when|established|turning|left|right|short|point_\w+|final|base|downwind|initial))*`)
 	reReq    = regexp.MustCompile(`\b(request|requesting|like|want|may|can|could|prefer|permission|possible)\b`)
