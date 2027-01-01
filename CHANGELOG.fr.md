@@ -1,5 +1,11 @@
 # Ogma, journal des modifications
 
+## 0.50.0 — 01/01/2027
+
+- Nouveau : trente demandes de plus à l'ATC, tirées de la documentation d'IVAO France : approches TACAN, VOR, NDB ou RNAV, manœuvre à vue, route directe, cap, évitement de la météo, VFR spécial, départs en patrouille, alpha scramble, travail dans une zone. La liste est dans le guide.
+- Nouveau : la couleur du terrain, du bleu au rouge, selon la visibilité et le plafond. « Say airfield colour ».
+- Corrigé : un exercice de panne moteur était pris pour une vraie urgence, et une panne de transpondeur recevait un nouveau code.
+
 ## 0.49.0 — 01/01/2027
 
 - Nouveau : une fréquence d'auto-info militaire par pays, sur toutes les cartes. Entre pilotes, sans contrôleur : Ogma n'y répond pas. La liste est dans « Fréquences et radios ».

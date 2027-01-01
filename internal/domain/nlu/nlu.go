@@ -97,6 +97,7 @@ func ParseText(text, callsign string, prior map[string]float64, f *geo.Airfield)
 // readValues reads the runway, the kind of landing, the distance, the direction and the
 // point in the normalised phrase.
 func readValues(p *Parsed, n string, f *geo.Airfield) {
+	n = reInterval.ReplaceAllString(n, "") // "trail departure 10 seconds": not a runway
 	vals := corrected(n)
 	if p.Runway = runwayIn(vals); p.Runway == "" {
 		p.Runway = runwayIn(n)
@@ -169,6 +170,7 @@ func intentScores(p *Parsed, n string) map[string]float64 {
 			delete(score, "sayagain") // "say again the QNH": one item, not the whole message
 		}
 	}
+	realOnly(score, n)
 	if reNoAsk.MatchString(n) {
 		delete(score, "freqq") // the pilot is leaving the frequency, not asking for it
 	}

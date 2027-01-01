@@ -2525,3 +2525,44 @@ On a multiplayer server, Ogma shows at the top of its window what ATC really see
 Below it, <b>✓</b> and <b>✗</b> show what the server's owner allows, according to DCS itself:
 Improved: the server indicator says plainly what ATC sees: every aircraft, only you, you and your friends, or nobody. You know whether it can keep you apart from the others. It is also in the in-game window and on the phone.
 %s (FIS)
+Other requests to ATC
+These requests come from the controller documentation of IVAO France, adapted to DCS. They also work in French.
+DCS has no published departure or arrival, and Ogma does not know the real state of the surface: it says so instead of inventing.
+Exercises and training
+Simulated engine failure. Never taken for a real emergency
+Simulated failure at takeoff
+Low level circuit, at 500 feet
+Carrier landings simulated on a runway: break at 800 feet, downwind at 600
+Several radar approaches in a row, each with a low pass
+Work or fly aerobatics in a block of altitude
+Approaches
+Also VOR, NDB or RNAV: channel and final course, on your own navigation
+ILS at one end, landing at the other. Call “breaking left” when you leave the final
+Extend the downwind
+Hold overhead an airfield
+En route
+Direct route to an airfield, with heading and distance
+Fly a heading of your choice
+Go around the weather
+Choose your speed
+Flight time left, at your present speed
+Your position from the airfield
+Low level flight, as military tactical
+End of the radar service
+Emergency descent, with the minimum altitude
+Visual departure. “Radar departure” gives an instrument departure
+Start up before you have the clearance
+Receive the departure clearance
+Takeoff one behind the other. “Formation departure” to leave together
+Real alert, or “tango scramble” for an exercise: unrestricted climb
+Engine run-up
+State of the airfield
+Blue, white, green, yellow, amber or red, from the visibility and the ceiling
+Special VFR, when the weather goes below the minima
+Runway length and airfield elevation
+Runway clear or not, and braking reported by pilots
+Number of aircraft in the circuit
+Mission time
+New: thirty more requests to ATC, taken from the documentation of IVAO France: TACAN, VOR, NDB or RNAV approaches, circling, direct route, heading, weather avoidance, special VFR, formation departures, alpha scramble, work in an area. The list is in the guide.
+New: the airfield colour, from blue to red, from the visibility and the ceiling. “Say airfield colour”.
+Fixed: an engine failure exercise was taken for a real emergency, and a transponder failure was given a new code.

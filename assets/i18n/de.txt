@@ -2525,3 +2525,44 @@ Auf einem Mehrspielerserver zeigt Ogma oben im Fenster, was die Flugsicherung wi
 Darunter zeigen <b>✓</b> und <b>✗</b>, was der Betreiber des Servers erlaubt, laut DCS selbst:
 Verbessert: Die Serveranzeige sagt klar, was die Flugsicherung sieht: alle Flugzeuge, nur dich, dich und deine Freunde oder niemanden. So weißt du, ob sie dich von den anderen trennen kann. Sie steht auch im Fenster im Spiel und auf dem Telefon.
 %s (FIS)
+Weitere Anfragen an die Flugsicherung
+Diese Anfragen stammen aus der Lotsendokumentation von IVAO Frankreich, angepasst an DCS. Sie funktionieren auch auf Französisch.
+DCS hat keine veröffentlichten An- und Abflugverfahren, und Ogma kennt den wirklichen Zustand des Belags nicht: Es sagt das, statt etwas zu erfinden.
+Übungen und Training
+Simulierter Triebwerksausfall. Wird nie für einen echten Notfall gehalten
+Simulierter Ausfall beim Start
+Platzrunde in geringer Höhe, 500 Fuß
+Simulierte Trägerlandungen auf der Piste: Break auf 800 Fuß, Gegenanflug auf 600
+Mehrere Radaranflüge nacheinander, jeder mit tiefem Überflug
+In einem Höhenband arbeiten oder Kunstflug machen
+Anflüge
+Auch VOR, NDB oder RNAV: Kanal und Endanflugkurs, eigene Navigation
+ILS an einem Ende, Landung am anderen. Melde „breaking left“, wenn du den Endanflug verlässt
+Den Gegenanflug verlängern
+Über einem Platz warten
+Unterwegs
+Direkter Weg zu einem Platz, mit Kurs und Entfernung
+Einen Kurs deiner Wahl fliegen
+Dem Wetter ausweichen
+Deine Geschwindigkeit wählen
+Verbleibende Flugzeit bei deiner jetzigen Geschwindigkeit
+Deine Position zum Platz
+Tiefflug, als militärisch-taktischer Flug
+Ende des Radardienstes
+Notabstieg, mit der Mindesthöhe
+Sichtabflug. „Radar departure“ ergibt einen Instrumentenabflug
+Anlassen, bevor die Freigabe da ist
+Die Abflugfreigabe erhalten
+Start hintereinander. „Formation departure“, um zusammen zu starten
+Echter Alarm, oder „tango scramble“ für eine Übung: Steigflug ohne Einschränkung
+Triebwerksprobelauf
+Zustand des Platzes
+Blau, weiß, grün, gelb, bernstein oder rot, je nach Sicht und Wolkenuntergrenze
+Sonder-VFR, wenn das Wetter unter den Minima liegt
+Pistenlänge und Platzhöhe
+Piste frei oder nicht, und von Piloten gemeldete Bremswirkung
+Zahl der Flugzeuge in der Platzrunde
+Missionszeit
+Neu: dreißig weitere Anfragen an die Flugsicherung, aus der Dokumentation von IVAO Frankreich: TACAN-, VOR-, NDB- oder RNAV-Anflüge, Circling, Direktweg, Kurs, Ausweichen vor Wetter, Sonder-VFR, Formationsstarts, Alpha Scramble, Arbeiten in einem Gebiet. Die Liste steht im Handbuch.
+Neu: die Platzfarbe, von Blau bis Rot, je nach Sicht und Wolkenuntergrenze. „Say airfield colour“.
+Behoben: Eine Übung mit Triebwerksausfall wurde für einen echten Notfall gehalten, und bei einem Transponderausfall kam ein neuer Code.

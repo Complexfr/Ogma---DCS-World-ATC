@@ -142,11 +142,21 @@ func (e *Runway) ClearTakeoff(p *model.Pilot) {
 	} else if pt := e.F.Point(p.Exit); pt != nil {
 		after = ", after departure proceed to point " + pt.Name
 	}
+	if p.Alerted != "" {
+		p.Alerted = ""
+		after += ", unrestricted climb approved"
+	}
 	e.Say(p, "takeoff", p.Rwy, "runway %s, %s%scleared for takeoff%s%s", p.Rwy, bt, e.WindText(), e.Wake(p, true)+e.FlightTail(p, "takeoff"), after)
 }
 
 // Landing gives the landing clearance or defers it.
 func (e *Runway) Landing(p *model.Pilot, auto bool) {
+	if p.CircleTo != "" { // the aircraft leaves this approach for the other runway
+		if e.Once(p, "circle", config.Approach.ClimbOut) {
+			e.Say(p, "join", p.Rwy, "continue approach runway %s, circle to runway %s, report breaking", p.Rwy, p.CircleTo)
+		}
+		return
+	}
 	o := e.Track(p)
 	dist := config.Runway.AssumedFinal
 	if o != nil {
@@ -189,6 +199,7 @@ func (e *Runway) GoAround(p *model.Pilot, pre string) {
 	if p.Rwy == "" {
 		p.Rwy, _ = e.Runways()
 	}
+	p.CircleTo = ""
 	p.Phase, p.Pending, p.Extend, p.Touched, p.From, p.GaAt = model.PhPattern, "", false, false, "", e.Now()
 	e.Say(p, "goaround", p.Rwy, "%sgo around, climb %d feet, %s-hand circuit runway %s, report downwind", pre, e.F.CircuitFt, geo.SideWord(e.F.PatternSide(p.Rwy)), p.Rwy)
 }

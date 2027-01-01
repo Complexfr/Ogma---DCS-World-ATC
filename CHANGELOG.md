@@ -1,5 +1,11 @@
 # Ogma, changelog
 
+## 0.50.0 — 01/01/2027
+
+- New: thirty more requests to ATC, taken from the documentation of IVAO France: TACAN, VOR, NDB or RNAV approaches, circling, direct route, heading, weather avoidance, special VFR, formation departures, alpha scramble, work in an area. The list is in the guide.
+- New: the airfield colour, from blue to red, from the visibility and the ceiling. "Say airfield colour".
+- Fixed: an engine failure exercise was taken for a real emergency, and a transponder failure was given a new code.
+
 ## 0.49.0 — 01/01/2027
 
 - New: a military self-announce frequency for each country, on every map. Between pilots, without a controller: Ogma does not answer on it. The list is in "Frequencies and radios".

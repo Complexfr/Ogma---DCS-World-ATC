@@ -194,3 +194,32 @@ Batumi Tower, information Charlie is now current, wind 300 degrees 6 knots, QNH 
 Batumi Tower, information Charlie correct, taxi to holding point Delta, runway 31, QNH 1009, report ready for departure.
 Batumi Tower, roger minimum fuel, no delay expected, field heading 150, 14 miles, runway 13, wind 290 degrees 6 knots, report 5 mile final.
 Batumi Tower, roger mayday, field heading 150, 14 miles, runway 13, wind 290 degrees 6 knots, cleared to land, emergency services standing by, squawk 7700.
+Batumi Tower, low level circuit approved, 500 feet, right-hand circuit runway 13, report downwind.
+Batumi Tower, simulated carrier landings approved runway 13, wind 290 degrees 6 knots, altimeter 29.97, QNH 1015, break 800 feet, downwind 600 feet, report initial.
+Batumi Tower, successive approaches approved, identified, vectors for precision radar approach runway 13, altimeter 29.97, QNH 1015, turn left heading 030, altitude 3000 feet.
+Batumi Tower, work approved, between 5000 feet and flight level 100, own separation, altimeter 29.97, QNH 1015, report operations complete.
+Batumi Tower, cleared TACAN approach runway 13, channel 16 X-ray, final course 120, own navigation and terrain separation, altimeter 29.97, QNH 1015, report 6 mile final.
+Batumi Tower, cleared R NAV approach runway 13, final course 120, own navigation and terrain separation, altimeter 29.97, QNH 1015, report 6 mile final.
+Batumi Tower, circling to runway 31, identified, vectors for I L S approach runway 13, frequency 110.3, altimeter 29.97, QNH 1015, turn left heading 030, altitude 3000 feet.
+Batumi Tower, unable circling, I L S not available runway 31, say your intentions.
+Batumi Tower, heading 270 approved, own terrain separation.
+Batumi Tower, deviation approved, 20 degrees left, own terrain separation, report back on course.
+Batumi Tower, route direct Kobuleti, heading 045, 33 miles.
+Batumi Tower, speed 300 knots approved.
+Batumi Tower, no speed restriction, speed at your discretion.
+Batumi Tower, 16 miles, estimated Batumi in 4 minutes.
+Batumi Tower, low level route approved, squawk 2225, military tactical, operate at own discretion, own separation, altimeter 29.97, QNH 1015, report operations complete.
+Batumi Tower, your position is 16 miles west of Batumi, 4000 feet.
+Batumi Tower, runway 31, length 2450 meters, 8000 feet, airfield elevation 33 feet.
+Batumi Tower, runway 31 is clear, no braking action reported.
+Batumi Tower, time check 0146.
+Batumi Tower, visual departure approved, maintain visual reference, taxi to holding point Delta, runway 31, altimeter 29.97, QNH 1015, squawk 1172, report ready for line-up.
+Batumi Tower, no published departure, expect radar departure, cleared to the training area, runway 31, after departure climb runway heading, climb 5000 feet, expect flight level 150 with departure, squawk 1212.
+Batumi Tower, technical start-up approved, runway in use 31, altimeter 29.97, QNH 1015, report ready to copy clearance.
+Batumi Tower, trail departure approved, runway 31, line up and wait.
+Batumi Tower, roger alpha scramble, taxi to holding point Delta, runway 31, altimeter 29.97, QNH 1015, squawk 6062, report ready for line-up.
+Batumi Tower, engine run-up approved, hold position, report complete.
+Batumi Tower, unable intersection departure, full length runway 31, report ready for line-up.
+Batumi Tower, emergency descent approved, minimum 1000 feet, altimeter 29.97, QNH 1015, say your intentions.
+Batumi Tower, hold overhead Kobuleti, heading 045, 33 miles, right turns, 1 minute legs, maintain 5000 feet, report ready to proceed.
+Batumi Tower, roger, request again when airborne.

@@ -75,6 +75,9 @@ var (
 	Circuit struct {
 		AtPoint          float64 `unit:"m"`
 		FinalCalled      float64 `unit:"m"`
+		LowHeight        float64 `unit:"ft"`
+		DeckBreak        float64 `unit:"ft"`
+		DeckDownwind     float64 `unit:"ft"`
 		Overhead         float64 `unit:"m"`
 		Far              float64 `unit:"m"`
 		Final            float64 `unit:"m"`
@@ -301,6 +304,16 @@ var (
 		VfrCeiling        int     `unit:"ft"`
 		SpecialVisibility float64 `unit:"m"`
 		SpecialCeiling    int     `unit:"ft"`
+		BlueVisibility    float64 `unit:"m"`
+		BlueCeiling       int     `unit:"ft"`
+		WhiteVisibility   float64 `unit:"m"`
+		WhiteCeiling      int     `unit:"ft"`
+		GreenVisibility   float64 `unit:"m"`
+		GreenCeiling      int     `unit:"ft"`
+		YellowVisibility  float64 `unit:"m"`
+		YellowCeiling     int     `unit:"ft"`
+		AmberVisibility   float64 `unit:"m"`
+		AmberCeiling      int     `unit:"ft"`
 		Case3Ceiling      float64 `unit:"ft"`
 		Case1Ceiling      float64 `unit:"ft"`
 		DayFrom           int

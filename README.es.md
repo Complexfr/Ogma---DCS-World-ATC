@@ -10,7 +10,7 @@ La ventana y la guía están en español, inglés, francés, alemán y chino.
 
 ### [⬇ Descargar Ogma.exe](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
 
-Versión 0.49.0 · Windows 10 u 11, 64 bits · [Novedades (en inglés)](CHANGELOG.md)
+Versión 0.50.0 · Windows 10 u 11, 64 bits · [Novedades (en inglés)](CHANGELOG.md)
 
 ![La ventana de Ogma: radios del avión, mapa, conversación con Batumi Ground y menús](docs/images/window.es.png)
 
@@ -23,6 +23,7 @@ Versión 0.49.0 · Windows 10 u 11, 64 bits · [Novedades (en inglés)](CHANGELO
 - «Line up and wait» y después la autorización de despegue. Colaciones comprobadas, sin respuestas inútiles.
 - ¿Pista ocupada por error? Responde «runway is clear» y el ATC te la da.
 - Respuesta a tus preguntas: QNH, pista en servicio, viento, meteorología, nivel de transición, frecuencia de una estación.
+- Treinta peticiones tomadas de la documentación de IVAO Francia: aproximaciones TACAN, VOR o RNAV, circuito a la vista, ruta directa, desvío por meteorología, VFR especial, salidas en formación, alpha scramble, color del aeródromo.
 - Presión en la unidad de tu avión, altitud y nivel de transición según el aeródromo y el QNH del día.
 - Reconoce el mapa de la misión, incluso cuando un aeródromo existe en dos mapas (Siria y Sinaí, Normandía y Canal de la Mancha).
 - Pista elegida según el viento, ATIS, meteorología de la misión, plan de vuelo.

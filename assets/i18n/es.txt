@@ -2525,3 +2525,44 @@ En un servidor multijugador, Ogma muestra en la parte superior de su ventana lo 
 Debajo, <b>✓</b> y <b>✗</b> muestran lo que permite el dueño del servidor, según el propio DCS:
 Mejorado: el indicador del servidor dice claramente lo que ve el ATC: todos los aviones, solo a ti, a ti y a tus amigos, o a nadie. Así sabes si puede separarte de los demás. También está en la ventana del juego y en el teléfono.
 %s (FIS)
+Otras peticiones al ATC
+Estas peticiones vienen de la documentación de los controladores de IVAO Francia, adaptadas a DCS. También funcionan en francés.
+DCS no tiene salidas ni llegadas publicadas, y Ogma no conoce el estado real del firme: lo dice en lugar de inventar.
+Ejercicios y entrenamiento
+Fallo de motor simulado. Nunca se toma por una emergencia real
+Fallo simulado en el despegue
+Circuito a baja altura, a 500 pies
+Apontajes simulados en pista: break a 800 pies, viento en cola a 600
+Varias aproximaciones por radar seguidas, cada una con una pasada baja
+Trabajar o hacer acrobacias en un bloque de altitud
+Aproximaciones
+También VOR, NDB o RNAV: canal y rumbo final, con tu propia navegación
+ILS por un extremo, aterrizaje por el otro. Anuncia «breaking left» al dejar el eje
+Alargar el viento en cola
+Esperar en la vertical de un aeródromo
+En ruta
+Ruta directa a un aeródromo, con rumbo y distancia
+Tomar un rumbo a tu elección
+Rodear el mal tiempo
+Elegir tu velocidad
+Tiempo de vuelo restante, a tu velocidad actual
+Tu posición respecto al aeródromo
+Vuelo a baja altitud, en táctico militar
+Fin del servicio radar
+Descenso de emergencia, con la altitud mínima
+Salida visual. «Radar departure» da una salida por instrumentos
+Poner en marcha antes de tener la autorización
+Recibir la autorización de salida
+Despegue uno tras otro. «Formation departure» para salir juntos
+Alerta real, o «tango scramble» para un ejercicio: ascenso sin restricciones
+Prueba de motor
+Estado del aeródromo
+Azul, blanco, verde, amarillo, ámbar o rojo, según la visibilidad y el techo
+VFR especial, cuando el tiempo baja de los mínimos
+Longitud de pista y elevación del aeródromo
+Pista libre o no, y frenado comunicado por los pilotos
+Número de aviones en el circuito
+Hora de la misión
+Nuevo: treinta peticiones más al ATC, tomadas de la documentación de IVAO Francia: aproximaciones TACAN, VOR, NDB o RNAV, circuito a la vista, ruta directa, rumbo, desvío por meteorología, VFR especial, salidas en formación, alpha scramble, trabajo en una zona. La lista está en la guía.
+Nuevo: el color del aeródromo, de azul a rojo, según la visibilidad y el techo. «Say airfield colour».
+Corregido: un ejercicio de fallo de motor se tomaba por una emergencia real, y a un fallo de transpondedor se le daba un código nuevo.

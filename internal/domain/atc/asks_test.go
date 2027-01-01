@@ -1,0 +1,131 @@
+package atc_test
+
+import (
+	"strings"
+	"testing"
+
+	"ogma/internal/domain/atc/model"
+	"ogma/internal/testkit/simkit"
+)
+
+// Requests taken from the IVAO documentation: the right answer, and never a real emergency
+// for an exercise.
+func TestAsks(t *testing.T) {
+	for _, x := range [][3]string{
+		{"far", "request engine failure exercise", "simulated flameout approved"},
+		{"far", "request practice engine failure", "simulated flameout approved"},
+		{"far", "mayday, engine failure, this is not an exercise", "roger mayday"},
+		{"far", "engine failure", "roger mayday"},
+		{"parking", "request simulated engine failure after takeoff", "simulated engine failure after departure approved"},
+		{"far", "request low level circuit", "low level circuit approved, 500 feet"},
+		{"far", "request simulated carrier landings", "break 800 feet, downwind 600 feet, report initial"},
+		{"far", "request field carrier landing practice", "simulated carrier landings approved"},
+		{"far", "request rodeo", "successive approaches approved"},
+		{"far", "request to work in the area between 5000 and 10000 feet", "work approved, between 5000 feet and flight level 100"},
+		{"far", "request aerobatics over the field", "work approved"},
+		{"far", "request TACAN approach", "cleared TACAN approach runway 13, channel 16 X-ray, final course"},
+		{"far", "request VOR approach", "no V O R at Batumi"},
+		{"far", "request RNAV approach", "cleared R NAV approach runway 13"},
+		{"far", "request circling approach runway 31", "circling to runway 31"},
+		{"far", "request circling approach runway 13", "unable circling"},
+		{"far", "request flight separation", "say number in flight"},
+		{"far", "request extended downwind", "extended downwind approved"},
+		{"far", "request heading 270", "heading 270 approved"},
+		{"far", "request left 20 degrees due weather", "deviation approved, 20 degrees left"},
+		{"far", "request deviation due to weather", "deviation approved"},
+		{"far", "request direct Kobuleti", "route direct Kobuleti, heading"},
+		{"far", "request direct to the field", "airfield heading"},
+		{"far", "request speed 300 knots", "speed 300 knots approved"},
+		{"far", "request high speed", "no speed restriction"},
+		{"far", "request estimated time of arrival", "estimated Batumi in"},
+		{"far", "request radar termination", "radar service terminated"},
+		{"far", "request low altitude route", "low level route approved"},
+		{"far", "say my position", "your position is 16 miles west of Batumi, 4000 feet"},
+		{"far", "request position", "your position is"},
+		{"far", "request airfield colour", "airfield colour not available"},
+		{"far", "say field condition", "airfield colour"},
+		{"parking", "say runway length", "runway 31, length"},
+		{"far", "field elevation", "airfield elevation"},
+		{"far", "request runway condition", "no braking action reported"},
+		{"far", "request time check", "time check"},
+		{"far", "is the ILS working", "I L S runway 13 110.3"},
+		{"far", "request number of aircraft in the circuit", "no other traffic in the circuit"},
+		{"far", "request special VFR", "special V F R not required"},
+		{"parking", "request special VFR departure", "special V F R not required, taxi to"},
+		{"parking", "request visual departure", "visual departure approved, maintain visual reference, taxi to"},
+		{"parking", "request omnidirectional departure", "expect radar departure, cleared to"},
+		{"parking", "request radar departure", "cleared to"},
+		{"parking", "ready to copy departure clearance", "cleared to"},
+		{"parking", "request technical start-up", "technical start-up approved"},
+		{"hold", "ready for trail departure, 10 seconds interval", "trail departure approved, runway 31, line up"},
+		{"hold", "ready for close formation departure", "formation departure approved, runway 31"},
+		{"parking", "alpha scramble, ready to taxi", "roger alpha scramble, taxi to"},
+		{"hold", "tango scramble, ready for departure", "roger tango scramble, runway 31"},
+		{"parking", "request engine run up", "engine run-up approved"},
+		{"parking", "request intersection departure", "unable intersection departure"},
+		{"far", "request emergency descent", "emergency descent approved, minimum"},
+		{"far", "request medical assistance", "priority landing"},
+		{"far", "request 360 right", "orbit right approved"},
+		{"far", "request holding overhead Kobuleti", "hold overhead Kobuleti"},
+		{"far", "request hold over the field", "hold overhead Batumi"},
+	} {
+		r := simkit.NewRig(t, x[0])
+		r.Last = ""
+		r.Hear("Batumi Tower, Colt 1-1, " + x[1])
+		if !strings.Contains(r.Last, x[2]) {
+			t.Errorf("%s: %q, want %q", x[1], r.Last, x[2])
+		}
+	}
+}
+
+// The colour of an airfield follows the lowest of the visibility and the ceiling.
+func TestColour(t *testing.T) {
+	r := simkit.NewRig(t, "parking")
+	for _, x := range []struct {
+		wx   model.Weather
+		want string
+	}{
+		{model.Weather{SkyOK: true, VisM: 20000}, "blue"},
+		{model.Weather{SkyOK: true, VisM: 6000}, "white"},
+		{model.Weather{SkyOK: true, VisM: 20000, Sky: "few", BaseM: 100}, "blue"},
+		{model.Weather{SkyOK: true, VisM: 20000, Sky: "scattered", BaseM: 300}, "green"},
+		{model.Weather{SkyOK: true, VisM: 2000, Sky: "overcast", BaseM: 2000}, "yellow"},
+		{model.Weather{SkyOK: true, VisM: 20000, Sky: "overcast", BaseM: 80}, "amber"},
+		{model.Weather{SkyOK: true, VisM: 20000, FogM: 300, FogTop: 200}, "red"},
+	} {
+		r.E.Wx = x.wx
+		r.Hear("Batumi Ground, Colt 1-1, request airfield colour")
+		r.Want("airfield colour " + x.want)
+	}
+}
+
+// Special VFR is a clearance when the weather requires it.
+func TestSpecialVFR(t *testing.T) {
+	r := simkit.NewRig(t, "parking")
+	r.E.Wx = model.Weather{SkyOK: true, VisM: 3000}
+	r.Hear("Batumi Ground, Colt 1-1, request special VFR departure")
+	r.Want("special V F R approved, remain clear of cloud")
+	r.Want("taxi to")
+}
+
+// A circling approach: the ILS of one end, then the landing on the other.
+func TestCircling(t *testing.T) {
+	r := simkit.NewRig(t, "far")
+	r.Hear("Batumi Approach, Colt 1-1, request circling approach runway 31")
+	r.Want("I L S approach runway 13")
+	r.Until(1500, "told to circle", r.Said("circle to runway 31, report breaking"))
+	r.Hear("Colt 1-1, breaking left")
+	r.Want("circle to runway 31, report final")
+	if r.P.Rwy != "31" {
+		t.Error("runway", r.P.Rwy)
+	}
+}
+
+// A scramble leaves with an unrestricted climb.
+func TestScramble(t *testing.T) {
+	r := simkit.NewRig(t, "hold")
+	r.Hear("Batumi Tower, Colt 1-1, alpha scramble, ready for immediate departure")
+	r.Want("roger alpha scramble, runway 31")
+	r.Want("cleared for takeoff")
+	r.Want("unrestricted climb approved")
+}

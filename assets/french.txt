@@ -2,6 +2,109 @@
 confirm a frequency | confirmez une fréquence
 confirm the transition level | confirmez le niveau de transition
 // The first matching line wins.
+request again when airborne | redemandez une fois en vol
+confirm a simulated engine failure | confirmez une panne moteur simulée
+confirm a low level circuit | confirmez un tour de piste basse hauteur
+confirm simulated carrier landings | confirmez des appontages simulés
+confirm successive approaches | confirmez des approches successives
+confirm to work in the area | confirmez que vous demandez à travailler dans la zone
+confirm an approach on a beacon | confirmez une approche sur balise
+confirm a circling approach | confirmez une manœuvre à vue
+confirm an extended downwind | confirmez une vent arrière prolongée
+confirm a heading | confirmez un cap
+confirm a deviation | confirmez un évitement
+confirm a direct route | confirmez une route directe
+confirm a speed change | confirmez un changement de vitesse
+confirm your arrival time | confirmez que vous demandez votre heure d'arrivée
+confirm the end of the radar service | confirmez la fin du service radar
+confirm a low level route | confirmez un itinéraire basse altitude
+confirm your position | confirmez que vous demandez votre position
+confirm the airfield colour | confirmez que vous demandez la couleur du terrain
+confirm the runway length | confirmez que vous demandez la longueur de piste
+confirm the runway condition | confirmez que vous demandez l'état de la piste
+confirm a time check | confirmez que vous demandez l'heure
+confirm the traffic in the circuit | confirmez que vous demandez le trafic du circuit
+confirm special V F R | confirmez VFR spécial
+confirm a departure | confirmez un départ
+confirm your clearance | confirmez que vous demandez votre clairance
+confirm a formation departure | confirmez un départ en patrouille
+confirm a scramble | confirmez un décollage sur alerte
+confirm an engine run-up | confirmez un point fixe
+confirm an intersection departure | confirmez un départ depuis l'intersection
+confirm an emergency descent | confirmez une descente d'urgence
+simulated engine failure after departure approved | panne moteur simulée après le décollage approuvée
+low level circuit approved | tour de piste basse hauteur approuvé
+simulated carrier landings approved runway # | appontages simulés approuvés piste #
+break # feet | break à # pieds
+downwind # feet | vent arrière à # pieds
+successive approaches approved | approches successives approuvées
+no TACAN at @ | pas de TACAN à @
+no V O R at @ | pas de VOR à @
+no N D B at @ | pas de NDB à @
+cleared TACAN approach runway # | autorisé approche TACAN piste #
+cleared V O R approach runway # | autorisé approche VOR piste #
+cleared N D B approach runway # | autorisé approche NDB piste #
+cleared R NAV approach runway # | autorisé approche RNAV piste #
+channel # X-ray | canal # X-ray
+final course # | axe de finale #
+own navigation and terrain separation | navigation et séparation au relief à votre charge
+unable circling | manœuvre à vue impossible
+circling to runway # | manœuvre à vue vers la piste #
+circle to runway # | manœuvre à vue piste #
+roger, circle to runway # | reçu, manœuvre à vue piste #
+report breaking | rappelez à l'ouverture
+extended downwind approved | vent arrière prolongée approuvée
+work approved | travail approuvé
+between # feet and # feet | entre # et # pieds
+between # feet and flight level # | entre # pieds et le niveau de vol #
+between flight level # and flight level # | entre les niveaux de vol # et #
+emergency descent approved | descente d'urgence approuvée
+minimum # feet | minimum # pieds
+minimum flight level # | minimum niveau de vol #
+say requested heading | indiquez le cap demandé
+heading # approved | cap # approuvé
+deviation approved | évitement approuvé
+deviation left approved | évitement à gauche approuvé
+deviation right approved | évitement à droite approuvé
+# degrees left | # degrés à gauche
+# degrees right | # degrés à droite
+report back on course | rappelez de retour sur la route
+route direct @ | route directe @
+speed # knots approved | vitesse # nœuds approuvée
+no speed restriction | sans restriction de vitesse
+speed at your discretion | vitesse à votre discrétion
+estimated @ in # minutes | arrivée à @ estimée dans # minutes
+low level route approved | itinéraire basse altitude approuvé
+your position is # miles $ of @ | vous êtes à # milles $ de @
+airfield colour not available | couleur du terrain non disponible
+airfield colour blue | couleur du terrain bleu
+airfield colour white | couleur du terrain blanc
+airfield colour green | couleur du terrain vert
+airfield colour yellow | couleur du terrain jaune
+airfield colour amber | couleur du terrain ambre
+airfield colour red | couleur du terrain rouge
+length # meters | longueur # mètres
+airfield elevation # feet | altitude du terrain # pieds
+no braking action reported | aucun compte rendu de freinage
+no other traffic in the circuit | aucun autre trafic dans le circuit
+# aircraft in the circuit runway # | # avions dans le circuit piste #
+special V F R not required | VFR spécial non nécessaire
+no published departure | pas de départ publié
+expect radar departure | prévoyez un départ par guidage radar
+visual departure approved | départ à vue approuvé
+maintain visual reference | maintenez les références visuelles
+no clearance pending | aucune clairance en attente
+technical start-up approved | mise en route technique approuvée
+report ready to copy clearance | rappelez prêt à copier la clairance
+formation departure approved | départ en patrouille approuvé
+trail departure approved | départ en trail approuvé
+roger alpha scramble | reçu, alpha scramble
+roger tango scramble | reçu, tango scramble
+negative run-up on the runway | pas de point fixe sur la piste
+engine run-up approved | point fixe approuvé
+unable intersection departure | départ depuis l'intersection impossible
+full length runway # | longueur totale piste #
+hold overhead @ | attendez à la verticale de @
 # hostile fighters inbound to @ | # chasseurs hostiles vers @
 # hostile fighter inbound to @ | # chasseur hostile vers @
 # hostile fighters on patrol | # chasseurs hostiles en patrouille

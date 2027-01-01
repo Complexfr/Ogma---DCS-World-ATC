@@ -118,7 +118,11 @@ func (e *Engine) orbit(r *request) {
 		e.Say(r.p, "", "", "you appear to be on the ground")
 		return
 	}
-	e.Say(r.p, "", "", "orbit %s approved, report complete", geo.SideWord(e.F.PatternSide(e.Dep(r.p))))
+	side := reSide.FindString(r.q.Norm) // the side the pilot asks for, or that of the circuit
+	if side == "" {
+		side = geo.SideWord(e.F.PatternSide(e.Dep(r.p)))
+	}
+	e.Say(r.p, "", "", "orbit %s approved, report complete", side)
 }
 
 // ---- Arrival and circuit -------------------------------------------------------
@@ -169,6 +173,9 @@ func (e *Engine) initial(r *request) {
 }
 
 func (e *Engine) overheadBreak(r *request) {
+	if e.breaksToCircle(r) {
+		return
+	}
 	e.SetArr(r.p, r.q)
 	r.p.Phase = model.PhPattern
 	e.Say(r.p, "", "", "roger, report base, check gear down")
@@ -177,6 +184,9 @@ func (e *Engine) overheadBreak(r *request) {
 // circuitLeg answers a report on downwind, base or final.
 func (e *Engine) circuitLeg(r *request) {
 	p, o := r.p, r.o
+	if r.q.Intent != "final" && e.breaksToCircle(r) {
+		return
+	}
 	if p.Pad && r.air {
 		e.Vectors.PadLand(p)
 		return
@@ -233,7 +243,7 @@ func (e *Engine) goAround(r *request) {
 func (e *Engine) abortApproach(r *request) {
 	p := r.p
 	p.StopIFR(true)
-	p.Vector, p.Pending, p.Extend = false, "", false
+	p.Vector, p.Pending, p.Extend, p.CircleTo = false, "", false, ""
 	p.Phase, p.Via, p.Overhead, p.From = model.PhInbound, "", false, ""
 	e.Say(p, "", "", "roger, approach cancelled, say your intentions")
 }
