@@ -1,5 +1,11 @@
 # Ogma, changelog
 
+## 0.51.0 — 01/01/2027
+
+- New: Ogma understands the way real pilots speak better, from 40 files of radio transcripts published by the FAA: "looking for lower", "are we cleared to land", "how far is Kobuleti", "we need the fire trucks".
+- Fixed: "going down to 11000" started a distress call, and "hold short of runway 31", a mere readback, gave the line-up.
+- Fixed: losing an engine or asking about another airfield was misunderstood without the exact words.
+
 ## 0.50.0 — 01/01/2027
 
 - New: thirty more requests to ATC, taken from the documentation of IVAO France: TACAN, VOR, NDB or RNAV approaches, circling, direct route, heading, weather avoidance, special VFR, formation departures, alpha scramble, work in an area. The list is in the guide.

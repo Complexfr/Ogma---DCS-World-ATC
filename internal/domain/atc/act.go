@@ -122,6 +122,12 @@ var actions = map[string]func(*Engine, *request){
 	"intersection": (*Engine).intersection,
 	"emdescent":    (*Engine).emergencyDescent,
 
+	// As real pilots say it
+	"altreport": (*Engine).levelReport,
+	"souls":     (*Engine).souls,
+	"assist":    (*Engine).assistance,
+	"clearedq":  (*Engine).landingCheck,
+
 	// Emergencies
 	"mayday":  (*Engine).mayday,
 	"pan":     (*Engine).panPan,

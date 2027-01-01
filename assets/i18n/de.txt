@@ -2566,3 +2566,15 @@ Missionszeit
 Neu: dreißig weitere Anfragen an die Flugsicherung, aus der Dokumentation von IVAO Frankreich: TACAN-, VOR-, NDB- oder RNAV-Anflüge, Circling, Direktweg, Kurs, Ausweichen vor Wetter, Sonder-VFR, Formationsstarts, Alpha Scramble, Arbeiten in einem Gebiet. Die Liste steht im Handbuch.
 Neu: die Platzfarbe, von Blau bis Rot, je nach Sicht und Wolkenuntergrenze. „Say airfield colour“.
 Behoben: Eine Übung mit Triebwerksausfall wurde für einen echten Notfall gehalten, und bei einem Transponderausfall kam ein neuer Code.
+Gesagt wie ein echter Pilot
+Ogma wurde mit 790 Pilotenmeldungen aus den von der FAA veröffentlichten Funkmitschriften getestet. Diese Alltagswendungen funktionieren, auf Englisch und Französisch.
+Höhenmeldung
+Sinkflug erbitten
+Kurs und Entfernung zu einem anderen Platz
+Die Landefreigabe prüfen
+Wird als Notfall behandelt, auch ohne „mayday“
+Rettungskräfte zur Landung anfordern
+Personen an Bord und verbleibender Treibstoff
+Neu: Ogma versteht die Sprechweise echter Piloten besser, anhand von 40 von der FAA veröffentlichten Funkmitschriften: „looking for lower“, „are we cleared to land“, „how far is Kobuleti“, „we need the fire trucks“.
+Behoben: „going down to 11000“ löste einen Notfall aus, und „hold short of runway 31“, nur eine Wiederholung, führte zur Freigabe zum Aufrollen.
+Behoben: Ein Triebwerksausfall oder die Frage nach einem anderen Platz wurde ohne die genauen Worte falsch verstanden.

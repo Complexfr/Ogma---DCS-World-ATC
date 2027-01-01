@@ -2566,3 +2566,15 @@ DCS 没有公布的离场和进场程序，Ogma 也不知道道面的真实状�
 新增：三十种向 ATC 提出的请求，取自 IVAO 法国的文档：TACAN、VOR、NDB 或 RNAV 进近、盘旋进近、直飞、航向、绕飞天气、特殊 VFR、编队离场、alpha scramble、区域内训练。完整列表见指南。
 新增：机场颜色，从蓝到红，取决于能见度和云底高。“Say airfield colour”。
 修复：发动机故障练习曾被当成真正的紧急情况，应答机故障时曾被分配新代码。
+像真实飞行员那样说
+Ogma 用 FAA 公布的无线电通话记录中的 790 条飞行员消息做过测试。这些日常说法都能听懂，英语和法语均可。
+高度报告
+请求下降
+到另一机场的航向和距离
+确认着陆许可
+即使不说“mayday”，也按遇险处理
+请求到场时提供救援
+机上人数和剩余燃油
+新增：根据 FAA 公布的 40 份无线电通话记录，Ogma 更能听懂真实飞行员的说法：“looking for lower”、“are we cleared to land”、“how far is Kobuleti”、“we need the fire trucks”。
+修复：“going down to 11000”曾触发遇险处理；仅为复诵的“hold short of runway 31”曾得到进跑道许可。
+修复：不使用标准用语时，失去发动机或询问其他机场曾被误解。

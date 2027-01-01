@@ -1,5 +1,11 @@
 # Ogma, journal des modifications
 
+## 0.51.0 — 01/01/2027
+
+- Nouveau : Ogma comprend mieux la façon de parler des vrais pilotes, d'après 40 dossiers de transcriptions radio publiés par la FAA : « looking for lower », « are we cleared to land », « how far is Kobuleti », « we need the fire trucks ».
+- Corrigé : « going down to 11000 » déclenchait une détresse, et « hold short of runway 31 », simple collationnement, donnait l'alignement.
+- Corrigé : perdre un moteur ou demander un autre terrain était mal compris sans les mots exacts.
+
 ## 0.50.0 — 01/01/2027
 
 - Nouveau : trente demandes de plus à l'ATC, tirées de la documentation d'IVAO France : approches TACAN, VOR, NDB ou RNAV, manœuvre à vue, route directe, cap, évitement de la météo, VFR spécial, départs en patrouille, alpha scramble, travail dans une zone. La liste est dans le guide.

@@ -2566,3 +2566,15 @@ Hora de la misión
 Nuevo: treinta peticiones más al ATC, tomadas de la documentación de IVAO Francia: aproximaciones TACAN, VOR, NDB o RNAV, circuito a la vista, ruta directa, rumbo, desvío por meteorología, VFR especial, salidas en formación, alpha scramble, trabajo en una zona. La lista está en la guía.
 Nuevo: el color del aeródromo, de azul a rojo, según la visibilidad y el techo. «Say airfield colour».
 Corregido: un ejercicio de fallo de motor se tomaba por una emergencia real, y a un fallo de transpondedor se le daba un código nuevo.
+Dicho como un piloto real
+Ogma se probó con 790 mensajes de pilotos, sacados de las transcripciones de radio que publica la FAA. Estas expresiones corrientes funcionan, en inglés y en francés.
+Informe de altitud
+Pedir descender
+Rumbo y distancia a otro aeródromo
+Comprobar tu autorización de aterrizaje
+Se trata como emergencia, incluso sin «mayday»
+Pedir los servicios de emergencia a la llegada
+Personas a bordo y combustible restante
+Nuevo: Ogma entiende mejor la forma de hablar de los pilotos reales, a partir de 40 archivos de transcripciones de radio publicados por la FAA: «looking for lower», «are we cleared to land», «how far is Kobuleti», «we need the fire trucks».
+Corregido: «going down to 11000» activaba una emergencia, y «hold short of runway 31», una simple colación, daba la entrada en pista.
+Corregido: perder un motor o preguntar por otro aeródromo se entendía mal sin las palabras exactas.

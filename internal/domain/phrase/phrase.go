@@ -168,6 +168,7 @@ var RequestText = map[string]string{
 	"efato": "a simulated engine failure", "lowcircuit": "a low level circuit", "deckland": "simulated carrier landings", "rodeo": "successive approaches", "work": "to work in the area", "navapp": "an approach on a beacon", "circling": "a circling approach",
 	"extenddw": "an extended downwind", "steer": "a heading", "deviate": "a deviation", "direct": "a direct route", "speed": "a speed change", "eta": "your arrival time", "radarend": "the end of the radar service", "lowroute": "a low level route", "myposition": "your position",
 	"colour": "the airfield colour", "rwydata": "the runway length", "rwycond": "the runway condition", "timeq": "a time check", "circuitq": "the traffic in the circuit", "svfr": "special V F R", "depkind": "a departure", "clrcopy": "your clearance", "techstart": "start-up",
+	"altreport": "your altitude report", "souls": "persons on board", "assist": "emergency services", "clearedq": "cleared to land",
 	"formdep": "a formation departure", "scramble": "a scramble", "runup": "an engine run-up", "intersection": "an intersection departure", "emdescent": "an emergency descent",
 	"sight": "traffic in sight", "nocontact": "negative contact", "ifr": "instrument approach", "radiocheck": "radio check", "flightplan": "your flight plan", "unable": "unable",
 }

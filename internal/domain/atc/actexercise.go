@@ -144,7 +144,7 @@ func (e *Engine) longDownwind(r *request) {
 	e.Say(r.p, "", "", "extended downwind approved, report base")
 }
 
-var reBlock = phrase.RegexpMust(`\b(?:between|from) (.+?) (?:and|to) (.+)$`)
+var reBlock = phrase.RegexpMust(`\b(?:between|from|block) (.+?) (?:and|to) (.+)$`)
 
 // block reads two levels, "between 5000 and 10000 feet": the unit may be said only once.
 func block(n string) (lo, hi int) {
