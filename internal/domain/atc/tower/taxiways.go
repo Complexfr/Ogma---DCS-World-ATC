@@ -16,15 +16,11 @@ import (
 // name from the first instruction to the last.
 func (e *Ground) CrossName(p *model.Pilot, s *geo.Airfield) string {
 	for i := 1; i < len(p.CrossPath); i++ {
-		d1, c1 := s.Rel(s.RwyA, s.Local(e.F.Geo(p.CrossPath[i-1])))
-		d2, c2 := s.Rel(s.RwyA, s.Local(e.F.Geo(p.CrossPath[i])))
-		if c1*c2 < 0 {
-			if d := d1 + (d2-d1)*c1/(c1-c2); d < 60 && -d < s.Length+60 {
-				if -d > s.Length/2 {
-					return s.RwyB
-				}
-				return s.RwyA
+		if along, _, ok := e.F.CutBy(s, p.CrossPath[i-1], p.CrossPath[i]); ok {
+			if along > s.Length/2 {
+				return s.RwyB
 			}
+			return s.RwyA
 		}
 	}
 	return s.RwyA

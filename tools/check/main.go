@@ -129,6 +129,7 @@ func static() {
 	}
 	defer os.RemoveAll(tmp)
 	run("Ogma.exe builds", []string{"GOOS=windows", "GOARCH=amd64", "CGO_ENABLED=0"}, "build", "-trimpath", "-ldflags", "-s -w -H windowsgui", "-o", filepath.Join(tmp, "Ogma.exe"), ".")
+	run("the airfields are coherent (see the airfields skill)", nil, "run", "./tools/airfields")
 	rule("comments are in English", french())
 	shape()
 	rule("values are in assets/config, not in the code", written())

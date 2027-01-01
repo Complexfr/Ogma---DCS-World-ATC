@@ -1,0 +1,22 @@
+# What Ogma knows about the airfields. Written by: go run ./tools/airfields score -write
+#   charted    thresholds from a chart of DCS    other, rough: from elsewhere (mu 1, 2 in airfields.json)
+#   guessed    tower frequencies not found in DCS (gu)        none: no frequency at all
+#   ils, nav   runway directions with an ILS, airfields with a beacon
+#   dcs, osm   taxiway charts surveyed in DCS, from OpenStreetMap
+#   routes     runway directions with a detailed route from the parking / all of them
+#   named      routes whose holding point has a name
+
+map             airfields  charted  other  rough  guessed  none  ils  nav  dcs  osm  routes    named
+Caucase         21         21       0      0      0        0     13   9    0    0    42/42     42
+Allemagne       106        103      3      0      0        0     49   38   82   0    171/236   152
+Kola            36         35       1      0      0        2     17   9    32   0    53/76     31
+Golfe Persique  30         30       0      0      0        3     19   22   28   0    64/72     35
+Afghanistan     20         18       2      0      2        0     0    0    0    10   11/42     10
+Irak            15         7        8      0      0        1     0    0    0    12   21/38     7
+Syrie           76         76       0      0      0        2     34   32   69   3    151/198   89
+Sinaï           39         14       25     0      0        1     28   16   0    24   60/136    11
+Atlantique Sud  20         16       4      0      0        0     5    11   0    11   13/50     2
+Nevada          16         7        9      0      0        8     8    4    0    13   39/50     24
+Normandie       83         39       0      44     44       0     0    0    0    0    0/246     0
+La Manche       11         1        0      10     10       0     0    0    0    0    0/44      0
+all             473        367      52     54     56       17    173  141  211  73   625/1230  403

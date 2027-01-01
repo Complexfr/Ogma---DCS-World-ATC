@@ -112,7 +112,8 @@ func (s *shareFile) dropTexts() {
 	if s.Checks = text(s.Checks); len(radio.ParseChecks(s.Checks)) == 0 {
 		s.Checks = ""
 	}
-	if s.Procedure = text(s.Procedure); len(nlu.ParseLocal(s.Procedure)) == 0 {
+	s.Procedure = text(s.Procedure)
+	if l, _ := nlu.ParseLocal(s.Procedure); len(l) == 0 {
 		s.Procedure = ""
 	}
 }
@@ -154,7 +155,8 @@ func (s shareFile) parts() []sharePart {
 	}
 	if s.Procedure != "" {
 		var i []string
-		for _, p := range nlu.ParseLocal(s.Procedure) {
+		l, _ := nlu.ParseLocal(s.Procedure)
+		for _, p := range l {
 			i = append(i, model.PlainName(p.Field+", "+p.MapName, 80))
 		}
 		add("procedures", "Procédures locales", "", i...)

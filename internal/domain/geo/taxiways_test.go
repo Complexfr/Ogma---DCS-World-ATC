@@ -53,3 +53,43 @@ func TestCharts(t *testing.T) {
 		t.Errorf("%d runways without a route", bad)
 	}
 }
+
+// On a long segment, the runways came in the order of the data: the pilot had to hold short of
+// the second one, and nothing was said about the first.
+func TestCrossedOrder(t *testing.T) {
+	for _, c := range [][3]string{{"Sinaï", "Hatzor", "05"}, {"Syrie", "Beirut Rafic Hariri", "03"}} {
+		f := FieldNamed(c[0], c[1]).StripOf(c[2])
+		for i := range f.net.pos {
+			r := f.Route(f.net.pos[i], c[2])
+			if r == nil || r.Loose {
+				continue
+			}
+			last := -1.0
+			for _, s := range f.Crossed(r.Path) {
+				at := -1.0
+				for k := 1; k < len(r.Path) && at < 0; k++ {
+					if _, part, ok := f.CutBy(s, r.Path[k-1], r.Path[k]); ok {
+						at = float64(k) + part
+					}
+				}
+				if at < last {
+					t.Fatalf("%s %s: runway %s comes too late", c[1], c[2], s.RwyA)
+				}
+				last = at
+			}
+		}
+	}
+}
+
+// A route that bends exactly on a centreline crosses the runway.
+func TestCrossedOnCentreline(t *testing.T) {
+	f := Batumi
+	on := Vec{} // the threshold, exactly on the centreline
+	side := DirVec(f.Course + 90).Mul(200)
+	if l := f.Crossed([]Vec{on.Add(side), on, on.Sub(side)}); len(l) != 1 {
+		t.Errorf("%d crossings", len(l))
+	}
+	if l := f.Crossed([]Vec{on.Add(side), on.Add(side.Mul(0.5))}); len(l) != 0 {
+		t.Errorf("%d crossings beside the runway", len(l))
+	}
+}

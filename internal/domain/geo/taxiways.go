@@ -1,49 +1,13 @@
 package geo
 
 import (
-	"bytes"
-	"compress/gzip"
-	"encoding/json"
 	"math"
 	"regexp"
+	"slices"
+	"sort"
 
-	"ogma/assets"
 	"ogma/internal/config"
 )
-
-// chart is an airfield's chart, in metres around O.
-type chart struct {
-	M, N string
-	O    [2]float64
-	P    []float64 // nodes: x, y
-	V    []string  // taxiway names; the first is empty
-	E    []int     // segments: node, node, name
-	H    [][4]any  // holding points: taxiway, x, y, runway
-	osm  bool
-}
-
-func readCharts(b []byte) (l []*chart) {
-	z, err := gzip.NewReader(bytes.NewReader(b))
-	if err != nil {
-		panic(err)
-	}
-	if err := json.NewDecoder(z).Decode(&l); err != nil {
-		panic(err)
-	}
-	return
-}
-
-var charts = func() map[string]*chart {
-	m := map[string]*chart{}
-	for _, c := range readCharts(assets.TaxiwaysOSM) {
-		c.osm = true
-		m[c.M+"|"+c.N] = c
-	}
-	for _, c := range readCharts(assets.Taxiways) { // a survey made in DCS takes precedence
-		m[c.M+"|"+c.N] = c
-	}
-	return m
-}()
 
 // Stop is a holding point marked by a sign in DCS.
 type Stop struct {
@@ -66,41 +30,50 @@ func (a *Airfield) useChart(strips []*Airfield) {
 	if !c.osm {
 		a.Half = 30 // the thresholds come from DCS
 	}
-	b := &Airfield{Lat: c.O[0], Lon: c.O[1]}
+	b := &Airfield{Lat: c.Origin[0], Lon: c.Origin[1]}
 	at := func(x, y float64) Vec { return a.Local(b.Geo(Vec{x, y})) }
+	a.net = a.chartNet(c, strips, at)
+	a.stops = nil
+	for _, h := range c.Holds {
+		if p := at(h[1].(float64), h[2].(float64)); a.owns(p, strips) {
+			a.stops = append(a.stops, Stop{h[0].(string), p})
+		}
+	}
+	a.defaultHolds()
+}
+
+// chartNet reads the taxiways of a chart; at gives a position in this runway's frame.
+func (a *Airfield) chartNet(c *Chart, strips []*Airfield, at func(x, y float64) Vec) *taxiNet {
 	n := &taxiNet{chart: true, side: func(p Vec) float64 { _, c := a.Rel(a.RwyA, p); return c }}
-	for i := 0; i+1 < len(c.P); i += 2 {
-		p := at(c.P[i], c.P[i+1])
+	for i := 0; i+1 < len(c.Nodes); i += 2 {
+		p := at(c.Nodes[i], c.Nodes[i+1])
 		n.pos, n.adj = append(n.pos, p), append(n.adj, nil)
 		n.entry = append(n.entry, a.inBand(p))
-		x := false
-		for _, s := range strips {
-			x = x || s != a && s.inBand(s.Local(a.Geo(p)))
-		}
-		n.other = append(n.other, x)
+		n.other = append(n.other, slices.ContainsFunc(strips, func(s *Airfield) bool { return s != a && s.inBand(s.Local(a.Geo(p))) }))
 	}
-	for i := 0; i+2 < len(c.E); i += 3 {
-		f, t, s := c.E[i], c.E[i+1], c.V[c.E[i+2]]
+	for i := 0; i+2 < len(c.Edges); i += 3 {
+		f, t, s := c.Edges[i], c.Edges[i+1], c.Names[c.Edges[i+2]]
 		l := n.pos[f].Sub(n.pos[t]).Len()
 		n.adj[f] = append(n.adj[f], edge{t, l, s})
 		n.adj[t] = append(n.adj[t], edge{f, l, s})
 	}
-	a.net, a.stops = n, nil
-	for _, h := range c.H {
-		p := at(h[1].(float64), h[2].(float64))
-		// The sign belongs to the nearest runway.
-		mine, best := false, 250.0
-		for _, s := range strips {
-			d, x := s.Rel(s.RwyA, s.Local(a.Geo(p)))
-			if x = math.Abs(x); x < best && d < 150 && -d < s.Length+150 {
-				mine, best = s == a, x
-			}
-		}
-		if mine && best > config.Taxi.AxisBand {
-			a.stops = append(a.stops, Stop{h[0].(string), p})
+	return n
+}
+
+// owns tells whether the sign of a holding point is for this runway: the nearest one.
+func (a *Airfield) owns(p Vec, strips []*Airfield) bool {
+	mine, best := false, 250.0
+	for _, s := range strips {
+		d, x := s.Rel(s.RwyA, s.Local(a.Geo(p)))
+		if x = math.Abs(x); x < best && d < 150 && -d < s.Length+150 {
+			mine, best = s == a, x
 		}
 	}
-	// Default holding point of each threshold: the nearest to the threshold, on the parking side.
+	return mine && best > config.Taxi.AxisBand
+}
+
+// defaultHolds gives each threshold its nearest holding point, on the parking side.
+func (a *Airfield) defaultHolds() {
 	_, side := a.Rel(a.RwyA, a.Parking)
 	for i, rwy := range []string{a.RwyA, a.RwyB} {
 		best := 700.0
@@ -175,17 +148,35 @@ func (a *Airfield) backOff(r *TaxiRoute, rwy string) {
 	r.Pos = r.Path[len(r.Path)-1]
 }
 
-// Crossed returns the runways a route crosses, in order.
+// CutBy tells where a segment of a route, in this runway's frame, cuts the centreline of
+// runway s: along is the distance from the threshold of its runway A, part the position on the
+// segment, from 0 to 1. A point on the centreline counts as on its right: a route that bends
+// exactly there is still seen.
+func (a *Airfield) CutBy(s *Airfield, p, q Vec) (along, part float64, ok bool) {
+	d1, c1 := s.Rel(s.RwyA, s.Local(a.Geo(p)))
+	d2, c2 := s.Rel(s.RwyA, s.Local(a.Geo(q)))
+	if (c1 >= 0) == (c2 >= 0) {
+		return 0, 0, false
+	}
+	part = c1 / (c1 - c2)
+	along = -(d1 + (d2-d1)*part)
+	return along, part, along > -60 && along < s.Length+60
+}
+
+// Crossed returns the runways a route crosses, in the order the aircraft meets them, even when
+// one segment crosses several.
 func (a *Airfield) Crossed(path []Vec) (l []*Airfield) {
 	for i := 1; i < len(path); i++ {
+		at := map[*Airfield]float64{}
+		var cut []*Airfield
 		for _, s := range a.Strips {
-			p, q := s.Local(a.Geo(path[i-1])), s.Local(a.Geo(path[i]))
-			d1, c1 := s.Rel(s.RwyA, p)
-			d2, c2 := s.Rel(s.RwyA, q)
-			if c1*c2 >= 0 || len(l) > 0 && l[len(l)-1] == s {
-				continue
+			if _, part, ok := a.CutBy(s, path[i-1], path[i]); ok {
+				at[s], cut = part, append(cut, s)
 			}
-			if d := d1 + (d2-d1)*c1/(c1-c2); d < 60 && -d < s.Length+60 {
+		}
+		sort.SliceStable(cut, func(i, j int) bool { return at[cut[i]] < at[cut[j]] })
+		for _, s := range cut {
+			if len(l) == 0 || l[len(l)-1] != s {
 				l = append(l, s)
 			}
 		}

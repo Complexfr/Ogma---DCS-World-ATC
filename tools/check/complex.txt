@@ -86,10 +86,8 @@
 18 internal/domain/atc/tower Wing.tanker
 17 internal/domain/geo Airfield.Runway
 22 internal/domain/geo Airfield.route
-19 internal/domain/geo Airfield.useChart
 21 internal/domain/geo buildNet
 17 internal/domain/geo taxiNet.paths
-24 internal/domain/nlu ParseLocal
 16 internal/domain/nlu Phonemize
 19 internal/domain/nlu arpaToIPA
 18 internal/domain/nlu closest

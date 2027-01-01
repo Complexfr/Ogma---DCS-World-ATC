@@ -142,6 +142,12 @@ var (
 		AtHold       float64 `unit:"m"`
 		AwayFromHold float64 `unit:"m"`
 	}
+	Procedures struct {
+		CircuitLow  int     `unit:"ft"`
+		CircuitHigh int     `unit:"ft"`
+		TailMax     float64 `unit:"kt"`
+		PointFar    float64 `unit:"m"`
+	}
 	Slots struct {
 		AskStartup  time.Duration
 		Late        time.Duration
@@ -760,6 +766,7 @@ func groups() map[string]any {
 		"circuit":     &Circuit,
 		"runway":      &Runway,
 		"taxi":        &Taxi,
+		"procedures":  &Procedures,
 		"slots":       &Slots,
 		"spacing":     &Spacing,
 		"vectors":     &Vectors,

@@ -9,7 +9,8 @@
 # dep NAME = ways to say it | runway direction | instructions
 # rec NAME = ways to say it | runway direction | point to report | instructions
 #
-# The instructions are spoken as written, in English.
+# The instructions are spoken as written, in English. A line that Ogma cannot use is
+# refused: its log says which one, and why.
 
 [Nevada | Nellis]
 # Public sources: Nellis instruction AFBI 11-250 (2022) and sheets from the virtual
