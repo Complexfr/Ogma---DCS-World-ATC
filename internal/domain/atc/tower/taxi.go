@@ -48,7 +48,7 @@ func (e *Ground) ParkRoute(p *model.Pilot) string {
 	if p.Stand != nil {
 		to = *p.Stand
 	}
-	p.Cross = nil
+	p.Hold, p.Cross = nil, nil // the holding point of the departure no longer counts
 	r := e.F.RouteTo(o.Pos, to)
 	if r == nil {
 		return ""
@@ -97,7 +97,12 @@ func (e *Ground) Direct(p *model.Pilot) {
 		e.Say(p, "", "", "%s is %d metres away, heading %s", goal, phrase.Round(v.Len(), 50), e.Mag(v.Hdg()))
 		return
 	}
-	e.Say(p, "", "", "%s", e.stepText(o, r, goal))
+	if goal == "parking" {
+		p.Hold = nil
+	} else {
+		p.Hold, p.HoldRwy = r, e.Dep(p)
+	}
+	e.Say(p, "", "", "%s%s", e.stepText(o, r, goal), e.reroute(p, o, r))
 }
 
 // stepText describes the next manoeuvre of a ground route.
@@ -170,6 +175,6 @@ func (e *Ground) Strayed(p *model.Pilot, o *traffic.Track) {
 	}
 	if r := e.F.Route(o.Pos, p.Rwy); r != nil && !r.Loose {
 		p.Hold = r
-		e.Say(p, "taxi", p.Rwy, "you are off your taxi route, %s", e.stepText(o, r, "holding point runway "+p.Rwy))
+		e.Say(p, "taxi", p.Rwy, "you are off your taxi route, %s%s", e.stepText(o, r, "holding point runway "+p.Rwy), e.reroute(p, o, r))
 	}
 }

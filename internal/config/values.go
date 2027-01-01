@@ -141,6 +141,17 @@ var (
 		CrossDetour  float64 `unit:"m"`
 		AtHold       float64 `unit:"m"`
 		AwayFromHold float64 `unit:"m"`
+		RunwayHalf   float64 `unit:"m"`
+		RunwayLeft   float64 `unit:"m"`
+		CrossNear    float64 `unit:"m"`
+	}
+	Procedures struct {
+		CircuitLow  int     `unit:"ft"`
+		CircuitHigh int     `unit:"ft"`
+		TailMax     float64 `unit:"kt"`
+		PointFar    float64 `unit:"m"`
+		Most        int
+		Ways        int
 	}
 	Slots struct {
 		AskStartup  time.Duration
@@ -760,6 +771,7 @@ func groups() map[string]any {
 		"circuit":     &Circuit,
 		"runway":      &Runway,
 		"taxi":        &Taxi,
+		"procedures":  &Procedures,
 		"slots":       &Slots,
 		"spacing":     &Spacing,
 		"vectors":     &Vectors,

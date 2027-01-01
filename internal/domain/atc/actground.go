@@ -78,7 +78,7 @@ func (e *Engine) crossRunway(r *request) {
 		return
 	}
 	rw := r.q.Runway
-	if e.Ground.AskCross(p, rw) {
+	if e.Ground.AskCross(p, rw, r.q.Request) {
 		return
 	}
 	if rw == "" {

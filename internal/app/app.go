@@ -3,6 +3,7 @@ package app
 import (
 	"encoding/json"
 	"io"
+	"log"
 	"net"
 	"net/http"
 	"os"
@@ -155,7 +156,9 @@ func emptyApp() *App {
 func newApp(dir string) *App {
 	store.MigrateData(dir)
 	if b, err := os.ReadFile(filepath.Join(dir, "procedures.txt")); err == nil { // added by the pilot
-		nlu.UseLocal(string(b))
+		for _, x := range nlu.UseLocal(string(b)) {
+			log.Print("procedures.txt: ", x)
+		}
 	}
 	a := emptyApp()
 	a.Dir, a.E, a.Sim = dir, atc.New(geo.Batumi), sim.New(geo.Batumi)

@@ -15,6 +15,10 @@ import (
 
 // Damaged messages from DCS, SRS and the window must not break anything.
 func TestGarbageInput(t *testing.T) {
+	// TestOverlayLua runs at the same time in another process, and listens on the real port.
+	send := dcs.ToOverlay
+	dcs.ToOverlay = func(string) {}
+	defer func() { dcs.ToOverlay = send }()
 	a := newApp(t.TempDir())
 	a.Cfg.Source = "dcs"
 	r := rand.New(rand.NewSource(1))

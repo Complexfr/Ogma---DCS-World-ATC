@@ -13,6 +13,7 @@ go run ./tools/check          # formatting, go.mod, vet, Windows build, layers, 
 go run ./tools/check test     # full test suite, in parallel shards
 go run ./tools/check race     # race detector, without the long flights
 go run ./tools/check fuzz     # random data sent to what reads the network, 20 s per target
+go run ./tools/airfields      # the airfields and their charts (part of check)
 go test -run '^TestName$' ./internal/domain/atc   # one test
 ```
 
@@ -128,7 +129,7 @@ main.go ──> internal/app ──> internal/adapter/* ──> internal/domain/
 | What ATC says, in French | `domain/french`, `assets/french*.txt`; spoken by `adapter/voice/frenchvoice.go` |
 | IFR, en-route, flight plans | `domain/atc/civil`, `domain/atc/flightdata` |
 | Weather, ATIS, frequencies, radio range | `domain/atc/desk` |
-| Airfields, terrain | `domain/geo` |
+| Airfields, taxiways, terrain | `assets/airfields.json`, `assets/taxiways*.json.gz`, `domain/geo`; checked by `tools/airfields` |
 | Military: AWACS, range, strike; carrier | `domain/atc/tactical`; `domain/atc/carrier` |
 | Instructor, life on the radio | `domain/atc/coach`; `domain/atc/ambiance` |
 | DCS link (UDP 47811 in, 47812 out) | `adapter/dcs`, `app/link`, `app/web/panel.go`, `core/subtitles.go`, `assets/Ogma*.lua` |
@@ -142,7 +143,7 @@ main.go ──> internal/app ──> internal/adapter/* ──> internal/domain/
 | Data folder names, old and new | `adapter/store/migrate.go` |
 | Pages | `assets/*.html`, translated by `core/language.go` and `assets/i18n.js` |
 
-Except the first two lines, places are under `internal/`; `core` is `internal/app/core`.
+Except `main.go`, `assets/` and `tools/`, places are under `internal/`; `core` is `internal/app/core`.
 
 ## Skills
 
@@ -150,6 +151,7 @@ Step-by-step guides for recurring tasks. Read the file when the task matches:
 
 - `.agents/skills/verify/SKILL.md`: check a change and report honestly.
 - `.agents/skills/translations/SKILL.md`: add or change a text of the window.
+- `.agents/skills/airfields/SKILL.md`: correct, add or update an airfield; sources of the data.
 - `.agents/skills/dcs-link/SKILL.md`: change the exchange with DCS (Lua and UDP).
 - `.agents/skills/release/SKILL.md`: prepare a version.
 

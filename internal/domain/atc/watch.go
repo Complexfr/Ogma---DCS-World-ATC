@@ -161,7 +161,7 @@ func (e *Engine) watchTaxi(s *sighting) {
 		p.Phase, p.Pending = model.PhDep, ""
 		return
 	}
-	if s.onRwy && o.GS > 2 && e.Once(p, "incursion", config.Runway.IncursionEvery) {
+	if s.onRwy && !e.Ground.Across(p) && o.GS > 2 && e.Once(p, "incursion", config.Runway.IncursionEvery) {
 		p.Phase = model.PhLineup
 		if why, _ := e.Runway.TakeoffBlock(p, p.Rwy); why != "" {
 			e.Say(p, "", "", "you have entered the runway without clearance, vacate immediately, traffic %s", why)
