@@ -3,9 +3,11 @@ package desktop
 import (
 	"errors"
 	"io"
+	"log"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 	"unsafe"
@@ -162,25 +164,63 @@ func ApplyUpdate(upd string, sure func(string) bool) error {
 
 // swap puts upd in the place of cur, kept as old: Windows allows renaming a running program.
 // upd first takes a name that nothing else writes, so that what sure checks is what is
-// installed. After a failure, both files are back.
+// installed. After a failure the files go back; what cannot is said, and put back by
+// RestoreUpdate at the next start.
 func swap(cur, old, upd string, sure func(string) bool) error {
-	next := cur + ".ogma-next"
+	next := freeName(cur + staged)
 	if err := os.Rename(upd, next); err != nil {
 		return err
 	}
 	if !sure(next) {
-		os.Rename(next, upd)
-		return errors.New("fichier non conforme, rien n'a été installé")
+		return errors.Join(errors.New("fichier non conforme, rien n'a été installé"), putBack(next, upd))
 	}
 	os.Remove(old)
 	if err := os.Rename(cur, old); err != nil {
-		os.Rename(next, upd)
-		return err
+		return errors.Join(err, putBack(next, upd))
 	}
 	if err := os.Rename(next, cur); err != nil {
-		os.Rename(old, cur)
-		os.Rename(next, upd)
+		return errors.Join(err, putBack(old, cur), putBack(next, upd))
+	}
+	return nil
+}
+
+// staged ends the name of an update being installed, before a number.
+const staged = ".ogma-next"
+
+// freeName adds the first number that gives a name not in use.
+func freeName(f string) string {
+	for i := 1; ; i++ {
+		if n := f + strconv.Itoa(i); !store.Exists(n) {
+			return n
+		}
+	}
+}
+
+// putBack renames a file without ever replacing another one.
+func putBack(from, to string) error {
+	if store.Exists(to) {
+		return &os.LinkError{Op: "rename", Old: from, New: to, Err: os.ErrExist}
+	}
+	return os.Rename(from, to)
+}
+
+// RestoreUpdate gives its name back to an update whose installation was cut short, by a power
+// cut or an antivirus. If another update is there, it waits for its turn.
+func RestoreUpdate() {
+	if err := restore(updatePath()); err != nil {
+		log.Print("update: ", err)
+	}
+}
+
+func restore(cur, upd string) error {
+	l, err := os.ReadDir(filepath.Dir(cur))
+	if err != nil {
 		return err
+	}
+	for _, e := range l {
+		if strings.HasPrefix(e.Name(), filepath.Base(cur)+staged) && !store.Exists(upd) {
+			return putBack(filepath.Join(filepath.Dir(cur), e.Name()), upd)
+		}
 	}
 	return nil
 }

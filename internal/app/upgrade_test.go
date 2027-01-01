@@ -24,8 +24,10 @@ func TestUpgradeClosed(t *testing.T) {
 	if dst == "" {
 		t.Skip("updates are for Windows only")
 	}
-	if store.Exists(dst) {
-		t.Fatalf("%s already exists: run the test from another folder", dst)
+	for _, f := range []string{dst, dst + ".part"} { // both are written, then deleted
+		if store.Exists(f) {
+			t.Fatalf("%s already exists: run the test from another folder", f)
+		}
 	}
 	exe := "MZ" + strings.Repeat("x", 2<<20)
 	h := sha256.Sum256([]byte(exe))

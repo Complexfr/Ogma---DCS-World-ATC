@@ -52,6 +52,7 @@ func Main(version, news string) {
 		desktop.FatalBox("Le port local 47810 est déjà utilisé par un autre programme.")
 		return
 	}
+	desktop.RestoreUpdate()
 	// Update downloaded, then Ogma closed before installing it.
 	if file := update.Waiting(*dir); file != "" && !*after {
 		l.Close()
