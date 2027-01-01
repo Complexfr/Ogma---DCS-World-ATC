@@ -63,7 +63,7 @@ func TestReadbackSilence(t *testing.T) {
 func TestPressure(t *testing.T) {
 	for typ, want := range map[string]string{
 		"F-16C_50": "altimeter 29.92, QNH 1013, ", "FA-18C_hornet": "altimeter 29.92, QNH 1013, ", "A-10C_2": "altimeter 29.92, QNH 1013, ",
-		"M-2000C": "QNH 1013, altimeter 29.92, ", "MiG-21Bis": "QNH 1013, 760 millimeters, ", "": "QNH 1013, altimeter 29.92, ",
+		"M-2000C": "QNH 1013, altimeter 29.92, ", "MiG-21Bis": "QNH 1013, 760 millimeters, ", "L-39C": "QNH 1013, 760 millimeters, ", "JF-17": "altimeter 29.92, QNH 1013, ", "": "QNH 1013, altimeter 29.92, ",
 	} {
 		r := simkit.NewRig(t, "parking")
 		r.E.QNH, r.E.Tr.Own.Type = 1013.2, typ

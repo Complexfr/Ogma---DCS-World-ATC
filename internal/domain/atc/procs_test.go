@@ -25,6 +25,20 @@ func TestHungOrdnance(t *testing.T) {
 	r.Want("taxi to parking")
 }
 
+// A pilot who does not say which approach they want gets the one their cockpit can fly.
+func TestApproachOfAircraft(t *testing.T) {
+	for typ, want := range map[string]string{"F-4E-45MC": model.AppILS, "JF-17": model.AppILS, "UH-1H": model.AppILS, "F-5E-3": model.AppRadar, "F-100D": model.AppRadar} {
+		r := simkit.NewRig(t, "inbound")
+		r.S.Own.Typ = typ
+		r.P.Rwy = "13"
+		r.Run(1)
+		r.Hear("Batumi Approach, Colt 1-1, request IFR approach")
+		if r.P.IFR.App != want {
+			t.Errorf("%s: %q, want %q: %s", typ, r.P.IFR.App, want, r.Last)
+		}
+	}
+}
+
 func TestCable(t *testing.T) {
 	r := simkit.NewRig(t, "inbound")
 	r.S.Own.Typ = "FA-18C_hornet"

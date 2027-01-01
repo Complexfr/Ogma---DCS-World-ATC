@@ -11,6 +11,15 @@ import (
 const srsCfg = "[Client Settings]\r\nRadioSwitchIsPTT=True\r\n\r\n[Switch1]\r\nname=\"Throttle - HOTAS Warthog\"\r\nbutton=3\r\nvalue=1\r\nguid=48bf0f30-b902-11f1-8005-444553540000\r\n\r\n" +
 	"[Switch2]\r\nname=Throttle - HOTAS Warthog\r\nbutton=4\r\nvalue=1\r\nguid=48bf0f30-b902-11f1-8005-444553540000\r\n"
 
+// The names follow the devices of DCS (Mi-24P/Cockpit/Scripts/devices.lua): 50 is the JADRO and
+// 51 the R-828, which were exchanged.
+func TestHindRadios(t *testing.T) {
+	l := CockpitRadios("Mi-24P", [][]float64{{49, 127.5e6, 1}, {50, 8e6, 1}, {51, 30e6, 1}, {52, 243e6, 1}})
+	if len(l) != 4 || l[1].Name != "R-828" || l[1].MHz != 30 || l[2].Name != "JADRO" || l[2].MHz != 8 {
+		t.Errorf("%+v", l)
+	}
+}
+
 func TestSRSKeys(t *testing.T) {
 	d := t.TempDir()
 	w := func(n, s string) { os.WriteFile(filepath.Join(d, n), []byte(s), 0o644) }
