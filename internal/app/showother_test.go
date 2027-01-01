@@ -3,55 +3,73 @@ package app
 import (
 	"net"
 	"net/http"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"ogma/internal/config"
 )
 
-// Ogma is started twice while it installs an update: the port is held but nobody answers, then
-// it is free, then the new version answers. The second one waits for it instead of saying that
-// another program uses the port.
+// A second Ogma insists while the first one holds the port without answering, because it may be
+// installing an update. It stops at the first answer, and after a while if there is none.
 func TestShowOther(t *testing.T) {
-	old, err := net.Listen("tcp4", "127.0.0.1:0")
+	defer func(a, b time.Duration) { config.Window.OtherFor, config.Window.StartRetry = a, b }(config.Window.OtherFor, config.Window.StartRetry)
+	config.Window.StartRetry = 10 * time.Millisecond
+	for _, x := range []struct {
+		name   string
+		mute   int // connections closed without an answer, as by an Ogma that gives its place
+		status int
+		want   bool
+	}{
+		{"Ogma", 0, http.StatusOK, true},
+		{"Ogma after an update", 3, http.StatusOK, true},
+		{"another program", 0, http.StatusNotFound, false},
+		{"another program, after a while", 2, http.StatusNotFound, false},
+		{"another program that redirects", 0, http.StatusFound, false},
+	} {
+		t.Run(x.name, func(t *testing.T) {
+			l, err := net.Listen("tcp4", "127.0.0.1:0")
+			if err != nil {
+				t.Fatal(err)
+			}
+			var asked, other atomic.Int32
+			s := http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.Method != "POST" || r.URL.Path != "/api/cmd" {
+					other.Add(1)
+					return
+				}
+				asked.Add(1)
+				w.Header().Set("Location", "/")
+				w.WriteHeader(x.status)
+			})}
+			defer s.Close()
+			go func() {
+				for range x.mute {
+					if c, err := l.Accept(); err == nil {
+						c.Close()
+					}
+				}
+				s.Serve(l)
+			}()
+			if showOther("http://"+l.Addr().String()+"/") != x.want {
+				t.Error("wrong answer")
+			}
+			if asked.Load() != 1 || other.Load() != 0 {
+				t.Errorf("%d requests answered, %d others, instead of one", asked.Load(), other.Load())
+			}
+		})
+	}
+	l, err := net.Listen("tcp4", "127.0.0.1:0") // takes connections, never answers
 	if err != nil {
 		t.Fatal(err)
 	}
-	addr, status := old.Addr().String(), http.StatusOK
-	asked := make(chan string, 1)
-	s := http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		asked <- r.Method + " " + r.URL.Path
-		w.WriteHeader(status)
-	})}
-	defer s.Close()
-	failed := make(chan error, 1)
-	go func() {
-		time.Sleep(300 * time.Millisecond)
-		old.Close()
-		time.Sleep(300 * time.Millisecond)
-		l, err := net.Listen("tcp4", addr)
-		if failed <- err; err == nil {
-			s.Serve(l)
-		}
-	}()
-	shown := showOther("http://" + addr + "/")
-	if err := <-failed; err != nil {
-		t.Skip("the port was taken by another program: ", err)
+	defer l.Close()
+	config.Window.OtherFor = 200 * time.Millisecond
+	start := time.Now()
+	if showOther("http://" + l.Addr().String() + "/") {
+		t.Error("a silent program taken for Ogma")
 	}
-	if !shown {
-		t.Fatal("the new version was not waited for")
-	}
-	if x := <-asked; x != "POST /api/cmd" {
-		t.Error(x)
-	}
-	status = http.StatusNotFound
-	if showOther("http://" + addr + "/") {
-		t.Error("another program taken for Ogma")
-	}
-	s.Close()
-	defer func(d time.Duration) { config.Window.OtherFor = d }(config.Window.OtherFor)
-	config.Window.OtherFor = 0
-	if showOther("http://" + addr + "/") {
-		t.Error("nobody taken for Ogma")
+	if d := time.Since(start); d > config.Window.Other/2 {
+		t.Errorf("gave up after %v instead of %v", d, config.Window.OtherFor)
 	}
 }

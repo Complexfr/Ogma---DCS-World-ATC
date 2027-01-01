@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"flag"
 	"io"
 	"log"
@@ -83,15 +84,24 @@ func Main(version, news string) {
 // showOther asks the Ogma that holds the port to show its window. It insists for a while: one
 // that starts, or installs an update, holds the port before it can answer.
 func showOther(url string) bool {
-	c := http.Client{Timeout: config.Window.Other}
-	for end := time.Now().Add(config.Window.OtherFor); ; time.Sleep(config.Window.StartRetry) {
-		r, err := c.Post(url+"api/cmd", "application/json", strings.NewReader(`{"cmd":"show"}`))
-		if err == nil {
+	ctx, stop := context.WithTimeout(context.Background(), config.Window.OtherFor)
+	defer stop()
+	// Ogma never redirects: another program that does is not followed.
+	c := http.Client{Timeout: config.Window.Other, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	for {
+		q, err := http.NewRequestWithContext(ctx, "POST", url+"api/cmd", strings.NewReader(`{"cmd":"show"}`))
+		if err != nil {
+			return false
+		}
+		q.Header.Set("Content-Type", "application/json")
+		if r, err := c.Do(q); err == nil {
 			r.Body.Close()
 			return r.StatusCode == http.StatusOK
 		}
-		if time.Now().After(end) {
+		select {
+		case <-ctx.Done():
 			return false
+		case <-time.After(config.Window.StartRetry):
 		}
 	}
 }
