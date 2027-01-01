@@ -33,6 +33,7 @@ Versión 0.49.2 · Windows 10 u 11, 64 bits · [Novedades (en inglés)](CHANGELO
 - Cambio de zona anunciado antes de salir, con la siguiente estación y su frecuencia.
 - Servicio de información de vuelo (FIS): sin órdenes, otro avión solo se anuncia si te estorba o cuando lo pides.
 - Frecuencia de autoinformación militar por país, entre pilotos, sin controlador.
+- Lista de las frecuencias de todo el mapa: controles civiles y militares, información de vuelo y autoinformación de cada país.
 - Editor de zonas en un mapa: nombre, frecuencias, altitudes y tipo civil, militar, información de vuelo o prohibida.
 - Slots de salida y llegada cuando varios jugadores usan el mismo aeródromo.
 - Multitripulación: los jugadores del mismo avión forman un solo vuelo y cada uno puede hablar con el ATC. En los modos Compartido y Entre amigos.

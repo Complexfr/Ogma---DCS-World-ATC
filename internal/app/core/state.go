@@ -281,12 +281,6 @@ func FieldView(e *atc.Engine, f *geo.Airfield, p *model.Pilot) map[string]any {
 	if z := geo.ZoneOf[f]; !z.Old {
 		freqs = append(freqs, map[string]any{"svc": station.Civil, "l": z.FreqC, "n": z.Civil}, map[string]any{"svc": station.Military, "l": e.ZoneFreqs(z, station.Military), "n": z.Military}, map[string]any{"svc": station.Info, "l": z.FreqI, "n": z.Info})
 	}
-	autos := []map[string]any{}
-	for _, z := range geo.Zones {
-		if z.Map == f.Map {
-			autos = append(autos, map[string]any{"n": z.Name, "l": z.FreqA, "here": z == geo.ZoneOf[f]})
-		}
-	}
 	freqs = append(freqs, map[string]any{"svc": station.Auto, "l": geo.ZoneOf[f].FreqA})
 	for _, s := range geo.Sectors() {
 		if s.Map == f.Map && s.Zone != nil {
@@ -298,7 +292,41 @@ func FieldView(e *atc.Engine, f *geo.Airfield, p *model.Pilot) map[string]any {
 			freqs = append(freqs, map[string]any{"svc": svc, "l": e.StationFreqs(svc), "n": e.SideName(svc)})
 		}
 	}
-	return map[string]any{"map": f.Map, "name": f.Name, "nav": f.NavText(), "freqs": freqs, "autos": autos, "elev": f.ElevFt, "rwys": f.RunwayNames(), "rwy": [2]float64{end.X, end.Y}, "ils": arr, "points": pts}
+	return map[string]any{"map": f.Map, "name": f.Name, "nav": f.NavText(), "freqs": freqs, "route": routeView(e, f), "elev": f.ElevFt, "rwys": f.RunwayNames(), "rwy": [2]float64{end.X, end.Y}, "ils": arr, "points": pts}
+}
+
+// routeView lists the frequencies that are common to the whole map: the controls, the flight information and
+// the self-announce of each country, the one of the airfield first, then the zones of the player.
+func routeView(e *atc.Engine, f *geo.Airfield) []map[string]any {
+	home := geo.ZoneOf[f]
+	here, far := []map[string]any{}, []map[string]any{}
+	for _, z := range geo.Zones {
+		if z.Map != f.Map {
+			continue
+		}
+		v := []map[string]any{}
+		if !z.Old {
+			for _, svc := range []string{station.Civil, station.Info, station.Military} {
+				v = append(v, map[string]any{"svc": svc, "n": z.Station(svc), "l": e.ZoneFreqs(z, svc)})
+			}
+		}
+		v = append(v, map[string]any{"svc": station.Auto, "l": z.FreqA})
+		if c := (map[string]any{"land": z.Name, "here": z == home, "l": v}); z == home {
+			here = append(here, c)
+		} else {
+			far = append(far, c)
+		}
+	}
+	mine := []map[string]any{}
+	for _, s := range geo.Sectors() {
+		if s.Map == f.Map && s.Zone != nil {
+			mine = append(mine, map[string]any{"svc": s.Kind, "n": s.Zone.Station(s.Kind), "l": s.Freqs})
+		}
+	}
+	if len(mine) > 0 {
+		far = append(far, map[string]any{"land": "", "here": false, "l": mine})
+	}
+	return append(here, far...)
 }
 
 // Under runs f under the lock, and releases it even if f panics: net/http recovers

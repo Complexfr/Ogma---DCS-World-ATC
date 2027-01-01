@@ -33,6 +33,7 @@ Version 0.49.2 · Windows 10 or 11, 64-bit · [Changelog](CHANGELOG.md)
 - Change of zone announced before you leave it, with the next station and its frequency.
 - Flight information service (FIS): no orders, other aircraft announced only if they are in the way, or when you ask.
 - Military self-announce frequency for each country, between pilots, without a controller.
+- List of the frequencies of the whole map: civil and military controls, flight information and self-announce of each country.
 - Zone editor on a map: name, frequencies, altitudes, and civil, military, flight information or no-fly.
 - Departure and arrival slots when several players use the same airfield.
 - Multicrew: players in the same aircraft form a single flight, and each can talk to ATC. In Shared and Friends only modes.

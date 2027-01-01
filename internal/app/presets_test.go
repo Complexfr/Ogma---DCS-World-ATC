@@ -4,11 +4,13 @@ import (
 	"archive/zip"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
 	"ogma/internal/adapter/dcs"
 	"ogma/internal/app/multi"
+	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/station"
 	"ogma/internal/domain/traffic"
@@ -83,5 +85,25 @@ func TestPresetApp(t *testing.T) {
 	a.Channels.StalePresets(time.Now().Add(time.Minute))
 	if a.E.Presets != nil {
 		t.Error("mission over, channels kept")
+	}
+}
+
+// The self-announce and the flight information are in the presets of the missions made by Ogma: a
+// channel that already has a use is given to nobody, or a carrier answers the pilots.
+func TestPresetAlreadyUsed(t *testing.T) {
+	r := simkit.NewRig(t, "far")
+	z := geo.ZoneOf[r.E.F]
+	r.E.Presets = &desk.PresetBook{Type: r.E.Tr.Own.Type, Own: [][]float64{{z.FreqA[0], z.FreqI[1], z.FreqC[1], 252.4, 271, 285, 268, 281}}}
+	r.E.DealChannels()
+	if r.E.Presets.Side[station.Awacs] == 0 {
+		t.Fatal("no channel allocated")
+	}
+	for _, f := range []float64{z.FreqA[0], z.FreqI[1], z.FreqC[1]} {
+		if svc := r.E.SideListener([]float64{f}); svc != "" {
+			t.Error(f, "given to", svc)
+		}
+	}
+	if m := r.E.Receive(r.P, "Colt 1-1, 10 miles north, inbound", z.FreqA); !strings.Contains(m, "auto-info militaire") {
+		t.Error(m)
 	}
 }

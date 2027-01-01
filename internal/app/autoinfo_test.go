@@ -37,7 +37,7 @@ func TestSelfAnnounceSilent(t *testing.T) {
 			}
 		}
 		v := core.FieldView(a.E, a.E.F, a.Own())
-		if l := v["autos"].([]map[string]any); len(l) != n {
+		if l := v["route"].([]map[string]any); len(l) != n || l[0]["land"] != geo.ZoneOf[a.E.F].Name {
 			t.Error(m, l)
 		}
 	}

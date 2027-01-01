@@ -33,6 +33,7 @@ Version 0.49.2 · Windows 10 oder 11, 64 Bit · [Änderungen (auf Englisch)](CHA
 - Zonenwechsel vor dem Verlassen angekündigt, mit der nächsten Station und ihrer Frequenz.
 - Fluginformationsdienst (FIS): keine Anweisungen, andere Flugzeuge nur gemeldet, wenn sie stören oder du danach fragst.
 - Frequenz für militärische Eigenmeldungen pro Land, unter Piloten, ohne Lotsen.
+- Liste der Frequenzen der ganzen Karte: zivile und militärische Kontrollstellen, Fluginformation und Eigenmeldung jedes Landes.
 - Zoneneditor auf einer Karte: Name, Frequenzen, Höhen und Art: zivil, militärisch, Fluginformation oder Flugverbot.
 - Slots für Start und Landung, wenn mehrere Spieler denselben Platz benutzen.
 - Mehrpersonenbesatzung: Spieler im selben Flugzeug bilden einen einzigen Flug, und jeder kann mit dem ATC sprechen. In den Modi Geteilt und Unter Freunden.

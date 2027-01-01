@@ -4,6 +4,8 @@
 
 - Corrigé : « Créer la mission » ne faisait rien après « Mettre la météo réelle du moment » par ciel clair. Un réglage caché hors limites ne bloque plus le bouton, et un réglage visible est signalé à côté.
 - Corrigé : avec « Trafic continu », DCS affichait une erreur de script au lancement de la mission et aucun avion n'apparaissait. Il faut recréer les missions faites avant cette version.
+- Corrigé : sur l'auto-info militaire, Ogma répondait « aucun porte-avions visible ». Il avait donné cette fréquence au porte-avions, parce qu'elle était dans les presets de la mission.
+- Nouveau : « Zones de toute la carte », sous les fréquences de l'aérodrome et sur le téléphone : contrôles civils et militaires, SIV et auto-info de chaque pays, avec leurs fréquences.
 
 ## 0.49.1 — 01/01/2027
 
