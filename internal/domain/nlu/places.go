@@ -220,7 +220,7 @@ var (
 	rePoint    = regexp.MustCompile(`\bpoint_(\w+)`)
 	// "will report on final" announces a future message, not a position.
 	reFuture = regexp.MustCompile(`\b(will|ill|wilco) (report|call)( you)?( (?:on|at|in|the|when|established|turning|left|right|short|point_\w+|final|base|downwind|initial))*`)
-	reReq    = regexp.MustCompile(`\b(request|requesting|like|want|may|can|could|prefer|permission|possible)\b`)
+	reReq    = regexp.MustCompile(`\b(request|requesting|like|want|may|can|could|prefer|permission|possible|you confirm)\b`)
 )
 
 // RouteStation recognises "Rostov Control", "Kingpin" or "Military" at the start.

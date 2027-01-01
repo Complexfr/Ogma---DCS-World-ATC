@@ -162,3 +162,24 @@ inbound|timeq|||Colt 1-1, demande top horaire.
 inbound|circuitq|||Colt 1-1, combien d'avions dans le circuit.
 inbound|work|||Colt 1-1, demande travail dans la zone.
 inbound|work|||Colt 1-1, demande voltige.
+inbound|altreport|||Colt 1-1, nous passons 2000 pieds pour 6000 pieds.
+inbound|altreport|||Colt 1-1, stable à 7000 pieds.
+inbound|altreport|||Colt 1-1, en descente vers 3000 pieds.
+inbound|souls|||Colt 1-1, deux personnes à bord, une heure de carburant.
+inbound|mayday|||Colt 1-1, on a perdu un moteur.
+inbound|mayday|||Colt 1-1, on est sur un seul moteur.
+inbound|mayday|||Colt 1-1, on perd de l'altitude.
+inbound|assist|||Colt 1-1, on a besoin des pompiers sur la piste.
+inbound|assist|||Colt 1-1, on a un blessé à bord, il nous faut les secours médicaux.
+inbound|level|||Colt 1-1, on voudrait descendre plus bas.
+inbound|level|||Colt 1-1, on voudrait monter plus haut.
+inbound|sayagain|||Colt 1-1, je n'ai pas eu la fin.
+inbound|sayagain|||Colt 1-1, votre message était coupé, répétez.
+inbound|unable|||Colt 1-1, on ne peut pas faire ça.
+startup|taxiback|||Colt 1-1, on retourne au parking.
+inbound|clearedq|||Colt 1-1, est-ce qu'on est autorisés à l'atterrissage ?
+inbound|clearedq|||Colt 1-1, confirmez autorisé à l'atterrissage ?
+inbound|crossing|||Colt 1-1, demande à passer à la verticale du terrain.
+pattern|extenddw|||Colt 1-1, on voudrait une longue finale.
+inbound|ack|||Colt 1-1, pas de problème.
+inbound|radiocheck|||Colt 1-1, vous êtes toujours là ?

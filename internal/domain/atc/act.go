@@ -12,6 +12,7 @@ type request struct {
 	q           nlu.Parsed
 	o           *traffic.Track // nil without radar contact
 	ground, air bool           // both false without radar contact
+	newKind     bool           // not the kind of landing expected until now
 }
 
 // replaces: the requests that give up a circling approach.
@@ -26,6 +27,7 @@ var actions = map[string]func(*Engine, *request){
 	"transq":     func(e *Engine, r *request) { e.SaysTL(r.p) },
 	"slotq":      func(e *Engine, r *request) { e.Slotter.SlotAsk(r.p, r.q) },
 	"freqq":      func(e *Engine, r *request) { e.FreqAsk(r.p, r.q) },
+	"codeq":      (*Engine).tellCode,
 	"radiocheck": func(e *Engine, r *request) { e.Say(r.p, "", "", "%s", e.Readability(r.p)) },
 	"hello":      (*Engine).greet,
 	"sayagain":   (*Engine).sayAgain,
@@ -55,6 +57,7 @@ var actions = map[string]func(*Engine, *request){
 	"cancel":      (*Engine).cancelTakeoff,
 	"shutdown":    (*Engine).shutdown,
 	"crossrwy":    (*Engine).crossRunway,
+	"slowed":      (*Engine).slowed,
 	"vacated":     (*Engine).vacated,
 	"progressive": func(e *Engine, r *request) { e.Ground.Direct(r.p) },
 
@@ -89,7 +92,7 @@ var actions = map[string]func(*Engine, *request){
 	"abortapp": (*Engine).abortApproach,
 
 	// Instrument flight
-	"ifr":       func(e *Engine, r *request) { e.Instruments.WantIFR(r.p, r.q) },
+	"ifr":       (*Engine).instruments,
 	"cancelifr": (*Engine).cancelIFR,
 	"level":     func(e *Engine, r *request) { e.Instruments.Level(r.p, r.q, r.o) },
 	"holding":   func(e *Engine, r *request) { e.Instruments.Holding(r.p, r.q, r.o) },
@@ -126,6 +129,20 @@ var actions = map[string]func(*Engine, *request){
 	"intersection": (*Engine).intersection,
 	"emdescent":    (*Engine).emergencyDescent,
 
+	// As real pilots say it
+	"altreport": (*Engine).levelReport,
+	"souls":     (*Engine).souls,
+	"assist":    (*Engine).assistance,
+	"clearedq":  (*Engine).landingCheck,
+	"vacateq": func(e *Engine, r *request) {
+		if r.o != nil && r.o.OnRunway(e.F) {
+			e.leaveRunway(r.p)
+			return
+		}
+		e.Say(r.p, "", "", "roger, vacate at your discretion, report runway vacated")
+	},
+	"fulllength": func(e *Engine, r *request) { e.Say(r.p, "", "", "full length available runway %s", e.Dep(r.p)) },
+
 	// Emergencies
 	"mayday":  (*Engine).mayday,
 	"pan":     (*Engine).panPan,
@@ -157,12 +174,19 @@ func (e *Engine) act(p *model.Pilot, q nlu.Parsed) {
 	}
 }
 
+// sameKind compares two kinds of landing. Nothing said means a full stop.
+func sameKind(a, b string) bool {
+	full := func(k string) bool { return k != "tg" && k != "low" }
+	return a == b || full(a) && full(b)
+}
+
 // retain keeps what the request says besides its subject: exit point, kind of landing.
 func (e *Engine) retain(r *request) {
 	if r.ground && e.F.Point(r.q.Point) != nil {
 		r.p.Exit = r.q.Point
 	}
 	if r.q.Kind != "" && r.q.Intent != "takeoff" {
+		r.newKind = !sameKind(r.q.Kind, r.p.Kind)
 		r.p.Kind = r.q.Kind
 	}
 	// On the ground, "when airborne, request to re-enter the pattern" asks for traffic patterns.

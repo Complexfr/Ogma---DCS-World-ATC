@@ -40,6 +40,10 @@ func (e *Engine) hear(p *model.Pilot, text string) nlu.Parsed {
 	}
 	e.Objected(m.p, m.q.Intent)
 	first := m.p.New
+	if first && e.frequencyBack(m) {
+		return m.q
+	}
+	goodDay(m)
 	m.p.New = false
 	if first {
 		m.q = e.checkin(m.p, m.q)
@@ -53,6 +57,27 @@ func (e *Engine) hear(p *model.Pilot, text string) nlu.Parsed {
 	e.carryOut(m)
 	return m.q
 }
+
+// frequencyBack: a readback of "contact ... on 129.2" heard on the new frequency, too late. The first
+// call is still to come.
+func (e *Engine) frequencyBack(m *message) bool {
+	p := m.p
+	return p.LastKind == "contact" && e.Now().Sub(p.LastAt) < config.Talk.Echo && m.q.Score < config.Hearing.Heard && !m.q.Request &&
+		m.q.Station == nil && m.q.Svc == "" && startsNumber(reWords.ReplaceAllString(m.q.Norm, ""), p.Last)
+}
+
+// reWords: what is not a digit, when a frequency is misheard ("129 odd similar 2").
+var reWords = phrase.RegexpMust(`\b[a-z_]+\b`)
+
+// goodDay: "good day" is a greeting, not a goodbye, while nothing has been understood yet on the
+// frequency.
+func goodDay(m *message) {
+	if m.q.Intent == "leave" && m.p.Misses > 0 && m.p.Phase != model.PhLeft && strings.Contains(m.q.Norm, "good day") && !reParting.MatchString(m.q.Norm) {
+		m.q.Intent, m.q.Score = "hello", 1
+	}
+}
+
+var reParting = phrase.RegexpMust(`\b(?:bye|leav\w*|chang\w*|switch\w*|frequency)\b`)
 
 // settle finds the airfield, the callsign and the runway the message is about.
 func (e *Engine) settle(m *message) {
@@ -119,7 +144,7 @@ func (e *Engine) confirmed(m *message) bool {
 	p, q := m.p, &m.q
 	c := *p.Confirm
 	p.Confirm = nil
-	yes := q.Intent == "affirm" || q.Intent == "ack" || q.Intent == c.Intent || len(strings.Fields(q.Norm)) < 5 && reYes.MatchString(q.Norm)
+	yes := e.saysYes(p, c, *q)
 	if q.Intent == "sayagain" || !yes && q.Score < config.Hearing.Heard && !q.Request && p.Misses < 2 && phrase.RequestText[c.Intent] != "" {
 		p.Misses++
 		p.Confirm = &c // question still pending
@@ -138,6 +163,18 @@ func (e *Engine) confirmed(m *message) bool {
 		return true
 	}
 	return false
+}
+
+// saysYes: the message confirms the request c, maybe with something more: "confirm overhead break, say
+// altitude".
+func (e *Engine) saysYes(p *model.Pilot, c, q nlu.Parsed) bool {
+	if strings.HasPrefix(q.Norm, "confirm ") && phrase.RequestText[c.Intent] != "" && strings.Contains(q.Norm, phrase.RequestText[c.Intent]) {
+		if q.Intent == "altq" {
+			p.Pre = e.circuitHeight() + ", "
+		}
+		return true
+	}
+	return oneOf(q.Intent, "affirm", "ack", c.Intent) || len(strings.Fields(q.Norm)) < 5 && reYes.MatchString(q.Norm)
 }
 
 // agreed learns from a yes, and returns the request it confirms.

@@ -1,6 +1,9 @@
 package nlu
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
 // callsignCutter removes the pilot's callsign from the words heard.
 type callsignCutter struct {
@@ -40,8 +43,10 @@ func dropCallsign(t []string, cs string) []string {
 }
 
 func (c *callsignCutter) digit(i int) bool {
-	return i < len(c.t) && c.t[i][0] >= '0' && c.t[i][0] <= '9'
+	return i < len(c.t) && number(c.t[i])
 }
+
+func number(w string) bool { return w[0] >= '0' && w[0] <= '9' }
 
 // fixOne reads "Colt won one" as "Colt 1 one".
 func (c *callsignCutter) fixOne(i int) {
@@ -82,7 +87,7 @@ func (c *callsignCutter) numberAt(i int) bool {
 func (c *callsignCutter) numbered(i int) int {
 	got, end, rest := c.group(i)
 	sound, cut := c.nameKept()
-	start, same := c.atStart(), got == c.num
+	start, same := c.atStart() && !c.namedLater(end), got == c.num
 	if rest == "" && c.unit(end) {
 		if !sound || !same || end-i < 2 {
 			return 0 // a measure
@@ -109,6 +114,9 @@ func (c *callsignCutter) unit(i int) bool {
 func (c *callsignCutter) nameKept() (sound bool, cut int) {
 	cut = len(c.o)
 	for k := 1; k <= 2 && k <= len(c.o); k++ {
+		if k == 2 && (c.o[len(c.o)-1] == c.name || number(c.o[len(c.o)-2])) {
+			break // "squawk 0 0 6 1, Colt": the digit before the name is not part of it
+		}
 		if soundsLike(strings.Join(c.o[len(c.o)-k:], ""), c.name) {
 			sound, cut = true, len(c.o)-k
 		}
@@ -122,11 +130,17 @@ func (c *callsignCutter) atStart() bool {
 		return false
 	}
 	for _, w := range c.o {
-		if vocabSet[w] {
-			return false
+		if vocabSet[w] || number(w) {
+			return false // "1 0 1 1, Colt 1-1": a pressure
 		}
 	}
 	return true
+}
+
+// namedLater: the number goes on and the name comes later, "1 1 8 decimal 5, Colt 1-1": these
+// first digits are not the callsign.
+func (c *callsignCutter) namedLater(end int) bool {
+	return c.name != "" && c.digit(end) && slices.Contains(c.t[end:], c.name)
 }
 
 // near tells whether the digits read may be the callsign's number, cut short or misheard.

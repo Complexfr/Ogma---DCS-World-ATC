@@ -10,7 +10,7 @@ Fenêtre et guide en français, anglais, allemand, espagnol et chinois.
 
 ### [⬇ Télécharger Ogma.exe](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
 
-Version 0.50.1 · Windows 10 ou 11, 64 bits · [Nouveautés](CHANGELOG.fr.md)
+Version 0.51.0 · Windows 10 ou 11, 64 bits · [Nouveautés](CHANGELOG.fr.md)
 
 ![La fenêtre d'Ogma : radios de l'avion, carte, échanges avec le sol de Batumi et menus](docs/images/window.fr.png)
 
@@ -21,9 +21,11 @@ Version 0.50.1 · Windows 10 ou 11, 64 bits · [Nouveautés](CHANGELOG.fr.md)
 **Contrôle aérien**
 - Mise en route, roulage, décollage, tour de piste, arrivée à vue, approche aux instruments ou guidée au radar.
 - « Line up and wait », puis autorisation de décollage. Collationnements vérifiés, sans réponse inutile.
+- Tu collationnes comme tu veux : dans le désordre, en retard, avec « goodbye ». L'ATC se tait si c'est juste. Après l'atterrissage, il donne la voie de dégagement et la fréquence du sol.
 - Piste occupée à tort ? Réponds « runway is clear », l'ATC te la donne.
 - Réponse à tes demandes : QNH, piste en service, vent, météo, niveau de transition, fréquence d'une station.
 - Trente demandes tirées de la documentation d'IVAO France : approches TACAN, VOR ou RNAV, manœuvre à vue, route directe, évitement météo, VFR spécial, départs en patrouille, alpha scramble, couleur du terrain.
+- Compréhension essayée sur 2 800 messages radio réels, des États-Unis, d'Europe et d'Australie : les tournures familières passent.
 - Pression dans l'unité de ton avion, altitude et niveau de transition selon le terrain et le QNH du jour.
 - Carte de la mission reconnue, même quand un terrain existe sur deux cartes (Syrie et Sinaï, Normandie et La Manche).
 - Piste choisie selon le vent, ATIS, météo de la mission, plan de vol.

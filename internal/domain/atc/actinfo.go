@@ -1,6 +1,7 @@
 package atc
 
 import (
+	"fmt"
 	"strings"
 
 	"ogma/internal/config"
@@ -49,7 +50,11 @@ func (e *Engine) tellAltitudes(r *request) {
 		e.Say(r.p, "", "", "point %s, %d feet or below", pt.Name, e.F.MaxFt)
 		return
 	}
-	e.Say(r.p, "", "", "control zone %d feet or below, circuit altitude %d feet", e.F.MaxFt, e.F.CircuitFt)
+	e.Say(r.p, "", "", "control zone %d feet or below, %s", e.F.MaxFt, e.circuitHeight())
+}
+
+func (e *Engine) circuitHeight() string {
+	return fmt.Sprintf("circuit altitude %d feet", e.F.CircuitFt)
 }
 
 func (e *Engine) tellWind(r *request) {
@@ -81,9 +86,15 @@ func (e *Engine) tellInformation(r *request) {
 	e.Say(r.p, "", "", "%s", model.Trim("information "+name+", "+rwy+", "+e.WindText()+e.WxText()+e.QnhText()))
 }
 
+var reFieldSight = phrase.RegexpMust(`\b(field|airfield|airport|runway)( is)? (now )?in sight\b|\b(field|airfield|airport|runway) visual\b`)
+
 func (e *Engine) trafficInSight(r *request) {
 	if r.p.Adv != "" {
 		r.p.Visual[r.p.Adv] = e.Now()
+	}
+	if reFieldSight.MatchString(r.q.Norm) { // the field, not an aircraft
+		e.Say(r.p, "", "", "roger")
+		return
 	}
 	e.Say(r.p, "", "", "roger, maintain visual separation")
 }
@@ -112,6 +123,9 @@ func (e *Engine) tellHeading(r *request) {
 	}
 	if pt := e.F.Point(r.q.Point); pt != nil {
 		e.Say(p, "vector", "", "%s", e.ToPoint(o, pt))
+		return
+	}
+	if e.otherField(r) {
 		return
 	}
 	v := e.F.Center().Sub(o.Pos)

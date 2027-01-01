@@ -51,6 +51,7 @@ type Pilot struct {
 	Std       bool   // above the transition altitude, standard setting
 	Rush      bool   // immediate takeoff requested
 	Last      string // last message, without the callsign
+	Recent    []Told // last messages, the newest last
 	Said      string // last message from the pilot
 	LastKind  string
 	LastRwy   string
@@ -201,4 +202,10 @@ func (p *Pilot) Squawk() string {
 		}
 		return s
 	}
+}
+
+// Told is a message the controller said to the pilot.
+type Told struct {
+	Text string
+	At   time.Time
 }

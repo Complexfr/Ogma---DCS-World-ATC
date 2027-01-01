@@ -40,15 +40,7 @@ func (e *Engine) squawking(p *model.Pilot, q nlu.Parsed) {
 	}
 	q.Norm = flightdata.ReModeSaid.ReplaceAllString(strings.ReplaceAll(q.Norm, "mode 3 ", ""), "") // only mode 3 is compared here
 	if q.Request && !strings.Contains(q.Norm, "ident") || p.Code == "" {
-		o := e.Track(p)
-		if p.Code == "" {
-			p.Code = p.Squawk()
-		}
-		if o != nil && o.Ground {
-			e.Say(p, "", "", "squawk %s when airborne", p.Code)
-			return
-		}
-		e.Say(p, "squawk", "", "squawk %s", p.Code)
+		e.giveCode(p)
 		return
 	}
 	said := ""
@@ -68,6 +60,30 @@ func (e *Engine) squawking(p *model.Pilot, q nlu.Parsed) {
 			return // SRS will tell whether the ident is really sent
 		}
 		e.identDone(p)
+	}
+}
+
+// giveCode says the code of the pilot, a new one if they have none.
+func (e *Engine) giveCode(p *model.Pilot) {
+	if p.Code == "" {
+		p.Code = p.Squawk()
+	}
+	if o := e.Track(p); o != nil && o.Ground {
+		e.Say(p, "", "", "squawk %s when airborne", p.Code)
+		return
+	}
+	e.Say(p, "squawk", "", "squawk %s", p.Code)
+}
+
+// tellCode answers "say again squawk".
+func (e *Engine) tellCode(r *request) {
+	switch {
+	case e.Zone(r.p).Old:
+		e.Say(r.p, "", "", "negative transponder in this area")
+	case e.Transponder.NoXP(r.p):
+		e.Say(r.p, "", "", "roger, negative transponder, identified by position")
+	default:
+		e.giveCode(r.p)
 	}
 }
 

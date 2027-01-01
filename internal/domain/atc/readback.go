@@ -92,7 +92,9 @@ var readings = map[string]func(*Engine, *reading) bool{
 		return oneOf(r.q.Intent, "takeoff", "ready", "lineup") && !r.q.Request
 	},
 	"join": (*Engine).readsJoin,
-	"land": func(_ *Engine, r *reading) bool { return r.echo && oneOf(r.q.Intent, "landing", "final", "inbound") },
+	"land": func(_ *Engine, r *reading) bool {
+		return r.echo && oneOf(r.q.Intent, "landing", "final", "inbound") && (r.q.Kind == "" || sameKind(r.q.Kind, r.p.Kind))
+	},
 	"goaround": func(_ *Engine, r *reading) bool {
 		return r.q.Intent == "goaround" || r.echo && oneOf(r.q.Intent, "downwind", "position", "ack") && r.leg != "downwind"
 	},

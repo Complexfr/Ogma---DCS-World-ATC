@@ -308,13 +308,21 @@ func (e *Engine) touchdown(s *sighting) bool {
 		return false
 	}
 	p.Touched = true
-	if p.Kind == "stop" && o.GS < 60 && o.GS > 0 {
-		p.Phase, p.Landed = model.PhRollout, true
-		p.StopIFR(false)
-		e.Say(p, "taxi", "", "%s, %s", e.Runway.Vacate(p.Rwy), e.Runway.WhenVacated(p))
+	if o.GS > 0 && (p.Kind == "stop" && o.GS < config.Runway.RollEnd || o.GS < config.Runway.Stopping) { // so slow, a touch-and-go is a full stop
+		e.leaveRunway(p)
 		return true
 	}
 	return false
+}
+
+// leaveRunway gives the exit at the end of the landing roll, then the ground frequency.
+func (e *Engine) leaveRunway(p *model.Pilot) {
+	if p.Rwy == "" {
+		p.Rwy, _ = e.Runways()
+	}
+	p.Phase, p.Landed, p.Kind, p.Circuits, p.Pending = model.PhRollout, true, "stop", false, ""
+	p.StopIFR(false)
+	e.Say(p, "taxi", "", "%s, %s", e.Runway.Vacate(p.Rwy), e.Runway.WhenVacated(p))
 }
 
 // watchClimbOut: go-around, touch-and-go or low pass finished.

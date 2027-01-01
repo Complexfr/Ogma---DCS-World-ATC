@@ -10,7 +10,7 @@ Fenster und Handbuch gibt es auf Deutsch, Englisch, Französisch, Spanisch und C
 
 ### [⬇ Ogma.exe herunterladen](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
 
-Version 0.50.1 · Windows 10 oder 11, 64 Bit · [Änderungen (auf Englisch)](CHANGELOG.md)
+Version 0.51.0 · Windows 10 oder 11, 64 Bit · [Änderungen (auf Englisch)](CHANGELOG.md)
 
 ![Das Ogma-Fenster: Funkgeräte des Flugzeugs, Karte, Gespräch mit Batumi Ground und Menüs](docs/images/window.de.png)
 
@@ -21,9 +21,11 @@ Version 0.50.1 · Windows 10 oder 11, 64 Bit · [Änderungen (auf Englisch)](CHA
 **Flugverkehrskontrolle**
 - Anlassen, Rollen, Start, Platzrunde, Anflug nach Sicht, Instrumentenanflug oder Radarführung.
 - „Line up and wait“, dann die Startfreigabe. Zurückgelesenes wird geprüft, ohne unnötige Antworten.
+- Lies zurück, wie du willst: in beliebiger Reihenfolge, verspätet, mit „goodbye“. Der ATC schweigt, wenn es stimmt. Nach der Landung nennt er den Abrollweg und die Bodenfrequenz.
 - Piste fälschlich belegt? Antworte „runway is clear“, und der ATC gibt sie dir.
 - Antworten auf deine Fragen: QNH, Piste in Betrieb, Wind, Wetter, Übergangsfläche, Frequenz einer Stelle.
 - Dreißig Anfragen aus der Dokumentation von IVAO Frankreich: TACAN-, VOR- oder RNAV-Anflüge, Circling, Direktweg, Ausweichen vor Wetter, Sonder-VFR, Formationsstarts, Alpha Scramble, Platzfarbe.
+- Verständnis mit 2800 echten Funkmeldungen aus den USA, Europa und Australien getestet: Alltagswendungen funktionieren.
 - Luftdruck in der Einheit deines Flugzeugs, Übergangshöhe und Übergangsfläche je nach Platz und QNH des Tages.
 - Karte der Mission wird erkannt, auch wenn ein Platz auf zwei Karten vorkommt (Syrien und Sinai, Normandie und Ärmelkanal).
 - Piste nach dem Wind, ATIS, Wetter der Mission, Flugplan.

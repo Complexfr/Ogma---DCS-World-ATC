@@ -99,8 +99,24 @@ func (e *Engine) crossRunway(r *request) {
 	e.Say(p, "hold", rw, "cross runway %s, report vacated", rw)
 }
 
+// slowed answers "speed under control" after a landing: the pilot is ready for the exit.
+func (e *Engine) slowed(r *request) {
+	switch {
+	case r.air:
+		e.Say(r.p, "", "", "roger")
+	case r.o != nil && r.o.OnRunway(e.F) || r.o == nil && r.p.Phase == model.PhCleared:
+		e.leaveRunway(r.p)
+	default:
+		e.Vectors.TaxiBack(r.p)
+	}
+}
+
 func (e *Engine) vacated(r *request) {
 	if r.o != nil && r.o.OnRunway(e.F) {
+		if r.q.Request { // "request vacate the runway"
+			e.leaveRunway(r.p)
+			return
+		}
 		e.Say(r.p, "", "", "you appear to be still on the runway, report when vacated")
 		return
 	}

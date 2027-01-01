@@ -274,6 +274,9 @@ func (e *Regimes) enrouteChange(p *model.Pilot, q nlu.Parsed, reg string, dest *
 		}
 		e.regimeAs(p, q, q.Norm+" ifr")
 	case "leave":
+		if p.Phase == model.PhLeft && !q.Request {
+			return // final goodbye
+		}
 		p.Reg, p.Rule = "", ""
 		p.Phase = model.PhLeft
 		p.StopIFR(false)
@@ -374,11 +377,15 @@ func (e *Regimes) RouteWatch(p *model.Pilot, o *traffic.Track, quiet bool) {
 	}
 }
 
-// SquawkVFR gives the common code back to a flight leaving radar service.
+// SquawkVFR gives the common code back to a flight leaving radar service. Nothing to say to a pilot
+// who already has one.
 func (e *Regimes) SquawkVFR(p *model.Pilot) string {
 	p.CodeBy = ""
 	if e.Transponder.NoXP(p) {
 		p.Code = ""
+		return ""
+	}
+	if p.CodeV && e.Zone(p).IsVfrCode(p.Code) {
 		return ""
 	}
 	p.Code, p.CodeV = e.Zone(p).VfrCode(e.Transponder.Alt(p)), true

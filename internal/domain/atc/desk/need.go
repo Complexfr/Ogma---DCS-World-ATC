@@ -17,6 +17,7 @@ func (e *Radio) Need(p *model.Pilot, q nlu.Parsed) string {
 	parked := ground && (p.Phase == model.PhNew || p.Phase == model.PhStart) && (o == nil || !o.OnRunway(e.F) && o.Pos.Sub(e.HoldPos(p, e.Dep(p))).Len() > config.Taxi.AwayFromHold)
 	far := o != nil && o.Pos.Sub(e.F.Center()).Len() > config.Circuit.Far
 	switch q.Intent {
+	case "slowed", "vacateq": // the position in contact gives the exit
 	case "regime", "startup", "taxi", "taxiback", "vacated", "progressive":
 		if ground {
 			return station.Ground

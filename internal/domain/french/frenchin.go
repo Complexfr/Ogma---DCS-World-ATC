@@ -45,6 +45,16 @@ var frIn = []frRewrite{
 	frRe(`(est ce que )?(je|on|nous) (peux|peut|pouvons|voudrais|voudrait|voudrions|aimerais|aimerait|aimerions|veux|veut|souhaite|souhaiterais|souhaitons|aurais besoin d'?e?)( avoir)?|(puis|peut) (je|on)|j'aimerais|je voudrais`, "request "),
 	frRe(`(je |on |nous )?(demande|demandes|demandons|demander|demandant|requiers|sollicite)( (a|de|la|le|les|une?))*( l'| d')?`, "request "),
 	frRe(`autorisation|permission|clairance`, "request"),
+	// As real pilots say it
+	frRe(`est ce qu' *(on est |je suis |nous sommes )?autoris\w* (a |pour )?(l'atterrissage|atterrir)`, "are we cleared to land"),
+	frRe(`(passons|passe|passant) ((le |au )?(niveau )?\S+( pieds| mille)?) (pour|vers)`, "passing $2 for"), frRe(`stable (a|au)( niveau)?`, "level"), frRe(`en descente (vers|pour)( le)?`, "descending to"), frRe(`en montee (vers|pour)( le)?`, "climbing to"),
+	frRe(`(personnes?|ames) a bord`, "souls on board"), frRe(`(une|1) heure de (carburant|petrole|autonomie)`, "1 hours of fuel"), frRe(`heures? de (carburant|petrole|autonomie)`, "hours of fuel"), frRe(`minutes? de (carburant|petrole|autonomie)`, "minutes of fuel"),
+	frRe(`perdu (un |1 |le |notre |mon |les )?(deux )?(moteurs?|reacteurs?)`, "lost an engine"), frRe(`(sur )?((un|1) )?seul (moteur|reacteur)`, "we are single engine"), frRe(`(perd\w*|perte) (de )?(l')?altitude`, "losing altitude"),
+	frRe(`(besoin )?(des |les )?(pompiers|camions? (de )?pompiers)`, "need fire trucks"), frRe(`(besoin )?(des |les )?secours( medicaux)?`, "need emergency services"), frRe(`(un |des )?blesses? (a bord)`, "injured on board"),
+	frRe(`((n'ai |n'a |n'avons )?(pas|rate|manque) (eu |recu |compris )?(la fin|le debut|la suite|le reste))`, "say again"),
+	frRe(`((ne )?(peux|peut|pouvons) pas (faire|accepter|tenir|maintenir) (ca|cela|ce niveau|cette altitude|le niveau|l'altitude))`, "unable"),
+	frRe(`passer (a la verticale|au dessus) (du |de )?(terrain|piste|l'aerodrome)`, "transition over the field"), frRe(`(une |la )?longue finale`, "longer final"),
+	frRe(`pas de (probleme|souci)`, "no problem"), frRe(`(toujours|encore) (la|a l'ecoute|sur la frequence)`, "are you still there"),
 	// Exercises, kinds of departure and approach, route, state of the airfield
 	frRe(`(simul\w+ |exercice (de |d')?)+(une |de )?panne (de |du )?(moteur|reacteur) (apres|au) (le )?decollage|panne (de |du )?(moteur|reacteur) simulee? (apres|au) (le )?decollage`, "simulated engine failure after takeoff"),
 	frRe(`(simul\w+ |exercice (de |d')?)+(une |de |d')?(panne (de |du )?(moteur|reacteur)|encadrement|p t e|pte|p t u|ptu)|panne (de |du )?(moteur|reacteur) simulee?|atterrissage force simule|exercice (a la )?verticale`, "sfo"),

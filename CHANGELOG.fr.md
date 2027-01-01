@@ -1,5 +1,17 @@
 # Ogma, journal des modifications
 
+## 0.51.0 — 01/01/2027
+
+- Nouveau : Ogma comprend mieux la façon de parler des vrais pilotes, d'après 2 800 messages radio réels, des États-Unis, d'Europe et d'Australie : « looking for lower », « are we cleared to land », « how far is Kobuleti », « we need the fire trucks ».
+- Corrigé : « going down to 11000 » déclenchait une détresse, et « hold short of runway 31 », simple collationnement, donnait l'alignement.
+- Corrigé : perdre un moteur ou demander un autre terrain était mal compris sans les mots exacts.
+- Corrigé : un nombre dit chiffre par chiffre juste avant ton indicatif perdait son dernier chiffre. « Runway three one, Nomad 1-1 » devenait piste 3, et l'ATC te corrigeait à tort.
+- Corrigé : beaucoup de collationnements étaient pris pour une nouvelle demande. L'ATC se tait maintenant quand tu répètes bien, même en retard, dans le désordre ou avec « goodbye ». Un code transpondeur mal répété est corrigé.
+- Corrigé : en quittant le SIV ou le contrôle, tu gardes ton code VFR. L'ATC n'en donne plus un autre à chaque au revoir.
+- Corrigé : à l'atterrissage, l'ATC donne la voie de dégagement et la fréquence du sol, même si un touch and go était prévu. « Speed under control » les demande aussi.
+- Nouveau : « say again squawk » redonne ton code, « request pattern altitude » l'altitude du circuit, « request direct downwind » l'intégration directe en vent arrière.
+- Corrigé : « request 5 miles initial » faisait approuver le break tout de suite, et « full stop » après une autorisation de touch and go restait sans effet.
+
 ## 0.50.1 — 01/01/2027
 
 - Corrigé : « Créer la mission » ne faisait rien après « Mettre la météo réelle du moment » par ciel clair. Un réglage caché hors limites ne bloque plus le bouton, et un réglage visible est signalé à côté.

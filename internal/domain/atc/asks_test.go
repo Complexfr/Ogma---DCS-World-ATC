@@ -137,7 +137,8 @@ func TestScramble(t *testing.T) {
 func TestRealEmergency(t *testing.T) {
 	for _, x := range []string{"mayday mayday, engine failure, request emergency descent", "mayday, emergency descent", "mayday, engine failure, request runway condition", "engine failure, say runway length", "mayday, request special VFR",
 		"mayday, engine failure, request TACAN approach", "mayday, engine failure, request 20 degrees left",
-		"engine failure, practice area, request immediate landing", "engine failure in the training area"} {
+		"engine failure, practice area, request immediate landing", "engine failure in the training area",
+		"mayday, engine failure, request the emergency vehicles", "mayday, engine failure, am I cleared to land"} {
 		r := simkit.NewRig(t, "far")
 		r.Hear("Batumi Approach, Colt 1-1, " + x)
 		r.Want("roger mayday")

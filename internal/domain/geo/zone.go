@@ -150,6 +150,25 @@ func (z *Zone) VfrCode(altFt float64) string {
 	return string(b)
 }
 
+// IsVfrCode tells whether a code is one of the common codes for visual flight here.
+func (z *Zone) IsVfrCode(code string) bool {
+	return slices.ContainsFunc(z.VfrCodes, func(c string) bool {
+		from, to, ok := strings.Cut(c, "-")
+		if !ok {
+			return c == code
+		}
+		if len(code) != len(from) {
+			return false
+		}
+		for i := range from {
+			if code[i] < from[i] || code[i] > to[i] {
+				return false
+			}
+		}
+		return true
+	})
+}
+
 // RouteFreq tells whether a frequency already has a use all over a map: an en-route control, a flight
 // information service, a self-announce or a zone of the player. Nobody else may be put on it.
 func RouteFreq(m string, mhz float64) bool {

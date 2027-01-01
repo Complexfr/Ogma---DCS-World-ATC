@@ -2566,6 +2566,18 @@ Mission time
 New: thirty more requests to ATC, taken from the documentation of IVAO France: TACAN, VOR, NDB or RNAV approaches, circling, direct route, heading, weather avoidance, special VFR, formation departures, alpha scramble, work in an area. The list is in the guide.
 New: the airfield colour, from blue to red, from the visibility and the ceiling. “Say airfield colour”.
 Fixed: an engine failure exercise was taken for a real emergency, and a transponder failure was given a new code.
+Said like a real pilot
+Ogma was tried on 2,800 real radio messages: transcripts published by the FAA, and recordings from Europe and Australia. These everyday wordings work, in English and in French.
+Altitude report
+Ask to descend
+Heading and distance to another airfield
+Check your landing clearance
+Handled as distress, even without “mayday”
+Ask for the emergency services on arrival
+People on board and fuel remaining
+New: Ogma understands the way real pilots speak better, from 2,800 real radio messages, from the United States, Europe and Australia: “looking for lower”, “are we cleared to land”, “how far is Kobuleti”, “we need the fire trucks”.
+Fixed: “going down to 11000” started a distress call, and “hold short of runway 31”, a mere readback, gave the line-up.
+Fixed: losing an engine or asking about another airfield was misunderstood without the exact words.
 🟣 <b>You are invisible</b>: ATC sees the other aircraft, but not you (purple). It answers from what you report and cannot keep you apart from them.
 Improved: the server indicator has a different colour, drawing and verdict for each case. Three boxes show whom ATC sees: you, your friends, the other aircraft.
 Full separation
@@ -2588,3 +2600,13 @@ My areas
 Fixed: on the military self-announce frequency, Ogma answered "no carrier visible". It had given this frequency to the carrier, because it was in the presets of the mission.
 New: "Areas of the whole map", below the airfield frequencies and on the phone: civil and military controls, flight information and self-announce of each country, with their frequencies.
 Linked players
+Fixed: a number said digit by digit just before your callsign lost its last digit. "Runway three one, Nomad 1-1" became runway 3, and ATC corrected you for nothing.
+Fixed: many readbacks were taken for a new request. ATC now stays silent when you read back correctly, even late, in another order or with "goodbye". A wrong transponder code is corrected.
+Fixed: when you leave flight information or control, you keep your VFR code. ATC no longer gives another one at each goodbye.
+Fixed: after the landing, ATC gives the exit taxiway and the ground frequency, even if a touch-and-go was planned. "Speed under control" asks for them too.
+New: "say again squawk" gives your code again, "request pattern altitude" the circuit altitude, "request direct downwind" a direct join on downwind.
+Fixed: "request 5 miles initial" got the break approved at once, and "full stop" after a touch-and-go clearance had no effect.
+Speed under control: ask for the exit
+Give the transponder code again
+Direct join on downwind
+Circuit altitude

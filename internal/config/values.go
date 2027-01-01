@@ -22,6 +22,8 @@ var (
 		HandoffEvery      time.Duration
 		AnswerIn          time.Duration
 		MissedEvery       time.Duration
+		Recall            time.Duration
+		Recalled          int
 	}
 	Hearing struct {
 		FarField    float64 `unit:"m"`
@@ -78,6 +80,7 @@ var (
 		LowHeight        float64 `unit:"ft"`
 		DeckBreak        float64 `unit:"ft"`
 		DeckDownwind     float64 `unit:"ft"`
+		InitialFar       float64 `unit:"m"`
 		Overhead         float64 `unit:"m"`
 		Far              float64 `unit:"m"`
 		Final            float64 `unit:"m"`
@@ -104,6 +107,8 @@ var (
 	}
 	Runway struct {
 		KeepClear       float64 `unit:"m"`
+		RollEnd         float64 `unit:"kt"`
+		Stopping        float64 `unit:"kt"`
 		RepairTime      time.Duration
 		ReportLife      time.Duration
 		ClearAfter      time.Duration
