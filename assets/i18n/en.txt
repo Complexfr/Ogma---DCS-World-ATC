@@ -2517,11 +2517,11 @@ It keeps you apart from each other: %s. Other aircraft may be flying without it 
 ATC only sees you
 Other aircraft may be flying without it seeing them. No friend is sending their position yet.
 Other aircraft may be flying without it seeing them. In Friends only mode, it would also see your friends.
-On a multiplayer server, Ogma shows at the top of its window what ATC really sees. The same line is in the in-game Ogma window and on the phone page.
-<b>ATC sees every aircraft</b> (green): it keeps you apart from all traffic.
-<b>ATC only sees you and your friends</b> (orange): with the same code in Friends only mode, your Ogmas exchange your positions and ATC keeps you apart from each other. The names are shown. The other aircraft remain invisible.
-<b>ATC only sees you</b> (orange): it guides you, but other aircraft may be flying without it warning you.
-<b>ATC sees no aircraft</b> (red): it answers from what you report and keeps nobody apart.
+On a multiplayer server, Ogma shows at the top of its window what ATC really sees. Each case has its own colour, drawing and verdict, and three boxes show who is seen: you, your friends, the other aircraft. The verdict is also in the in-game Ogma window and on the phone page.
+🟢 <b>Full separation</b>: ATC sees every aircraft (green): it keeps you apart from all traffic.
+🔵 <b>Separation between friends</b>: ATC only sees you and your friends (blue): with the same code in Friends only mode, your Ogmas exchange your positions and ATC keeps you apart from each other. The names are shown. The other aircraft remain invisible.
+🟠 <b>Guidance without separation</b>: ATC only sees you (orange): it guides you, but other aircraft may be flying without it warning you.
+🔴 <b>No positions</b>: ATC sees no aircraft (red): it answers from what you report and keeps nobody apart.
 Below it, <b>✓</b> and <b>✗</b> show what the server's owner allows, according to DCS itself:
 Improved: the server indicator says plainly what ATC sees: every aircraft, only you, you and your friends, or nobody. You know whether it can keep you apart from the others. It is also in the in-game window and on the phone.
 %s (FIS)
@@ -2566,3 +2566,18 @@ Mission time
 New: thirty more requests to ATC, taken from the documentation of IVAO France: TACAN, VOR, NDB or RNAV approaches, circling, direct route, heading, weather avoidance, special VFR, formation departures, alpha scramble, work in an area. The list is in the guide.
 New: the airfield colour, from blue to red, from the visibility and the ceiling. “Say airfield colour”.
 Fixed: an engine failure exercise was taken for a real emergency, and a transponder failure was given a new code.
+🟣 <b>You are invisible</b>: ATC sees the other aircraft, but not you (purple). It answers from what you report and cannot keep you apart from them.
+Improved: the server indicator has a different colour, drawing and verdict for each case. Three boxes show whom ATC sees: you, your friends, the other aircraft.
+Full separation
+Separation between friends
+Guidance without separation
+You are invisible
+No positions
+Separation between linked players
+Your friends
+What ATC sees
+This server
+Your server
+This game
+Your single-player game
+Linked players

@@ -6,6 +6,10 @@
 - New: the airfield colour, from blue to red, from the visibility and the ceiling. "Say airfield colour".
 - Fixed: an engine failure exercise was taken for a real emergency, and a transponder failure was given a new code.
 
+## 0.49.1 — 01/01/2027
+
+- Improved: the server indicator has a different colour, drawing and verdict for each case. Three boxes show whom ATC sees: you, your friends, the other aircraft.
+
 ## 0.49.0 — 01/01/2027
 
 - New: a military self-announce frequency for each country, on every map. Between pilots, without a controller: Ogma does not answer on it. The list is in "Frequencies and radios".

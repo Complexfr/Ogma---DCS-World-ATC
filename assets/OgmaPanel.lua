@@ -93,7 +93,7 @@ return function(send)
   local function create(px, py)
     window = DialogLoader.spawnDialogFromFile(lfs.writedir() .. "Scripts\\Ogma\\OgmaPanel.dlg")
     normal, small = window:getSkin(), Skin.windowSkinChatMin()
-    for k, n in pairs({ a = "Amber", w = "White", r = "Red", g = "Green", d = "Dim" }) do
+    for k, n in pairs({ a = "Amber", w = "White", r = "Red", g = "Green", d = "Dim", b = "Blue", v = "Violet" }) do
       skins[k] = window[n]:getSkin()
       window[n]:setVisible(false)
     end

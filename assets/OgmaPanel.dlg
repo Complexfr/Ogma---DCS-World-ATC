@@ -610,6 +610,62 @@ dialog = {
                 },
             },
         },
+        ["Blue"] = {
+            ["type"] = "Static",
+            ["params"] = {
+                ["bounds"] = { ["x"] = 0, ["y"] = 0, ["w"] = 448, ["h"] = 23 },
+                ["enabled"] = true,
+                ["text"] = "",
+                ["tooltip"] = "",
+                ["visible"] = false,
+                ["zindex"] = 0,
+            },
+            ["skin"] = {
+                ["params"] = { ["name"] = "staticSkin", ["textWrapping"] = false },
+                ["states"] = {
+                    ["released"] = {
+                        [1] = {
+                            ["bkg"] = { ["center_center"] = "0x101619d8" },
+                            ["text"] = {
+                                ["color"] = "0x6fb1e8ff",
+                                ["font"] = "DejaVuLGCSansCondensed.ttf",
+                                ["fontSize"] = 16,
+                                ["horzAlign"] = { ["type"] = "min" },
+                                ["vertAlign"] = { ["type"] = "middle" },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+        ["Violet"] = {
+            ["type"] = "Static",
+            ["params"] = {
+                ["bounds"] = { ["x"] = 0, ["y"] = 0, ["w"] = 448, ["h"] = 23 },
+                ["enabled"] = true,
+                ["text"] = "",
+                ["tooltip"] = "",
+                ["visible"] = false,
+                ["zindex"] = 0,
+            },
+            ["skin"] = {
+                ["params"] = { ["name"] = "staticSkin", ["textWrapping"] = false },
+                ["states"] = {
+                    ["released"] = {
+                        [1] = {
+                            ["bkg"] = { ["center_center"] = "0x101619d8" },
+                            ["text"] = {
+                                ["color"] = "0xbd9cf0ff",
+                                ["font"] = "DejaVuLGCSansCondensed.ttf",
+                                ["fontSize"] = 16,
+                                ["horzAlign"] = { ["type"] = "min" },
+                                ["vertAlign"] = { ["type"] = "middle" },
+                            },
+                        },
+                    },
+                },
+            },
+        },
         ["White"] = {
             ["type"] = "Static",
             ["params"] = {

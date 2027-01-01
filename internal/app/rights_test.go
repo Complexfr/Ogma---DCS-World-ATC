@@ -1,6 +1,7 @@
 package app
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -74,6 +75,10 @@ func TestSight(t *testing.T) {
 		if l := strings.Join(a.Panel.PanelBody(time.Now()), "|"); !strings.Contains(l, a.SubTr(title)) {
 			t.Error("not in the window of the game:", l)
 		}
+		colour := map[string]string{"all": "g", "friends": "b", "own": "a", "others": "v", "none": "r"}[level]
+		if l := a.Panel.PanelBody(time.Now()); !slices.Contains(l, colour+a.SubTr(s.Brief)) {
+			t.Errorf("no %s line %q in the window of the game: %q", colour, s.Brief, l)
+		}
 	}
 	set(&yes, &yes)
 	check("all", "L'ATC voit tous les avions", "tout le trafic")
@@ -85,6 +90,9 @@ func TestSight(t *testing.T) {
 	check("friends", "L'ATC ne voit que toi et tes amis", "entre vous : Viper, Tom.")
 	group = false
 	check("friends", "L'ATC ne voit que toi et les joueurs reliés", "Viper")
+	if _, v := a.Rights.Sight(time.Now()); v["pals"] != "Joueurs reliés" {
+		t.Errorf("the box names %v", v["pals"])
+	}
 	set(&no, &yes)
 	check("others", "L'ATC voit les autres avions, mais pas toi", "")
 	set(&no, &no)

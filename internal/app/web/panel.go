@@ -61,7 +61,9 @@ func (a *Panel) PanelBody(now time.Time) []string {
 	g, p := &panelPage{}, a.Own()
 	a.listening(g, p)
 	if s, _ := a.Rights.Sight(now); s.Title != "" {
-		g.line(cmp.Or(map[string]string{"all": "g", "none": "r"}[s.Level], "a"), a.SubTr(s.Title), 1)
+		c := cmp.Or(map[string]string{"all": "g", "friends": "b", "others": "v", "none": "r"}[s.Level], "a")
+		g.line(c, a.SubTr(s.Brief), 1)
+		g.line(c, a.SubTr(s.Title), 1)
 	}
 	a.lastSaid(g)
 	h := model.Hint{}

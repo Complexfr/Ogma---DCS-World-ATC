@@ -6,6 +6,10 @@
 - Nouveau : la couleur du terrain, du bleu au rouge, selon la visibilité et le plafond. « Say airfield colour ».
 - Corrigé : un exercice de panne moteur était pris pour une vraie urgence, et une panne de transpondeur recevait un nouveau code.
 
+## 0.49.1 — 01/01/2027
+
+- Amélioré : le témoin du serveur a une couleur, un dessin et un verdict différents pour chaque cas. Trois cases montrent qui l'ATC voit : toi, tes amis, les autres avions.
+
 ## 0.49.0 — 01/01/2027
 
 - Nouveau : une fréquence d'auto-info militaire par pays, sur toutes les cartes. Entre pilotes, sans contrôleur : Ogma n'y répond pas. La liste est dans « Fréquences et radios ».

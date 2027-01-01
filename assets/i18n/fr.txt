@@ -2517,11 +2517,11 @@ Il vous sépare entre vous : %s. D'autres avions peuvent voler sans qu'il les vo
 L'ATC ne voit que toi
 D'autres avions peuvent voler sans qu'il les voie. Aucun ami n'envoie encore sa position.
 D'autres avions peuvent voler sans qu'il les voie. En mode Entre amis, il verrait aussi tes amis.
-Sur un serveur multijoueur, Ogma affiche en haut de sa fenêtre ce que l'ATC voit vraiment. La même ligne est dans la fenêtre d'Ogma en jeu et sur la page du téléphone.
-<b>L'ATC voit tous les avions</b> (vert) : il te sépare de tout le trafic.
-<b>L'ATC ne voit que toi et tes amis</b> (orange) : avec le même code en mode Entre amis, vos Ogma échangent vos positions et l'ATC vous sépare entre vous. Les noms sont affichés. Les autres avions restent invisibles.
-<b>L'ATC ne voit que toi</b> (orange) : il te guide, mais d'autres avions peuvent voler sans qu'il te prévienne.
-<b>L'ATC ne voit aucun avion</b> (rouge) : il répond d'après ce que tu annonces et ne sépare personne.
+Sur un serveur multijoueur, Ogma affiche en haut de sa fenêtre ce que l'ATC voit vraiment. Chaque cas a sa couleur, son dessin et son verdict, et trois cases montrent qui est vu : toi, tes amis, les autres avions. Le verdict est aussi dans la fenêtre d'Ogma en jeu et sur la page du téléphone.
+🟢 <b>Séparation totale</b> : L'ATC voit tous les avions (vert) : il te sépare de tout le trafic.
+🔵 <b>Séparation entre amis</b> : L'ATC ne voit que toi et tes amis (bleu) : avec le même code en mode Entre amis, vos Ogma échangent vos positions et l'ATC vous sépare entre vous. Les noms sont affichés. Les autres avions restent invisibles.
+🟠 <b>Guidage sans séparation</b> : L'ATC ne voit que toi (orange) : il te guide, mais d'autres avions peuvent voler sans qu'il te prévienne.
+🔴 <b>Aucune position</b> : L'ATC ne voit aucun avion (rouge) : il répond d'après ce que tu annonces et ne sépare personne.
 Dessous, <b>✓</b> et <b>✗</b> montrent ce que le propriétaire du serveur autorise, d'après DCS lui-même :
 Amélioré : le témoin du serveur dit en clair ce que l'ATC voit : tous les avions, toi seul, toi et tes amis, ou personne. Tu sais ainsi s'il peut te séparer des autres. Il est aussi dans la fenêtre en jeu et sur le téléphone.
 %s (SIV)
@@ -2566,3 +2566,18 @@ Heure de la mission
 Nouveau : trente demandes de plus à l'ATC, tirées de la documentation d'IVAO France : approches TACAN, VOR, NDB ou RNAV, manœuvre à vue, route directe, cap, évitement de la météo, VFR spécial, départs en patrouille, alpha scramble, travail dans une zone. La liste est dans le guide.
 Nouveau : la couleur du terrain, du bleu au rouge, selon la visibilité et le plafond. « Say airfield colour ».
 Corrigé : un exercice de panne moteur était pris pour une vraie urgence, et une panne de transpondeur recevait un nouveau code.
+🟣 <b>Tu es invisible</b> : L'ATC voit les autres avions, mais pas toi (violet). Il répond d'après ce que tu annonces et ne peut pas te séparer d'eux.
+Amélioré : le témoin du serveur a une couleur, un dessin et un verdict différents pour chaque cas. Trois cases montrent qui l'ATC voit : toi, tes amis, les autres avions.
+Séparation totale
+Séparation entre amis
+Guidage sans séparation
+Tu es invisible
+Aucune position
+Séparation entre joueurs reliés
+Tes amis
+Ce que l'ATC voit
+Ce serveur
+Ton serveur
+Cette partie
+Ta partie solo
+Joueurs reliés
