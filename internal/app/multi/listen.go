@@ -149,18 +149,20 @@ func (s *Shared) Chat(name, id, text string) {
 	}
 	p := srs.Peer{Name: name}
 	var l []float64
-	for _, x := range s.Net.Peers() {
-		if traffic.PilotKey(x.Name) == traffic.PilotKey(name) {
-			p = x
-			for _, t := range s.tuned(x) {
-				l = append(l, t.MHz())
+	s.A.Under(func() {
+		for _, x := range s.Net.Peers() {
+			if traffic.PilotKey(x.Name) == traffic.PilotKey(name) {
+				p = x
+				for _, t := range s.tuned(x) {
+					l = append(l, t.MHz())
+				}
 			}
 		}
-	}
+	})
 	s.Message(p, text, "chat du jeu", l, srs.Tuning{}, id, nil)
 }
 
-// tuned lists the ATC frequencies set on a player's radios.
+// tuned lists the ATC frequencies set on a player's radios (lock held).
 func (s *Shared) tuned(p srs.Peer) (l []srs.Tuning) {
 	if p.RadioInfo == nil {
 		return nil

@@ -87,3 +87,31 @@ func TestMissionAreas(t *testing.T) {
 		t.Error("DCS closed")
 	}
 }
+
+// The zones arrive while the engine and the window read them: each message waits for
+// the lock.
+func TestAreasWaitForLock(t *testing.T) {
+	a := newApp(t.TempDir())
+	a.Cfg.Source = "dcs"
+	for _, m := range []dcs.ExportMsg{
+		{K: "z", N: 1, Text: "NFZ Lima", Lat: a.E.F.Lat, Lon: a.E.F.Lon, Radius: 9260},
+		{K: "z", N: 1, End: true},
+	} {
+		done := make(chan struct{})
+		a.Under(func() {
+			go func() {
+				defer close(done)
+				a.Link.OnExport(m)
+			}()
+			select {
+			case <-done:
+				t.Error("zone handled without the lock, end of list:", m.End)
+			case <-time.After(100 * time.Millisecond):
+			}
+		})
+		<-done
+	}
+	if s := a.Areas.AreaText(); s != "zone interdite Lima" {
+		t.Error(s)
+	}
+}
