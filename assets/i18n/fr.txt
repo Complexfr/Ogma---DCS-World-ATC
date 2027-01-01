@@ -2566,6 +2566,18 @@ Heure de la mission
 Nouveau : trente demandes de plus à l'ATC, tirées de la documentation d'IVAO France : approches TACAN, VOR, NDB ou RNAV, manœuvre à vue, route directe, cap, évitement de la météo, VFR spécial, départs en patrouille, alpha scramble, travail dans une zone. La liste est dans le guide.
 Nouveau : la couleur du terrain, du bleu au rouge, selon la visibilité et le plafond. « Say airfield colour ».
 Corrigé : un exercice de panne moteur était pris pour une vraie urgence, et une panne de transpondeur recevait un nouveau code.
+Dit comme un vrai pilote
+Ogma a été essayé sur 2 800 messages radio réels : des transcriptions publiées par la FAA, et des enregistrements d'Europe et d'Australie. Ces tournures familières passent, en anglais et en français.
+Compte rendu d'altitude
+Demander à descendre
+Cap et distance d'un autre terrain
+Vérifier ton autorisation d'atterrissage
+Traité comme une détresse, même sans « mayday »
+Demander les secours à l'arrivée
+Personnes à bord et carburant restant
+Nouveau : Ogma comprend mieux la façon de parler des vrais pilotes, d'après 2 800 messages radio réels, des États-Unis, d'Europe et d'Australie : « looking for lower », « are we cleared to land », « how far is Kobuleti », « we need the fire trucks ».
+Corrigé : « going down to 11000 » déclenchait une détresse, et « hold short of runway 31 », simple collationnement, donnait l'alignement.
+Corrigé : perdre un moteur ou demander un autre terrain était mal compris sans les mots exacts.
 🟣 <b>Tu es invisible</b> : L'ATC voit les autres avions, mais pas toi (violet). Il répond d'après ce que tu annonces et ne peut pas te séparer d'eux.
 Amélioré : le témoin du serveur a une couleur, un dessin et un verdict différents pour chaque cas. Trois cases montrent qui l'ATC voit : toi, tes amis, les autres avions.
 Séparation totale

@@ -81,9 +81,15 @@ func (e *Engine) tellInformation(r *request) {
 	e.Say(r.p, "", "", "%s", model.Trim("information "+name+", "+rwy+", "+e.WindText()+e.WxText()+e.QnhText()))
 }
 
+var reFieldSight = phrase.RegexpMust(`\b(field|airfield|airport|runway)( is)? (now )?in sight\b|\b(field|airfield|airport|runway) visual\b`)
+
 func (e *Engine) trafficInSight(r *request) {
 	if r.p.Adv != "" {
 		r.p.Visual[r.p.Adv] = e.Now()
+	}
+	if reFieldSight.MatchString(r.q.Norm) { // the field, not an aircraft
+		e.Say(r.p, "", "", "roger")
+		return
 	}
 	e.Say(r.p, "", "", "roger, maintain visual separation")
 }
@@ -112,6 +118,9 @@ func (e *Engine) tellHeading(r *request) {
 	}
 	if pt := e.F.Point(r.q.Point); pt != nil {
 		e.Say(p, "vector", "", "%s", e.ToPoint(o, pt))
+		return
+	}
+	if e.otherField(r) {
 		return
 	}
 	v := e.F.Center().Sub(o.Pos)

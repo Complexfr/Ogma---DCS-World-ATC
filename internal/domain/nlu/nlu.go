@@ -80,6 +80,7 @@ func ParseText(text, callsign string, prior map[string]float64, f *geo.Airfield)
 	p.Norm = n
 	readValues(&p, n, f)
 	n = reFuture.ReplaceAllString(n, "will report")
+	n = reDescent.ReplaceAllString(n, "descending $1 $2")
 	rank(&p, intentScores(&p, n), prior)
 	if name, rec, ok := LocalAsk(f, n); ok {
 		p.Local, p.LocalRec = name, rec
@@ -172,6 +173,7 @@ func intentScores(p *Parsed, n string) map[string]float64 {
 		}
 	}
 	realOnly(score, n)
+	lifeLike(score, n, p.Request)
 	p.Pan = score["pan"] > 0
 	if reNoAsk.MatchString(n) {
 		delete(score, "freqq") // the pilot is leaving the frequency, not asking for it
