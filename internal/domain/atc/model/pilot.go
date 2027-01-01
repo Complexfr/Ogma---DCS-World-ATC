@@ -78,8 +78,8 @@ type Pilot struct {
 	Cross     []geo.Crossing // runways to cross on the route, each by its nearest end
 	Crossed   bool           // the first one is cleared
 	WrongAt   time.Time      // lined up with another runway since
-	CrossSide float64        // side it comes from
-	CrossOn   bool           // it is on that runway, or was
+	CrossSide float64        // side of that runway it was last seen on
+	CrossOn   bool           // it is on that runway
 	Emerg     int            // emergency code already handled
 	Stand     *geo.Vec       // parking spot at departure
 	StrayAt   time.Time

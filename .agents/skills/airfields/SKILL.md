@@ -33,7 +33,8 @@ onto another runway, even to leave it on the same side, needs a clearance: see `
 1. **DCS, measured**: `tools/airfields/survey.lua`, run in a mission. Thresholds, altitude, parking.
 2. **DCS, its text files**: `Mods/terrains/<map>/radio.lua` and `beacons.lua`. Frequencies, ILS, beacons. A
    localizer is on the axis of its runway, so it also checks the axis, but not where the runway ends. A band
-   that is missing there is chosen by DCS: read it in the mission editor.
+   that is missing there is chosen by DCS: read it in the mission editor. A tower whose name in DCS is not that
+   of Ogma is listed in `codes`, in `tools/airfields/tower.go`.
 3. **DCS Aerodrome Charts** by sivar2311 (CC BY 4.0): thresholds, taxiways, signs.
 4. **OurAirports** (public domain), **OpenStreetMap** (ODbL, only in `taxiways-osm.json.gz`), **GeoNames**
    (CC BY 4.0, reporting points): the real world, often a few dozen metres, or a runway name, away from DCS.
@@ -50,7 +51,8 @@ those of `airfields.json`: the map in French, a bar, the airfield.
 the maps installed on this computer, and names the others. Then treat each difference as below.
 
 **A wrong frequency, ILS or beacon**: correct `f` (VHF), `u` (UHF), `l` (FM), `il` or `na` in the line of the
-airfield. `audit -write` copies the ILS and the beacons of DCS by itself. Go to "Finish".
+airfield. `audit -write` copies the ILS of DCS, and the beacons that are missing; a beacon that is wrong is
+corrected by hand. It copies even if it then lists other differences: read `git diff`. Go to "Finish".
 
 **A missing or wrong runway**:
 
@@ -64,13 +66,15 @@ airfield. `audit -write` copies the ILS and the beacons of DCS by itself. Go to 
 
 1. Measure the map, as above: `survey` writes the line of each airfield that is missing.
 2. Put it in `airfields.json` at its place: maps together, names sorted. Check the name that pilots say, the side of
-   the pattern (`s`), its altitude (`c`) and the frequencies. What you do not know is left out.
+   the pattern (`s`), its altitude (`c`) and the frequencies. What you do not know is left out. Look at the
+   parking (`k`) on a map: planes must be able to stand there.
 3. Country: `fields` in `theatres.ini`, or it falls in the last country of the map.
 4. `go run ./tools/airfields audit -write` for its ILS and beacons, then the taxiways. Go to "Finish".
 
 **Taxiways**: `go run ./tools/airfields chart "Syrie|Hama" -o f.json` writes the chart in a file, or an empty one if
 there is none. Edit it, then `go run ./tools/airfields chart -put f.json` (`-osm` if it comes from OpenStreetMap).
-Look at the routes with `show`. In this example, taxiway A goes 300 m to the east, and its sign is at the end:
+Look at the routes with `show`. The example below only shows the format, do not copy it in place of
+a real chart: taxiway A goes 300 m to the east, and its sign is at the end.
 
 ```json
 {"m":"Syrie","n":"Hama","o":[35.118,36.711],"p":[0,100,300,100],"v":["","A"],"e":[0,1,1],"h":[["A",300,100,"27"]]}

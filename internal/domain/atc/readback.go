@@ -22,8 +22,10 @@ func (e *Engine) readback(p *model.Pilot, q *nlu.Parsed) bool {
 	if fresh && !q.Request && e.Ground.AlsoRunway(p.Last, q.Runway, p.LastRwy) {
 		q.Runway = p.LastRwy // they read back the runway to hold short of
 	}
-	valid := q.Runway == e.F.RwyA || q.Runway == e.F.RwyB || fresh && q.Runway == p.LastRwy
-	if q.Runway != "" && !valid {
+	if e.asksToCross(p, q, fresh) {
+		return false
+	}
+	if q.Runway != "" && !e.ownRunway(p, q, fresh) {
 		e.noSuchRunway(p, q, fresh)
 		return true
 	}
@@ -35,6 +37,16 @@ func (e *Engine) readback(p *model.Pilot, q *nlu.Parsed) bool {
 		return true
 	}
 	return e.readsBack(p, q)
+}
+
+// asksToCross: the runway they name is on their way, and is not the one they use.
+func (e *Engine) asksToCross(p *model.Pilot, q *nlu.Parsed, fresh bool) bool {
+	return q.Intent == "crossrwy" && (q.Request || !fresh) && e.Ground.OnRoute(p, q.Runway)
+}
+
+// ownRunway: the runway in use, or the one ATC has just said.
+func (e *Engine) ownRunway(p *model.Pilot, q *nlu.Parsed, fresh bool) bool {
+	return q.Runway == e.F.RwyA || q.Runway == e.F.RwyB || fresh && q.Runway == p.LastRwy
 }
 
 // noSuchRunway corrects a runway that is not one of this airfield.
@@ -72,7 +84,7 @@ var readings = map[string]func(*Engine, *reading) bool{
 	"startup": func(_ *Engine, r *reading) bool { return r.echo && oneOf(r.q.Intent, "startup", "altimeter", "wind") },
 	"taxi":    (*Engine).readsTaxi,
 	"hold": func(_ *Engine, r *reading) bool {
-		return r.echo && oneOf(r.q.Intent, "ready", "ack") && !strings.Contains(r.q.Norm, "ready")
+		return r.echo && (oneOf(r.q.Intent, "ready", "ack") && !strings.Contains(r.q.Norm, "ready") || r.q.Intent == "crossrwy" && strings.Contains(r.p.Last, "cross runway"))
 	},
 	"lineup": func(_ *Engine, r *reading) bool { return r.echo && r.q.Intent == "lineup" },
 	// "Taking off", "rolling", "cleared for takeoff": same meaning after the clearance.

@@ -27,15 +27,21 @@ func ParseLocal(s string) (l []localField, bad []string) {
 	return r.fields, append(bad, unknownPoints(r.fields)...)
 }
 
-// unknownPoints lists the recoveries whose point to report is not one of the airfield. They still
-// work: ATC asks for a report at a distance.
+// unknownPoints lists the recoveries whose point to report is not one of the airfield, once every
+// section is read. They still work: ATC asks for a report at a distance.
 func unknownPoints(l []localField) (bad []string) {
+	points := map[*geo.Airfield][]localPoint{} // they replace those of the airfield
+	for _, f := range l {
+		if len(f.points) > 0 {
+			points[geo.FieldNamed(f.MapName, f.Field)] = f.points
+		}
+	}
 	for _, f := range l {
 		at := geo.FieldNamed(f.MapName, f.Field)
 		for _, p := range f.procs {
 			known := at.Point(strings.ToLower(p.Report)) != nil
-			if len(f.points) > 0 { // they replace those of the airfield
-				known = slices.ContainsFunc(f.points, func(x localPoint) bool { return strings.EqualFold(x.name, p.Report) })
+			if own := points[at]; own != nil {
+				known = slices.ContainsFunc(own, func(x localPoint) bool { return strings.EqualFold(x.name, p.Report) })
 			}
 			if p.Report != "" && !known {
 				bad = append(bad, fmt.Sprintf("%s, %s: no point %q, ATC will ask for a report by distance", f.Field, p.Name, p.Report))
@@ -93,9 +99,10 @@ func (r *localReader) word(f *localField, k, v string) error {
 	return nil
 }
 
-// runway tells whether the airfield has a runway in this direction; "" is any of them.
+// runway tells whether the airfield has a runway in this direction, with its side or not; "" is
+// any of them.
 func (r *localReader) runway(way string) bool {
-	return slices.ContainsFunc(r.at.RunwayNames(), func(n string) bool { return strings.HasPrefix(n, way) })
+	return way == "" || slices.ContainsFunc(r.at.RunwayNames(), func(n string) bool { return n == way || strings.TrimRight(n, "LRC") == way })
 }
 
 func (r *localReader) tail(f *localField, v string) error {
@@ -103,7 +110,7 @@ func (r *localReader) tail(f *localField, v string) error {
 	if err != nil || !(n >= 0 && n <= config.Procedures.TailMax) { // NaN is refused too
 		return fmt.Errorf("tailwind %q", v)
 	}
-	f.tail = n
+	f.tail, f.still = n, true
 	return nil
 }
 

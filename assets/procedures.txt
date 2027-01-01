@@ -12,7 +12,8 @@
 # The instructions are spoken as written, in English. A line that Ogma cannot use is
 # refused: its log says which one, and why. Limits: pattern from 500 to 10000 feet above
 # the airfield, tailwind up to 30 knots, points within 100 nautical miles, 200 procedures,
-# 50 ways to say each.
+# 50 ways to say each. An [airfield] of your file replaces all the procedures and the tailwind
+# that Ogma has for it.
 
 [Nevada | Nellis]
 # Public sources: Nellis instruction AFBI 11-250 (2022) and sheets from the virtual

@@ -14,16 +14,19 @@ local function place(x, z)
   return string.format("%.6f|%.6f", lat, lon)
 end
 
--- The stand with the most neighbours: the middle of the main apron. 16: stand on a runway.
+-- Stands where no plane parks: on a runway, or for helicopters only.
+local aside = { [16] = true, [40] = true }
+
+-- The stand with the most neighbours: the middle of the main apron.
 local function apron(stands)
   local best, most = nil, -1
   for _, a in ipairs(stands) do
     local p, n = a.vTerminalPos, 0
     for _, b in ipairs(stands) do
       local q = b.vTerminalPos
-      if b.Term_Type ~= 16 and (p.x - q.x) ^ 2 + (p.z - q.z) ^ 2 < 300 ^ 2 then n = n + 1 end
+      if not aside[b.Term_Type] and (p.x - q.x) ^ 2 + (p.z - q.z) ^ 2 < 300 ^ 2 then n = n + 1 end
     end
-    if a.Term_Type ~= 16 and n > most then best, most = p, n end
+    if not aside[a.Term_Type] and n > most then best, most = p, n end
   end
   return best
 end
@@ -31,7 +34,9 @@ end
 local function measure(base)
   local id, p = base:getID(), base:getPoint()
   out("field", id, base:getName(), place(p.x, p.z), string.format("%.1f", p.y))
-  for _, r in ipairs(base:getRunways() or {}) do
+  local runways = base:getRunways()
+  if not runways then error("DCS does not give its runways") end
+  for _, r in ipairs(runways) do
     -- The course is in radians, with the sign of mathematics: x points north, z east.
     local c, half = -r.course, r.length / 2
     local dx, dz = math.cos(c) * half, math.sin(c) * half

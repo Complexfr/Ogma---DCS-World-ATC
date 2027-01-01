@@ -6,8 +6,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"maps"
 	"os"
+	"path/filepath"
 	"slices"
 
 	"ogma/internal/domain/geo"
@@ -47,7 +49,10 @@ func load() (*data, error) {
 		if err != nil {
 			return nil, err
 		}
-		if *l, err = geo.ReadCharts(b); err != nil {
+		if *l, err = geo.ReadCharts(b); err == nil {
+			err = wholeCharts(b, *l)
+		}
+		if err != nil {
 			return nil, fmt.Errorf("%s: %w", file, err)
 		}
 	}
@@ -85,15 +90,39 @@ func (d *data) save() error {
 
 // store replaces a file in one go: an error on the way leaves the old one.
 func store(file string, b []byte) error {
-	if err := os.WriteFile(file+".new", b, 0o644); err != nil {
+	f, err := os.CreateTemp(filepath.Dir(file), filepath.Base(file)+".*")
+	if err != nil {
 		return err
 	}
-	return os.Rename(file+".new", file)
+	_, err = f.Write(b)
+	if err = errors.Join(err, f.Chmod(0o644), f.Close()); err == nil {
+		err = os.Rename(f.Name(), file)
+	}
+	if err != nil {
+		os.Remove(f.Name())
+	}
+	return err
+}
+
+// wholeCharts is whole for a file of charts.
+func wholeCharts(b []byte, l []*geo.Chart) error {
+	z, err := gzip.NewReader(bytes.NewReader(b))
+	if err != nil {
+		return err
+	}
+	text, err := io.ReadAll(z)
+	if err != nil {
+		return err
+	}
+	return whole(text, l)
 }
 
 // whole checks that Ogma keeps everything a file says: a value too many in a position, for
 // example, would be dropped in silence when the file is written again.
 func whole(text []byte, read any) error {
+	if k, err := twice(json.NewDecoder(bytes.NewReader(text))); err != nil || k != "" {
+		return errors.Join(err, fmt.Errorf("%q is given twice", k))
+	}
 	var had, has any
 	if err := json.Unmarshal(text, &had); err != nil {
 		return err
@@ -109,6 +138,32 @@ func whole(text []byte, read any) error {
 		return fmt.Errorf("%s: wrong number of values, or a value that Ogma does not keep", at)
 	}
 	return nil
+}
+
+// twice gives the first key written twice in the same object: only the last one would be kept.
+func twice(d *json.Decoder) (string, error) {
+	t, err := d.Token()
+	if err != nil || t != json.Delim('{') && t != json.Delim('[') {
+		return "", err
+	}
+	keys := map[any]bool{}
+	for d.More() {
+		if t == json.Delim('{') {
+			k, err := d.Token()
+			if err != nil {
+				return "", err
+			}
+			if keys[k] {
+				return fmt.Sprint(k), nil
+			}
+			keys[k] = true
+		}
+		if k, err := twice(d); err != nil || k != "" {
+			return k, err
+		}
+	}
+	_, err = d.Token()
+	return "", err
 }
 
 // dropped gives the place of the first value of had that is not in has, "" if there is none.

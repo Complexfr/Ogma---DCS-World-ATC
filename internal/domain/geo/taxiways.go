@@ -150,13 +150,14 @@ func (a *Airfield) backOff(r *TaxiRoute, rwy string) {
 
 // Crossing is a runway that a route goes onto, and its end nearest to that place.
 type Crossing struct {
-	Strip *Airfield
-	End   string
-	at    float64 // place on the route: 2.5 is the middle of the third segment
+	Strip   *Airfield
+	End     string
+	In, Out Vec     // where the route enters the runway, and where it leaves it or stops
+	at      float64 // the place of In on the route: 2.5 is the middle of the third segment
 }
 
-// Crossed returns the runways a route crosses, in the order the aircraft meets them: twice the
-// same one if it comes back.
+// Crossed returns the runways a route goes onto, in the order the aircraft meets them: twice the
+// same one if it comes back. Leaving on the same side counts too: the aircraft is on the runway.
 func (a *Airfield) Crossed(path []Vec) (l []Crossing) {
 	for _, s := range a.Strips {
 		l = append(l, a.crossings(s, path)...)
@@ -165,47 +166,55 @@ func (a *Airfield) Crossed(path []Vec) (l []Crossing) {
 	return l
 }
 
-// crossings looks for one runway. A route that touches the centreline, or follows it, and leaves
-// on the same side needs the clearance too: the aircraft is on the runway.
+// crossings looks for one runway. Where the route starts on it, there is nothing to clear.
 func (a *Airfield) crossings(s *Airfield, path []Vec) (l []Crossing) {
-	const touch = 5.0 // closer, a point is on the centreline: a chart is no more accurate
-	var on *Crossing  // the runway the route is on
-	var along0, side0 float64
-	inside := false // the route meets the runway itself, not its extension
-	for i, p := range path {
-		d, side := s.Rel(s.RwyA, s.Local(a.Geo(p)))
-		along := -d
-		if on == nil && (math.Abs(side) < touch || i > 0 && side*side0 < 0) {
-			t := reach(side0, side)
-			in := along0 + (along-along0)*t
-			on = &Crossing{s, map[bool]string{true: s.RwyB, false: s.RwyA}[in > s.Length/2], float64(i-1) + t}
-			inside = s.beside(in)
+	on, first := false, false // on the runway at the end of the last segment; since the start
+	for i := 1; i < len(path); i++ {
+		p, q := s.Local(a.Geo(path[i-1])), s.Local(a.Geo(path[i]))
+		from, to, ok := s.stretch(p, q)
+		if !ok {
+			on, first = false, false
+			continue
 		}
-		off := math.Abs(side) > s.HalfWidth()
-		if on != nil && !off {
-			inside = inside || s.beside(along)
+		v := path[i].Sub(path[i-1])
+		in, out := path[i-1].Add(v.Mul(from)), path[i-1].Add(v.Mul(to))
+		first = from == 0 && (first || i == 1)
+		if on && from == 0 && !first {
+			l[len(l)-1].Out = out
+		} else if !first {
+			d, _ := s.Rel(s.RwyA, s.Local(a.Geo(in)))
+			l = append(l, Crossing{s, map[bool]string{true: s.RwyB, false: s.RwyA}[-d > s.Length/2], in, out, float64(i-1) + from})
 		}
-		if on != nil && (off || i == len(path)-1) { // it leaves, or stops there
-			if inside && on.at >= 0 { // below 0, it starts there: nothing to clear
-				l = append(l, *on)
-			}
-			on = nil
-		}
-		along0, side0 = along, side
+		on = to == 1
+		first = first && on
 	}
 	return l
 }
 
-// beside tells whether a distance from the threshold of runway A is along the runway.
-func (a *Airfield) beside(along float64) bool { return along > -60 && along < a.Length+60 }
+// Paved tells whether a position is on the runway, or less than more metres from it.
+func (a *Airfield) Paved(p Vec, more float64) bool {
+	d, c := a.Rel(a.RwyA, p)
+	return math.Abs(c) < config.Taxi.RunwayHalf+more && -d > -60-more && -d < a.Length+60+more
+}
 
-// reach gives the part of a segment travelled when it meets the centreline, from a point at
-// from metres on one side to a point at to metres; 1 if it stops just before.
-func reach(from, to float64) float64 {
-	if from*to > 0 {
-		return 1
+// stretch gives the part of a segment that is on the runway: 0 is its start, 1 its end.
+func (a *Airfield) stretch(p, q Vec) (from, to float64, ok bool) {
+	d0, c0 := a.Rel(a.RwyA, p)
+	d1, c1 := a.Rel(a.RwyA, q)
+	from, to = 0, 1
+	w := config.Taxi.RunwayHalf
+	for _, x := range [][4]float64{{-d0, -d1, -60, a.Length + 60}, {c0, c1, -w, w}} {
+		v, low, high := x[1]-x[0], x[2], x[3]
+		if v == 0 {
+			if x[0] <= low || x[0] >= high {
+				return 0, 0, false
+			}
+			continue
+		}
+		t, u := (low-x[0])/v, (high-x[0])/v
+		from, to = max(from, min(t, u)), min(to, max(t, u))
 	}
-	return from / (from - to)
+	return from, to, from < to
 }
 
 // HalfWidth is the half-width used for "on the runway".

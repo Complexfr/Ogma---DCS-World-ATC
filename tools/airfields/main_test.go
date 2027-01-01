@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"compress/gzip"
 	"encoding/json"
 	"fmt"
 	"math"
@@ -39,6 +40,7 @@ func TestShippedData(t *testing.T) {
 func TestRules(t *testing.T) {
 	for rule, spoil := range map[string]func(*geo.Row){
 		"ils 13 110.4":     func(r *geo.Row) { r.Ils = map[string]string{"13": "110.4"} },
+		"ils 13 110.3004":  func(r *geo.Row) { r.Ils = map[string]string{"13": "110.3004"} },
 		"ils 13 110.305":   func(r *geo.Row) { r.Ils = map[string]string{"13": "110.305"} },
 		"length 01L":       func(r *geo.Row) { r.Strips = [][]any{{41.61, 41.6, 41.61, 41.6, "01L", "19R"}} },
 		"heading 09":       func(r *geo.Row) { r.Strips = [][]any{{41.61, 41.6, 41.63, 41.6, "09", "27"}} },
@@ -170,7 +172,7 @@ func TestAudit(t *testing.T) {
 		if got["dcs ils 13 109.9, 110.3"] == write {
 			t.Errorf("write %v: %v", write, got)
 		}
-		for _, want := range []string{"dcs runway XXX", "dcs tower uhf 261, 260.0", "dcs nav v 113.6", "lost"} {
+		for _, want := range []string{"dcs runway XXX 110.9 at 41.603 41.617", "dcs tower uhf 261, 260.0", "dcs nav v 113.6", "lost"} {
 			if !got[want] {
 				t.Errorf("write %v: %s not in %v", write, want, got)
 			}
@@ -178,6 +180,45 @@ func TestAudit(t *testing.T) {
 		if s := d.rows[1].Ils["13"]; (s == "109.9") != write {
 			t.Errorf("write %v: ILS %s", write, s)
 		}
+	}
+}
+
+// Two towers with each other's frequency: the frequency cannot tell which one is which.
+func TestAuditSwapped(t *testing.T) {
+	d := loaded(t)
+	a, b := d.index("Nevada|Henderson Executive"), d.index("Nevada|Laughlin")
+	l := []tower{{name: "Henderson", mhz: map[string]float64{"vhf": 125.1}}, {name: "Bullhead", mhz: map[string]float64{"vhf": 123.9}}, {name: "Elsewhere", mhz: map[string]float64{"vhf": 125.1}}}
+	for _, want := range []int{1, 3} {
+		c := &comparison{data: d, name: "Nevada", at: map[string]int{}}
+		if c.towers(l); len(c.found) != want || c.found[want-1].rule != "dcs tower Elsewhere 125.1" {
+			t.Errorf("%d: %v", want, c.found)
+		}
+		d.rows[a].Vhf, d.rows[b].Vhf = d.rows[b].Vhf, d.rows[a].Vhf
+	}
+}
+
+// The names of the towers lead to airfields that exist.
+func TestCodes(t *testing.T) {
+	d := loaded(t)
+	for k, name := range codes {
+		if m, _, _ := strings.Cut(k, "|"); d.index(m+"|"+name) < 0 {
+			t.Error(k, name)
+		}
+	}
+}
+
+func TestGives(t *testing.T) {
+	b := beacon{kind: "VOR", ident: "LAS", hz: 116.9e6}
+	for _, c := range []struct {
+		v, ident string
+		want     bool
+	}{{"116.9", "LAS", true}, {"116.90", "LAS", true}, {"116", ".9LAS", false}, {"116 .9", "LAS", false}, {"116.9", "LAX", false}, {"117.9", "LAS", false}} {
+		if gives(b, "v", c.v, c.ident) != c.want {
+			t.Error(c)
+		}
+	}
+	if x := (beacon{kind: "TACAN", ident: "LAS", channel: "116X"}); !gives(x, "t", "116X", "LAS") || gives(x, "t", "116Y", "LAS") || gives(x, "v", "116", "LAS") {
+		t.Error("TACAN")
 	}
 }
 
@@ -197,8 +238,10 @@ func TestAuditDoubt(t *testing.T) {
 
 // A folder where DCS is not: this is not "nothing new".
 func TestAuditNowhere(t *testing.T) {
-	if err := audit(loaded(t), t.TempDir(), false); err == nil {
-		t.Error("accepted")
+	for dir, want := range map[string]string{t.TempDir(): "no map of DCS", fakeDcs(t, "", ""): "0 towers and 0 beacons"} {
+		if err := audit(loaded(t), dir, false); err == nil || !strings.Contains(err.Error(), want) {
+			t.Error(err)
+		}
 	}
 }
 
@@ -213,6 +256,7 @@ func TestWhole(t *testing.T) {
 		"[" + batumi + "]\n[" + batumi + "]",
 		"[" + strings.Replace(batumi, `"a":[`, `"a":[1,`, 1) + "]",
 		"[" + strings.Replace(batumi, `"m":`, `"new":1,"m":`, 1) + "]",
+		"[" + strings.Replace(batumi, `"m":`, `"f":"118.15","m":`, 1) + "]", // twice: the last one would win
 	} {
 		rows, err := geo.ReadRows([]byte(bad))
 		if err == nil {
@@ -224,6 +268,50 @@ func TestWhole(t *testing.T) {
 	}
 	if err := whole([]byte(`{"m":"A","il":{},"p":[],"i":""}`), geo.Row{Map: "A"}); err != nil {
 		t.Error("empty fields:", err)
+	}
+}
+
+// A chart that Ogma would not write back stops everything: another change would lose it.
+func TestWholeCharts(t *testing.T) {
+	d := loaded(t)
+	zip := func(text string) []byte {
+		var b bytes.Buffer
+		z := gzip.NewWriter(&b)
+		z.Write([]byte(text))
+		z.Close()
+		return b.Bytes()
+	}
+	i := slices.IndexFunc(d.dcs, func(c *geo.Chart) bool { return len(c.Holds) > 0 })
+	text, _ := json.Marshal(d.dcs[i : i+1])
+	for _, x := range []struct {
+		text string
+		want bool
+	}{{string(text), true}, {strings.Replace(string(text), `"o":[`, `"o":[1,`, 1), false}, {strings.Replace(string(text), `"h":[[`, `"h":[["A",1,2,"",5],[`, 1), false}} {
+		l, err := geo.ReadCharts(zip(x.text))
+		if err == nil {
+			err = wholeCharts(zip(x.text), l)
+		}
+		if (err == nil) != x.want {
+			t.Errorf("%v: %.80s", err, x.text)
+		}
+	}
+}
+
+// Writing a file touches no other one, and leaves nothing behind.
+func TestStore(t *testing.T) {
+	dir := t.TempDir()
+	other := filepath.Join(dir, "f.json.new")
+	os.WriteFile(other, []byte("mine"), 0o644)
+	if err := store(filepath.Join(dir, "f.json"), []byte("x")); err != nil {
+		t.Fatal(err)
+	}
+	os.Mkdir(filepath.Join(dir, "d"), 0o755)
+	if store(filepath.Join(dir, "d"), nil) == nil { // a folder is there
+		t.Error("accepted")
+	}
+	l, _ := os.ReadDir(dir)
+	if b, _ := os.ReadFile(other); string(b) != "mine" || len(l) != 3 {
+		t.Error(string(b), l)
 	}
 }
 
@@ -374,8 +462,15 @@ func TestSurveyFailed(t *testing.T) {
 }
 
 func TestSurveyBad(t *testing.T) {
+	good := "OGMA-SURVEY|map|Syria\nOGMA-SURVEY|field|1|A|1|2|3\nOGMA-SURVEY|end\n"
+	if _, _, err := readSurvey(good + good); err != nil {
+		t.Error(err)
+	}
+	if _, _, err := readSurvey(good + "OGMA-SURVEY|map|Syria\n"); err == nil {
+		t.Error("the survey before the last one, which stopped, is used in silence")
+	}
 	for _, x := range []string{"", "OGMA-SURVEY|map|Syria\n", "OGMA-SURVEY|runway|1|09|1|2|3|4\nOGMA-SURVEY|end",
-		"OGMA-SURVEY|field|1|A|x|2|3\nOGMA-SURVEY|end", "OGMA-SURVEY|field|1|A|NaN|2|3\nOGMA-SURVEY|end", "OGMA-SURVEY|hello\nOGMA-SURVEY|end"} {
+		"OGMA-SURVEY|field|1|A|x|2|3\nOGMA-SURVEY|end", "OGMA-SURVEY|field|1|A|NaN|2|3\nOGMA-SURVEY|end", "OGMA-SURVEY|hello\nOGMA-SURVEY|end", "OGMA-SURVEY|error|Hama|no runways\nOGMA-SURVEY|end"} {
 		if _, _, err := readSurvey(x); err == nil {
 			t.Errorf("accepted: %q", x)
 		}
@@ -393,7 +488,7 @@ func TestSurveyLua(t *testing.T) {
 		t.Fatalf("%v\n%s", err, out)
 	}
 	theatre, l, err := readSurvey(string(out))
-	if err != nil || theatre != "Syria" || len(l) != 2 || l[0].failed || !l[1].failed {
+	if err != nil || theatre != "Syria" || len(l) != 3 || l[0].failed || !l[1].failed || !l[2].failed {
 		t.Fatal(theatre, l, err, string(out))
 	}
 	m := l[0]

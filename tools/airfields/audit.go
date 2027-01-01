@@ -32,6 +32,9 @@ func audit(d *data, dcs string, write bool) error {
 	var l []finding
 	var maps []string
 	for _, t := range terrains {
+		if len(t.towers) == 0 || len(t.beacons) == 0 {
+			return fmt.Errorf("%s: %d towers and %d beacons read, radio.lua or beacons.lua is missing or has changed", t.name, len(t.towers), len(t.beacons))
+		}
 		name := geo.MapOf(t.name)
 		if name == "" {
 			l = append(l, finding{t.name + "|*", "dcs map", fmt.Sprintf("Ogma does not know this map of DCS: %d towers, %d beacons", len(t.towers), len(t.beacons))})

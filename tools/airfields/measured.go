@@ -22,6 +22,7 @@ type measured struct {
 func readSurvey(log string) (theatre string, l []*measured, err error) {
 	var now []*measured
 	var on string
+	open := false
 	for n, x := range strings.Split(log, "\n") {
 		_, x, ok := strings.Cut(strings.TrimSpace(x), "OGMA-SURVEY|")
 		if !ok {
@@ -30,16 +31,19 @@ func readSurvey(log string) (theatre string, l []*measured, err error) {
 		w := strings.Split(x, "|")
 		switch {
 		case w[0] == "map" && len(w) == 2:
-			on, now = w[1], nil
+			on, now, open = w[1], nil, true
 		case w[0] == "end":
-			theatre, l = on, now
-		case w[0] == "error":
+			theatre, l, open = on, now, false
+		case w[0] == "error" && len(w) > 3:
 			now = failure(now, w)
 		default:
 			if now, err = record(now, w); err != nil {
 				return "", nil, fmt.Errorf("line %d: %w", n+1, err)
 			}
 		}
+	}
+	if open && len(l) > 0 {
+		return "", nil, fmt.Errorf("the last survey, of %s, stopped on the way: measure again", on)
 	}
 	if len(l) == 0 {
 		return "", nil, errors.New("no complete survey in this file: see survey.lua")
@@ -50,12 +54,10 @@ func readSurvey(log string) (theatre string, l []*measured, err error) {
 // failure marks the airfield that DCS could not measure to the end.
 func failure(l []*measured, w []string) []*measured {
 	fmt.Println("DCS could not measure", strings.Join(w[1:], ": "))
-	if n := len(l); len(w) > 2 && (n == 0 || l[n-1].id != w[1]) {
+	if n := len(l); n == 0 || l[n-1].id != w[1] {
 		l = append(l, &measured{id: w[1], name: w[2], lat: math.NaN(), lon: math.NaN()})
 	}
-	if n := len(l); n > 0 {
-		l[n-1].failed = true
-	}
+	l[len(l)-1].failed = true
 	return l
 }
 

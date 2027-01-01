@@ -141,6 +141,9 @@ var (
 		CrossDetour  float64 `unit:"m"`
 		AtHold       float64 `unit:"m"`
 		AwayFromHold float64 `unit:"m"`
+		RunwayHalf   float64 `unit:"m"`
+		RunwayLeft   float64 `unit:"m"`
+		CrossNear    float64 `unit:"m"`
 	}
 	Procedures struct {
 		CircuitLow  int     `unit:"ft"`

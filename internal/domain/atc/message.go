@@ -65,6 +65,9 @@ func (e *Engine) settle(m *message) {
 	if q.Callsign != "" {
 		p.Callsign = q.Callsign // ATC answers with the callsign used
 	}
+	if q.Intent == "crossrwy" && e.Ground.OnRoute(p, q.Runway) {
+		return // a runway on the way is not a change of runway
+	}
 	if s := e.F.StripOf(q.Runway); s != nil && e.F.Runway(q.Runway) == "" && (q.Request || p.Phase == model.PhNew || p.Phase == model.PhStart || p.Phase == model.PhInbound || p.Phase == model.PhLeft) {
 		e.Strips.SetStrip(s)
 	}

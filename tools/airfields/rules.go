@@ -118,7 +118,7 @@ func runways(r geo.Row, add adder) {
 func localizer(s string) bool {
 	v, err := strconv.ParseFloat(s, 64)
 	khz := int(math.Round(v * 1000))
-	return err == nil && same(s, float64(khz)/1000) && khz >= 108100 && khz <= 111950 && khz%50 == 0 && khz/100%2 == 1
+	return err == nil && math.Abs(v*1000-float64(khz)) < 1e-6 && khz >= 108100 && khz <= 111950 && khz%50 == 0 && khz/100%2 == 1
 }
 
 var (

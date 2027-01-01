@@ -121,6 +121,9 @@ func TestCrossedCases(t *testing.T) {
 		"beyond the end":             {"", [][2]float64{{-200, -200}, {-200, 200}}},
 		"beyond, then along":         {"", [][2]float64{{-300, -200}, {-100, 200}, {900, 200}}},
 		"beside":                     {"", [][2]float64{{500, 200}, {500, 100}}},
+		"on it, not to the axis":     {"13", [][2]float64{{500, 200}, {500, 10}, {500, 200}}},
+		"in by the end":              {"13", [][2]float64{{-200, 0}, {500, 0}, {500, 200}}},
+		"from the runway":            {"", [][2]float64{{500, 8}, {500, -200}}},
 	} {
 		var path []Vec
 		for _, p := range c.path {

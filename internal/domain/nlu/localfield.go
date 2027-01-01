@@ -14,6 +14,7 @@ import (
 type localField struct {
 	calm           string
 	tail           float64
+	still          bool // tail is given, 0 included
 	circuit        int
 	points         []localPoint
 	procs          []geo.LocalProc
@@ -22,7 +23,8 @@ type localField struct {
 	refused        map[string]bool // words of the lines refused: what they were to replace is kept
 }
 
-// empty: every line was refused, there is nothing to install.
+// empty: every line was refused, there is nothing to install. A section without any line takes
+// away the procedures.
 func (l *localField) empty() bool { return l.good == 0 && len(l.refused) > 0 }
 
 // listen prepares what recognises the procedures of an airfield in a message.
@@ -51,7 +53,7 @@ func (l *localField) install(s *geo.Airfield) {
 	if len(l.procs) > 0 || !l.refused["dep"] && !l.refused["rec"] {
 		s.Locals = l.procs
 	}
-	if l.tail > 0 || !l.refused["tail"] {
+	if l.still || !l.refused["tail"] {
 		s.TailMax = l.tail
 	}
 	if l.circuit > 0 {

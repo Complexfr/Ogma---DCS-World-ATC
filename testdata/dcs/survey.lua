@@ -13,8 +13,9 @@ end
 world = { getAirbases = function() return {
   base("Hama", 0, {
     getRunways = function() return { { course = -math.pi / 2, Name = 9, position = { x = 0, y = 300, z = 0 }, length = 2000, width = 45 } } end,
-    getParking = function() return { stand(0, 900, 16), stand(0, 905, 16), stand(0, 910, 16), stand(0, 915, 16), stand(-3000, 0), stand(540, 0), stand(560, 20), stand(560, -20) } end }),
+    getParking = function() return { stand(0, 900, 16), stand(0, 905, 16), stand(0, 910, 16), stand(0, 915, 16), stand(0, -905, 40), stand(0, -910, 40), stand(0, -915, 40), stand(0, -920, 40), stand(-3000, 0), stand(540, 0), stand(560, 20), stand(560, -20) } end }),
   base("Stennis", 2),
+  base("Silent", 0, { getID = function() return 9 end, getRunways = function() return nil end }),
   base("Broken", 0, { getID = function() return 8 end, getPoint = function() error("no position") end }),
 } end }
 dofile(arg[1])

@@ -61,7 +61,7 @@ func TestProceduresRefused(t *testing.T) {
 	for _, line := range []string{
 		"circuit 300", "circuit -5", "circuit abc", "circuit 90000", "tail NaN", "tail +Inf", "tail 80", "tail -3", "calm 99", "calm",
 		"point Far = 10 10", "point Bad = NaN NaN", "point = 36 -115", "dep X", "rec X = x | 21 | Apex", "hold 5",
-		"dep X = | 99 | climb", "dep X = | 21 | ", "rec X = | 21 | Apex | ",
+		"dep X = | 99 | climb", "dep X = | 2 | climb", "calm 2", "dep X = | 21R | | climb", "dep X = | 21 | ", "rec X = | 21 | Apex | ",
 	} {
 		if bad := UseLocal("[Nevada | Nellis]\n" + line + "\n"); len(bad) != 1 || !strings.Contains(bad[0], "line 2") {
 			t.Errorf("%q: %v", line, bad)
@@ -86,7 +86,7 @@ func TestProceduresHuge(t *testing.T) {
 	for _, line := range []string{"dep north = north | 13 | climb\n", "dep north = north, %d | 13 | climb\n", "dep p%d = | 13 | climb\n"} {
 		var b strings.Builder
 		b.WriteString("[Caucase | Batumi]\n")
-		for i := 0; b.Len() < 128<<10; i++ {
+		for i := 0; b.Len() < 127<<10; i++ {
 			b.WriteString(strings.ReplaceAll(line, "%d", strconv.Itoa(i)))
 		}
 		start := time.Now()
@@ -111,6 +111,12 @@ func TestProceduresKept(t *testing.T) {
 			t.Errorf("%q: %d procedures, tail %.0f", x, len(f.Locals), f.TailMax)
 		}
 	}
+	for _, x := range []string{"tail 0\ntail NaN", "tail NaN\ntail 0"} { // zero is a value
+		f.TailMax = tail
+		if UseLocal("[Nevada | Nellis]\ndep X = | 21L | climb\n" + x + "\n"); f.TailMax != 0 || len(f.Locals) != 1 {
+			t.Errorf("%q: %d procedures, tail %.0f", x, len(f.Locals), f.TailMax)
+		}
+	}
 	UseLocal("[Nevada | Nellis]\ncalm 21\n") // as before: a section replaces the procedures
 	if len(f.Locals) != 0 || f.TailMax != 0 {
 		t.Errorf("%d procedures, tail %.0f", len(f.Locals), f.TailMax)
@@ -122,6 +128,7 @@ func TestProceduresPoint(t *testing.T) {
 	for text, want := range map[string]int{
 		"rec A = | 21 | Apex | descend": 0, "rec A = | 21 | Nowhere | descend": 1, "rec A = | 21 | | descend": 0,
 		"rec A = | 21 | New | descend\npoint New = 36.3 -115": 0, "rec A = | 21 | Apex | descend\npoint New = 36.3 -115": 1,
+		"rec A = | 21 | New | descend\n[Nevada | Nellis]\npoint New = 36.3 -115": 0, "rec A = | 21 | Apex | descend\n[Nevada | Nellis]\npoint New = 36.3 -115": 1,
 	} {
 		l, bad := ParseLocal("[Nevada | Nellis]\n" + text)
 		if len(bad) != want || len(l[0].procs) != 1 {

@@ -130,7 +130,7 @@ func (c *comparison) stray(b beacon) {
 	text := fmt.Sprintf("localizer %s %s at %.5f %.5f, landing heading %03.0f, without a runway", b.ident, b.mhz(), b.lat, b.lon, b.landing())
 	if i >= 0 && m < 2500 {
 		c.at[group(b.id)] = i
-		c.differ(i, "runway "+b.ident, text, nil)
+		c.differ(i, fmt.Sprintf("runway %s %s at %.3f %.3f", b.ident, b.mhz(), b.lat, b.lon), text, nil)
 		return
 	}
 	c.found = append(c.found, finding{c.name + "|*", "dcs airfield " + b.ident + " " + b.mhz(), text})
@@ -164,16 +164,25 @@ func uses(b beacon) map[string]string {
 	return nil
 }
 
+// gives tells whether a beacon is the one of airfields.json: "116.90" is 116.9.
+func gives(b beacon, k, v, ident string) bool {
+	have := uses(b)[k]
+	if have == "" || b.ident != ident {
+		return false
+	}
+	n, err := strconv.ParseFloat(have, 64)
+	return v == have || err == nil && same(v, n)
+}
+
 // Farther than this from the runways, in metres, a beacon is not that of the airfield.
 const beaconOff = 10000.0
 
 // beacons: the nearest of each kind beside a runway must be in Ogma, and those of Ogma must
 // exist in DCS, near the airfield.
 func (c *comparison) beacons(l []beacon) {
-	near, here := map[string]closest{}, map[string][]beacon{}
+	near := map[string]closest{}
 	for _, b := range l {
 		for k, v := range uses(b) {
-			here[k+v+b.ident] = append(here[k+v+b.ident], b)
 			i, m := c.nearest(b)
 			key := strconv.Itoa(i) + k
 			if old, ok := near[key]; k != "n" && v != "" && m < 3000 && (!ok || m < old.m) {
@@ -190,12 +199,16 @@ func (c *comparison) beacons(l []beacon) {
 			if r.Map != c.name || v == "" {
 				continue
 			}
-			f := c.fields[i]
-			if !slices.ContainsFunc(here[k+v+ident], func(b beacon) bool { return axis(f, f.Local(b.lat, b.lon)) < beaconOff }) {
+			if !heard(l, c.fields[i], k, v, ident) {
 				c.differ(i, "nav "+k+" "+v, fmt.Sprintf("no beacon %s %s near it in DCS", ident, v), nil)
 			}
 		}
 	}
+}
+
+// heard tells whether a beacon of airfields.json is near its airfield in DCS.
+func heard(l []beacon, f *geo.Airfield, k, v, ident string) bool {
+	return slices.ContainsFunc(l, func(b beacon) bool { return gives(b, k, v, ident) && axis(f, f.Local(b.lat, b.lon)) < beaconOff })
 }
 
 // towers compares the frequencies that DCS writes.
@@ -222,26 +235,12 @@ func (c *comparison) towers(l []tower) {
 	}
 }
 
-// codes: towers that DCS names by a code, and that nothing else ties to an airfield.
-var codes = map[string]string{"ABR": "Abu Rudeis"}
-
-// named finds the airfield of a tower by its name, or by frequencies that only one has.
+// named finds the airfield of a tower by its name. Never by its frequency: two towers exchanged
+// would each prove the other.
 func (c *comparison) named(t tower) int {
-	only, n := -1, 0
-	agree := func(have, band string) bool { return t.mhz[band] == 0 || same(have, t.mhz[band]) }
-	for i, r := range c.rows {
-		if r.Map != c.name {
-			continue
-		}
-		if letters(r.Name) == letters(t.name) || r.Name == codes[t.name] {
-			return i
-		}
-		if t.tuned() != "" && agree(r.Vhf, "vhf") && agree(r.Uhf, "uhf") && agree(r.Fm, "fm") {
-			only, n = i, n+1
-		}
+	name := letters(t.name)
+	if n := codes[c.name+"|"+t.name]; n != "" {
+		name = letters(n)
 	}
-	if n != 1 {
-		return -1
-	}
-	return only
+	return slices.IndexFunc(c.rows, func(r geo.Row) bool { return r.Map == c.name && letters(r.Name) == name })
 }
