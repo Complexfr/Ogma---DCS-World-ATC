@@ -2470,6 +2470,9 @@ Tes zones peuvent être données à un ami avec « Partager les réglages ».
 Corrigé : plusieurs blocages et plantages, surtout avec SRS et entre amis. Ogma enregistre le vol avant de se fermer.
 Amélioré : avions, hélicoptères et aérodromes vérifiés avec les fichiers de DCS. Unités de pression, ILS, balises, pistes manquantes et traversées de piste corrigés.
 Ogma est maintenant un logiciel libre, sous licence GPL-3.0 ou ultérieure.
+Installer la mise à jour non vérifiée et relancer
+Mise à jour d'Ogma non vérifiée
+Ogma n'a pas pu vérifier ce fichier. Installe-le seulement si tu sais d'où il vient : clic droit sur l'icône.
 Auto-info militaire
 Une fréquence par pays, entre pilotes. Aucun contrôleur n'y répond.
 Cette fréquence est celle de l'auto-info militaire.

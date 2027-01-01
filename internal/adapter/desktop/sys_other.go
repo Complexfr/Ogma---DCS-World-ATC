@@ -3,6 +3,7 @@
 package desktop
 
 import (
+	"context"
 	"errors"
 	"net/netip"
 	"os"
@@ -29,11 +30,12 @@ func ControllerModel(string) string   { return "" }
 
 func SysLang() string { return os.Getenv("OGMA_LANG") } // tests
 
-func DcsRunning() bool   { return false }
-func CleanUpdate()       {}
-func UpdateReady() bool  { return false }
-func ApplyUpdate() error { return nil }
-func UpdateFile() string { return "" }
+func DcsRunning() bool                            { return false }
+func RestoreUpdate(func(string) bool)             {}
+func CleanUpdate()                                {}
+func UpdateReady() string                         { return "" }
+func ApplyUpdate(string, func(string) bool) error { return nil }
+func UpdateFile() string                          { return "" }
 
 func SrsRemotes() []netip.AddrPort { // tests
 	a, err := netip.ParseAddrPort(os.Getenv("OGMA_SRS_AT"))
@@ -43,13 +45,13 @@ func SrsRemotes() []netip.AddrPort { // tests
 	return []netip.AddrPort{a}
 }
 
-// RunSelf restarts this program and waits for it to end.
-func RunSelf(args ...string) error {
+// RunSelf starts this program again and waits for it to end, or stops it with ctx.
+func RunSelf(ctx context.Context, args ...string) error {
 	p, err := os.Executable()
 	if err != nil {
 		return err
 	}
-	return exec.Command(p, args...).Run()
+	return exec.CommandContext(ctx, p, args...).Run()
 }
 
 func PlainPath(p string) string { return p }

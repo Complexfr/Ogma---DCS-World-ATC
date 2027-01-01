@@ -52,6 +52,9 @@ type Release struct {
 	Size    int64 `json:"-"`
 }
 
+// Sum is the published checksum of the program, SHA-256 in hexadecimal.
+func (v *Release) Sum() string { return v.sum }
+
 // Newer compares two versions like "1.2.3".
 func Newer(a, b string) bool {
 	x, y := strings.Split(strings.TrimPrefix(a, "v"), "."), strings.Split(strings.TrimPrefix(b, "v"), ".")

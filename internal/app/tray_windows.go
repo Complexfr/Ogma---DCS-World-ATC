@@ -13,6 +13,7 @@ import (
 	"ogma/internal/adapter/desktop"
 	"ogma/internal/adapter/online"
 	"ogma/internal/app/core"
+	"ogma/internal/app/update"
 	"ogma/internal/config"
 )
 
@@ -75,8 +76,12 @@ func (t *tray) menu() {
 	add(0, desktop.MOpen, t.tr("Ouvrir Ogma"))
 	add(0, desktop.MRadios, t.tr("Radios de l'avion"))
 	add(desktop.MfGrey, 0, strings.ReplaceAll(t.tip(), "\n", " : "))
-	if desktop.UpdateReady() {
+	file := desktop.UpdateReady()
+	genuine := file != "" && update.Genuine(t.a.Dir, file)
+	if genuine {
 		add(0, desktop.MUpdate, t.tr("Installer la mise à jour et relancer"))
+	} else if file != "" {
+		add(0, desktop.MUpdate, t.tr("Installer la mise à jour non vérifiée et relancer"))
 	}
 	add(desktop.MfSep, 0, "")
 	add(0, desktop.MQuit, t.tr("Quitter Ogma"))
@@ -92,7 +97,7 @@ func (t *tray) menu() {
 	case desktop.MRadios:
 		go showRadios(t.a.Dir)
 	case desktop.MUpdate:
-		if err := desktop.ApplyUpdate(); err != nil {
+		if err := update.Install(t.a.Dir, file, genuine); err != nil {
 			log.Print("update: ", err)
 			t.notify("Mise à jour impossible", err.Error())
 			return
@@ -192,6 +197,16 @@ func (t *tray) message(h, m, wp, lp uintptr) uintptr {
 	return 0
 }
 
+// offer says that an update is waiting. Ogma cannot vouch for one dropped by hand: only the
+// player knows where it comes from.
+func (t *tray) offer(file string) {
+	if update.Genuine(t.a.Dir, file) {
+		t.notify("Mise à jour d'Ogma prête", "Clic droit sur l'icône, puis « Installer la mise à jour et relancer ».")
+		return
+	}
+	t.notify("Mise à jour d'Ogma non vérifiée", "Ogma n'a pas pu vérifier ce fichier. Installe-le seulement si tu sais d'où il vient : clic droit sur l'icône.")
+}
+
 // watch warns when the window closes and keeps the tooltip up to date.
 func (t *tray) watch() {
 	seen, gone, last, told := false, 0, "", false
@@ -208,10 +223,10 @@ func (t *tray) watch() {
 			last = s
 			t.send(desktop.NimMod, s, "", "")
 		}
-		if u := desktop.UpdateReady(); u && !told {
+		if u := desktop.UpdateReady(); u != "" && !told {
 			told = true
-			t.notify("Mise à jour d'Ogma prête", "Clic droit sur l'icône, puis « Installer la mise à jour et relancer ».")
-		} else if !u {
+			t.offer(u)
+		} else if u == "" {
 			told = false
 		}
 	}

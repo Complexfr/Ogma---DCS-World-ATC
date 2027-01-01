@@ -83,11 +83,16 @@ func (a *Updates) Upgrade() error {
 			a.upPart = max(0.001, float64(n)/float64(v.Size))
 			a.Mu.Unlock()
 		})
+		if err == nil {
+			if e := keep(a.Dir, publishedOf(v)); e != nil { // the next start would ask before installing
+				log.Print("update: ", e)
+			}
+		}
 		if a.Life.Over() { // the player quits: a complete download is installed at the next start
 			return
 		}
 		if err == nil {
-			err = desktop.ApplyUpdate()
+			err = install(a.Dir, dst, func(f string) bool { return same(f, publishedOf(v)) })
 		}
 		if err == nil {
 			core.Exit()

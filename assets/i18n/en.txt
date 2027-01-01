@@ -2470,6 +2470,9 @@ Your zones can be given to a friend with “Share settings”.
 Fixed: several freezes and crashes, mostly with SRS and among friends. Ogma saves the flight before closing.
 Improved: aircraft, helicopters and airfields checked against the DCS files. Pressure units, ILS, beacons, missing runways and runway crossings corrected.
 Ogma is now free software, under the GPL-3.0 licence or later.
+Install the unverified update and restart
+Unverified Ogma update
+Ogma could not verify this file. Install it only if you know where it comes from: right-click the icon.
 Military self-announce
 One frequency per country, between pilots. No controller answers on it.
 This frequency is the military self-announce one.

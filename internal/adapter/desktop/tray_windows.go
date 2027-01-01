@@ -1,10 +1,14 @@
 package desktop
 
 import (
+	"errors"
 	"io"
+	"log"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
+	"strconv"
 	"strings"
 	"time"
 	"unsafe"
@@ -127,17 +131,26 @@ func updatePath() (cur, upd string) {
 
 func UpdateFile() string { _, upd := updatePath(); return upd }
 
-func UpdateReady() bool {
+// UpdateReady gives the update that can be installed, or "".
+func UpdateReady() string {
 	cur, upd := updatePath()
 	st, err := os.Stat(upd)
-	if err != nil || st.Size() < 1<<20 || time.Since(st.ModTime()) < config.Update.Settled || strings.EqualFold(cur, upd) {
-		return false
+	if err != nil || time.Since(st.ModTime()) < config.Update.Settled || strings.EqualFold(cur, upd) || !isProgram(upd) {
+		return ""
 	}
-	f, err := os.Open(upd) // refused while the copy is in progress
+	return upd
+}
+
+// isProgram tells whether a file looks like a whole Ogma.
+func isProgram(file string) bool {
+	f, err := os.Open(file) // refused while the copy is in progress
 	if err != nil {
 		return false
 	}
 	defer f.Close()
+	if st, err := f.Stat(); err != nil || st.Size() < 1<<20 {
+		return false
+	}
 	b := make([]byte, 2)
 	_, err = io.ReadFull(f, b)
 	return err == nil && string(b) == "MZ"
@@ -147,18 +160,103 @@ func UpdateReady() bool {
 // such as Ogma.exe.old, is not ours to delete.
 func oldExe() string { cur, _ := updatePath(); return cur + ".ogma-previous" }
 
-// ApplyUpdate swaps the files: Windows allows renaming a running program.
-func ApplyUpdate() error {
-	cur, upd := updatePath()
-	os.Remove(oldExe())
-	if err := os.Rename(cur, oldExe()); err != nil {
-		return err
-	}
-	if err := os.Rename(upd, cur); err != nil {
-		os.Rename(oldExe(), cur)
+// ApplyUpdate replaces Ogma with the program upd, if sure accepts it, and starts it.
+func ApplyUpdate(upd string, sure func(string) bool) error {
+	cur, _ := updatePath()
+	if err := swap(cur, oldExe(), upd, sure); err != nil {
 		return err
 	}
 	return exec.Command(cur, append(os.Args[1:], afterArg)...).Start()
+}
+
+// swap puts upd in the place of cur, kept as old: Windows allows renaming a running program.
+// upd first takes a name that only Ogma uses, so that a file arriving under its former name
+// during the check is not installed. After a failure the files go back; what cannot is said,
+// and RestoreUpdate tries again at the next start.
+func swap(cur, old, upd string, sure func(string) bool) error {
+	next, err := stage(cur, upd)
+	if err != nil {
+		return err
+	}
+	if !sure(next) {
+		return errors.Join(errors.New("fichier non conforme, rien n'a été installé"), move(next, upd))
+	}
+	os.Remove(old)
+	if err := os.Rename(cur, old); err != nil {
+		return errors.Join(err, move(next, upd))
+	}
+	if err := move(next, cur); err != nil {
+		return errors.Join(err, move(old, cur), move(next, upd))
+	}
+	return nil
+}
+
+// staged ends the name of an update being installed, before a number.
+const staged = ".ogma-next"
+
+// stage gives upd the first free name of an update being installed.
+func stage(cur, upd string) (string, error) {
+	for i := 1; ; i++ {
+		next := cur + staged + strconv.Itoa(i)
+		if err := move(upd, next); !errors.Is(err, os.ErrExist) {
+			return next, err
+		}
+	}
+}
+
+// move renames a file but, unlike os.Rename, never replaces another one.
+func move(from, to string) error {
+	a, err := windows.UTF16PtrFromString(from)
+	if err != nil {
+		return err
+	}
+	b, err := windows.UTF16PtrFromString(to)
+	if err != nil {
+		return err
+	}
+	if err := windows.MoveFileEx(a, b, 0); err != nil {
+		return &os.LinkError{Op: "rename", Old: from, New: to, Err: err}
+	}
+	return nil
+}
+
+// RestoreUpdate gives its name back to an update whose installation was cut short, by a power
+// cut or an antivirus: the one that first accepts, or else any. If another update is there, it
+// waits for its turn. Only the Ogma that holds the port may call it: the update of another one
+// may be in progress.
+func RestoreUpdate(first func(string) bool) {
+	cur, upd := updatePath()
+	if err := restore(cur, upd, first); err != nil && !errors.Is(err, os.ErrExist) {
+		log.Print("update: ", err)
+	}
+}
+
+func restore(cur, upd string, first func(string) bool) error {
+	if store.Exists(upd) { // do not read the folder for nothing: the downloads one can be long
+		return nil
+	}
+	l := stranded(cur)
+	if len(l) == 0 {
+		return nil
+	}
+	return move(l[max(0, slices.IndexFunc(l, first))], upd)
+}
+
+// stranded lists the programs that stage renamed and that are still there.
+func stranded(cur string) (files []string) {
+	l, _ := os.ReadDir(filepath.Dir(cur))
+	prefix := filepath.Base(cur) + staged
+	for _, e := range l {
+		n, ok := strings.CutPrefix(e.Name(), prefix)
+		if !ok {
+			continue
+		}
+		i, err := strconv.Atoi(n)
+		if f := filepath.Join(filepath.Dir(cur), e.Name()); err == nil && strconv.Itoa(i) == n && i > 0 && e.Type().IsRegular() && isProgram(f) {
+			files = append(files, f)
+		}
+	}
+	return files
 }
 
 // CleanUpdate deletes the old version after an update.
