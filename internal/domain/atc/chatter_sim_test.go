@@ -4,7 +4,10 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
+	"ogma/internal/domain/atc"
+	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/sim"
 	"ogma/internal/domain/traffic"
@@ -75,6 +78,60 @@ func TestChatterDeparture(t *testing.T) {
 	inOrder(t, said, "request taxi", "taxi to", "ready for departure", "cleared for takeoff", "contact Batumi Approach", "airborne", "leaving the zone", "frequency change approved")
 	if n := strings.Count(strings.Join(said, "\n"), "wind"); n != 1 {
 		t.Error("takeoff clearances:", n)
+	}
+}
+
+// A parked aircraft has not moved because the runway in use changes: it does not call yet.
+func TestChatterParkedOtherRunway(t *testing.T) {
+	f := geo.FieldNamed("Nevada", "Nellis")
+	now := time.Unix(1e9, 0)
+	e := atc.New(f)
+	e.Now = func() time.Time { return now }
+	e.Out = func(*model.Pilot, string) {}
+	e.Pilot("own", "Colt 1-1")
+	e.Tr.SeesOthers = true
+	stand := f.Parking
+	put := func(id string, east, gs float64) {
+		lat, lon := f.Geo(stand.Add(geo.Vec{X: east, Y: 0}))
+		o := traffic.Obs{ID: id, Type: "F-16C_50", Side: "blue", Lat: lat, Lon: lon, AltM: f.ElevFt * geo.Ft, AGLm: 1}
+		if id == "me" {
+			e.Tr.SetOwn(o, now)
+		} else {
+			e.Tr.Put(o, now)
+		}
+	}
+	// step moves the aircraft for a second and returns what is said about it.
+	east := 0.0
+	step := func(gs float64) (said []string) {
+		now = now.Add(time.Second)
+		east += gs * geo.Kt
+		put("me", -500, 0)
+		put("x", east, gs)
+		for _, k := range e.Banter.Chatter(false, nil) {
+			for _, x := range k.Lines {
+				said = append(said, x.Text)
+			}
+		}
+		return
+	}
+	for range 5 {
+		step(0)
+	}
+	e.Strips.SetStrip(f.Strips[1])
+	if e.F != f.Strips[1] {
+		t.Fatal("same runway")
+	}
+	for east < 25 {
+		if l := step(8); len(l) > 0 {
+			t.Fatalf("calls after %.0f m: %q", east, l)
+		}
+	}
+	var said []string
+	for range 10 {
+		said = append(said, step(8)...)
+	}
+	if !strings.Contains(strings.Join(said, " "), "taxi") {
+		t.Error("never asks to taxi:", said)
 	}
 }
 

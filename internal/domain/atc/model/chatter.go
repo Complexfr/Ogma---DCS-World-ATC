@@ -32,11 +32,12 @@ type Talk struct {
 
 // ChatState tracks what has already been said about another aircraft.
 type ChatState struct {
-	Stage  string
-	At     time.Time
-	Call   string
-	Parked geo.Vec
-	Still  time.Time // stationary since
-	Rwy    string    // runway cleared for takeoff
-	Seen   bool
+	Stage string
+	At    time.Time
+	Call  string
+	Lat   float64 // where it was parked, which stays right if the airfield followed changes
+	Lon   float64
+	Still time.Time // stationary since
+	Rwy   string    // runway cleared for takeoff
+	Seen  bool
 }

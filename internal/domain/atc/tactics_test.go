@@ -137,6 +137,38 @@ func TestIntercept(t *testing.T) {
 	r.say("Colt 1-1, commit", "picture clean")
 }
 
+// A target lost just before Ogma follows another airfield was last seen at the same place.
+func TestInterceptLostOtherField(t *testing.T) {
+	lost := func(other bool) string {
+		r := newTac(t)
+		r.foe["b"] = &tacFoe{typ: "Su-27", side: "red", pos: r.pos.Add(geo.Vec{X: 20 * geo.Nm, Y: 60 * geo.Nm}), hdg: 0, gs: 420, alt: 25000}
+		r.run(5)
+		r.say("Magic, Colt 1-1, commit", "commit, target group")
+		delete(r.foe, "b")
+		for range 60 {
+			if r.e.Tr.Others["b"] == nil {
+				break
+			}
+			r.run(1)
+		}
+		if other {
+			r.e.SetField(geo.FieldNamed("Caucase", "Kutaisi"))
+		}
+		n := len(r.out)
+		r.run(30)
+		for _, s := range r.out[n:] {
+			if _, at, ok := strings.Cut(s, "target group faded, last position "); ok {
+				return at
+			}
+		}
+		t.Fatal("loss of the target not announced: ", r.out[n:])
+		return ""
+	}
+	if a, b := lost(false), lost(true); a != b {
+		t.Errorf("last position %q, %q after the change of airfield", a, b)
+	}
+}
+
 func TestInterceptBogey(t *testing.T) {
 	r := newTac(t)
 	r.foe["b"] = &tacFoe{typ: "Yak-40", side: "", pos: r.pos.Add(geo.Vec{X: 0, Y: 14 * geo.Nm}), hdg: 90, gs: 300, alt: 22000}
