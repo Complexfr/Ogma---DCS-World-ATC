@@ -34,6 +34,7 @@ func frRe(s, to string) frRewrite { return frRewrite{regexp.MustCompile(`\b(?:` 
 var frIn = []frRewrite{
 	// Said of an exercise, but not to start one: before the filler words go away.
 	frRe(`(ceci |ce |c' ?)?(n'est |est )?pas (un |1 |l'|d')?(exercice|simulation)`, "real emergency"),
+	frRe(`(ceci |ce |c' ?)?(n'est |est )?pas (une |un |1 |la )?panne (de |du )?(moteur|reacteur) simulee?`, "real emergency mayday"),
 	frRe(`(fin (de )?|termine\w* )(l'|le |la |d' ?)?(exercice|simulation)( (de |d')?(la |une )?panne( (de |du )?(moteur|reacteur))?)?|(exercice|simulation)( (de |d')?(la |une )?panne( (de |du )?(moteur|reacteur))?)? (est )?termine\w*`, "exercise complete"),
 	// Misheard
 	frRe(`(cols?|cole|colle|colte?|call|troll) (a|un|ta|en|au) (main|mains|un|an)`, "colt 1 1"), frRe(`an impie`, "piste"), frRe(`i f r`, "ifr"), frRe(`i l s|irr?eles|il est l'?esse`, "ils"), frRe(`v f r`, "vfr"),

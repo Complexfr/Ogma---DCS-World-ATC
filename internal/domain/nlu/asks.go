@@ -69,8 +69,12 @@ func realOnly(score map[string]float64, n string) {
 		delete(score, "sfo")
 		delete(score, "efato")
 	}
-	if score["mayday"] > 0 {
-		delete(score, "emdescent") // the descent is part of the emergency
+	if score["mayday"] > 0 { // whatever else the message asks for, the emergency goes first
+		for _, r := range askRules {
+			if r.intent != "sfo" && r.intent != "efato" {
+				delete(score, r.intent)
+			}
+		}
 	}
 	if score["wind"] > 0 {
 		delete(score, "speed") // "request wind speed"
