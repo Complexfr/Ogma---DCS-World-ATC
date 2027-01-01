@@ -414,8 +414,10 @@ func (a *Recorder) WatchReruns() {
 			continue
 		}
 		before := a.RerunSum()
-		if err := desktop.RunSelf("-rejouer", "-donnees", a.Dir); err != nil {
-			log.Print("flight replay: ", err)
+		if err := desktop.RunSelf(a.Life.Context(), "-rejouer", "-donnees", a.Dir); err != nil {
+			if !a.Life.Over() { // otherwise stopped on purpose: the next start goes on
+				log.Print("flight replay: ", err)
+			}
 			return
 		}
 		if s := a.RerunSum(); s != before && s != "" {

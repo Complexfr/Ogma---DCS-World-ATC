@@ -32,6 +32,9 @@ func (l *Life) Go(f func()) bool {
 	return true
 }
 
+// Context ends when Ogma closes: for what takes one, such as another program.
+func (l *Life) Context() context.Context { return l.ctx }
+
 // Done is closed when Ogma closes.
 func (l *Life) Done() <-chan struct{} { return l.ctx.Done() }
 

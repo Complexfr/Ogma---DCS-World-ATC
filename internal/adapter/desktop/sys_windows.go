@@ -2,6 +2,7 @@ package desktop
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"math/bits"
@@ -337,13 +338,14 @@ func OpenWindow(url, dir, size string) {
 	c.Start()
 }
 
-// RunSelf restarts this program without a window, at low priority, and waits for it to end.
-func RunSelf(args ...string) error {
+// RunSelf starts this program again without a window, at low priority, and waits for it to
+// end, or stops it with ctx: left alone, it would keep Ogma.exe in use.
+func RunSelf(ctx context.Context, args ...string) error {
 	p, err := os.Executable()
 	if err != nil {
 		return err
 	}
-	c := exec.Command(p, args...)
+	c := exec.CommandContext(ctx, p, args...)
 	c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: windows.BELOW_NORMAL_PRIORITY_CLASS}
 	return c.Run()
 }
