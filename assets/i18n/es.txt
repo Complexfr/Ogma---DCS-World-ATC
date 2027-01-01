@@ -85,8 +85,6 @@ Cerrar la pista
 Zonas prohibidas y polígonos de tiro
 Leídos en la misión de DCS por su nombre: «No fly», «Restricted», «Range»… El ATC te avisa antes de una zona prohibida y luego te ordena salir.
 Tener en cuenta las zonas de la misión
-Objetivo del ataque
-Clic derecho en el mapa para elegirlo.
 Añadir tráfico
 En final
 En la pista
@@ -172,8 +170,6 @@ Novedades
 Novedades de esta versión
 Buscar una versión nueva cada día
 Licencias
-Objetivo del ataque en este punto
-Hora sobre el objetivo, dentro de cuántos minutos
 Aceptar
 Cancelar
 Entendido
@@ -716,7 +712,7 @@ Vira antes del círculo
 Los alcances son los de las unidades de DCS, sin contar tu altura ni el relieve: es prudente.
 Los cañones y los misiles portátiles no se anuncian.
 Ogma ve los emplazamientos enemigos a 150 millas como máximo, y solo si el servidor muestra las unidades.
-Un objetivo, una hora, y cada uno su turno. Clic derecho en el mapa, elige la hora, o pídeselo a Magic: toma entonces el grupo enemigo en tierra más cercano.
+Un objetivo, una hora, y cada uno su turno. Pídeselo a Magic, con la hora: toma el grupo enemigo en tierra más cercano.
 Crear el ataque, o unirse si ya existe
 Elegir el papel: escort, SEAD o strike
 Tu turno, tu bloque de altitud y la hora de salida
@@ -2618,3 +2614,4 @@ Un valor omitido no es un error. Una nueva petición pone fin a la corrección.
 El rumbo colacionado era incorrecto: repite solo «heading two seven zero»
 Nuevo: el ATC compara cada valor que colacionas: rumbo, sentido del viraje, altitud o nivel, QNH, frecuencia, código y punto de espera. Repite el incorrecto hasta que sea correcto.
 Nuevo: te corrige si confundes las autorizaciones, como «cleared for takeoff» después de «line up and wait».
+Eliminado: el clic derecho en el mapa de la ventana, que pedía una hora sobre el objetivo. La rueda sigue ampliando y reduciendo, y un ataque se pide por radio.

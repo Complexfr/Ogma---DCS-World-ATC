@@ -4,6 +4,7 @@
 
 - New: ATC compares each value you read back: heading, side of the turn, altitude or level, QNH, frequency, code and holding point. It says the wrong one again until it is right.
 - New: it corrects you if you mix up clearances, such as "cleared for takeoff" after "line up and wait".
+- Removed: the right-click on the map of the window, which asked for a time on target. The wheel still zooms, and a raid is requested by radio.
 
 ## 0.51.0 — 01/01/2027
 

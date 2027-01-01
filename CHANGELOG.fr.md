@@ -4,6 +4,7 @@
 
 - Nouveau : l'ATC compare chaque valeur que tu collationnes : cap, sens du virage, altitude ou niveau, QNH, fréquence, code et point d'attente. Il répète celle qui est fausse jusqu'à ce qu'elle soit juste.
 - Nouveau : il te reprend si tu confonds les autorisations, comme « cleared for takeoff » après « line up and wait ».
+- Supprimé : le clic droit sur la carte de la fenêtre, qui demandait une heure sur objectif. La molette zoome toujours, et un raid se demande à la radio.
 
 ## 0.51.0 — 01/01/2027
 
