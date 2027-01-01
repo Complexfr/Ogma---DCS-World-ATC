@@ -2,6 +2,7 @@
 package web
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"slices"
@@ -16,6 +17,7 @@ import (
 	"ogma/internal/app/voices"
 	"ogma/internal/config"
 	"ogma/internal/domain/atc/model"
+	"ogma/internal/domain/geo"
 	"ogma/internal/domain/station"
 )
 
@@ -24,6 +26,7 @@ type Panel struct {
 	*core.Base
 	Defects *logs.Defects
 	Field   *cockpit.Field
+	Rights  *cockpit.Rights
 	Voices  *voices.Voices
 
 	Window dcs.PanelState // window in DCS
@@ -57,6 +60,9 @@ func (a *Panel) PanelTick(now time.Time) {
 func (a *Panel) PanelBody(now time.Time) []string {
 	g, p := &panelPage{}, a.Own()
 	a.listening(g, p)
+	if s, _ := a.Rights.Sight(now); s.Title != "" {
+		g.line(cmp.Or(map[string]string{"all": "g", "none": "r"}[s.Level], "a"), a.SubTr(s.Title), 1)
+	}
 	a.lastSaid(g)
 	h := model.Hint{}
 	if !a.Follower() { // otherwise a friend's Ogma holds the situation
@@ -109,6 +115,9 @@ func (a *Panel) listening(g *panelPage, p *model.Pilot) {
 				st = append(st, s)
 			}
 		}
+	}
+	if z := geo.SelfAnnounce(a.E.F.Map, tuned); z != nil {
+		st = append(st, fmt.Sprintf("%s  %.3f", a.SubTr(core.SelfAnnounce), z.FreqA[0]))
 	}
 	if len(st) == 0 {
 		g.line("r", a.SubTr("Aucune station sur ta fréquence"), 1)

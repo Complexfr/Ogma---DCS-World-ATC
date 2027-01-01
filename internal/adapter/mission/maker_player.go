@@ -68,6 +68,9 @@ func (k *mizMaker) channels() []mizChan {
 	if z != nil && !z.Old && z.Info != "" {
 		l = append(l, mizChan{z.Info, z.FreqI})
 	}
+	if z != nil {
+		l = append(l, mizChan{z.Station(station.Auto), z.FreqA})
+	}
 	return l
 }
 

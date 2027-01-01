@@ -128,7 +128,7 @@ func wire(s *core.State) *App {
 	e.Campaigns = &play.Campaigns{Base: d}
 	e.Reports = &reports.Reports{Base: d, Session: e.Session, Defects: e.Defects, Rights: e.Rights, Sharing: e.Sharing, Voices: e.Voices}
 	e.Lessons = &reports.Lessons{Base: d, Crew: e.Crew, Reports: e.Reports}
-	e.Panel = &web.Panel{Base: d, Defects: e.Defects, Field: e.Field, Voices: e.Voices}
+	e.Panel = &web.Panel{Base: d, Rights: e.Rights, Defects: e.Defects, Field: e.Field, Voices: e.Voices}
 	e.Phone = &web.Phone{Base: d, Control: e.Control}
 	e.Link = &link.Link{Base: d, Boards: e.Boards, Areas: e.Areas, Sky: e.Sky, Channels: e.Channels, Field: e.Field, Wingmates: e.Wingmates, Sharing: e.Sharing, Scores: e.Scores, Radio: e.Radio, Voices: e.Voices, Settings: e.Settings, Panel: e.Panel}
 	return e
@@ -137,7 +137,7 @@ func wire(s *core.State) *App {
 // emptyApp connects the parts, without any data.
 func emptyApp() *App {
 	a := wire(&core.State{})
-	a.Friends = a.Sharing.Linked
+	a.Friends, a.Rights.Located = a.Sharing.Linked, a.Sharing.Located
 	a.Mode, a.Reapply, a.Phone.Obey, a.Phone.Describe = a.Sharing.Sharing, a.Settings.Apply, a.command, a.state
 	a.Sharing.Above = struct {
 		*radio.Control

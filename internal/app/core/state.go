@@ -281,6 +281,13 @@ func FieldView(e *atc.Engine, f *geo.Airfield, p *model.Pilot) map[string]any {
 	if z := geo.ZoneOf[f]; !z.Old {
 		freqs = append(freqs, map[string]any{"svc": station.Civil, "l": z.FreqC, "n": z.Civil}, map[string]any{"svc": station.Military, "l": e.ZoneFreqs(z, station.Military), "n": z.Military}, map[string]any{"svc": station.Info, "l": z.FreqI, "n": z.Info})
 	}
+	autos := []map[string]any{}
+	for _, z := range geo.Zones {
+		if z.Map == f.Map {
+			autos = append(autos, map[string]any{"n": z.Name, "l": z.FreqA, "here": z == geo.ZoneOf[f]})
+		}
+	}
+	freqs = append(freqs, map[string]any{"svc": station.Auto, "l": geo.ZoneOf[f].FreqA})
 	for _, s := range geo.Sectors() {
 		if s.Map == f.Map && s.Zone != nil {
 			freqs = append(freqs, map[string]any{"svc": s.Kind, "l": s.Freqs, "n": s.Zone.Station(s.Kind)})
@@ -291,7 +298,7 @@ func FieldView(e *atc.Engine, f *geo.Airfield, p *model.Pilot) map[string]any {
 			freqs = append(freqs, map[string]any{"svc": svc, "l": e.StationFreqs(svc), "n": e.SideName(svc)})
 		}
 	}
-	return map[string]any{"map": f.Map, "name": f.Name, "nav": f.NavText(), "freqs": freqs, "elev": f.ElevFt, "rwys": f.RunwayNames(), "rwy": [2]float64{end.X, end.Y}, "ils": arr, "points": pts}
+	return map[string]any{"map": f.Map, "name": f.Name, "nav": f.NavText(), "freqs": freqs, "autos": autos, "elev": f.ElevFt, "rwys": f.RunwayNames(), "rwy": [2]float64{end.X, end.Y}, "ils": arr, "points": pts}
 }
 
 // Under runs f under the lock, and releases it even if f panics: net/http recovers

@@ -30,6 +30,7 @@ type Zone struct {
 	FreqC              []float64 `ini:"-"`
 	FreqM              []float64 `ini:"-"`
 	FreqI              []float64 `ini:"-"`
+	FreqA              []float64 `ini:"-"` // military self-announce: pilots only
 	Drawn              bool      `ini:"-"` // a sector of the player, not a country
 }
 
@@ -80,6 +81,8 @@ func (z *Zone) Freqs(svc string) []float64 {
 		return z.FreqM
 	case station.Info:
 		return z.FreqI
+	case station.Auto:
+		return z.FreqA
 	}
 	return z.FreqC
 }
@@ -90,6 +93,8 @@ func (z *Zone) Station(svc string) string {
 		return z.Military
 	case station.Info:
 		return z.Info
+	case station.Auto:
+		return "Military self-announce"
 	}
 	return z.Civil
 }
@@ -145,10 +150,21 @@ func (z *Zone) VfrCode(altFt float64) string {
 	return string(b)
 }
 
+// SelfAnnounce gives the country of a map whose military self-announce frequency is one of
+// these, nil if there is none.
+func SelfAnnounce(m string, tuned []float64) *Zone {
+	for _, z := range Zones {
+		if z.Map == m && station.OnAny(z.FreqA, tuned) {
+			return z
+		}
+	}
+	return nil
+}
+
 func RouteInfo(f *Airfield) string {
 	z := ZoneOf[f]
 	if z.Old {
 		return ""
 	}
-	return fmt.Sprintf(" En route : %s %s, %s %s, %s %s.", z.Civil, station.Mhz(z.FreqC[:1]), z.Military, station.Mhz(z.FreqM[:1]), z.Info, station.Mhz(z.FreqI[:1]))
+	return fmt.Sprintf(" En route : %s %s, %s %s, %s %s. Auto-info militaire : %s.", z.Civil, station.Mhz(z.FreqC[:1]), z.Military, station.Mhz(z.FreqM[:1]), z.Info, station.Mhz(z.FreqI[:1]), station.Mhz(z.FreqA))
 }

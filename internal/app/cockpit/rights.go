@@ -1,6 +1,7 @@
 package cockpit
 
 import (
+	"strings"
 	"time"
 
 	"ogma/internal/app/core"
@@ -10,6 +11,8 @@ import (
 // Rights tells what the server lets Ogma see.
 type Rights struct {
 	*core.Base
+
+	Located func() (names []string, group bool) // players whose Ogma sends us their position
 }
 
 // DcsState summarises the link: indicator colour, state and explanation.
@@ -38,40 +41,69 @@ func (a *Rights) DcsState() (color, text, help string) {
 	return "rouge", "DCS non lancé", "Ogma se connectera tout seul dès que tu seras en mission."
 }
 
-// RightsView describes the window's indicator (lock held). Nothing in single
-// player when everything is allowed, nor without recent data.
-func (a *Rights) RightsView(now time.Time) map[string]any {
+// Sight is what ATC sees of the sky on a server.
+type Sight struct {
+	Level string // "none", "others" (not the player), "own", "friends" (and the player), "all"
+	Title string
+	Note  string
+}
+
+// Sight tells whom ATC can keep apart (lock held). Empty when DCS has not said what the server
+// allows, and when nothing is missing in single player.
+func (a *Rights) Sight(now time.Time) (s Sight, v map[string]any) {
 	own, k1 := a.Export.Own.Get(now)
 	obj, k2 := a.Export.Obj.Get(now)
 	if a.Cfg.Source != "dcs" || !k1 || !k2 {
-		return nil
+		return
 	}
+	who := a.server(own && obj, now)
+	if who == "" {
+		return
+	}
+	tac := now.Sub(a.LastTac) < config.Dcs.Live // Tacview gives what the server does not export
+	s = a.sight(own || tac && a.E.Tr.Own != nil, obj || tac)
+	if tac && !(own && obj) {
+		s.Note = "Tacview fournit les positions que le serveur n'exporte pas."
+	}
+	return s, map[string]any{"who": who, "own": own, "obj": obj, "level": s.Level, "title": s.Title, "note": s.Note}
+}
+
+// server names the game, empty in single player when everything is allowed.
+func (a *Rights) server(all bool, now time.Time) string {
 	mp, known := a.Export.Mp.Get(now)
 	host, _ := a.Export.Host.Get(now)
-	who := "Ce serveur"
 	switch {
+	case !known && all:
+		return "Cette partie"
 	case !known:
-		if own && obj {
-			who = "Cette partie"
-		}
-	case !mp && own && obj:
-		return nil
+		return "Ce serveur"
+	case !mp && all:
+		return ""
 	case !mp:
-		who = "Ta partie solo"
+		return "Ta partie solo"
 	case host:
-		who = "Ton serveur"
+		return "Ton serveur"
 	}
-	note := "Tout est permis : Ogma te suit et te sépare des autres avions."
+	return "Ce serveur"
+}
+
+func (a *Rights) sight(own, obj bool) Sight {
+	names, group := a.Located()
 	switch {
-	case !own && !obj:
-		note = "Ogma ne te voit pas et répond d'après ce que tu annonces, comme si tu étais seul."
+	case own && obj:
+		return Sight{"all", "L'ATC voit tous les avions", "Il peut te séparer de tout le trafic."}
+	case obj:
+		return Sight{"others", "L'ATC voit les autres avions, mais pas toi", "Il répond d'après ce que tu annonces et ne peut pas te séparer d'eux."}
 	case !own:
-		note = "Ogma ne te voit pas et répond d'après ce que tu annonces."
-	case !obj:
-		note = "Ogma te guide comme si tu étais seul, sans information de trafic."
+		return Sight{"none", "L'ATC ne voit aucun avion", "Il répond d'après ce que tu annonces et ne sépare personne. Regarde dehors."}
+	case len(names) > 0:
+		title := "L'ATC ne voit que toi et les joueurs reliés"
+		if group {
+			title = "L'ATC ne voit que toi et tes amis"
+		}
+		return Sight{"friends", title, "Il vous sépare entre vous : " + strings.Join(names, ", ") + ". D'autres avions peuvent voler sans qu'il les voie."}
+	case group:
+		return Sight{"own", "L'ATC ne voit que toi", "D'autres avions peuvent voler sans qu'il les voie. Aucun ami n'envoie encore sa position."}
 	}
-	if !own && a.E.Tr.Own != nil && now.Sub(a.LastTac) < config.Dcs.Live || !obj && now.Sub(a.LastTac) < config.Dcs.Live {
-		note = "Tacview fournit les positions que le serveur n'exporte pas."
-	}
-	return map[string]any{"who": who, "own": own, "obj": obj, "note": note}
+	return Sight{"own", "L'ATC ne voit que toi", "D'autres avions peuvent voler sans qu'il les voie. En mode Entre amis, il verrait aussi tes amis."}
 }

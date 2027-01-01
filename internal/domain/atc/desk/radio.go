@@ -394,8 +394,8 @@ func (e *Radio) FreqAsk(p *model.Pilot, q nlu.Parsed) {
 		svc = station.Ground
 	case strings.Contains(n, "approach") || strings.Contains(n, "departure"):
 		svc = station.Approach
-	case enrouteAsked(z, n, svc) == station.Info:
-		svc = station.Info
+	case slices.Contains([]string{station.Info, station.Auto}, enrouteAsked(z, n, svc)):
+		svc = enrouteAsked(z, n, svc)
 	case strings.Contains(n, "atis") || strings.Contains(n, "information"):
 		e.Say(p, "", "", "%s information frequency %s", f.Name, model.FreqWords(f.AtisFreqs()[0]))
 		return
@@ -407,7 +407,7 @@ func (e *Radio) FreqAsk(p *model.Pilot, q nlu.Parsed) {
 		e.Say(p, "", "", "say again the station you need, tower, approach, control or military")
 		return
 	}
-	if station.EnRoute(svc) {
+	if slices.Contains([]string{station.Civil, station.Military, station.Info, station.Auto}, svc) {
 		e.Say(p, "", "", "%s frequency %s", z.Station(svc), model.FreqWords(e.Freqs.ZoneFreqs(z, svc)[0]))
 		return
 	}
@@ -417,6 +417,8 @@ func (e *Radio) FreqAsk(p *model.Pilot, q nlu.Parsed) {
 // enrouteAsked says which position of an en-route zone a pilot wants the frequency of.
 func enrouteAsked(z *geo.Zone, n, svc string) string {
 	switch {
+	case phrase.ReAskAuto.MatchString(n):
+		return station.Auto
 	case z == nil || z.Old:
 		return ""
 	case svc == station.Info || phrase.ReAskInfo.MatchString(n):

@@ -1,5 +1,11 @@
 # Ogma, changelog
 
+## 0.49.0 — 01/01/2027
+
+- New: a military self-announce frequency for each country, on every map. Between pilots, without a controller: Ogma does not answer on it. The list is in "Frequencies and radios".
+- Improved: the server indicator says plainly what ATC sees: every aircraft, only you, you and your friends, or nobody. You know whether it can keep you apart from the others. It is also in the in-game window and on the phone.
+- Fixed: after a change of airfield, the JTAC guided you to a place without a target. The last position given by the AWACS and the range scores are corrected too.
+
 ## 0.48.0 — 01/01/2027
 
 - Fixed: since 0.41.0, ATC no longer saw the other aircraft, vehicles and weapons received through the DCS link. It sees them again.

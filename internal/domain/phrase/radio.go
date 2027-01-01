@@ -45,5 +45,6 @@ var (
 	ReAskMil  = RegexpMust(`\b(?:military|tactical|oat|cam)\b`)
 	ReAskCiv  = RegexpMust(`\b(?:civil|civilian|control|radar|center|gat|cag)\b`)
 	ReAskInfo = RegexpMust(`\b(?:flight information|information service|fis|siv)\b`)
+	ReAskAuto = RegexpMust(`\b(?:self ?announce|self ?information|auto ?info(?:rmation)?)\b`)
 	ReAskSide = RegexpMust(`\b(?:awacs|magic|overlord|darkstar|wizard|focus|picture)\b`)
 )

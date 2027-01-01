@@ -44,6 +44,14 @@ func (a *Sharing) Linked() (mates int, lead string) {
 	return len(l), a.Sh.Vote.Lead
 }
 
+// Located gives the players whose Ogma sends us their position (lock held).
+func (a *Sharing) Located() (names []string, group bool) {
+	if a.Sh == nil {
+		return nil, false
+	}
+	return a.Sh.located, a.Sh.Grp != nil
+}
+
 // Sharing describes Shared mode for the parts that do not depend on it (lock held).
 func (a *Sharing) Sharing() (shared, active, group bool) {
 	return a.Sh != nil, a.Sh != nil && a.Sh.Active(), a.Sh != nil && a.Sh.Grp != nil

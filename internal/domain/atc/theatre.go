@@ -36,7 +36,7 @@ func (e *Engine) Elsewhere(tuned []float64) *geo.Airfield {
 // Remap changes map when nobody here is listening on the frequency called and it
 // belongs to the same spot on another map.
 func (e *Engine) Remap(tuned []float64) bool {
-	if e.Theatre.Sure || len(tuned) == 0 || e.Busy() || len(e.Listeners(tuned)) > 0 {
+	if e.Theatre.Sure || len(tuned) == 0 || geo.SelfAnnounce(e.F.Map, tuned) != nil || e.Busy() || len(e.Listeners(tuned)) > 0 {
 		return false
 	}
 	f := e.Elsewhere(tuned)
@@ -51,5 +51,8 @@ func (e *Engine) Remap(tuned []float64) bool {
 
 // Deaf explains why nobody hears.
 func (e *Engine) Deaf(tuned []float64) string {
+	if geo.SelfAnnounce(e.F.Map, tuned) != nil {
+		return station.Mhz(tuned) + " est l'auto-info militaire, sans contrôleur : seuls les autres pilotes t'entendent"
+	}
 	return "aucune station sur " + station.Mhz(tuned)
 }

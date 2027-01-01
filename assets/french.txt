@@ -841,3 +841,4 @@ say again the station you need | précisez la station voulue
 approach | approche
 control or military | contrôle ou militaire
 tower | tour
+Military self-announce | auto-information militaire
