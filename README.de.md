@@ -24,7 +24,7 @@ Version 0.51.0 · Windows 10 oder 11, 64 Bit · [Änderungen (auf Englisch)](CHA
 - Piste fälschlich belegt? Antworte „runway is clear“, und der ATC gibt sie dir.
 - Antworten auf deine Fragen: QNH, Piste in Betrieb, Wind, Wetter, Übergangsfläche, Frequenz einer Stelle.
 - Dreißig Anfragen aus der Dokumentation von IVAO Frankreich: TACAN-, VOR- oder RNAV-Anflüge, Circling, Direktweg, Ausweichen vor Wetter, Sonder-VFR, Formationsstarts, Alpha Scramble, Platzfarbe.
-- Verständnis mit echten, von der FAA veröffentlichten Funkmitschriften getestet: Alltagswendungen funktionieren.
+- Verständnis mit 2800 echten Funkmeldungen aus den USA, Europa und Australien getestet: Alltagswendungen funktionieren.
 - Luftdruck in der Einheit deines Flugzeugs, Übergangshöhe und Übergangsfläche je nach Platz und QNH des Tages.
 - Karte der Mission wird erkannt, auch wenn ein Platz auf zwei Karten vorkommt (Syrien und Sinai, Normandie und Ärmelkanal).
 - Piste nach dem Wind, ATIS, Wetter der Mission, Flugplan.

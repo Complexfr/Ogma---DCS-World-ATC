@@ -2567,7 +2567,7 @@ New: thirty more requests to ATC, taken from the documentation of IVAO France: T
 New: the airfield colour, from blue to red, from the visibility and the ceiling. “Say airfield colour”.
 Fixed: an engine failure exercise was taken for a real emergency, and a transponder failure was given a new code.
 Said like a real pilot
-Ogma was tried on 790 pilot messages, from the radio transcripts that the FAA publishes. These everyday wordings work, in English and in French.
+Ogma was tried on 2,800 real radio messages: transcripts published by the FAA, and recordings from Europe and Australia. These everyday wordings work, in English and in French.
 Altitude report
 Ask to descend
 Heading and distance to another airfield
@@ -2575,6 +2575,6 @@ Check your landing clearance
 Handled as distress, even without “mayday”
 Ask for the emergency services on arrival
 People on board and fuel remaining
-New: Ogma understands the way real pilots speak better, from 40 files of radio transcripts published by the FAA: “looking for lower”, “are we cleared to land”, “how far is Kobuleti”, “we need the fire trucks”.
+New: Ogma understands the way real pilots speak better, from 2,800 real radio messages, from the United States, Europe and Australia: “looking for lower”, “are we cleared to land”, “how far is Kobuleti”, “we need the fire trucks”.
 Fixed: “going down to 11000” started a distress call, and “hold short of runway 31”, a mere readback, gave the line-up.
 Fixed: losing an engine or asking about another airfield was misunderstood without the exact words.

@@ -89,7 +89,7 @@ var actions = map[string]func(*Engine, *request){
 	"abortapp": (*Engine).abortApproach,
 
 	// Instrument flight
-	"ifr":       func(e *Engine, r *request) { e.Instruments.WantIFR(r.p, r.q) },
+	"ifr":       (*Engine).instruments,
 	"cancelifr": (*Engine).cancelIFR,
 	"level":     func(e *Engine, r *request) { e.Instruments.Level(r.p, r.q, r.o) },
 	"holding":   func(e *Engine, r *request) { e.Instruments.Holding(r.p, r.q, r.o) },
@@ -131,6 +131,10 @@ var actions = map[string]func(*Engine, *request){
 	"souls":     (*Engine).souls,
 	"assist":    (*Engine).assistance,
 	"clearedq":  (*Engine).landingCheck,
+	"vacateq": func(e *Engine, r *request) {
+		e.Say(r.p, "", "", "roger, vacate at your discretion, report runway vacated")
+	},
+	"fulllength": func(e *Engine, r *request) { e.Say(r.p, "", "", "full length available runway %s", e.Dep(r.p)) },
 
 	// Emergencies
 	"mayday":  (*Engine).mayday,

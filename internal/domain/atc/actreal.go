@@ -61,3 +61,13 @@ func (e *Engine) otherField(r *request) bool {
 	e.Say(r.p, "", "", "%s airfield heading %s, %s", f.Name, e.Mag(v.Hdg()), phrase.Miles(v.Len()))
 	return true
 }
+
+// instruments starts an instrument approach. "ILS runway 13" said during that approach is a
+// report, usually the first call to the tower: it must not start the vectors again.
+func (e *Engine) instruments(r *request) {
+	if r.air && !r.q.Request && r.p.IFR.App != "" && (r.q.Runway == "" || r.q.Runway == r.p.Rwy) {
+		e.Say(r.p, "join", r.p.Rwy, "continue approach runway %s", r.p.Rwy)
+		return
+	}
+	e.Instruments.WantIFR(r.p, r.q)
+}

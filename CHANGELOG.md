@@ -2,7 +2,7 @@
 
 ## 0.51.0 — 01/01/2027
 
-- New: Ogma understands the way real pilots speak better, from 40 files of radio transcripts published by the FAA: "looking for lower", "are we cleared to land", "how far is Kobuleti", "we need the fire trucks".
+- New: Ogma understands the way real pilots speak better, from 2,800 real radio messages, from the United States, Europe and Australia: "looking for lower", "are we cleared to land", "how far is Kobuleti", "we need the fire trucks".
 - Fixed: "going down to 11000" started a distress call, and "hold short of runway 31", a mere readback, gave the line-up.
 - Fixed: losing an engine or asking about another airfield was misunderstood without the exact words.
 

@@ -24,7 +24,7 @@ Version 0.51.0 · Windows 10 or 11, 64-bit · [Changelog](CHANGELOG.md)
 - Runway wrongly reported as occupied? Answer “runway is clear” and ATC gives it to you.
 - Answers your questions: QNH, runway in use, wind, weather, transition level, a station's frequency.
 - Thirty requests taken from the documentation of IVAO France: TACAN, VOR or RNAV approaches, circling, direct route, weather avoidance, special VFR, formation departures, alpha scramble, airfield colour.
-- Understanding tried on real radio transcripts published by the FAA: everyday wordings work.
+- Understanding tried on 2,800 real radio messages, from the United States, Europe and Australia: everyday wordings work.
 - Pressure in your aircraft's unit, transition altitude and level based on the airfield and the QNH of the day.
 - Recognises the mission's map, even when an airfield exists on two maps (Syria and Sinai, Normandy and The Channel).
 - Runway chosen from the wind, ATIS, mission weather, flight plan.

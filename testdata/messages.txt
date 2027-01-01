@@ -227,3 +227,5 @@ Batumi Tower, roger, emergency services informed.
 Batumi Tower, roger, emergency services will meet you on the runway, do you declare an emergency.
 Batumi Tower, affirm, runway 13, wind 290 degrees 6 knots, cleared to land.
 Batumi Tower, Kobuleti airfield heading 045, 33 miles.
+Batumi Tower, roger, vacate at your discretion, report runway vacated.
+Batumi Tower, full length available runway 31.

@@ -24,7 +24,7 @@ Versión 0.51.0 · Windows 10 u 11, 64 bits · [Novedades (en inglés)](CHANGELO
 - ¿Pista ocupada por error? Responde «runway is clear» y el ATC te la da.
 - Respuesta a tus preguntas: QNH, pista en servicio, viento, meteorología, nivel de transición, frecuencia de una estación.
 - Treinta peticiones tomadas de la documentación de IVAO Francia: aproximaciones TACAN, VOR o RNAV, circuito a la vista, ruta directa, desvío por meteorología, VFR especial, salidas en formación, alpha scramble, color del aeródromo.
-- Comprensión probada con transcripciones de radio reales publicadas por la FAA: las expresiones corrientes funcionan.
+- Comprensión probada con 2800 mensajes de radio reales, de Estados Unidos, Europa y Australia: las expresiones corrientes funcionan.
 - Presión en la unidad de tu avión, altitud y nivel de transición según el aeródromo y el QNH del día.
 - Reconoce el mapa de la misión, incluso cuando un aeródromo existe en dos mapas (Siria y Sinaí, Normandía y Canal de la Mancha).
 - Pista elegida según el viento, ATIS, meteorología de la misión, plan de vuelo.

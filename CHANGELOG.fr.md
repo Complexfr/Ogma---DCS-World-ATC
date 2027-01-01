@@ -2,7 +2,7 @@
 
 ## 0.51.0 — 01/01/2027
 
-- Nouveau : Ogma comprend mieux la façon de parler des vrais pilotes, d'après 40 dossiers de transcriptions radio publiés par la FAA : « looking for lower », « are we cleared to land », « how far is Kobuleti », « we need the fire trucks ».
+- Nouveau : Ogma comprend mieux la façon de parler des vrais pilotes, d'après 2 800 messages radio réels, des États-Unis, d'Europe et d'Australie : « looking for lower », « are we cleared to land », « how far is Kobuleti », « we need the fire trucks ».
 - Corrigé : « going down to 11000 » déclenchait une détresse, et « hold short of runway 31 », simple collationnement, donnait l'alignement.
 - Corrigé : perdre un moteur ou demander un autre terrain était mal compris sans les mots exacts.
 

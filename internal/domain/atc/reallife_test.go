@@ -32,12 +32,21 @@ func TestRealPilots(t *testing.T) {
 		{"far", "field in sight", "roger", "separation"},
 		{"far", "request transition over the airport", "transit approved", ""},
 		{"far", "request block 10000 to 12000", "between flight level 100 and", ""},
+		{"parking", "good morning, stand 14 with information alpha, request start", "start-up approved", ""},
+		{"parking", "request full length", "full length available runway 31", ""},
+		{"parking", "can we take bravo for departure", "unable intersection departure", ""},
+		{"hold", "we need about one minute", "standing by", ""},
+		{"far", "may we vacate via alpha", "report runway vacated", ""},
+		{"far", "will vacate via golf", "", "airborne"},
+		{"far", "reducing speed 160", "", "say"},
+		{"far", "guten tag", "pass your message", ""},
+		{"far", "speedbird 855", "", "bird condition"},
 		{"downwind", "we're gonna need a longer final", "extended downwind approved", "cleared to land"},
 	} {
 		r := simkit.NewRig(t, c.phase)
 		r.Last = ""
 		r.Hear("Batumi Tower, Colt 1-1, " + c.say)
-		if !strings.Contains(r.Last, c.want) || c.want == "" && r.Last != "" || c.not != "" && strings.Contains(r.Last, c.not) {
+		if !strings.Contains(r.Last, c.want) || c.want == "" && c.not != "bird condition" && r.Last != "" || c.not != "" && strings.Contains(r.Last, c.not) {
 			t.Errorf("%s: %q, want %q, not %q", c.say, r.Last, c.want, c.not)
 		}
 	}
@@ -66,5 +75,15 @@ func TestNoFalseAlarm(t *testing.T) {
 	}
 	if q := nlu.Parse("Colt 1-1, going down", "Colt 1-1", nil, geo.Batumi); q.Intent != "mayday" {
 		t.Error("going down:", q.Intent)
+	}
+}
+
+// The approach in progress is reported, not asked for again.
+func TestReportsApproach(t *testing.T) {
+	r := simkit.NewRig(t, "far")
+	r.Hear("Batumi Approach, Colt 1-1, request ILS approach runway 13")
+	r.Hear("Colt 1-1, ILS runway 13")
+	if r.Want("continue approach runway 13"); strings.Contains(r.Last, "vectors") {
+		t.Error(r.Last)
 	}
 }

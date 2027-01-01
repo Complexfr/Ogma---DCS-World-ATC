@@ -4,6 +4,10 @@ confirm the transition level | confirmez le niveau de transition
 // The first matching line wins.
 emergency services informed | les secours sont prévenus
 emergency services will meet you on the runway | les secours vous attendront sur la piste
+vacate at your discretion | dégagez à votre convenance
+full length available runway # | longueur totale disponible piste #
+confirm to vacate the runway | confirmez que vous demandez à dégager
+confirm full length | confirmez la longueur totale
 confirm your altitude report | confirmez votre altitude
 confirm persons on board | confirmez le nombre de personnes à bord
 confirm emergency services | confirmez que vous demandez les secours
