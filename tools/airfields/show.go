@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"ogma/internal/domain/geo"
+	_ "ogma/internal/domain/nlu" // installs procedures.txt in the airfields
 	"ogma/internal/domain/station"
 )
 
@@ -21,6 +22,9 @@ func show(d *data, key string) error {
 	for _, p := range f.Points {
 		fmt.Printf("point %s: %03.0f degrees, %.1f nm\n", p.Name, p.Pos.Sub(f.Center()).Hdg(), p.Pos.Sub(f.Center()).Len()/geo.Nm)
 	}
+	for _, p := range f.Locals {
+		fmt.Printf("%s %s, runway %s: %s\n", map[bool]string{true: "recovery", false: "departure"}[p.Rec], p.Name, p.Way, p.Text)
+	}
 	_, file := d.chart(key)
 	fmt.Printf("parking %.0f m from the runways   chart: %s\n", axis(f, f.Parking), map[bool]string{true: "none", false: file}[file == ""])
 	for _, s := range f.Strips {
@@ -35,7 +39,7 @@ func show(d *data, key string) error {
 			}
 			fmt.Printf("  taxi: %s via %s", r.HoldText(rwy), strings.Join(r.Via, ", "))
 			for _, x := range s.Crossed(r.Path) {
-				fmt.Printf(", crosses %s/%s", x.RwyA, x.RwyB)
+				fmt.Printf(", crosses %s at the %s end", x.Strip.RwyA+"/"+x.Strip.RwyB, x.End)
 			}
 			if r.Lost > 0 {
 				fmt.Printf(", backtrack %.0f m", r.Lost)

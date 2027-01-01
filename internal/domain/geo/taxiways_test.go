@@ -35,7 +35,7 @@ func TestCharts(t *testing.T) {
 					cross++
 				}
 				for _, c := range x {
-					if c == s {
+					if c.Strip == s {
 						t.Errorf("%s %s: the route crosses its own runway %v %v", f.Name, rwy, s.Parking, r.Path)
 					}
 				}
@@ -64,16 +64,11 @@ func TestCrossedOrder(t *testing.T) {
 			if r == nil || r.Loose {
 				continue
 			}
-			last := -1.0
-			for _, s := range f.Crossed(r.Path) {
-				at := -1.0
-				for k := 1; k < len(r.Path) && at < 0; k++ {
-					if _, part, ok := f.CutBy(s, r.Path[k-1], r.Path[k]); ok {
-						at = float64(k) + part
-					}
-				}
-				if at < last {
-					t.Fatalf("%s %s: runway %s comes too late", c[1], c[2], s.RwyA)
+			// The distance from the start of the route to each runway only grows.
+			at, last := 0.0, 0.0
+			for _, x := range f.Crossed(r.Path) {
+				if at = along(f, x.Strip, r.Path); at < last {
+					t.Fatalf("%s %s: runway %s comes too late", c[1], c[2], x.Strip.RwyA)
 				}
 				last = at
 			}
@@ -81,15 +76,62 @@ func TestCrossedOrder(t *testing.T) {
 	}
 }
 
-// A route that bends exactly on a centreline crosses the runway.
-func TestCrossedOnCentreline(t *testing.T) {
-	f := Batumi
-	on := Vec{} // the threshold, exactly on the centreline
-	side := DirVec(f.Course + 90).Mul(200)
-	if l := f.Crossed([]Vec{on.Add(side), on, on.Sub(side)}); len(l) != 1 {
-		t.Errorf("%d crossings", len(l))
+// along is the distance travelled when a route first changes side of a runway, measured step by step.
+func along(a, s *Airfield, path []Vec) (m float64) {
+	first := 0.0
+	for i := 1; i < len(path); i++ {
+		v := path[i].Sub(path[i-1])
+		for k := range 200 {
+			_, c := s.Rel(s.RwyA, s.Local(a.Geo(path[i-1].Add(v.Mul(float64(k)/200)))))
+			if first == 0 {
+				first = c
+			}
+			if c*first < 0 {
+				return m + v.Len()*float64(k)/200
+			}
+		}
+		m += v.Len()
 	}
-	if l := f.Crossed([]Vec{on.Add(side), on.Add(side.Mul(0.5))}); len(l) != 0 {
-		t.Errorf("%d crossings beside the runway", len(l))
+	return m
+}
+
+// What is a crossing, and what is not. The axis is that of Batumi; each step is metres along the
+// runway, then metres on the right.
+func TestCrossedCases(t *testing.T) {
+	f := Batumi
+	mid := f.Length / 2
+	for name, c := range map[string]struct {
+		want string
+		path [][2]float64
+	}{
+		"across":                     {"13", [][2]float64{{500, -200}, {500, 200}}},
+		"across, the other way":      {"13", [][2]float64{{500, 200}, {500, -200}}},
+		"bend on the centreline":     {"13", [][2]float64{{500, 200}, {500, 0}, {500, -200}}},
+		"and the other way":          {"13", [][2]float64{{500, -200}, {500, 0}, {500, 200}}},
+		"touch from the left":        {"13", [][2]float64{{500, -200}, {500, 0}, {500, -200}}},
+		"touch from the right":       {"13", [][2]float64{{500, 200}, {500, 0}, {500, 200}}},
+		"along the centreline":       {"", [][2]float64{{100, 0}, {500, 0.4}, {900, -0.4}, {1200, 0}}},
+		"along, then the other side": {"13", [][2]float64{{300, -200}, {300, 0}, {2200, 1}, {2200, 200}}},
+		"along, then the same side":  {"13", [][2]float64{{300, -200}, {300, 0}, {900, 1}, {900, -200}}},
+		"there and back":             {"13 31", [][2]float64{{300, -200}, {300, 200}, {2200, 200}, {2200, -200}}},
+		"along, not quite straight":  {"13", [][2]float64{{300, -200}, {300, 3}, {600, -8}, {900, 4}, {900, 200}}},
+		"far end":                    {"31", [][2]float64{{mid + 200, -200}, {mid + 200, 200}}},
+		"up to the centreline":       {"13", [][2]float64{{300, -200}, {300, 0}}},
+		"from the centreline":        {"", [][2]float64{{300, 0}, {300, 200}}},
+		"beyond the end":             {"", [][2]float64{{-200, -200}, {-200, 200}}},
+		"beyond, then along":         {"", [][2]float64{{-300, -200}, {-100, 200}, {900, 200}}},
+		"beside":                     {"", [][2]float64{{500, 200}, {500, 100}}},
+	} {
+		var path []Vec
+		for _, p := range c.path {
+			path = append(path, DirVec(f.Course).Mul(p[0]).Add(DirVec(f.Course+90).Mul(p[1])))
+		}
+		var got []string
+		for _, x := range f.Crossed(path) {
+			got = append(got, x.End)
+		}
+		if s := strings.Join(got, " "); s != c.want {
+			t.Errorf("%s: %q, want %q", name, s, c.want)
+		}
 	}
 }

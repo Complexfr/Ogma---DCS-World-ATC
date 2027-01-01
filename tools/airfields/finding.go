@@ -2,11 +2,11 @@ package main
 
 import "strings"
 
-// finding is something wrong, or surprising, about an airfield. rule is short and does not
-// change: with the airfield, it names the finding in known.txt.
+// finding is something wrong, or surprising, about an airfield. With the airfield, rule names the
+// finding in known.txt: if it is about a value, it contains it, so that only this value is accepted.
 type finding struct {
 	field string // "Syrie|Hama"
-	rule  string // "route 27"; "dcs ils 27" if it comes from the files of DCS
+	rule  string // "route 27", "vhf 121.5"; "dcs ils 27 ..." if it comes from the files of DCS
 	text  string
 }
 

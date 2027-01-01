@@ -147,6 +147,8 @@ var (
 		CircuitHigh int     `unit:"ft"`
 		TailMax     float64 `unit:"kt"`
 		PointFar    float64 `unit:"m"`
+		Most        int
+		Ways        int
 	}
 	Slots struct {
 		AskStartup  time.Duration

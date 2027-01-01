@@ -1,6 +1,8 @@
 package nlu
 
 import (
+	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -16,26 +18,42 @@ type localField struct {
 	points         []localPoint
 	procs          []geo.LocalProc
 	MapName, Field string
+	good           int             // lines accepted
+	refused        map[string]bool // words of the lines refused: what they were to replace is kept
 }
 
+// empty: every line was refused, there is nothing to install.
+func (l *localField) empty() bool { return l.good == 0 && len(l.refused) > 0 }
+
 // listen prepares what recognises the procedures of an airfield in a message.
-func (l *localField) listen(f *geo.Airfield) {
-	var names []string
+func (l *localField) listen(f *geo.Airfield) error {
+	said := map[string]bool{}
 	for _, p := range l.procs {
 		for _, a := range p.Alts {
-			names = append(names, regexp.QuoteMeta(a))
+			said[regexp.QuoteMeta(a)] = true
 		}
 	}
-	if len(names) == 0 {
-		return
+	if len(said) == 0 {
+		return nil
 	}
-	slices.SortStableFunc(names, func(a, b string) int { return len(b) - len(a) })
-	n := strings.Join(slices.Compact(names), "|")
-	reLocal[f.Map+f.Name] = regexp.MustCompile(`\b(` + n + `) ` + localKind + `\b|\b(?:recover|recovering|return\w*|depart\w*) (?:via|by|on) (?:the )?(` + n + `)\b`)
+	names := slices.Sorted(maps.Keys(said))
+	slices.SortStableFunc(names, func(a, b string) int { return len(b) - len(a) }) // the longest first
+	n := strings.Join(names, "|")
+	re, err := regexp.Compile(`\b(` + n + `) ` + localKind + `\b|\b(?:recover|recovering|return\w*|depart\w*) (?:via|by|on) (?:the )?(` + n + `)\b`)
+	if err != nil {
+		return fmt.Errorf("%s: %w", f.Name, err)
+	}
+	reLocal[f.Map+f.Name] = re
+	return nil
 }
 
 func (l *localField) install(s *geo.Airfield) {
-	s.Locals, s.TailMax = l.procs, l.tail
+	if len(l.procs) > 0 || !l.refused["dep"] && !l.refused["rec"] {
+		s.Locals = l.procs
+	}
+	if l.tail > 0 || !l.refused["tail"] {
+		s.TailMax = l.tail
+	}
 	if l.circuit > 0 {
 		s.CircuitFt = l.circuit
 		s.MaxFt = max(s.MaxFt, l.circuit+1000)

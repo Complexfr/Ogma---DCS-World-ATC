@@ -75,13 +75,13 @@ type Pilot struct {
 
 	Hold      *geo.TaxiRoute // route given on the ground
 	HoldRwy   string
-	Cross     []*geo.Airfield // runways to cross on the route
-	Crossed   bool            // the first one is cleared
-	WrongAt   time.Time       // lined up with another runway since
-	CrossPath []geo.Vec
-	CrossSide float64  // side it comes from
-	Emerg     int      // emergency code already handled
-	Stand     *geo.Vec // parking spot at departure
+	Cross     []geo.Crossing // runways to cross on the route, each by its nearest end
+	Crossed   bool           // the first one is cleared
+	WrongAt   time.Time      // lined up with another runway since
+	CrossSide float64        // side it comes from
+	CrossOn   bool           // it is on that runway, or was
+	Emerg     int            // emergency code already handled
+	Stand     *geo.Vec       // parking spot at departure
 	StrayAt   time.Time
 	Landed    bool
 

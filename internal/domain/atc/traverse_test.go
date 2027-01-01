@@ -31,7 +31,7 @@ func TestCrossing(t *testing.T) {
 	if !r.wait(1200, func() bool { return strings.Contains(r.Last, "cross runway") }) {
 		t.Fatal("never cleared", r.log)
 	}
-	rw := r.E.Ground.CrossName(r.P, r.P.Cross[0])
+	rw := r.P.Cross[0].End
 	if !strings.Contains(r.Out[0], "hold short runway "+rw) || !strings.Contains(r.Last, "cross runway "+rw) {
 		t.Error("runway name changed along the way:", r.Out[0], r.Last)
 	}
@@ -54,7 +54,7 @@ func TestCrossing(t *testing.T) {
 
 	// An aircraft on short final to the other runway: wait, then cross.
 	r, _ = crossRig(t)
-	x := r.P.Cross[0]
+	x := r.P.Cross[0].Strip
 	d := 2.9 * geo.Nm
 	land := func() { // it moves at 70 m/s, then starts over
 		if d -= 70.0 / 4; d < 0.5*geo.Nm {
@@ -69,5 +69,26 @@ func TestCrossing(t *testing.T) {
 	}
 	if strings.Contains(strings.Join(r.Out, "\n"), "cross runway") {
 		t.Error("crossing in front of an aircraft on final")
+	}
+}
+
+// From the east of Balad to runway 30, the taxiways cross 14/32 at one end, then at the other:
+// the second time, nothing was said and the aircraft crossed without clearance.
+func TestCrossingTwice(t *testing.T) {
+	f := geo.FieldNamed("Irak", "Balad")
+	r := newFlight(f, f.StripOf("30"))
+	r.T = t
+	o := f.StripOf("14")
+	from := geo.DirVec(o.Course).Mul(258).Add(geo.DirVec(o.Course + 90).Mul(1191))
+	r.S.Own.Pos = r.S.F.Local(o.Geo(from))
+	r.Run(3)
+	r.hear("balad ground, colt 1 1, request taxi runway 30")
+	if !strings.Contains(r.Last, "hold short runway 14") {
+		t.Fatal(r.Last)
+	}
+	for _, rw := range []string{"14", "32"} {
+		if !r.wait(1200, func() bool { return strings.Contains(r.Last, "cross runway "+rw) }) {
+			t.Fatalf("%s: never cleared\n%s", rw, strings.Join(r.log, "\n"))
+		}
 	}
 }

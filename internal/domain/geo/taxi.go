@@ -168,7 +168,7 @@ func (a *Airfield) route(from Vec, rwy string) *TaxiRoute {
 			return nil
 		}
 		for _, s := range a.Crossed(r.Path) {
-			if s == a { // the requested runway itself: general instruction
+			if s.Strip == a { // the requested runway itself: general instruction
 				return nil
 			}
 		}

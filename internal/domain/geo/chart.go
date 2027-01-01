@@ -3,7 +3,6 @@ package geo
 import (
 	"bytes"
 	"compress/gzip"
-	"encoding/json"
 
 	"ogma/assets"
 )
@@ -27,10 +26,13 @@ func ReadCharts(b []byte) (l []*Chart, err error) {
 	if err != nil {
 		return nil, err
 	}
-	d := json.NewDecoder(z)
-	d.DisallowUnknownFields()
-	err = d.Decode(&l)
-	return l, err
+	return l, decode(z, &l)
+}
+
+// ReadChart reads one chart, as tools/airfields writes it.
+func ReadChart(b []byte) (*Chart, error) {
+	c := &Chart{}
+	return c, decode(bytes.NewReader(b), c)
 }
 
 var charts = func() map[string]*Chart {

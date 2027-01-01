@@ -45,7 +45,7 @@ out("map", env.mission.theatre)
 for _, base in ipairs(world.getAirbases()) do
   if base:getDesc().category == Airbase.Category.AIRDROME then
     local ok, why = pcall(measure, base)
-    if not ok then out("error", base:getName(), tostring(why)) end
+    if not ok then out("error", base:getID(), base:getName(), tostring(why)) end
   end
 end
 out("end")

@@ -15,6 +15,7 @@ type measured struct {
 	altM     float64
 	parking  []float64
 	runways  []stretch
+	failed   bool // DCS gave an error on the way: what is here is not complete
 }
 
 // readSurvey reads the last complete survey of a log: theatre is the name of the map in DCS.
@@ -33,7 +34,7 @@ func readSurvey(log string) (theatre string, l []*measured, err error) {
 		case w[0] == "end":
 			theatre, l = on, now
 		case w[0] == "error":
-			fmt.Println("DCS could not measure", strings.Join(w[1:], ": "))
+			now = failure(now, w)
 		default:
 			if now, err = record(now, w); err != nil {
 				return "", nil, fmt.Errorf("line %d: %w", n+1, err)
@@ -44,6 +45,18 @@ func readSurvey(log string) (theatre string, l []*measured, err error) {
 		return "", nil, errors.New("no complete survey in this file: see survey.lua")
 	}
 	return theatre, l, nil
+}
+
+// failure marks the airfield that DCS could not measure to the end.
+func failure(l []*measured, w []string) []*measured {
+	fmt.Println("DCS could not measure", strings.Join(w[1:], ": "))
+	if n := len(l); len(w) > 2 && (n == 0 || l[n-1].id != w[1]) {
+		l = append(l, &measured{id: w[1], name: w[2], lat: math.NaN(), lon: math.NaN()})
+	}
+	if n := len(l); n > 0 {
+		l[n-1].failed = true
+	}
+	return l
 }
 
 var sizes = map[string]int{"field": 6, "runway": 7, "parking": 4}

@@ -148,40 +148,64 @@ func (a *Airfield) backOff(r *TaxiRoute, rwy string) {
 	r.Pos = r.Path[len(r.Path)-1]
 }
 
-// CutBy tells where a segment of a route, in this runway's frame, cuts the centreline of
-// runway s: along is the distance from the threshold of its runway A, part the position on the
-// segment, from 0 to 1. A point on the centreline counts as on its right: a route that bends
-// exactly there is still seen.
-func (a *Airfield) CutBy(s *Airfield, p, q Vec) (along, part float64, ok bool) {
-	d1, c1 := s.Rel(s.RwyA, s.Local(a.Geo(p)))
-	d2, c2 := s.Rel(s.RwyA, s.Local(a.Geo(q)))
-	if (c1 >= 0) == (c2 >= 0) {
-		return 0, 0, false
-	}
-	part = c1 / (c1 - c2)
-	along = -(d1 + (d2-d1)*part)
-	return along, part, along > -60 && along < s.Length+60
+// Crossing is a runway that a route goes onto, and its end nearest to that place.
+type Crossing struct {
+	Strip *Airfield
+	End   string
+	at    float64 // place on the route: 2.5 is the middle of the third segment
 }
 
-// Crossed returns the runways a route crosses, in the order the aircraft meets them, even when
-// one segment crosses several.
-func (a *Airfield) Crossed(path []Vec) (l []*Airfield) {
-	for i := 1; i < len(path); i++ {
-		at := map[*Airfield]float64{}
-		var cut []*Airfield
-		for _, s := range a.Strips {
-			if _, part, ok := a.CutBy(s, path[i-1], path[i]); ok {
-				at[s], cut = part, append(cut, s)
-			}
-		}
-		sort.SliceStable(cut, func(i, j int) bool { return at[cut[i]] < at[cut[j]] })
-		for _, s := range cut {
-			if len(l) == 0 || l[len(l)-1] != s {
-				l = append(l, s)
-			}
-		}
+// Crossed returns the runways a route crosses, in the order the aircraft meets them: twice the
+// same one if it comes back.
+func (a *Airfield) Crossed(path []Vec) (l []Crossing) {
+	for _, s := range a.Strips {
+		l = append(l, a.crossings(s, path)...)
 	}
-	return
+	sort.SliceStable(l, func(i, j int) bool { return l[i].at < l[j].at })
+	return l
+}
+
+// crossings looks for one runway. A route that touches the centreline, or follows it, and leaves
+// on the same side needs the clearance too: the aircraft is on the runway.
+func (a *Airfield) crossings(s *Airfield, path []Vec) (l []Crossing) {
+	const touch = 5.0 // closer, a point is on the centreline: a chart is no more accurate
+	var on *Crossing  // the runway the route is on
+	var along0, side0 float64
+	inside := false // the route meets the runway itself, not its extension
+	for i, p := range path {
+		d, side := s.Rel(s.RwyA, s.Local(a.Geo(p)))
+		along := -d
+		if on == nil && (math.Abs(side) < touch || i > 0 && side*side0 < 0) {
+			t := reach(side0, side)
+			in := along0 + (along-along0)*t
+			on = &Crossing{s, map[bool]string{true: s.RwyB, false: s.RwyA}[in > s.Length/2], float64(i-1) + t}
+			inside = s.beside(in)
+		}
+		off := math.Abs(side) > s.HalfWidth()
+		if on != nil && !off {
+			inside = inside || s.beside(along)
+		}
+		if on != nil && (off || i == len(path)-1) { // it leaves, or stops there
+			if inside && on.at >= 0 { // below 0, it starts there: nothing to clear
+				l = append(l, *on)
+			}
+			on = nil
+		}
+		along0, side0 = along, side
+	}
+	return l
+}
+
+// beside tells whether a distance from the threshold of runway A is along the runway.
+func (a *Airfield) beside(along float64) bool { return along > -60 && along < a.Length+60 }
+
+// reach gives the part of a segment travelled when it meets the centreline, from a point at
+// from metres on one side to a point at to metres; 1 if it stops just before.
+func reach(from, to float64) float64 {
+	if from*to > 0 {
+		return 1
+	}
+	return from / (from - to)
 }
 
 // HalfWidth is the half-width used for "on the runway".

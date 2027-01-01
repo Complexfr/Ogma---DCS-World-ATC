@@ -22,6 +22,9 @@ func audit(d *data, dcs string, write bool) error {
 	if err != nil {
 		return err
 	}
+	if len(terrains) == 0 {
+		return fmt.Errorf("no map of DCS in %s", dcs)
+	}
 	known, err := readKnown()
 	if err != nil {
 		return err
@@ -38,11 +41,13 @@ func audit(d *data, dcs string, write bool) error {
 		c := &comparison{data: d, name: name, known: known, write: write, at: map[string]int{}}
 		c.localizers(t.beacons)
 		c.beacons(t.beacons)
-		c.towers(t.towers)
+		if geo.MapOf(t.name) != "" { // otherwise the finding "dcs map" says it all
+			c.towers(t.towers)
+		}
 		l = append(l, c.found...)
 		fmt.Printf("%s: %d towers, %d beacons, %d differences, %d copied\n", name, len(t.towers), len(t.beacons), len(c.found), c.copied)
 		if len(c.lost) > 0 {
-			fmt.Println("  towers of DCS without an airfield recognised in Ogma:", strings.Join(c.lost, ", "))
+			fmt.Println("  towers of DCS without a frequency, nor an airfield recognised in Ogma:", strings.Join(c.lost, ", "))
 		}
 	}
 	fmt.Println("maps not installed here, not compared:", strings.Join(slices.DeleteFunc(names(), func(n string) bool { return slices.Contains(maps, n) }), ", "))
@@ -82,7 +87,8 @@ func beside(s *geo.Airfield, rwy string, b beacon) (off float64, ok bool) {
 	return math.Abs(c), turn < 15 && -d > -500 && -d < s.Length+2500
 }
 
+// same compares to the kilohertz.
 func same(s string, mhz float64) bool {
 	v, err := strconv.ParseFloat(s, 64)
-	return err == nil && math.Abs(v-mhz) < 0.006
+	return err == nil && math.Abs(v-mhz) < 0.0005
 }

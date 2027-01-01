@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"slices"
 
@@ -33,6 +34,9 @@ func load() (*data, error) {
 		return nil, err
 	}
 	if d.rows, err = geo.ReadRows(d.text); err != nil {
+		return nil, fmt.Errorf("%s: %w", rowsFile, err)
+	}
+	if err := whole(d.text, d.rows); err != nil {
 		return nil, fmt.Errorf("%s: %w", rowsFile, err)
 	}
 	if len(d.rows) != len(d.fields) {
@@ -71,7 +75,70 @@ func line(r geo.Row) []byte {
 	return bytes.TrimSpace(b.Bytes())
 }
 
-func (d *data) save() error { return os.WriteFile(rowsFile, d.formatted(), 0o644) }
+func (d *data) save() error {
+	b := d.formatted()
+	if _, err := geo.ReadRows(b); err != nil {
+		return err
+	}
+	return store(rowsFile, b)
+}
+
+// store replaces a file in one go: an error on the way leaves the old one.
+func store(file string, b []byte) error {
+	if err := os.WriteFile(file+".new", b, 0o644); err != nil {
+		return err
+	}
+	return os.Rename(file+".new", file)
+}
+
+// whole checks that Ogma keeps everything a file says: a value too many in a position, for
+// example, would be dropped in silence when the file is written again.
+func whole(text []byte, read any) error {
+	var had, has any
+	if err := json.Unmarshal(text, &had); err != nil {
+		return err
+	}
+	b, err := json.Marshal(read)
+	if err != nil {
+		return err
+	}
+	if err := json.Unmarshal(b, &has); err != nil {
+		return err
+	}
+	if at := dropped(had, has, ""); at != "" {
+		return fmt.Errorf("%s: wrong number of values, or a value that Ogma does not keep", at)
+	}
+	return nil
+}
+
+// dropped gives the place of the first value of had that is not in has, "" if there is none.
+// What is empty may be left out.
+func dropped(had, has any, at string) string {
+	switch x := had.(type) {
+	case map[string]any:
+		y, _ := has.(map[string]any)
+		for _, k := range slices.Sorted(maps.Keys(x)) {
+			if s := dropped(x[k], y[k], at+"."+k); s != "" {
+				return s
+			}
+		}
+	case []any:
+		y, _ := has.([]any)
+		if len(x) != len(y) {
+			return map[bool]string{true: "", false: at + "[]"}[len(x) == 0]
+		}
+		for i := range x {
+			if s := dropped(x[i], y[i], fmt.Sprintf("%s[%d]", at, i)); s != "" {
+				return s
+			}
+		}
+	default:
+		if had != has && had != nil && had != "" && had != 0.0 {
+			return at
+		}
+	}
+	return ""
+}
 
 func (d *data) index(key string) int {
 	return slices.IndexFunc(d.rows, func(r geo.Row) bool { return r.Map+"|"+r.Name == key })
@@ -90,15 +157,28 @@ func (d *data) chart(key string) (*geo.Chart, string) {
 	return nil, ""
 }
 
-func printChart(d *data, key string) error {
+// printChart writes a chart to a file, or on the screen if there is none. An airfield without a
+// chart gets an empty one, to fill in.
+func printChart(d *data, key, to string) error {
+	i := d.index(key)
+	if i < 0 {
+		return fmt.Errorf("no airfield %q", key)
+	}
 	c, file := d.chart(key)
 	if c == nil {
-		return fmt.Errorf("no chart for %q", key)
+		r := d.rows[i]
+		c, file = &geo.Chart{Map: r.Map, Name: r.Name, Origin: r.A, Nodes: []float64{}, Names: []string{""}, Edges: []int{}, Holds: [][4]any{}}, "nowhere: an empty chart"
 	}
 	fmt.Fprintln(os.Stderr, "from", file)
 	b, err := json.Marshal(c)
-	fmt.Println(string(b))
-	return err
+	if err != nil {
+		return err
+	}
+	if to == "" {
+		fmt.Println(string(b))
+		return nil
+	}
+	return store(to, append(b, '\n'))
 }
 
 // putChart stores a chart written by printChart, or made with the same model.
@@ -107,10 +187,11 @@ func putChart(d *data, file string, osm bool) error {
 	if err != nil {
 		return err
 	}
-	c := &geo.Chart{}
-	j := json.NewDecoder(bytes.NewReader(b))
-	j.DisallowUnknownFields()
-	if err := j.Decode(c); err != nil {
+	c, err := geo.ReadChart(b)
+	if err != nil {
+		return err
+	}
+	if err := whole(b, c); err != nil {
 		return err
 	}
 	if why := broken(d, c); why != "" {
@@ -143,5 +224,5 @@ func writeCharts(file string, l []*geo.Chart) error {
 	if err := z.Close(); err != nil {
 		return err
 	}
-	return os.WriteFile(file, out.Bytes(), 0o644)
+	return store(file, out.Bytes())
 }

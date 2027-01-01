@@ -24,7 +24,25 @@ func ParseLocal(s string) (l []localField, bad []string) {
 			bad = append(bad, fmt.Sprintf("line %d: %v", i+1, err))
 		}
 	}
-	return r.fields, bad
+	return r.fields, append(bad, unknownPoints(r.fields)...)
+}
+
+// unknownPoints lists the recoveries whose point to report is not one of the airfield. They still
+// work: ATC asks for a report at a distance.
+func unknownPoints(l []localField) (bad []string) {
+	for _, f := range l {
+		at := geo.FieldNamed(f.MapName, f.Field)
+		for _, p := range f.procs {
+			known := at.Point(strings.ToLower(p.Report)) != nil
+			if len(f.points) > 0 { // they replace those of the airfield
+				known = slices.ContainsFunc(f.points, func(x localPoint) bool { return strings.EqualFold(x.name, p.Report) })
+			}
+			if p.Report != "" && !known {
+				bad = append(bad, fmt.Sprintf("%s, %s: no point %q, ATC will ask for a report by distance", f.Field, p.Name, p.Report))
+			}
+		}
+	}
+	return bad
 }
 
 // localReader reads procedures.txt, one line after the other.
@@ -46,10 +64,18 @@ func (r *localReader) line(x string) error {
 	}
 	f := &r.fields[len(r.fields)-1]
 	k, v, _ := strings.Cut(x, " ")
-	v = strings.TrimSpace(v)
+	if err := r.word(f, k, strings.TrimSpace(v)); err != nil {
+		f.refused[k] = true
+		return err
+	}
+	f.good++
+	return nil
+}
+
+func (r *localReader) word(f *localField, k, v string) error {
 	switch k {
 	case "calm":
-		if v == "" || !slices.ContainsFunc(r.at.RunwayNames(), func(n string) bool { return strings.HasPrefix(n, v) }) {
+		if v == "" || !r.runway(v) {
 			return fmt.Errorf("no runway %q", v)
 		}
 		f.calm = v
@@ -65,6 +91,11 @@ func (r *localReader) line(x string) error {
 		return fmt.Errorf("unknown word %q", k)
 	}
 	return nil
+}
+
+// runway tells whether the airfield has a runway in this direction; "" is any of them.
+func (r *localReader) runway(way string) bool {
+	return slices.ContainsFunc(r.at.RunwayNames(), func(n string) bool { return strings.HasPrefix(n, way) })
 }
 
 func (r *localReader) tail(f *localField, v string) error {
@@ -92,7 +123,7 @@ func (r *localReader) section(x string) error {
 	if r.at = geo.FieldNamed(a, b); r.at == nil {
 		return fmt.Errorf("no airfield %q on the map %q", b, a)
 	}
-	r.fields = append(r.fields, localField{MapName: a, Field: b})
+	r.fields = append(r.fields, localField{MapName: a, Field: b, refused: map[string]bool{}})
 	return nil
 }
 
@@ -124,22 +155,37 @@ func (r *localReader) procedure(f *localField, kind, v string) error {
 	default:
 		return fmt.Errorf("%s: see the model at the top of procedures.txt", kind)
 	}
-	key := kind + p.Name
-	for _, a := range strings.Split(c[0], ",") {
-		if a = plain(a); a != "" {
+	switch {
+	case !r.runway(p.Way):
+		return fmt.Errorf("%s: no runway %q", p.Name, p.Way)
+	case p.Text == "":
+		return fmt.Errorf("%s: no instructions", p.Name)
+	case len(f.procs) >= config.Procedures.Most:
+		return fmt.Errorf("%s: more than %d procedures", p.Name, config.Procedures.Most)
+	}
+	if p.Alts = r.said(kind, p.Name, c[0]); len(p.Alts) == 0 {
+		return fmt.Errorf("%q cannot be said", p.Name)
+	}
+	f.procs = append(f.procs, p)
+	return nil
+}
+
+// said gives the ways to say a procedure: those of its line, and those of the lines before for
+// the other runways; its name if there is none.
+func (r *localReader) said(kind, name, ways string) []string {
+	key := kind + name
+	add := func(a string) {
+		if a = plain(a); a != "" && !slices.Contains(r.alts[key], a) && len(r.alts[key]) < config.Procedures.Ways {
 			r.alts[key] = append(r.alts[key], a)
 		}
 	}
-	if len(r.alts[key]) == 0 {
-		a := plain(p.Name)
-		if a == "" {
-			return fmt.Errorf("%q cannot be said", p.Name)
-		}
-		r.alts[key] = []string{a}
+	for _, a := range strings.Split(ways, ",") {
+		add(a)
 	}
-	p.Alts = r.alts[key]
-	f.procs = append(f.procs, p)
-	return nil
+	if len(r.alts[key]) == 0 {
+		add(name)
+	}
+	return r.alts[key]
 }
 
 // plain keeps what a voice can say.

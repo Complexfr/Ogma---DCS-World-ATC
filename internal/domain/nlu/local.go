@@ -27,8 +27,14 @@ var reLocalList = regexp.MustCompile(`\b(what|which|say|list|available|any)\b.*\
 func UseLocal(text string) (bad []string) {
 	fields, bad := ParseLocal(text)
 	for _, l := range fields {
+		if l.empty() {
+			continue
+		}
 		f := geo.FieldNamed(l.MapName, l.Field)
-		l.listen(f)
+		if err := l.listen(f); err != nil {
+			bad = append(bad, err.Error())
+			continue
+		}
 		for _, s := range f.Strips {
 			l.install(s)
 		}

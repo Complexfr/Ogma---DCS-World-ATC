@@ -1,10 +1,13 @@
 package nlu
 
 import (
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"ogma/assets"
+	"ogma/internal/config"
 	"ogma/internal/domain/geo"
 )
 
@@ -54,16 +57,17 @@ func TestProceduresHostile(t *testing.T) {
 func TestProceduresRefused(t *testing.T) {
 	f := geo.FieldNamed("Nevada", "Nellis")
 	keepField(t, f)
-	circuit, points, calm := f.CircuitFt, len(f.Points), f.ArrCalm
+	circuit, tail, points, calm := f.CircuitFt, f.TailMax, len(f.Points), f.ArrCalm
 	for _, line := range []string{
 		"circuit 300", "circuit -5", "circuit abc", "circuit 90000", "tail NaN", "tail +Inf", "tail 80", "tail -3", "calm 99", "calm",
 		"point Far = 10 10", "point Bad = NaN NaN", "point = 36 -115", "dep X", "rec X = x | 21 | Apex", "hold 5",
+		"dep X = | 99 | climb", "dep X = | 21 | ", "rec X = | 21 | Apex | ",
 	} {
 		if bad := UseLocal("[Nevada | Nellis]\n" + line + "\n"); len(bad) != 1 || !strings.Contains(bad[0], "line 2") {
 			t.Errorf("%q: %v", line, bad)
 		}
 	}
-	if f.CircuitFt != circuit || f.TailMax != 0 || len(f.Points) != points || f.ArrCalm != calm {
+	if f.CircuitFt != circuit || f.TailMax != tail || len(f.Points) != points || f.ArrCalm != calm {
 		t.Errorf("circuit %d, tail %.0f, %d points, calm %s", f.CircuitFt, f.TailMax, len(f.Points), f.ArrCalm)
 	}
 	if bad := UseLocal("\ufeff[Nevada | Nellis]\r\ncalm 21\r\n"); len(bad) != 0 { // written by Notepad
@@ -71,6 +75,58 @@ func TestProceduresRefused(t *testing.T) {
 	}
 	if bad := UseLocal("[Nevada | Nelis]\ncalm 21\n"); len(bad) != 1 {
 		t.Error("unknown airfield:", bad)
+	}
+}
+
+// A file within the limit of a share, made of the same procedure again and again, was too large
+// for one expression: Ogma stopped at every start.
+func TestProceduresHuge(t *testing.T) {
+	f := geo.FieldNamed("Caucase", "Batumi")
+	keepField(t, f)
+	for _, line := range []string{"dep north = north | 13 | climb\n", "dep north = north, %d | 13 | climb\n", "dep p%d = | 13 | climb\n"} {
+		var b strings.Builder
+		b.WriteString("[Caucase | Batumi]\n")
+		for i := 0; b.Len() < 128<<10; i++ {
+			b.WriteString(strings.ReplaceAll(line, "%d", strconv.Itoa(i)))
+		}
+		start := time.Now()
+		UseLocal(b.String())
+		if d := time.Since(start); d > 5*time.Second {
+			t.Errorf("%q: %v", line, d)
+		}
+		if len(f.Locals) != config.Procedures.Most {
+			t.Errorf("%q: %d procedures", line, len(f.Locals))
+		}
+	}
+}
+
+// A refused line never takes away what worked before.
+func TestProceduresKept(t *testing.T) {
+	f := geo.FieldNamed("Nevada", "Nellis")
+	keepField(t, f)
+	n, tail := len(f.Locals), f.TailMax
+	for _, x := range []string{"tail NaN", "calm 99\ntail 99", "calm 21\ntail 99\ndep X = | 99 | climb"} {
+		UseLocal("[Nevada | Nellis]\n" + x + "\n")
+		if len(f.Locals) != n || f.TailMax != tail || n == 0 || tail == 0 {
+			t.Errorf("%q: %d procedures, tail %.0f", x, len(f.Locals), f.TailMax)
+		}
+	}
+	UseLocal("[Nevada | Nellis]\ncalm 21\n") // as before: a section replaces the procedures
+	if len(f.Locals) != 0 || f.TailMax != 0 {
+		t.Errorf("%d procedures, tail %.0f", len(f.Locals), f.TailMax)
+	}
+}
+
+// A recovery by a point that does not exist still works, and the log says so.
+func TestProceduresPoint(t *testing.T) {
+	for text, want := range map[string]int{
+		"rec A = | 21 | Apex | descend": 0, "rec A = | 21 | Nowhere | descend": 1, "rec A = | 21 | | descend": 0,
+		"rec A = | 21 | New | descend\npoint New = 36.3 -115": 0, "rec A = | 21 | Apex | descend\npoint New = 36.3 -115": 1,
+	} {
+		l, bad := ParseLocal("[Nevada | Nellis]\n" + text)
+		if len(bad) != want || len(l[0].procs) != 1 {
+			t.Errorf("%q: %v, %d procedures", text, bad, len(l[0].procs))
+		}
 	}
 }
 

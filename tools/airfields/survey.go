@@ -43,6 +43,9 @@ func survey(d *data, file, dcs string) error {
 	for _, r := range drafts {
 		fmt.Printf("\nmissing in Ogma; to add to airfields.json, after a look at each value:\n%s\n", line(r))
 	}
+	if n := len(slices.DeleteFunc(l, func(m *measured) bool { return !m.failed })); n > 0 {
+		return fmt.Errorf("incomplete survey: %d airfields not measured, and not compared", n)
+	}
 	return nil
 }
 
@@ -51,6 +54,13 @@ func compareSurvey(d *data, name string, l []*measured, towers []tower) (report 
 	var offs, ends []float64
 	for _, m := range l {
 		i := d.near(name, m)
+		if m.failed {
+			if i < 0 { // without a position, by its name
+				i = slices.IndexFunc(d.rows, func(r geo.Row) bool { return r.Map == name && letters(r.Name) == letters(m.name) })
+			}
+			seen[i] = true
+			continue
+		}
 		if i < 0 {
 			if len(m.runways) > 0 {
 				drafts = append(drafts, d.draft(name, m, towers))

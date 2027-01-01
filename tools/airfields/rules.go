@@ -13,7 +13,7 @@ import (
 )
 
 // rules lists what is wrong in the data, without DCS. The tests of internal/domain/geo add the
-// heading and the length of the runways, the altitudes, the relief and the countries.
+// altitudes, the relief and the countries.
 func rules(d *data) (l []finding) {
 	if !bytes.Equal(d.text, d.formatted()) {
 		l = append(l, finding{"*|*", "format", "run format"})
@@ -55,13 +55,25 @@ func placed(d *data, i int, add adder) {
 	}
 }
 
-// strips gives the two names of each runway.
-func strips(r geo.Row) (l [][2]string) {
-	l = [][2]string{{r.Runways[0], r.Runways[1]}}
+// strip is a runway of airfields.json: its two thresholds and its two names.
+type strip struct {
+	stretch
+	names [2]string
+}
+
+func strips(r geo.Row) (l []strip) {
+	l = []strip{{stretch{a: r.A, b: r.B}, [2]string{r.Runways[0], r.Runways[1]}}}
 	for _, s := range r.Strips {
-		l = append(l, [2]string{s[4].(string), s[5].(string)})
+		at := func(i int) [2]float64 { return [2]float64{s[i].(float64), s[i+1].(float64)} }
+		l = append(l, strip{stretch{a: at(0), b: at(2)}, [2]string{s[4].(string), s[5].(string)}})
 	}
 	return l
+}
+
+// opposite is the other name of a runway: 27R for 09L.
+func opposite(rwy string) string {
+	side := strings.TrimLeft(rwy, "0123456789")
+	return fmt.Sprintf("%02d", (number(rwy)+17)%36+1) + map[string]string{"L": "R", "R": "L", "C": "C"}[side]
 }
 
 func number(rwy string) int {
@@ -72,10 +84,20 @@ func number(rwy string) int {
 func runways(r geo.Row, add adder) {
 	var names []string
 	for _, s := range strips(r) {
-		if n := number(s[0]) - number(s[1]); n != 18 && n != -18 {
-			add("opposite "+s[0], "%s is not opposite to %s", s[1], s[0])
+		a, b := s.names[0], s.names[1]
+		if opposite(a) != b {
+			add("opposite "+a+"/"+b, "%s is not opposite to %s", b, a)
 		}
-		for _, n := range s {
+		if m := s.length(); m < 300 || m > 5500 {
+			add("length "+a, "%.0f m", m)
+		}
+		if hdg := geo.Norm360(s.vector().Hdg() - r.MagVar); math.Abs(geo.AngDiff(hdg, float64(number(a))*10)) > 25 {
+			add("heading "+a, "its thresholds give %03.0f degrees magnetic", hdg)
+		}
+		if m := (stretch{a: r.A, b: s.a}).length(); m > 10000 {
+			add("far "+a, "%.0f m from the first runway", m)
+		}
+		for _, n := range s.names {
 			if slices.Contains(names, n) {
 				add("runway "+n, "two runways with this name")
 			}
@@ -86,10 +108,17 @@ func runways(r geo.Row, add adder) {
 		if !slices.Contains(names, rwy) {
 			add("ils "+rwy, "no such runway")
 		}
-		if v, err := strconv.ParseFloat(f, 64); err != nil || v < 108.1 || v > 111.96 || int(math.Round(v*100))/10%2 == 0 {
-			add("ils "+rwy, "%s is not a localizer frequency", f)
+		if !localizer(f) {
+			add("ils "+rwy+" "+f, "not a localizer frequency")
 		}
 	}
+}
+
+// localizer tells whether a frequency is one of the 40 channels: 108.10, 108.15, 108.30... 111.95.
+func localizer(s string) bool {
+	v, err := strconv.ParseFloat(s, 64)
+	khz := int(math.Round(v * 1000))
+	return err == nil && same(s, float64(khz)/1000) && khz >= 108100 && khz <= 111950 && khz%50 == 0 && khz/100%2 == 1
 }
 
 var (
@@ -106,21 +135,21 @@ func inside(s, band string) bool {
 func radios(r geo.Row, add adder) {
 	for band, s := range map[string]string{"vhf": r.Vhf, "uhf": r.Uhf, "fm": r.Fm} {
 		if s != "" && !inside(s, band) {
-			add(band, "%s is outside the band", s)
+			add(band+" "+s, "outside the band")
 		}
 		if v, _ := strconv.ParseFloat(s, 64); v == 121.5 || v == 243 {
-			add(band, "%s is a distress frequency: Ogma moves the tower", s)
+			add(band+" "+s, "a distress frequency: Ogma moves the tower")
 		}
 	}
 	for k, v := range r.Nav {
 		switch k {
 		case "t":
 			if !reTacan.MatchString(v) {
-				add("nav t", "%q is not a TACAN channel", v)
+				add("nav t "+v, "not a TACAN channel")
 			}
 		case "v", "n":
 			if !inside(v, k) {
-				add("nav "+k, "%q is outside the band", v)
+				add("nav "+k+" "+v, "outside the band")
 			}
 		case "ti", "vi", "ni":
 			if r.Nav[k[:1]] == "" {
@@ -191,6 +220,9 @@ func broken(d *data, c *geo.Chart) string {
 	}
 	if m := d.fields[i].Local(c.Origin[0], c.Origin[1]).Len(); m > 6000 {
 		return fmt.Sprintf("the origin is %.0f m from the runway", m)
+	}
+	if len(c.Edges) == 0 {
+		return "no segment"
 	}
 	if len(c.Nodes)%2 != 0 || len(c.Edges)%3 != 0 || len(c.Names) == 0 || c.Names[0] != "" {
 		return "p goes by two, e by three, and the first name is empty"

@@ -7,7 +7,8 @@
 //	go run ./tools/airfields audit -write         and copies its ILS and beacons
 //	go run ./tools/airfields survey dcs.log       compares with runways measured in DCS (survey.lua),
 //	                                              and drafts the airfields that are missing
-//	go run ./tools/airfields chart "Syrie|Hama"   prints a taxiway chart
+//	go run ./tools/airfields chart "Syrie|Hama" -o f.json
+//	                                              writes a taxiway chart in a file, or an empty one
 //	go run ./tools/airfields chart -put f.json    replaces it, or adds it (-osm: from OpenStreetMap)
 //	go run ./tools/airfields format               rewrites airfields.json, one airfield per line
 //	go run ./tools/airfields score -write         rewrites score.txt
@@ -43,7 +44,11 @@ func run(name string, args []string) error {
 	put := set.Bool("put", false, "chart: read the file and store it")
 	osm := set.Bool("osm", false, "chart: it comes from OpenStreetMap, not from DCS")
 	dcs := set.String("dcs", installed(), "folder of DCS World")
-	set.Parse(args)
+	out := set.String("o", "", "chart: file to write, instead of the screen")
+	var words []string
+	for set.Parse(args); set.NArg() > 0; set.Parse(args) { // the options may come after the words
+		words, args = append(words, set.Arg(0)), set.Args()[1:]
+	}
 	d, err := load()
 	if err != nil {
 		return err
@@ -55,26 +60,26 @@ func run(name string, args []string) error {
 		return d.save()
 	case "score":
 		if *write {
-			return os.WriteFile(scoreFile, []byte(score(d)), 0o644)
+			return store(scoreFile, []byte(score(d)))
 		}
 		fmt.Print(score(d))
 		return nil
 	case "audit":
 		return audit(d, *dcs, *write)
 	}
-	if set.NArg() != 1 {
+	if len(words) != 1 {
 		return errors.New("one argument expected: see the top of tools/airfields/main.go")
 	}
 	switch name {
 	case "show":
-		return show(d, set.Arg(0))
+		return show(d, words[0])
 	case "survey":
-		return survey(d, set.Arg(0), *dcs)
+		return survey(d, words[0], *dcs)
 	case "chart":
 		if *put {
-			return putChart(d, set.Arg(0), *osm)
+			return putChart(d, words[0], *osm)
 		}
-		return printChart(d, set.Arg(0))
+		return printChart(d, words[0], *out)
 	}
 	return fmt.Errorf("unknown command %q", name)
 }

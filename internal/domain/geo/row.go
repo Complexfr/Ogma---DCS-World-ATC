@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"regexp"
 	"strings"
 )
@@ -53,9 +54,7 @@ type Row struct {
 
 // ReadRows reads airfields.json. An unknown field is an error, not a silence.
 func ReadRows(b []byte) (l []Row, err error) {
-	d := json.NewDecoder(bytes.NewReader(b))
-	d.DisallowUnknownFields()
-	if err := d.Decode(&l); err != nil {
+	if err := decode(bytes.NewReader(b), &l); err != nil {
 		return nil, err
 	}
 	for _, r := range l {
@@ -64,6 +63,19 @@ func ReadRows(b []byte) (l []Row, err error) {
 		}
 	}
 	return l, nil
+}
+
+// decode reads one JSON value, and refuses an unknown field or anything after the value.
+func decode(r io.Reader, to any) error {
+	d := json.NewDecoder(r)
+	d.DisallowUnknownFields()
+	if err := d.Decode(to); err != nil {
+		return err
+	}
+	if _, err := d.Token(); err != io.EOF {
+		return errors.New("something follows the end of the data")
+	}
+	return nil
 }
 
 var reRunway = regexp.MustCompile(`^(0[1-9]|[12]\d|3[0-6])[LRC]?$`)
@@ -82,6 +94,8 @@ func (r Row) shape() error {
 		return errors.New("calm: two letters, A or B")
 	case !pair(len(r.Parking)):
 		return errors.New("k: a latitude and a longitude")
+	case r.Rough < 0 || r.Rough > 2 || r.Guessed < 0 || r.Guessed > 1:
+		return errors.New("mu: 0, 1 or 2; gu: 0 or 1")
 	}
 	return errors.Join(r.pointsShape(), r.stripsShape(), r.waysShape())
 }

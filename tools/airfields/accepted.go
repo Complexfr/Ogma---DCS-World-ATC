@@ -53,5 +53,6 @@ func (m accepted) compare(l []finding, seen func(finding) bool) (bad []string) {
 			bad = append(bad, k+": solved, remove this line from "+knownFile)
 		}
 	}
+	slices.Sort(bad)
 	return bad
 }

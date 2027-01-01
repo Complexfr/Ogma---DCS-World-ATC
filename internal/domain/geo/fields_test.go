@@ -9,7 +9,11 @@ func TestFieldsData(t *testing.T) {
 	if len(Fields) < 250 {
 		t.Fatal(len(Fields), "airfields")
 	}
+	var all []*Airfield
 	for _, f := range Fields {
+		all = append(all, f.Strips...)
+	}
+	for _, f := range all {
 		n := 0
 		for _, r := range f.RwyA {
 			if r >= '0' && r <= '9' {

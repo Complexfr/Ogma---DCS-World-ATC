@@ -76,7 +76,6 @@
 16 internal/domain/atc/tactical Ranges.Spot
 18 internal/domain/atc/tactical Ranges.ops
 16 internal/domain/atc/tactical Tasks.missionAsk
-16 internal/domain/atc/tower Ground.Crossing
 16 internal/domain/atc/tower Runway.Wake
 16 internal/domain/atc/tower Strips.PickStrip
 16 internal/domain/atc/tower Strips.stuck

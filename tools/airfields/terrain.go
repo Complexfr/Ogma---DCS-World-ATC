@@ -8,12 +8,6 @@ import (
 	"strings"
 )
 
-// tower is an entry of Radio.lua: its bands are often missing, and then DCS picks them itself.
-type tower struct {
-	id, name string
-	mhz      map[string]float64 // "vhf", "uhf", "fm"
-}
-
 // terrain is what an installed map of DCS says in plain text. Nothing else is read: the
 // runways are only in binary files, and survey.lua asks DCS for them.
 type terrain struct {
