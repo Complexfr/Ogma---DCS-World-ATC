@@ -2541,3 +2541,4 @@ Cette partie
 Ta partie solo
 Un réglage est hors limites : corrige le champ signalé, puis recommence.
 Corrigé : « Créer la mission » ne faisait rien après « Mettre la météo réelle du moment » par ciel clair. Un réglage caché hors limites ne bloque plus le bouton, et un réglage visible est signalé à côté.
+Corrigé : avec « Trafic continu », DCS affichait une erreur de script au lancement de la mission et aucun avion n'apparaissait. Il faut recréer les missions faites avant cette version.

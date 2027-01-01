@@ -3,6 +3,7 @@
 ## 0.49.2 — 01/01/2027
 
 - Corrigé : « Créer la mission » ne faisait rien après « Mettre la météo réelle du moment » par ciel clair. Un réglage caché hors limites ne bloque plus le bouton, et un réglage visible est signalé à côté.
+- Corrigé : avec « Trafic continu », DCS affichait une erreur de script au lancement de la mission et aucun avion n'apparaissait. Il faut recréer les missions faites avant cette version.
 
 ## 0.49.1 — 01/01/2027
 

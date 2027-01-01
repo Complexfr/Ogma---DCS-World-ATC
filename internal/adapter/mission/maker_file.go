@@ -35,7 +35,7 @@ func Make(q Ask, tr func(string) string) (file []byte, brief string, notes []str
 	mis := k.missionTable(day, clock, weather)
 	dict := tb{"DictKey_descriptionText_1": brief, "DictKey_descriptionBlueTask_3": "", "DictKey_descriptionRedTask_2": "", "DictKey_descriptionNeutralsTask_4": "", "DictKey_sortie_5": name}
 	if k.script != "" {
-		addScript(mis, dict, k.script)
+		addScript(mis, k.script)
 	}
 	file, err = zipped([][2]string{{"mission", luaFile("mission", mis)}, {"options", luaFile("options", gameOptions())}, {"warehouses", luaFile("warehouses", k.warehouses())},
 		{"theatre", k.m.Theatre}, {"l10n/DEFAULT/dictionary", luaFile("dictionary", dict)}, {"l10n/DEFAULT/mapResource", luaFile("mapResource", tb{})}})
@@ -183,16 +183,17 @@ func (k *mizMaker) missionTable(day, clock time.Time, weather tb) tb {
 		"weather": weather, "triggers": tb{"zones": k.zones}, "map": tb{"centerX": k.g.X, "centerY": k.g.Y, "zoom": 200000}, "coalitions": coalitions(), "coalition": k.sides()}
 }
 
-// addScript runs a Lua script at the start of the mission.
-func addScript(mis, dict tb, script string) {
-	const key = "DictKey_ActionText_6"
-	dict[key], mis["maxDictId"] = script, 6
+// addScript runs a Lua script at the start of the mission. Since version 19 of the format, the editor of DCS
+// keeps the text of a script in the mission, not in the dictionary: it took a key for the script itself.
+func addScript(mis tb, script string) {
+	var call strings.Builder
+	luaDump(&call, script, "")
 	trig := mis["trig"].(tb)
-	trig["actions"] = tl{`a_do_script(getValueDictByKey("` + key + `"));`}
+	trig["actions"] = tl{"a_do_script(" + call.String() + ");"}
 	trig["conditions"] = tl{"return(true)"}
 	trig["flag"] = tl{true}
 	trig["funcStartup"] = tl{"if mission.trig.conditions[1]() then mission.trig.actions[1]() end"}
-	mis["trigrules"] = tl{tb{"actions": tl{tb{"KeyDict_text": key, "text": key, "predicate": "a_do_script"}}, "comment": "Ogma", "eventlist": "", "predicate": "triggerStart", "rules": tb{}, "colorItem": "0xffffffff"}}
+	mis["trigrules"] = tl{tb{"actions": tl{tb{"text": script, "predicate": "a_do_script"}}, "comment": "Ogma", "eventlist": "", "predicate": "triggerStart", "rules": tb{}, "colorItem": "0xffffffff"}}
 }
 
 // warehouses fills the stocks of every airfield and of the ship.

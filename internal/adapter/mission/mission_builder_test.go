@@ -227,14 +227,21 @@ func TestCreateFlow(t *testing.T) {
 			t.Fatal(x, err, brief)
 		}
 		m := testkit.MizPart(t, b, "mission")
-		if strings.Contains(m, `"Arrival`) || !strings.Contains(m, `"triggerStart"`) || strings.Count(m, "SetUnlimitedFuel") != 2 {
+		if strings.Contains(m, `= "Arrival`) || !strings.Contains(m, `"triggerStart"`) || strings.Count(m, `= "SetUnlimitedFuel"`) != 2 {
 			t.Error(x, "mission", notes)
 		}
 		f := filepath.Join(t.TempDir(), "d.lua")
-		os.WriteFile(f, []byte(testkit.MizPart(t, b, "l10n/DEFAULT/dictionary")+"\nio.write(dictionary.DictKey_ActionText_6)"), 0o644)
-		src, err := exec.Command(lua, f).Output()
+		// DCS runs the action; its editor writes the action again from the text of the rule. Both need the script itself.
+		os.WriteFile(f, []byte(m+`
+local said
+a_do_script = function(s) said = s end
+assert(loadstring(mission.trig.actions[1]))()
+assert(said == mission.trigrules[1].actions[1].text, "the rule and the action differ")
+assert(loadstring(said))
+io.write(said)`), 0o644)
+		src, err := exec.Command(lua, f).CombinedOutput()
 		if err != nil {
-			t.Fatal(err)
+			t.Fatal(string(src))
 		}
 		os.WriteFile(f, src, 0o644)
 		out, err := exec.Command(lua, testkit.Path("testdata/dcs/traffic.lua"), f).CombinedOutput()
