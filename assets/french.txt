@@ -834,6 +834,7 @@ roger mayday | reçu mayday
 roger pan pan | reçu pan pan
 declare emergency if unable to accept the delay | déclarez une urgence si vous ne pouvez pas attendre
 do you declare an emergency | déclarez-vous une urgence
+priority landing available | atterrissage prioritaire possible
 priority landing | atterrissage prioritaire
 priority landing runway # | atterrissage prioritaire piste #
 emergency services standing by | les secours sont en place

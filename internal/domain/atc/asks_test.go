@@ -136,12 +136,20 @@ func TestScramble(t *testing.T) {
 // A real emergency goes first, whatever else the message asks for.
 func TestRealEmergency(t *testing.T) {
 	for _, x := range []string{"mayday mayday, engine failure, request emergency descent", "mayday, emergency descent", "mayday, engine failure, request runway condition", "engine failure, say runway length", "mayday, request special VFR",
-		"mayday, engine failure, request TACAN approach", "mayday, engine failure, request 20 degrees left"} {
+		"mayday, engine failure, request TACAN approach", "mayday, engine failure, request 20 degrees left",
+		"engine failure, practice area, request immediate landing", "engine failure in the training area"} {
 		r := simkit.NewRig(t, "far")
 		r.Hear("Batumi Approach, Colt 1-1, " + x)
 		r.Want("roger mayday")
 		r.Want("squawk 7700")
 	}
+	r := simkit.NewRig(t, "far")
+	r.Hear("Batumi Approach, Colt 1-1, pan pan, emergency descent")
+	r.Want("roger pan pan, emergency descent approved, minimum")
+	r.Want("priority landing available, say your intentions")
+	r = simkit.NewRig(t, "far")
+	r.Hear("Batumi Approach, Colt 1-1, request practice engine failure, practice area")
+	r.Want("simulated flameout approved")
 	for say, want := range map[string]string{
 		"ceci n'est pas un exercice, panne moteur": "mayday", "panne moteur, ce n'est pas un exercice": "mayday", "ce n'est pas une panne moteur simulée": "mayday", "panne moteur, état de la piste": "mayday", "demande panne moteur simulée": "sfo", "fin de l'exercice panne moteur": "opsdone", "exercice panne moteur terminé": "opsdone",
 		"demande exercice panne moteur": "sfo", "demande la vitesse du vent": "wind", "demande directe Gudauta": "direct", "demande une directe": "inbound", "je maintiens ma position": "ack",

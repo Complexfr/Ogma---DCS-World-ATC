@@ -194,9 +194,13 @@ func (e *Engine) emergencyDescent(r *request) {
 		return
 	}
 	r.p.Vector = false
+	pan, land := "", ""
+	if r.q.Pan {
+		pan, land = "roger pan pan, ", "priority landing available, "
+	}
 	if r.o == nil {
-		e.Say(r.p, "", "", "emergency descent approved, own terrain separation, %ssay your intentions", e.QnhText())
+		e.Say(r.p, "", "", "%semergency descent approved, own terrain separation, %s%ssay your intentions", pan, e.QnhText(), land)
 		return
 	}
-	e.Say(r.p, "", "", "emergency descent approved, minimum %s, %ssay your intentions%s", e.SafeLvl(e.Lowest(r.o)), e.QnhText(), e.TrafficTail(r.p))
+	e.Say(r.p, "", "", "%semergency descent approved, minimum %s, %s%ssay your intentions%s", pan, e.SafeLvl(e.Lowest(r.o)), e.QnhText(), land, e.TrafficTail(r.p))
 }

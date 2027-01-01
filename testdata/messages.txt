@@ -221,5 +221,6 @@ Batumi Tower, roger alpha scramble, taxi to holding point Delta, runway 31, alti
 Batumi Tower, engine run-up approved, hold position, report complete.
 Batumi Tower, unable intersection departure, full length runway 31, report ready for line-up.
 Batumi Tower, emergency descent approved, minimum 1000 feet, altimeter 29.97, QNH 1015, say your intentions.
+Batumi Tower, roger pan pan, emergency descent approved, minimum 1000 feet, altimeter 29.97, QNH 1015, priority landing available, say your intentions.
 Batumi Tower, hold overhead Kobuleti, heading 045, 33 miles, right turns, 1 minute legs, maintain 5000 feet, report ready to proceed.
 Batumi Tower, roger, request again when airborne.

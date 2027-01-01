@@ -32,6 +32,7 @@ type Parsed struct {
 	Point    string        // key of the reporting point mentioned
 	Station  *geo.Airfield // airfield called at the start of the message
 	Request  bool
+	Pan      bool   // the message is also a pan pan
 	Svc      string // position called: ground, tower or approach
 	Callsign string // callsign used, among the accepted ones
 	Norm     string
@@ -171,6 +172,7 @@ func intentScores(p *Parsed, n string) map[string]float64 {
 		}
 	}
 	realOnly(score, n)
+	p.Pan = score["pan"] > 0
 	if reNoAsk.MatchString(n) {
 		delete(score, "freqq") // the pilot is leaving the frequency, not asking for it
 	}
