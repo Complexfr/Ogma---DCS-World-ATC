@@ -41,6 +41,7 @@ func (a *App) state(since int) map[string]any {
 		own = core.ToPoint(a.E.Tr.Own, a.Cfg.Callsign)
 	}
 	color, dcs, help := a.Rights.DcsState()
+	_, rights := a.Rights.Sight(time.Now())
 	p := a.Own()
 	arr, dep := a.E.Runways()
 	lvl := 0.0
@@ -49,7 +50,7 @@ func (a *App) state(since int) map[string]any {
 	}
 	return map[string]any{"version": online.Version, "log": l, "last": a.N, "traffic": tr, "ships": ships, "own": own, "dcs": dcs, "dcsColor": color, "dcsHelp": help, "hooked": a.Hooked, "sees": a.E.Tr.SeesOthers, "tacview": a.Link.TacStatus,
 		"online": a.Updates.OnlineView(), "phone": a.Phone.PhoneView(), "check": a.Crew.CheckView(), "copilot": a.Cfg.Copilot, "awacs": a.E.SideName(station.Awacs), "mission": a.Campaigns.MissionView(), "subs": a.OverlayText(), "ia": a.Wingmates.IaText(), "hint": a.hint, "zones": a.Areas.ZoneView(), "ex": a.Exercises.ExerciseView(), "path": a.pathView(), "shared": a.Sharing.SharedView(), "voice": a.VoiceOK, "dl": a.Dl, "mic": a.MicErr, "level": lvl, "talking": a.Talking, "ptt": a.Settings.PttName, "joy": a.Settings.JoyName, "joys": desktop.Joys.Names(), "capture": a.Voices.Capture, "phase": p.Phase, "rwy": p.Rwy,
-		"tac": a.Raid.TacView(), "shut": a.E.ShutView(), "arr": arr, "dep": dep, "wind": model.Trim(a.E.WindText()), "qnh": model.Trim(a.E.QnhText()), "trans": a.E.TransView(), "rights": a.Rights.RightsView(time.Now()), "wx": model.Trim(a.E.WxText()), "source": a.Cfg.Source, "field": core.FieldView(a.E, a.E.F, p), "look": a.Field.LookView(), "radio": a.RadioView(), "defects": len(a.Defects.List), "learned": nlu.Learned.Count(), "diag": a.Reports.Diagnose(time.Now())}
+		"tac": a.Raid.TacView(), "shut": a.E.ShutView(), "arr": arr, "dep": dep, "wind": model.Trim(a.E.WindText()), "qnh": model.Trim(a.E.QnhText()), "trans": a.E.TransView(), "rights": rights, "wx": model.Trim(a.E.WxText()), "source": a.Cfg.Source, "field": core.FieldView(a.E, a.E.F, p), "look": a.Field.LookView(), "radio": a.RadioView(), "defects": len(a.Defects.List), "learned": nlu.Learned.Count(), "diag": a.Reports.Diagnose(time.Now())}
 }
 
 // fieldView describes the active airfield for the interface map. pathView is the

@@ -1,5 +1,11 @@
 # Ogma, journal des modifications
 
+## 0.49.0 — 01/01/2027
+
+- Nouveau : une fréquence d'auto-info militaire par pays, sur toutes les cartes. Entre pilotes, sans contrôleur : Ogma n'y répond pas. La liste est dans « Fréquences et radios ».
+- Amélioré : le témoin du serveur dit en clair ce que l'ATC voit : tous les avions, toi seul, toi et tes amis, ou personne. Tu sais ainsi s'il peut te séparer des autres. Il est aussi dans la fenêtre en jeu et sur le téléphone.
+- Corrigé : après un changement d'aérodrome, le JTAC guidait vers un endroit sans cible. La dernière position donnée par l'AWACS et les scores au champ de tir sont corrigés aussi.
+
 ## 0.48.0 — 01/01/2027
 
 - Corrigé : depuis la 0.41.0, l'ATC ne voyait plus les autres avions, véhicules et armes reçus par la liaison DCS. Il les voit de nouveau.

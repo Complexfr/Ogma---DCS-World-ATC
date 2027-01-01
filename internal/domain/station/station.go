@@ -67,6 +67,7 @@ const (
 	Civil    = "control"
 	Military = "military"
 	Info     = "info" // flight information service (SIV): no clearance, no vectors
+	Auto     = "auto" // military self-announce frequency: pilots only, no station listens
 
 	CAG = "CAG"
 	CAM = "CAM"

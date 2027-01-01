@@ -17,7 +17,7 @@ canvas{flex:1;width:100%;min-height:0;touch-action:none}#zoom{display:flex;gap:8
 </style></head><body>
 <nav role="tablist"><button role="tab" data-t="radio" aria-selected="true">Radio</button><button role="tab" data-t="carte">Carte</button><button role="tab" data-t="terrain">Terrain</button><button role="tab" data-t="check">Checklist</button></nav>
 <div id="top"><span id="fn"></span><b id="d"></b></div>
-<section id="radio"><div id="hint" hidden><small></small><b lang="en"></b></div><div id="log" aria-live="polite"></div><div class="q" id="q"></div><form id="f"><input id="msg" autocomplete="off" aria-label="Message à l'ATC" placeholder="Écrire à l'ATC"><button>Envoyer</button></form></section>
+<section id="radio"><p id="see" role="status" style="margin:0;padding:6px 14px" hidden><b></b> <span></span></p><div id="hint" hidden><small></small><b lang="en"></b></div><div id="log" aria-live="polite"></div><div class="q" id="q"></div><form id="f"><input id="msg" autocomplete="off" aria-label="Message à l'ATC" placeholder="Écrire à l'ATC"><button>Envoyer</button></form></section>
 <section id="carte" hidden><canvas id="map" role="img" aria-label="Carte du trafic autour du terrain"></canvas><div id="zoom"><button data-z=".7" aria-label="Rapprocher">+</button><button data-z="1.4" aria-label="Éloigner">−</button></div></section>
 <section id="terrain" hidden><div id="field"></div><div id="fq"></div></section>
 <section id="check" hidden><div id="chk"></div></section>
@@ -30,9 +30,9 @@ for(const[t,s]of[['Répéter','say again'],['Vent','request wind'],['Trafic','an
 {const b=el('button','Signaler un défaut');b.type='button';b.onclick=()=>{post('defaut',$('msg').value.trim());$('msg').value=''};$('q').append(b)}
 function line(e){const L=$('log'),end=L.scrollHeight-L.scrollTop-L.clientHeight<80,d=el('div',null,'e '+e.who);d.append(el('small',({atc:'ATC',moi:'Toi',info:'Ogma',atis:'ATIS',joueur:'Joueur',autre:'Autres',bord:'À bord'})[e.who]+(e.time?' · '+e.time.slice(0,5):'')),e.text);L.append(d);while(L.children.length>80)L.firstChild.remove();if(end)L.scrollTop=L.scrollHeight}
 $('f').onsubmit=e=>{e.preventDefault();const t=$('msg').value.trim();$('msg').value='';if(t)post('say',t)};
-const fr={ground:'Sol',tower:'Tour',approach:'Approche',atis:'ATIS',control:'Contrôle civil',military:'Contrôle militaire',info:'Information de vol',awacs:'AWACS'};
+const fr={ground:'Sol',tower:'Tour',approach:'Approche',atis:'ATIS',control:'Contrôle civil',military:'Contrôle militaire',info:'Information de vol',auto:'Auto-info militaire',awacs:'AWACS'};
 async function poll(){try{const s=await(await fetch('state?since='+last)).json();if(s.last<last){last=0;return}st=s;last=s.last;(s.log||[]).forEach(line);
- $('fn').textContent=s.field.name+' · piste '+s.arr;$('d').textContent=s.dcs;$('d').className=s.dcsColor==='vert'?'':'no';const H=$('hint');H.hidden=!s.hint.why;H.firstChild.textContent=s.hint.why;H.lastChild.textContent=s.hint.say;
+ $('fn').textContent=s.field.name+' · piste '+s.arr;$('d').textContent=s.dcs;$('d').className=s.dcsColor==='vert'?'':'no';const R=s.rights,S=$('see');S.hidden=!R;if(R&&S.dataset.k!==R.title+R.note){S.dataset.k=R.title+R.note;S.firstChild.textContent=R.title;S.firstChild.style.color=R.level==='all'?'#69c29a':R.level==='none'?'#e8796b':'#f0b24a';S.lastChild.textContent=R.note}const H=$('hint');H.hidden=!s.hint.why;H.firstChild.textContent=s.hint.why;H.lastChild.textContent=s.hint.say;
  $('field').textContent=['Atterrissage '+s.arr,'Décollage '+s.dep,s.wind,s.wx,s.qnh].filter(Boolean).join(' · ');const k=JSON.stringify(s.field.freqs),F=$('fq');if(F.dataset.k!==k){F.dataset.k=k;F.replaceChildren(...s.field.freqs.map(q=>{const d=el('div');d.append(el('span',q.n||fr[q.svc]||q.svc),el('span',q.l.slice(0,2).map(v=>v.toFixed(3)).join(' · ')));return d}))}
  check();draw()}catch(e){$('d').textContent='Ogma injoignable';$('d').className='no'}}
 function check(){const c=st.check,C=$('chk'),k=JSON.stringify(c||0);if(C.dataset.k===k)return;C.dataset.k=k;if(!c){C.replaceChildren(el('p','Aucune checklist pour cet avion.'));return}

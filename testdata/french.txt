@@ -124,3 +124,4 @@ taxi|progressive|||Colt 1-1, je ne sais pas par où tourner.
 inbound|fis|||Batoumi Approche, Colt 1-1, demande service d'information de vol.
 inbound|fis|||Colt 1-1, je voudrais passer avec le SIV.
 inbound|trafficq|||Colt 1-1, du trafic dans le coin ?
+enroute|freqq|||Colt 1-1, donnez-moi la fréquence d'auto-info militaire.

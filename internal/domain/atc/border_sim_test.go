@@ -275,3 +275,11 @@ func TestBorderLookAhead(t *testing.T) {
 		t.Error("the border would be announced too late")
 	}
 }
+
+func TestSelfAnnounceAsked(t *testing.T) {
+	r := simkit.NewRig(t, "far")
+	r.Route(station.Civil, "Tbilisi Radar, Colt 1-1, VFR")
+	r.Run(5)
+	r.Route(station.Civil, "Colt 1-1, say self-announce frequency")
+	r.Want("self-announce frequency 235.05")
+}

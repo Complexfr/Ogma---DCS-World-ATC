@@ -353,7 +353,6 @@ Le voyant DCS
 <b>Orange</b> : DCS est en pause, tu n'es pas encore dans un avion, ou le serveur bloque ta position. Le voyant dit lequel.
 <b>Rouge</b> : DCS n'est pas lancé, ou la liaison n'est pas installée.
 Le témoin du serveur
-Sur un serveur multijoueur, une ligne sous le voyant montre ce que son propriétaire autorise, d'après DCS lui-même : <b>✓</b> permis, <b>✗</b> refusé.
 <b>Ta position</b> (« Allow Ownship Export ») : sans elle, Ogma ne te voit pas et répond d'après ce que tu annonces.
 <b>Les autres avions</b> (« Allow Object Export ») : sans eux, Ogma te guide comme si tu étais seul, sans information de trafic.
 Seul le propriétaire du serveur peut changer ces réglages. En solo, la ligne reste cachée si tout est permis.
@@ -1528,10 +1527,6 @@ aucun contrôle en route sur ce théâtre
 %s est sur %s, tu émets sur %s
 hors de portée radio : monte ou rapproche-toi
 Aucune trajectoire gardée pour ce vol.
-Tout est permis : Ogma te suit et te sépare des autres avions.
-Ogma ne te voit pas et répond d'après ce que tu annonces, comme si tu étais seul.
-Ogma ne te voit pas et répond d'après ce que tu annonces.
-Ogma te guide comme si tu étais seul, sans information de trafic.
 Tacview fournit les positions que le serveur n'exporte pas.
 Bombe sur une piste : elle est fermée.
 Impact à %d m de l'objectif (%s), à %d h, %s.
@@ -2478,3 +2473,55 @@ Ogma est maintenant un logiciel libre, sous licence GPL-3.0 ou ultérieure.
 Installer la mise à jour non vérifiée et relancer
 Mise à jour d'Ogma non vérifiée
 Ogma n'a pas pu vérifier ce fichier. Installe-le seulement si tu sais d'où il vient : clic droit sur l'icône.
+Auto-info militaire
+Une fréquence par pays, entre pilotes. Aucun contrôleur n'y répond.
+Cette fréquence est celle de l'auto-info militaire.
+%s est l'auto-info militaire, sans contrôleur : seuls les autres pilotes t'entendent
+Chaque pays a une fréquence d'auto-info militaire, à ne pas confondre avec le SIV. Il n'y a aucun contrôleur : les pilotes y annoncent eux-mêmes leur position et leurs intentions.
+La liste par pays est dans <b>Fréquences et radios</b>. Celle du pays où tu es figure aussi sur la page du téléphone, le kneeboard et les missions créées par Ogma.
+Ogma ne répond jamais sur cette fréquence et ne transcrit pas ce qui s'y dit.
+Pour entendre les autres pilotes, il vous faut SRS ou la voix intégrée de DCS, sur la même fréquence.
+Elle est en UHF, que les avions militaires modernes reçoivent. Sur les cartes de 1944, elle est en VHF.
+Ces fréquences sont choisies par Ogma, elles ne sont pas celles du monde réel.
+Le contrôleur te la donne
+Géorgie
+Russie
+Allemagne de l'Est
+Norvège
+Suède
+Finlande
+Iran
+Oman
+Émirats
+Turquie
+Chypre
+Israël
+Jordanie
+Liban
+Arabie saoudite
+Égypte
+Malouines
+Chili
+Argentine
+Nouveau : une fréquence d'auto-info militaire par pays, sur toutes les cartes. Entre pilotes, sans contrôleur : Ogma n'y répond pas. La liste est dans « Fréquences et radios ».
+Corrigé : après un changement d'aérodrome, le JTAC guidait vers un endroit sans cible. La dernière position donnée par l'AWACS et les scores au champ de tir sont corrigés aussi.
+L'ATC voit tous les avions
+Il peut te séparer de tout le trafic.
+L'ATC voit les autres avions, mais pas toi
+Il répond d'après ce que tu annonces et ne peut pas te séparer d'eux.
+L'ATC ne voit aucun avion
+Il répond d'après ce que tu annonces et ne sépare personne. Regarde dehors.
+L'ATC ne voit que toi et les joueurs reliés
+L'ATC ne voit que toi et tes amis
+Il vous sépare entre vous : %s. D'autres avions peuvent voler sans qu'il les voie.
+L'ATC ne voit que toi
+D'autres avions peuvent voler sans qu'il les voie. Aucun ami n'envoie encore sa position.
+D'autres avions peuvent voler sans qu'il les voie. En mode Entre amis, il verrait aussi tes amis.
+Sur un serveur multijoueur, Ogma affiche en haut de sa fenêtre ce que l'ATC voit vraiment. La même ligne est dans la fenêtre d'Ogma en jeu et sur la page du téléphone.
+<b>L'ATC voit tous les avions</b> (vert) : il te sépare de tout le trafic.
+<b>L'ATC ne voit que toi et tes amis</b> (orange) : avec le même code en mode Entre amis, vos Ogma échangent vos positions et l'ATC vous sépare entre vous. Les noms sont affichés. Les autres avions restent invisibles.
+<b>L'ATC ne voit que toi</b> (orange) : il te guide, mais d'autres avions peuvent voler sans qu'il te prévienne.
+<b>L'ATC ne voit aucun avion</b> (rouge) : il répond d'après ce que tu annonces et ne sépare personne.
+Dessous, <b>✓</b> et <b>✗</b> montrent ce que le propriétaire du serveur autorise, d'après DCS lui-même :
+Amélioré : le témoin du serveur dit en clair ce que l'ATC voit : tous les avions, toi seul, toi et tes amis, ou personne. Tu sais ainsi s'il peut te séparer des autres. Il est aussi dans la fenêtre en jeu et sur le téléphone.
+%s (SIV)

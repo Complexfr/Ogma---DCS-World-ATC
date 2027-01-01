@@ -353,7 +353,6 @@ Die DCS-Anzeige
 <b>Orange</b>: DCS ist pausiert, du sitzt noch nicht in einem Flugzeug, oder der Server blockiert deine Position. Die Anzeige sagt, was davon zutrifft.
 <b>Rot</b>: DCS läuft nicht, oder die Verbindung ist nicht installiert.
 Die Server-Anzeige
-Auf einem Mehrspieler-Server zeigt eine Zeile unter der Anzeige, was der Betreiber laut DCS selbst erlaubt: <b>✓</b> erlaubt, <b>✗</b> verweigert.
 <b>Deine Position</b> („Allow Ownship Export“): Ohne sie sieht Ogma dich nicht und antwortet nach dem, was du meldest.
 <b>Die anderen Flugzeuge</b> („Allow Object Export“): Ohne sie führt dich Ogma, als wärst du allein, ohne Verkehrsinformation.
 Nur der Betreiber des Servers kann diese Einstellungen ändern. Im Einzelspieler bleibt die Zeile verborgen, wenn alles erlaubt ist.
@@ -1528,10 +1527,6 @@ keine Streckenkontrolle auf dieser Karte
 %s ist auf %s, du sendest auf %s
 außer Funkreichweite: steige oder komm näher
 Für diesen Flug wurde kein Flugweg gespeichert.
-Alles ist erlaubt: Ogma folgt dir und staffelt dich zu den anderen Flugzeugen.
-Ogma sieht dich nicht und antwortet nach dem, was du meldest, als wärst du allein.
-Ogma sieht dich nicht und antwortet nach dem, was du meldest.
-Ogma führt dich, als wärst du allein, ohne Verkehrsinformation.
 Tacview liefert die Positionen, die der Server nicht exportiert.
 Bombe auf einer Piste: Sie ist geschlossen.
 Einschlag %d m vom Ziel (%s), auf %d Uhr, %s.
@@ -2478,3 +2473,55 @@ Ogma ist jetzt freie Software unter der Lizenz GPL-3.0 oder später.
 Nicht geprüftes Update installieren und neu starten
 Nicht geprüftes Ogma-Update
 Ogma konnte diese Datei nicht überprüfen. Installiere sie nur, wenn du weißt, woher sie kommt: Rechtsklick auf das Symbol.
+Militärische Eigenmeldung
+Eine Frequenz pro Land, unter Piloten. Kein Lotse antwortet darauf.
+Diese Frequenz ist die der militärischen Eigenmeldung.
+%s ist die militärische Eigenmeldung, ohne Lotsen: Nur andere Piloten hören dich
+Jedes Land hat eine Frequenz für militärische Eigenmeldungen, nicht zu verwechseln mit dem FIS. Es gibt keinen Lotsen: Die Piloten melden dort selbst ihre Position und Absichten.
+Die Liste nach Ländern steht unter <b>Frequenzen und Funkgeräte</b>. Die des Landes, in dem du bist, steht auch auf der Telefonseite, dem Kneeboard und in den von Ogma erstellten Missionen.
+Ogma antwortet nie auf dieser Frequenz und transkribiert nicht, was dort gesagt wird.
+Um die anderen Piloten zu hören, braucht ihr SRS oder den in DCS integrierten Sprachchat, auf derselben Frequenz.
+Sie liegt im UHF-Band, das moderne Militärflugzeuge empfangen. Auf den Karten von 1944 liegt sie im VHF-Band.
+Diese Frequenzen sind von Ogma gewählt und entsprechen nicht der Realität.
+Der Lotse nennt sie dir
+Georgien
+Russland
+Ostdeutschland
+Norwegen
+Schweden
+Finnland
+Iran
+Oman
+Emirate
+Türkei
+Zypern
+Israel
+Jordanien
+Libanon
+Saudi-Arabien
+Ägypten
+Falklandinseln
+Chile
+Argentinien
+Neu: eine Frequenz für militärische Eigenmeldungen pro Land, auf allen Karten. Unter Piloten, ohne Lotsen: Ogma antwortet darauf nicht. Die Liste steht unter „Frequenzen und Funkgeräte“.
+Behoben: Nach einem Flugplatzwechsel führte der JTAC an einen Ort ohne Ziel. Auch die letzte vom AWACS genannte Position und die Wertung am Schießplatz sind korrigiert.
+Die Flugsicherung sieht alle Flugzeuge
+Sie kann dich von allem Verkehr trennen.
+Die Flugsicherung sieht die anderen Flugzeuge, aber nicht dich
+Sie antwortet nach deinen Meldungen und kann dich nicht von ihnen trennen.
+Die Flugsicherung sieht kein Flugzeug
+Sie antwortet nach deinen Meldungen und trennt niemanden. Schau nach draußen.
+Die Flugsicherung sieht nur dich und die verbundenen Spieler
+Die Flugsicherung sieht nur dich und deine Freunde
+Sie trennt euch voneinander: %s. Andere Flugzeuge können fliegen, ohne dass sie sie sieht.
+Die Flugsicherung sieht nur dich
+Andere Flugzeuge können fliegen, ohne dass sie sie sieht. Noch sendet kein Freund seine Position.
+Andere Flugzeuge können fliegen, ohne dass sie sie sieht. Im Modus Unter Freunden würde sie auch deine Freunde sehen.
+Auf einem Mehrspielerserver zeigt Ogma oben im Fenster, was die Flugsicherung wirklich sieht. Dieselbe Zeile steht im Ogma-Fenster im Spiel und auf der Telefonseite.
+<b>Die Flugsicherung sieht alle Flugzeuge</b> (grün): Sie trennt dich von allem Verkehr.
+<b>Die Flugsicherung sieht nur dich und deine Freunde</b> (orange): Mit demselben Code im Modus Unter Freunden tauschen eure Ogmas eure Positionen aus, und die Flugsicherung trennt euch voneinander. Die Namen werden angezeigt. Die anderen Flugzeuge bleiben unsichtbar.
+<b>Die Flugsicherung sieht nur dich</b> (orange): Sie führt dich, aber andere Flugzeuge können fliegen, ohne dass sie dich warnt.
+<b>Die Flugsicherung sieht kein Flugzeug</b> (rot): Sie antwortet nach deinen Meldungen und trennt niemanden.
+Darunter zeigen <b>✓</b> und <b>✗</b>, was der Betreiber des Servers erlaubt, laut DCS selbst:
+Verbessert: Die Serveranzeige sagt klar, was die Flugsicherung sieht: alle Flugzeuge, nur dich, dich und deine Freunde oder niemanden. So weißt du, ob sie dich von den anderen trennen kann. Sie steht auch im Fenster im Spiel und auf dem Telefon.
+%s (FIS)

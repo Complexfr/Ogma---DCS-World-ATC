@@ -118,6 +118,9 @@ func (a *Airspaces) Put(i int, s *geo.Sector) error {
 		if err := checkSector(s, others); err != nil {
 			return nil, err
 		}
+		if geo.SelfAnnounce(s.Map, s.Freqs) != nil {
+			return nil, errors.New("Cette fréquence est celle de l'auto-info militaire.")
+		}
 		if old {
 			l[i] = s
 			return l, nil

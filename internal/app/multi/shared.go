@@ -31,11 +31,12 @@ type Shared struct {
 	atis    map[*geo.Airfield]*atc.Engine
 	runs    map[srs.Tuning]*atisRun
 
-	Vote   srs.Election
-	told   string        // last controller announced
-	Shared int           // aircraft known by the other Ogmas
-	Grp    *srs.Friends  // with friends mode, nil in Shared
-	Talks  []*model.Talk // exchanges of the other aircraft, to be transmitted
+	Vote    srs.Election
+	told    string        // last controller announced
+	Shared  int           // aircraft known by the other Ogmas
+	located []string      // and their pilots
+	Grp     *srs.Friends  // with friends mode, nil in Shared
+	Talks   []*model.Talk // exchanges of the other aircraft, to be transmitted
 }
 
 func (s *Shared) engine(x *Seat) *atc.Engine {

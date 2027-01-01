@@ -353,7 +353,6 @@ The DCS light
 <b>Orange</b>: DCS is paused, you are not in an aircraft yet, or the server blocks your position. The light says which.
 <b>Red</b>: DCS is not running, or the link is not installed.
 The server indicator
-On a multiplayer server, a line under the light shows what its owner allows, according to DCS itself: <b>✓</b> allowed, <b>✗</b> refused.
 <b>Your position</b> (“Allow Ownship Export”): without it, Ogma cannot see you and answers from what you report.
 <b>Other aircraft</b> (“Allow Object Export”): without them, Ogma guides you as if you were alone, with no traffic information.
 Only the server owner can change these settings. In single player, the line stays hidden if everything is allowed.
@@ -1528,10 +1527,6 @@ no en-route control on this map
 %s is on %s, you are transmitting on %s
 out of radio range: climb or get closer
 No path kept for this flight.
-Everything is allowed: Ogma follows you and separates you from other aircraft.
-Ogma cannot see you and answers from what you report, as if you were alone.
-Ogma cannot see you and answers from what you report.
-Ogma guides you as if you were alone, with no traffic information.
 Tacview provides the positions the server does not export.
 Bomb on a runway: it is closed.
 Impact %d m from the target (%s), at %d o'clock, %s.
@@ -2478,3 +2473,55 @@ Ogma is now free software, under the GPL-3.0 licence or later.
 Install the unverified update and restart
 Unverified Ogma update
 Ogma could not verify this file. Install it only if you know where it comes from: right-click the icon.
+Military self-announce
+One frequency per country, between pilots. No controller answers on it.
+This frequency is the military self-announce one.
+%s is the military self-announce frequency, without a controller: only other pilots hear you
+Each country has a military self-announce frequency, not to be confused with the FIS. There is no controller: pilots announce their own position and intentions.
+The list by country is in <b>Frequencies and radios</b>. The one for the country you are in is also on the phone page, the kneeboard and the missions created by Ogma.
+Ogma never answers on this frequency and does not transcribe what is said there.
+To hear the other pilots, you all need SRS or the built-in DCS voice chat, on the same frequency.
+It is in UHF, which modern military aircraft receive. On the 1944 maps, it is in VHF.
+These frequencies are chosen by Ogma, they are not the real-world ones.
+The controller gives it to you
+Georgia
+Russia
+East Germany
+Norway
+Sweden
+Finland
+Iran
+Oman
+Emirates
+Turkey
+Cyprus
+Israel
+Jordan
+Lebanon
+Saudi Arabia
+Egypt
+Falklands
+Chile
+Argentina
+New: a military self-announce frequency for each country, on every map. Between pilots, without a controller: Ogma does not answer on it. The list is in “Frequencies and radios”.
+Fixed: after a change of airfield, the JTAC guided you to a place without a target. The last position given by the AWACS and the range scores are corrected too.
+ATC sees every aircraft
+It can keep you apart from all traffic.
+ATC sees the other aircraft, but not you
+It answers from what you report and cannot keep you apart from them.
+ATC sees no aircraft
+It answers from what you report and keeps nobody apart. Look outside.
+ATC only sees you and the linked players
+ATC only sees you and your friends
+It keeps you apart from each other: %s. Other aircraft may be flying without it seeing them.
+ATC only sees you
+Other aircraft may be flying without it seeing them. No friend is sending their position yet.
+Other aircraft may be flying without it seeing them. In Friends only mode, it would also see your friends.
+On a multiplayer server, Ogma shows at the top of its window what ATC really sees. The same line is in the in-game Ogma window and on the phone page.
+<b>ATC sees every aircraft</b> (green): it keeps you apart from all traffic.
+<b>ATC only sees you and your friends</b> (orange): with the same code in Friends only mode, your Ogmas exchange your positions and ATC keeps you apart from each other. The names are shown. The other aircraft remain invisible.
+<b>ATC only sees you</b> (orange): it guides you, but other aircraft may be flying without it warning you.
+<b>ATC sees no aircraft</b> (red): it answers from what you report and keeps nobody apart.
+Below it, <b>✓</b> and <b>✗</b> show what the server's owner allows, according to DCS itself:
+Improved: the server indicator says plainly what ATC sees: every aircraft, only you, you and your friends, or nobody. You know whether it can keep you apart from the others. It is also in the in-game window and on the phone.
+%s (FIS)
