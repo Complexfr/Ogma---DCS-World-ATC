@@ -310,7 +310,7 @@ func (a *Link) OnOverlay(m dcs.ExportMsg) bool {
 		a.Field.OnTheatre(m.Text)
 		a.Mu.Unlock()
 	case "z":
-		a.Areas.OnArea(m)
+		a.Under(func() { a.Areas.OnArea(m) })
 	case "a":
 		a.Mu.Lock()
 		a.Boards.OnAwacs(m)
