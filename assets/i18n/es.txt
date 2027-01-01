@@ -2477,4 +2477,4 @@ Mejorado: aviones, helicópteros y aeródromos comprobados con los archivos de D
 Ogma es ahora software libre, con licencia GPL-3.0 o posterior.
 Instalar la actualización no verificada y reiniciar
 Actualización de Ogma no verificada
-Ogma no ha descargado este archivo. Instálalo solo si lo has puesto ahí tú mismo: clic derecho en el icono.
+Ogma no ha podido verificar este archivo. Instálalo solo si sabes de dónde viene: clic derecho en el icono.

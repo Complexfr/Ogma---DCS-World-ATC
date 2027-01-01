@@ -2477,4 +2477,4 @@ Verbessert: Flugzeuge, Hubschrauber und Flugplätze mit den DCS-Dateien abgeglic
 Ogma ist jetzt freie Software unter der Lizenz GPL-3.0 oder später.
 Nicht geprüftes Update installieren und neu starten
 Nicht geprüftes Ogma-Update
-Ogma hat diese Datei nicht heruntergeladen. Installiere sie nur, wenn du sie selbst dort abgelegt hast: Rechtsklick auf das Symbol.
+Ogma konnte diese Datei nicht überprüfen. Installiere sie nur, wenn du weißt, woher sie kommt: Rechtsklick auf das Symbol.

@@ -30,11 +30,11 @@ func ControllerModel(string) string   { return "" }
 
 func SysLang() string { return os.Getenv("OGMA_LANG") } // tests
 
-func DcsRunning() bool   { return false }
-func CleanUpdate()       {}
-func UpdateReady() bool  { return false }
-func ApplyUpdate() error { return nil }
-func UpdateFile() string { return "" }
+func DcsRunning() bool                            { return false }
+func CleanUpdate()                                {}
+func UpdateReady() string                         { return "" }
+func ApplyUpdate(string, func(string) bool) error { return nil }
+func UpdateFile() string                          { return "" }
 
 func SrsRemotes() []netip.AddrPort { // tests
 	a, err := netip.ParseAddrPort(os.Getenv("OGMA_SRS_AT"))

@@ -2477,4 +2477,4 @@ Improved: aircraft, helicopters and airfields checked against the DCS files. Pre
 Ogma is now free software, under the GPL-3.0 licence or later.
 Install the unverified update and restart
 Unverified Ogma update
-Ogma did not download this file. Install it only if you put it there yourself: right-click the icon.
+Ogma could not verify this file. Install it only if you know where it comes from: right-click the icon.

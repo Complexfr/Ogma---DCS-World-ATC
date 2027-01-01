@@ -13,6 +13,7 @@ import (
 
 	"ogma/internal/adapter/desktop"
 	"ogma/internal/adapter/online"
+	"ogma/internal/adapter/store"
 	"ogma/internal/app/update"
 )
 
@@ -22,6 +23,9 @@ func TestUpgradeClosed(t *testing.T) {
 	dst := desktop.UpdateFile()
 	if dst == "" {
 		t.Skip("updates are for Windows only")
+	}
+	if store.Exists(dst) {
+		t.Fatalf("%s already exists: run the test from another folder", dst)
 	}
 	exe := "MZ" + strings.Repeat("x", 2<<20)
 	h := sha256.Sum256([]byte(exe))
@@ -53,13 +57,13 @@ func TestUpgradeClosed(t *testing.T) {
 		}
 	}
 	old := time.Now().Add(-time.Minute)
-	if os.Chtimes(dst, old, old); !update.Waiting(a.Dir) {
+	if os.Chtimes(dst, old, old); update.Waiting(a.Dir) != dst {
 		t.Error("not installed at the next start")
 	}
-	if err := os.WriteFile(dst, []byte(exe+"y"), 0o644); err != nil {
+	if err := os.WriteFile(dst, []byte(exe[:len(exe)-1]+"y"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if os.Chtimes(dst, old, old); update.Waiting(a.Dir) {
+	if os.Chtimes(dst, old, old); update.Waiting(a.Dir) != "" {
 		t.Error("changed program installed without asking")
 	}
 }

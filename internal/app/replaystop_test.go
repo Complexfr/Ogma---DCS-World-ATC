@@ -6,15 +6,16 @@ import (
 	"testing"
 	"time"
 
-	"ogma/internal/adapter/desktop"
+	"ogma/internal/adapter/store"
+	"ogma/internal/app/logs"
+	"ogma/internal/config"
 )
 
-// TestReplayChild is the other program of TestReplayStops: it writes until it is stopped.
-func TestReplayChild(t *testing.T) {
-	f := os.Getenv("OGMA_REPLAY_CHILD")
-	if f == "" {
-		return // started by the tests, not by TestReplayStops
-	}
+// replayChild is the variable that turns this program into the one TestReplayStops stops.
+const replayChild = "OGMA_REPLAY_CHILD"
+
+// pretendReplay writes until it is stopped.
+func pretendReplay(f string) {
 	for end := time.Now().Add(20 * time.Second); time.Now().Before(end); time.Sleep(20 * time.Millisecond) {
 		os.WriteFile(f, []byte(time.Now().String()), 0o644)
 	}
@@ -23,11 +24,21 @@ func TestReplayChild(t *testing.T) {
 // Closing Ogma stops the program that replays the flights: it would keep Ogma.exe in use, and
 // write at the same time as the next Ogma.
 func TestReplayStops(t *testing.T) {
+	defer func(d time.Duration) { config.Review.RerunFirst = d }(config.Review.RerunFirst)
+	config.Review.RerunFirst = time.Millisecond
 	f := filepath.Join(t.TempDir(), "alive")
-	t.Setenv("OGMA_REPLAY_CHILD", f)
+	t.Setenv(replayChild, f) // TestMain of the other program sees it
 	a := emptyApp()
-	ended := make(chan error, 1)
-	a.Life.Go(func() { ended <- desktop.RunSelf(a.Life.Context(), "-test.run", "^TestReplayChild$") })
+	a.Dir = t.TempDir()
+	rec := logs.RecPath(a.Dir, time.Now().Format(store.FlightID)) // a flight to replay
+	if err := os.MkdirAll(filepath.Dir(rec), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(rec, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	defer a.Life.End(config.Closing.Work) // even if the test gives up
+	a.Life.Go(a.Recorder.WatchReruns)
 	for end := time.Now().Add(10 * time.Second); ; time.Sleep(20 * time.Millisecond) {
 		if _, err := os.Stat(f); err == nil {
 			break
@@ -36,11 +47,8 @@ func TestReplayStops(t *testing.T) {
 			t.Fatal("the other program did not start")
 		}
 	}
-	if !a.Life.End(5 * time.Second) {
-		t.Fatal("closing does not stop the other program")
-	}
-	if <-ended == nil {
-		t.Error("the other program went to its end")
+	if !a.Life.End(config.Closing.Work) {
+		t.Fatal("closing does not stop the other program in time")
 	}
 	before, _ := os.ReadFile(f)
 	time.Sleep(200 * time.Millisecond)

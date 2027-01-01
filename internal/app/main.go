@@ -53,9 +53,9 @@ func Main(version, news string) {
 		return
 	}
 	// Update downloaded, then Ogma closed before installing it.
-	if !*after && update.Waiting(*dir) {
+	if file := update.Waiting(*dir); file != "" && !*after {
 		l.Close()
-		if desktop.ApplyUpdate() == nil {
+		if update.Install(*dir, file, true) == nil {
 			return
 		}
 		if l, err = net.Listen("tcp4", core.UiAddr); err != nil {

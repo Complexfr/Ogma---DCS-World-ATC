@@ -1,6 +1,7 @@
 package desktop
 
 import (
+	"errors"
 	"io"
 	"os"
 	"os/exec"
@@ -127,38 +128,61 @@ func updatePath() (cur, upd string) {
 
 func UpdateFile() string { _, upd := updatePath(); return upd }
 
-func UpdateReady() bool {
+// UpdateReady gives the update that can be installed, or "".
+func UpdateReady() string {
 	cur, upd := updatePath()
 	st, err := os.Stat(upd)
 	if err != nil || st.Size() < 1<<20 || time.Since(st.ModTime()) < config.Update.Settled || strings.EqualFold(cur, upd) {
-		return false
+		return ""
 	}
 	f, err := os.Open(upd) // refused while the copy is in progress
 	if err != nil {
-		return false
+		return ""
 	}
 	defer f.Close()
 	b := make([]byte, 2)
-	_, err = io.ReadFull(f, b)
-	return err == nil && string(b) == "MZ"
+	if _, err = io.ReadFull(f, b); err != nil || string(b) != "MZ" {
+		return ""
+	}
+	return upd
 }
 
 // oldExe is only ever written by the update: a copy kept by the player under another name,
 // such as Ogma.exe.old, is not ours to delete.
 func oldExe() string { cur, _ := updatePath(); return cur + ".ogma-previous" }
 
-// ApplyUpdate swaps the files: Windows allows renaming a running program.
-func ApplyUpdate() error {
-	cur, upd := updatePath()
-	os.Remove(oldExe())
-	if err := os.Rename(cur, oldExe()); err != nil {
-		return err
-	}
-	if err := os.Rename(upd, cur); err != nil {
-		os.Rename(oldExe(), cur)
+// ApplyUpdate replaces Ogma with the program upd, if sure accepts it, and starts it.
+func ApplyUpdate(upd string, sure func(string) bool) error {
+	cur, _ := updatePath()
+	if err := swap(cur, oldExe(), upd, sure); err != nil {
 		return err
 	}
 	return exec.Command(cur, append(os.Args[1:], afterArg)...).Start()
+}
+
+// swap puts upd in the place of cur, kept as old: Windows allows renaming a running program.
+// upd first takes a name that nothing else writes, so that what sure checks is what is
+// installed. After a failure, both files are back.
+func swap(cur, old, upd string, sure func(string) bool) error {
+	next := cur + ".ogma-next"
+	if err := os.Rename(upd, next); err != nil {
+		return err
+	}
+	if !sure(next) {
+		os.Rename(next, upd)
+		return errors.New("fichier non conforme, rien n'a été installé")
+	}
+	os.Remove(old)
+	if err := os.Rename(cur, old); err != nil {
+		os.Rename(next, upd)
+		return err
+	}
+	if err := os.Rename(next, cur); err != nil {
+		os.Rename(old, cur)
+		os.Rename(next, upd)
+		return err
+	}
+	return nil
 }
 
 // CleanUpdate deletes the old version after an update.
