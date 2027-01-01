@@ -21,14 +21,20 @@ func (e *Engine) tellColour(r *request) {
 	e.Say(r.p, "", "", "airfield colour %s, %s", c, model.Trim(e.WindText()+e.WxText()+e.QnhText()))
 }
 
-func (e *Engine) tellRunway(r *request) {
-	rwy := e.Dep(r.p)
-	if r.air {
-		rwy, _ = e.Runways()
-	}
+// askedRunway is the runway the pilot names, or the one they are about to use.
+func (e *Engine) askedRunway(r *request) string {
 	if r.q.Runway != "" {
-		rwy = r.q.Runway
+		return r.q.Runway
 	}
+	if r.air && r.p.Rwy == "" {
+		arr, _ := e.Runways()
+		return arr
+	}
+	return e.Dep(r.p)
+}
+
+func (e *Engine) tellRunway(r *request) {
+	rwy := e.askedRunway(r)
 	e.Say(r.p, "", "", "runway %s, length %d meters, %d feet, airfield elevation %d feet", rwy, phrase.Round(e.F.Length, 50), phrase.Round(e.F.Length/geo.Ft, 100), int(math.Round(e.F.ElevFt)))
 }
 
@@ -40,7 +46,11 @@ func (e *Engine) tellRunwayState(r *request) {
 			s = x
 		}
 	}
-	rwy := e.Dep(r.p)
+	rwy := e.askedRunway(r)
+	if !e.Tr.SeesOthers {
+		e.Say(r.p, "", "", "runway %s, %s, traffic information not available, maintain own lookout", rwy, s)
+		return
+	}
 	if t := e.RunwayBusy(r.p); t != nil {
 		e.Say(r.p, "", "", "runway %s, %s, %s on the runway", rwy, s, t.Kind().Spoken)
 		return
@@ -54,6 +64,10 @@ func (e *Engine) tellTime(r *request) {
 
 // tellCircuit counts the aircraft flying the circuit or on final.
 func (e *Engine) tellCircuit(r *request) {
+	if !e.Tr.SeesOthers {
+		e.Say(r.p, "", "", "%s", e.TrafficReport(r.p))
+		return
+	}
 	rwy, _ := e.Runways()
 	n := 0
 	for _, t := range e.Others(r.p) {
@@ -77,6 +91,10 @@ func (e *Engine) specialVFR(r *request) {
 		p.Svfr = false // the minima are said again, with the clearance or the refusal
 	}
 	p.IFR.On = false
+	if p.Phase == model.PhHold {
+		e.Say(p, "", "", "%s", e.ReadyCall(p))
+		return
+	}
 	if r.ground {
 		e.taxi(r)
 		return

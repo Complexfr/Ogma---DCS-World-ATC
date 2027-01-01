@@ -32,6 +32,9 @@ func frRe(s, to string) frRewrite { return frRewrite{regexp.MustCompile(`\b(?:` 
 
 // Order matters: long expressions first.
 var frIn = []frRewrite{
+	// Said of an exercise, but not to start one: before the filler words go away.
+	frRe(`(ceci |ce |c' ?)?(n'est |est )?pas (un |1 |l'|d')?(exercice|simulation)`, "real emergency"),
+	frRe(`(fin (de )?|termine\w* )(l'|le |la |d' ?)?(exercice|simulation)( (de |d')?(la |une )?panne( (de |du )?(moteur|reacteur))?)?|(exercice|simulation)( (de |d')?(la |une )?panne( (de |du )?(moteur|reacteur))?)? (est )?termine\w*`, "exercise complete"),
 	// Misheard
 	frRe(`(cols?|cole|colle|colte?|call|troll) (a|un|ta|en|au) (main|mains|un|an)`, "colt 1 1"), frRe(`an impie`, "piste"), frRe(`i f r`, "ifr"), frRe(`i l s|irr?eles|il est l'?esse`, "ils"), frRe(`v f r`, "vfr"),
 	frRe(`(vent|vend|ventre) (a |en )?(rayar|yar|l'air|arrier\w*|ariere|ailleurs)`, "vent arriere"), frRe(`(autorise\w*|request) (des |de )?collages?`, "$1 decollage"), frRe(`(col|cole|colle|colte?) (un |1 )?nain`, "colt 1 1"),
@@ -64,10 +67,10 @@ var frIn = []frRewrite{
 	frRe(`secondes?`, "seconds"), frRe(`point fixe|essais? moteurs?`, "engine run up"), frRe(`(depart|decollage) (depuis (une |l')|d')?intersection`, "intersection departure"),
 	frRe(`(rallonger|allonger|prolonger) (la |le |ma |mon )?vent arriere|vent arriere (rallongee?|prolongee?)`, "request extended downwind"),
 	frRe(`(deviation|evitement|eviter|contourner|contournement)( (de |du |des |la |le |les |l'))?(meteo|orages?|nuages?|cellules?)?`, "deviation"), frRe(`degres (a )?(gauche|droite)`, "degrees $2"), frRe(`degrees gauche`, "degrees left"), frRe(`degrees droite`, "degrees right"),
-	frRe(`(route )?directe? (vers |sur |pour )?(batoumi|batumi|kobouleti|kobuleti|koutaissi|kutaisi|tbilissi|tbilisi|soukhoumi|sukhumi|sotchi|sochi)`, "direct $2"),
-	frRe(`(grande |haute )vitesse`, "high speed"), frRe(`vitesse`, "speed"), frRe(`(heure|temps) (estimee? )?d'arrivee( estimee?)?|dans combien de temps`, "estimated time of arrival"),
+	frRe(`(route )?directe? (vers |sur |pour )?(`+fieldNames()+`)`, "direct $3"),
+	frRe(`vitesse (et (la )?direction )?du vent|direction et (la )?vitesse du vent`, "wind"), frRe(`(grande |haute )vitesse`, "high speed"), frRe(`vitesse`, "speed"), frRe(`(heure|temps) (estimee? )?d'arrivee( estimee?)?|dans combien de temps`, "estimated time of arrival"),
 	frRe(`fin (du |de )?(service |guidage |contact )?radar`, "terminate radar"), frRe(`reseau (tres )?basse altitude|r t b a|rtba|(itineraire|vol|navigation) (a |en )?(tres )?basse altitude`, "low level route"),
-	frRe(`(donne\w* |confirme\w* |quelle est )?(moi )?ma position`, "say my position"),
+	frRe(`(donne\w* |confirme\w* |quelle est |request )(moi )?ma position`, "say my position"),
 	frRe(`couleur( (du |de la )?(terrain|base))?|condition operationnelle`, "airfield colour"), frRe(`longueur( de)?( la)? piste`, "runway length"), frRe(`altitude (du )?terrain|elevation`, "field elevation"),
 	frRe(`etat( de)?( la)? piste`, "runway condition"), frRe(`top horaire|quelle heure( est il)?|l'heure`, "time check"), frRe(`(est ce que )?(l'|le )?ils (est |en )*(service|marche|fonctionne|disponible)`, "ils status"),
 	frRe(`combien d'(avions|appareils|aeronefs)|nombre d'(avions|appareils|aeronefs)`, "how many aircraft"),
@@ -122,7 +125,7 @@ var frIn = []frRewrite{
 	frRe(`(pret|prets|prete) (au |a |pour (le |un )?)?(depart|decollage|decoller|partir)`, "ready for departure"),
 	frRe(`(pret|prets|prete) (a |pour )?(s'aligner|m'aligner|l'alignement|alignement)`, "ready for line up"),
 	frRe(`(roule|roulons|roulage|rouler)`, "taxi"),
-	frRe(`(je )?(maintiens|maintenons|maintien|maintenir|attends) (la )?position`, "holding position"),
+	frRe(`(je )?(maintiens|maintenons|maintien|maintenir|attends) (la |ma |notre )?position`, "holding position"),
 	frRe(`(je )?(maintiens|maintenons|tiens|reste) avant( la)? piste`, "holding short runway"),
 	frRe(`(au |le |a )?point d'(attente|arret)|(au |le )?seuil de piste|au point`, "holding point"),
 	frRe(`(je )?(m'|nous )?(align\w+)( et (j'|on )?(attends|attend|attendons|attendez))?|(entrer|penetrer) (sur )?(la )?piste|remont\w+ (de |la )*piste|remonter`, "lineup"),

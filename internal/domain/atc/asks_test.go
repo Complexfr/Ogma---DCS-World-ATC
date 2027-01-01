@@ -5,6 +5,9 @@ import (
 	"testing"
 
 	"ogma/internal/domain/atc/model"
+	"ogma/internal/domain/french"
+	"ogma/internal/domain/geo"
+	"ogma/internal/domain/nlu"
 	"ogma/internal/testkit/simkit"
 )
 
@@ -128,4 +131,72 @@ func TestScramble(t *testing.T) {
 	r.Want("roger alpha scramble, runway 31")
 	r.Want("cleared for takeoff")
 	r.Want("unrestricted climb approved")
+}
+
+// A real emergency goes first, whatever else the message asks for.
+func TestRealEmergency(t *testing.T) {
+	for _, x := range []string{"mayday mayday, engine failure, request emergency descent", "mayday, emergency descent"} {
+		r := simkit.NewRig(t, "far")
+		r.Hear("Batumi Approach, Colt 1-1, " + x)
+		r.Want("roger mayday")
+		r.Want("squawk 7700")
+	}
+	for say, want := range map[string]string{
+		"ceci n'est pas un exercice, panne moteur": "mayday", "panne moteur, ce n'est pas un exercice": "mayday", "fin de l'exercice panne moteur": "opsdone", "exercice panne moteur terminé": "opsdone",
+		"demande exercice panne moteur": "sfo", "demande la vitesse du vent": "wind", "demande directe Gudauta": "direct", "demande une directe": "inbound", "je maintiens ma position": "ack",
+	} {
+		en := french.FromFrench("Colt 1-1, " + say)
+		if q := nlu.Parse(en, "Colt 1-1", nil, geo.Batumi); q.Intent != want {
+			t.Errorf("%s: %q is %s, want %s", say, en, q.Intent, want)
+		}
+	}
+	if q := nlu.Parse("Colt 1-1, simulated engine failure complete", "Colt 1-1", nil, geo.Batumi); q.Intent == "sfo" || q.Intent == "efato" {
+		t.Error("the end of an exercise starts one:", q.Intent)
+	}
+}
+
+// The answer, and not only the intent: the airfield named in French is the one given.
+func TestFrenchDirect(t *testing.T) {
+	r := simkit.NewRig(t, "far")
+	r.Hear(french.FromFrench("Batoumi Approche, Colt 1-1, demande directe Kobouleti"))
+	r.Want("route direct Kobuleti")
+}
+
+// Another approach gives up the circling: the landing is cleared on its runway.
+func TestCirclingReplaced(t *testing.T) {
+	for _, x := range []string{"request ILS approach runway 13", "request vectors runway 13", "request TACAN approach", "mayday mayday, engine failure"} {
+		r := simkit.NewRig(t, "far")
+		r.Hear("Batumi Approach, Colt 1-1, request circling approach runway 31")
+		if r.P.CircleTo != "31" {
+			t.Fatal("not circling")
+		}
+		r.Hear("Colt 1-1, " + x)
+		if r.P.CircleTo != "" {
+			t.Errorf("%s: still circling to %s", x, r.P.CircleTo)
+		}
+	}
+}
+
+// What ATC does not see, it does not invent.
+func TestUnseenTraffic(t *testing.T) {
+	r := simkit.NewRig(t, "far")
+	r.E.Tr.SeesOthers = false
+	r.Hear("Batumi Tower, Colt 1-1, request runway condition")
+	r.Want("runway 13, no braking action reported, traffic information not available")
+	r.Hear("Colt 1-1, how many aircraft in the circuit")
+	r.Want("traffic information not available")
+}
+
+func TestAskedValues(t *testing.T) {
+	r := simkit.NewRig(t, "far")
+	for say, want := range map[string]string{"request heading 360": "heading 360 approved", "request heading 400": "say requested heading", "request wind speed": "wind 290 degrees", "request wind direction and speed": "wind 290 degrees"} {
+		r.Hear("Batumi Tower, Colt 1-1, " + say)
+		r.Want(want)
+	}
+	r = simkit.NewRig(t, "hold")
+	r.P.Phase = model.PhHold
+	r.Hear("Batumi Tower, Colt 1-1, request special VFR")
+	if r.Want("report ready"); strings.Contains(r.Last, "taxi") {
+		t.Error(r.Last)
+	}
 }
