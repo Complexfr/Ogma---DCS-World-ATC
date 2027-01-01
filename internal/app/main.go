@@ -34,7 +34,6 @@ func Main(version, news string) {
 		logs.RerunAll(*dir, "")
 		return
 	}
-	url := "http://" + core.UiAddr + "/"
 	l, err := net.Listen("tcp4", core.UiAddr)
 	for i := 0; err != nil && *after && i < 60; i++ { // the old version is closing, in ten seconds at most
 		time.Sleep(config.Window.StartRetry)
@@ -44,12 +43,9 @@ func Main(version, news string) {
 		return
 	}
 	if err != nil {
-		// Ogma is probably already running: ask it to show its window.
-		c := http.Client{Timeout: config.Window.Other}
-		if r, e := c.Post(url+"api/cmd", "application/json", strings.NewReader(`{"cmd":"show"}`)); e == nil && r.StatusCode == 200 {
-			return
+		if !showOther("http://" + core.UiAddr + "/") { // Ogma is probably already running
+			desktop.FatalBox("Le port local 47810 est déjà utilisé par un autre programme.")
 		}
-		desktop.FatalBox("Le port local 47810 est déjà utilisé par un autre programme.")
 		return
 	}
 	update.Restore(*dir)
@@ -82,6 +78,22 @@ func Main(version, news string) {
 		log.Print("icon: ", err)
 	}
 	select {}
+}
+
+// showOther asks the Ogma that holds the port to show its window. It insists for a while: one
+// that starts, or installs an update, holds the port before it can answer.
+func showOther(url string) bool {
+	c := http.Client{Timeout: config.Window.Other}
+	for end := time.Now().Add(config.Window.OtherFor); ; time.Sleep(config.Window.StartRetry) {
+		r, err := c.Post(url+"api/cmd", "application/json", strings.NewReader(`{"cmd":"show"}`))
+		if err == nil {
+			r.Body.Close()
+			return r.StatusCode == http.StatusOK
+		}
+		if time.Now().After(end) {
+			return false
+		}
+	}
 }
 
 // resume installs an update, then frees the port for the new version, which waits for it. Not

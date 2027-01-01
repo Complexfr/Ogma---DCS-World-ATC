@@ -135,8 +135,8 @@ func TestSwapCutShort(t *testing.T) {
 	if !errors.Is(err, os.ErrExist) {
 		t.Error("the update left aside is not reported:", err)
 	}
-	if err := d.back(""); !errors.Is(err, os.ErrExist) {
-		t.Error("put back in the place of another one:", err)
+	if err := d.back(""); err != nil { // its turn has not come
+		t.Error(err)
 	}
 	d.has(newExe, "second", "Ogma.exe", "running", "Ogma.exe.ogma-next1", "first")
 	if err := d.swap(func(s string) bool { return s == "second" }); err != nil {

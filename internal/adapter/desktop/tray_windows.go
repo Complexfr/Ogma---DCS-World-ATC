@@ -232,6 +232,9 @@ func RestoreUpdate(first func(string) bool) {
 }
 
 func restore(cur, upd string, first func(string) bool) error {
+	if store.Exists(upd) { // do not read the folder for nothing: the downloads one can be long
+		return nil
+	}
 	l := stranded(cur)
 	if len(l) == 0 {
 		return nil
@@ -242,10 +245,14 @@ func restore(cur, upd string, first func(string) bool) error {
 // stranded lists the programs that stage renamed and that are still there.
 func stranded(cur string) (files []string) {
 	l, _ := os.ReadDir(filepath.Dir(cur))
+	prefix := filepath.Base(cur) + staged
 	for _, e := range l {
-		n, ok := strings.CutPrefix(e.Name(), filepath.Base(cur)+staged)
+		n, ok := strings.CutPrefix(e.Name(), prefix)
+		if !ok {
+			continue
+		}
 		i, err := strconv.Atoi(n)
-		if f := filepath.Join(filepath.Dir(cur), e.Name()); ok && err == nil && strconv.Itoa(i) == n && i > 0 && e.Type().IsRegular() && isProgram(f) {
+		if f := filepath.Join(filepath.Dir(cur), e.Name()); err == nil && strconv.Itoa(i) == n && i > 0 && e.Type().IsRegular() && isProgram(f) {
 			files = append(files, f)
 		}
 	}

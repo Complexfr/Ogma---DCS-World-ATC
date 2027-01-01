@@ -729,6 +729,7 @@ var (
 		KeyPoll     time.Duration
 		StartRetry  time.Duration
 		Other       time.Duration
+		OtherFor    time.Duration
 		ReadHeader  time.Duration
 		Read        time.Duration
 		Write       time.Duration
