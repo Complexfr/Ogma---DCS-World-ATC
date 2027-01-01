@@ -1,5 +1,9 @@
 # Ogma, changelog
 
+## 0.49.2 — 01/01/2027
+
+- Fixed: "Create the mission" did nothing after "Use the real current weather" with a clear sky. A hidden setting out of range no longer blocks the button, and a visible one is reported beside it.
+
 ## 0.49.1 — 01/01/2027
 
 - Improved: the server indicator has a different colour, drawing and verdict for each case. Three boxes show whom ATC sees: you, your friends, the other aircraft.

@@ -2539,3 +2539,5 @@ Este servidor
 Tu servidor
 Esta partida
 Tu partida en solitario
+Un ajuste está fuera de los límites: corrige el campo señalado e inténtalo de nuevo.
+Corregido: el botón para crear la misión no hacía nada tras poner la meteorología real con cielo despejado. Un ajuste oculto fuera de los límites ya no lo bloquea, y uno visible se indica al lado.

@@ -1,5 +1,9 @@
 # Ogma, journal des modifications
 
+## 0.49.2 — 01/01/2027
+
+- Corrigé : « Créer la mission » ne faisait rien après « Mettre la météo réelle du moment » par ciel clair. Un réglage caché hors limites ne bloque plus le bouton, et un réglage visible est signalé à côté.
+
 ## 0.49.1 — 01/01/2027
 
 - Amélioré : le témoin du serveur a une couleur, un dessin et un verdict différents pour chaque cas. Trois cases montrent qui l'ATC voit : toi, tes amis, les autres avions.

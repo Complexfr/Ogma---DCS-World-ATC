@@ -2539,3 +2539,5 @@ This server
 Your server
 This game
 Your single-player game
+A setting is out of range: correct the field shown, then try again.
+Fixed: "Create the mission" did nothing after "Use the real current weather" with a clear sky. A hidden setting out of range no longer blocks the button, and a visible one is reported beside it.

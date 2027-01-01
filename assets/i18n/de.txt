@@ -2539,3 +2539,5 @@ Dieser Server
 Dein Server
 Dieses Spiel
 Dein Einzelspiel
+Eine Einstellung liegt außerhalb der Grenzen: Korrigiere das markierte Feld und versuche es erneut.
+Behoben: Die Schaltfläche zum Erstellen der Mission tat nichts, wenn zuvor das echte Wetter bei klarem Himmel übernommen wurde. Eine verborgene Einstellung außerhalb der Grenzen blockiert sie nicht mehr, eine sichtbare wird daneben gemeldet.

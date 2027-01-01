@@ -2539,3 +2539,5 @@ Ce serveur
 Ton serveur
 Cette partie
 Ta partie solo
+Un réglage est hors limites : corrige le champ signalé, puis recommence.
+Corrigé : « Créer la mission » ne faisait rien après « Mettre la météo réelle du moment » par ciel clair. Un réglage caché hors limites ne bloque plus le bouton, et un réglage visible est signalé à côté.

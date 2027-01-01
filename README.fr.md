@@ -10,7 +10,7 @@ Fenêtre et guide en français, anglais, allemand, espagnol et chinois.
 
 ### [⬇ Télécharger Ogma.exe](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
 
-Version 0.49.1 · Windows 10 ou 11, 64 bits · [Nouveautés](CHANGELOG.fr.md)
+Version 0.49.2 · Windows 10 ou 11, 64 bits · [Nouveautés](CHANGELOG.fr.md)
 
 ![La fenêtre d'Ogma : radios de l'avion, carte, échanges avec le sol de Batumi et menus](docs/images/window.fr.png)
 
