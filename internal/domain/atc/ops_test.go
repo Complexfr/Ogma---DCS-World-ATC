@@ -34,7 +34,10 @@ func TestJtacOtherField(t *testing.T) {
 	place := func(v geo.Vec) geo.Vec { return geo.Batumi.Local(r.E.F.Geo(v)) }
 	target, last := place(r.E.Cas.Pos), place(r.E.LastPos)
 	for _, n := range []string{"Kobuleti", "Kutaisi", "Batumi"} {
-		r.E.SetField(geo.FieldNamed("Caucase", n))
+		f := geo.FieldNamed("Caucase", n)
+		if r.E.SetField(f); f == nil || r.E.F != f {
+			t.Fatal("airfield not changed: ", n)
+		}
 		if d := place(r.E.Cas.Pos).Sub(target).Len(); d > 1 {
 			t.Errorf("%s: target moved by %.0f m", n, d)
 		}
@@ -42,8 +45,8 @@ func TestJtacOtherField(t *testing.T) {
 			t.Errorf("%s: last known position moved by %.0f m", n, d)
 		}
 		r.Side1(station.Jtac, "Colt 1-1, no joy", ", 15 miles")
+		r.Side1(station.Jtac, "Colt 1-1, in hot", "cleared hot")
 	}
-	r.Side1(station.Jtac, "Colt 1-1, in hot", "cleared hot")
 }
 
 func TestRange(t *testing.T) {

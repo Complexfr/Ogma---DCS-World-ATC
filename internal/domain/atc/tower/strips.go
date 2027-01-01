@@ -34,6 +34,9 @@ func (e *Strips) SetStrip(f *geo.Airfield) {
 			v := f.Local(old.Geo(*p.Stand))
 			p.Stand = &v
 		}
+		for id, v := range p.Gone {
+			p.Gone[id] = f.Local(old.Geo(v))
+		}
 		p.Hold, p.Cross = nil, nil
 		if p.Rwy != "" && f.Runway(p.Rwy) == "" { // the pilot's runway no longer exists here
 			p.Rwy, p.Vector = "", false

@@ -176,14 +176,15 @@ func (e *State) Rebase(f *geo.Airfield) {
 	old := e.F
 	conv := func(v *geo.Vec) { *v = f.Local(old.Geo(*v)) }
 	track := func(t *traffic.Track) {
+		if t == nil {
+			return
+		}
 		conv(&t.Pos)
 		for i := range t.Hist {
 			conv(&t.Hist[i].P)
 		}
 	}
-	if e.Tr.Own != nil {
-		track(e.Tr.Own)
-	}
+	track(e.Tr.Own)
 	for _, l := range []map[string]*traffic.Track{e.Tr.Others, e.Tr.Ships} {
 		for _, t := range l {
 			track(t)

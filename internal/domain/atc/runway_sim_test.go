@@ -3,7 +3,11 @@ package atc_test
 import (
 	"strings"
 	"testing"
+	"time"
 
+	"ogma/internal/domain/atc"
+	"ogma/internal/domain/geo"
+	"ogma/internal/domain/traffic"
 	"ogma/internal/testkit/simkit"
 )
 
@@ -84,5 +88,25 @@ func TestLineUpTogether(t *testing.T) {
 	r.Hear("Batumi Tower, Colt 1-1, 3 ships, ready for departure")
 	if r.P.Flight != 3 {
 		t.Error("flight of three not understood")
+	}
+}
+
+// An aircraft the pilot has said is not on the runway stays ignored after a change of
+// runway: it has not moved.
+func TestRunwayClearOtherRunway(t *testing.T) {
+	f, now := geo.FieldNamed("Nevada", "Nellis"), time.Unix(1e9, 0)
+	e := atc.New(f)
+	e.Now = func() time.Time { return now }
+	lat, lon := f.Geo(geo.Vec{})
+	e.Tr.Put(traffic.Obs{ID: "x", Type: "F-16C_50", Lat: lat, Lon: lon, AltM: f.ElevFt * geo.Ft, AGLm: 1}, now)
+	p := e.Pilot("own", "Colt 1-1")
+	p.Gone = map[string]geo.Vec{"x": e.Tr.Others["x"].Pos}
+	for _, s := range []*geo.Airfield{f.Strips[1], f.Strips[0]} {
+		if e.Strips.SetStrip(s); e.F != s {
+			t.Fatal("runway not changed")
+		}
+		if l := e.Others(p); len(l) > 0 {
+			t.Error("the aircraft counts again")
+		}
 	}
 }
