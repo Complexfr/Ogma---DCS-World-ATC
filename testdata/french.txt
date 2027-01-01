@@ -125,3 +125,40 @@ inbound|fis|||Batoumi Approche, Colt 1-1, demande service d'information de vol.
 inbound|fis|||Colt 1-1, je voudrais passer avec le SIV.
 inbound|trafficq|||Colt 1-1, du trafic dans le coin ?
 enroute|freqq|||Colt 1-1, donnez-moi la fréquence d'auto-info militaire.
+inbound|sfo|||Batoumi Tour, Colt 1-1, demande exercice panne moteur.
+inbound|sfo|||Batoumi Tour, Colt 1-1, panne moteur simulée.
+taxi|efato|||Colt 1-1, demande exercice panne moteur après décollage.
+inbound|emdescent|||Colt 1-1, demande descente d'urgence.
+inbound|lowcircuit|||Colt 1-1, demande tour de piste basse hauteur.
+inbound|deckland|||Colt 1-1, demande appontages simulés sur piste.
+inbound|rodeo|||Colt 1-1, demande rodéo.
+inbound|navapp|||Colt 1-1, demande approche TACAN.
+inbound|navapp|||Colt 1-1, demande approche RNAV.
+inbound|circling|||Colt 1-1, demande manoeuvre à vue.
+new|svfr|||Colt 1-1, demande VFR spécial.
+new|depkind|||Colt 1-1, demande départ à vue.
+new|depkind|||Colt 1-1, demande départ omnidirectionnel.
+new|depkind|||Colt 1-1, demande départ par guidage radar.
+new|clrcopy|||Colt 1-1, prêt à copier la clairance.
+new|techstart|||Colt 1-1, demande mise en route technique.
+hold|formdep|||Colt 1-1, prêt au départ en trail, 10 secondes.
+hold|formdep|||Colt 1-1, prêt au décollage en patrouille serrée.
+hold|scramble|||Colt 1-1, alpha scramble, prêt au départ.
+new|runup|||Colt 1-1, demande point fixe.
+inbound|extenddw|||Colt 1-1, demande à rallonger la vent arrière.
+inbound|deviate|||Colt 1-1, demande évitement météo.
+inbound|deviate|||Colt 1-1, demande 20 degrés à gauche.
+inbound|direct|||Colt 1-1, demande directe Kobuleti.
+inbound|steer|||Colt 1-1, demande cap 270.
+inbound|speed|||Colt 1-1, demande grande vitesse.
+inbound|eta|||Colt 1-1, heure estimée d'arrivée.
+inbound|radarend|||Colt 1-1, demande fin du service radar.
+inbound|lowroute|||Colt 1-1, demande réseau très basse altitude.
+inbound|myposition|||Colt 1-1, donnez-moi ma position.
+inbound|colour|||Colt 1-1, demande couleur du terrain.
+inbound|rwydata|||Colt 1-1, longueur de piste.
+inbound|rwycond|||Colt 1-1, état de la piste.
+inbound|timeq|||Colt 1-1, demande top horaire.
+inbound|circuitq|||Colt 1-1, combien d'avions dans le circuit.
+inbound|work|||Colt 1-1, demande travail dans la zone.
+inbound|work|||Colt 1-1, demande voltige.

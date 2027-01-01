@@ -85,36 +85,38 @@ type Pilot struct {
 	StrayAt   time.Time
 	Landed    bool
 
-	Sent    string      // position it has just been handed off to
-	From    string      // position that handed it off here, for as long as the phase lasts
-	Want    *nlu.Parsed // request to be picked up by the next position
-	New     bool        // first message on this position
-	IFR     IFR
-	Reg     string    // CAG, CAM or ""
-	Rule    string    // station.Visual, Instrument or Tactical
-	Zone    *geo.Zone // en-route control region
-	NewZone bool      // changes unit without changing service
-	Next    *geo.Zone // region it has just been handed off to
-	Home    string    // service to go back to after a sector of the player
-	Served  *geo.Zone // flight information service opened here
-	Aside   *geo.Zone // sector left on request, to ask for another service
-	Border  time.Time // heading for a border since
-	ZoneAt  time.Time // first call to the region
-	Entered bool      // it has been inside the region since
-	CodeV   bool      // common VFR code
-	Code    string    // assigned transponder code
-	codes   []string  // codes already given
-	CodeBy  string    // unit that gave it
-	M1      string    // mode 1 code to check
-	M4      bool      // mode 4 to check
-	NoMode  string    // modes the pilot says they do not have
-	XP      XPDR
-	Pre     string // to say at the start of the next message
-	Svfr    bool   // warned that the weather is below VFR minimums
-	Fix     string // correction to say: wrong pressure given
-	FixBad  string
-	FixAt   time.Time
-	Hail    string // position called by the pilot, without frequency checking
+	Sent     string      // position it has just been handed off to
+	From     string      // position that handed it off here, for as long as the phase lasts
+	Want     *nlu.Parsed // request to be picked up by the next position
+	New      bool        // first message on this position
+	IFR      IFR
+	Reg      string    // CAG, CAM or ""
+	Rule     string    // station.Visual, Instrument or Tactical
+	Zone     *geo.Zone // en-route control region
+	NewZone  bool      // changes unit without changing service
+	Next     *geo.Zone // region it has just been handed off to
+	Home     string    // service to go back to after a sector of the player
+	Served   *geo.Zone // flight information service opened here
+	Aside    *geo.Zone // sector left on request, to ask for another service
+	Border   time.Time // heading for a border since
+	ZoneAt   time.Time // first call to the region
+	Entered  bool      // it has been inside the region since
+	CodeV    bool      // common VFR code
+	Code     string    // assigned transponder code
+	codes    []string  // codes already given
+	CodeBy   string    // unit that gave it
+	M1       string    // mode 1 code to check
+	M4       bool      // mode 4 to check
+	NoMode   string    // modes the pilot says they do not have
+	XP       XPDR
+	Pre      string // to say at the start of the next message
+	CircleTo string // runway to land on after an approach to the opposite one
+	Alerted  string // kind of scramble under way: "alpha" or "tango"
+	Svfr     bool   // warned that the weather is below VFR minimums
+	Fix      string // correction to say: wrong pressure given
+	FixBad   string
+	FixAt    time.Time
+	Hail     string // position called by the pilot, without frequency checking
 }
 
 // Accepted gathers the callsigns the pilot may use.

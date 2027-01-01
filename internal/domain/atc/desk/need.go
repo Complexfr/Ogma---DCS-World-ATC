@@ -28,9 +28,9 @@ func (e *Radio) Need(p *model.Pilot, q nlu.Parsed) string {
 		if q.Intent == "ifr" {
 			return station.Approach
 		}
-	case "local", "ready", "lineup", "takeoff", "circuits":
+	case "local", "ready", "lineup", "takeoff", "circuits", "formdep", "intersection", "techstart", "clrcopy", "depkind", "runup":
 		return needDeparture(p, q, parked, far)
-	case "vectors", "holding", "follow":
+	case "vectors", "holding", "follow", "navapp", "circling", "rodeo", "lowroute":
 		return station.Approach
 	default:
 		return needArrival(p, q, far)
@@ -63,6 +63,8 @@ func needDeparture(p *model.Pilot, q nlu.Parsed, parked, far bool) string {
 		return ""
 	case parked || q.Intent == "circuits" && p.Phase == model.PhTaxi:
 		return station.Ground
+	case q.Intent == "techstart" || q.Intent == "clrcopy" || q.Intent == "depkind" || q.Intent == "runup":
+		return ""
 	}
 	return station.Tower
 }
@@ -70,7 +72,7 @@ func needDeparture(p *model.Pilot, q nlu.Parsed, parked, far bool) string {
 // needArrival is Need for a flight that comes to land.
 func needArrival(p *model.Pilot, q nlu.Parsed, far bool) string {
 	switch q.Intent {
-	case "sfo", "highkey", "lowkey":
+	case "sfo", "highkey", "lowkey", "efato", "lowcircuit", "deckland", "extenddw":
 		return station.Tower
 	case "cancel", "downwind", "base", "final", "initial", "break", "goaround":
 		if p.IFR.App == "" || p.Svc != station.Approach {

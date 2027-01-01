@@ -66,7 +66,15 @@ func (a *Rights) Sight(now time.Time) (s Sight, v map[string]any) {
 	if tac && !(own && obj) {
 		s.Note = "Tacview fournit les positions que le serveur n'exporte pas."
 	}
-	return s, map[string]any{"who": who, "own": own, "obj": obj, "level": s.Level, "brief": s.Brief, "title": s.Title, "note": s.Note}
+	return s, map[string]any{"who": who, "own": own, "obj": obj, "level": s.Level, "brief": s.Brief, "title": s.Title, "note": s.Note, "pals": a.pals()}
+}
+
+// pals names the other players whose position Ogma can receive: the friends, or the linked players.
+func (a *Rights) pals() string {
+	if names, group := a.Located(); len(names) > 0 && !group {
+		return "Joueurs reliés"
+	}
+	return "Tes amis"
 }
 
 // server names the game, empty in single player when everything is allowed.
