@@ -28,25 +28,7 @@ func (e *Strips) SetStrip(f *geo.Airfield) {
 	if f == nil || f == old || f.Main() != old.Main() {
 		return
 	}
-	conv := func(t *traffic.Track) {
-		if t == nil {
-			return
-		}
-		t.Pos = f.Local(old.Geo(t.Pos))
-		for i := range t.Hist {
-			t.Hist[i].P = f.Local(old.Geo(t.Hist[i].P))
-		}
-	}
-	conv(e.Tr.Own)
-	for _, l := range []map[string]*traffic.Track{e.Tr.Others, e.Tr.Ships} {
-		for _, t := range l {
-			conv(t)
-		}
-	}
-	if e.Cas != nil {
-		e.Cas.Pos = f.Local(old.Geo(e.Cas.Pos))
-	}
-	e.LastPos = f.Local(old.Geo(e.LastPos))
+	e.Rebase(f)
 	for _, p := range e.Pilots {
 		if p.Stand != nil {
 			v := f.Local(old.Geo(*p.Stand))
@@ -60,7 +42,6 @@ func (e *Strips) SetStrip(f *geo.Airfield) {
 	if e.Force != "" && f.Runway(e.Force) == "" {
 		e.Force = ""
 	}
-	e.F, e.Tr.F = f, f
 }
 
 // PickStrip picks the runway from the wind as long as no operation is in progress:

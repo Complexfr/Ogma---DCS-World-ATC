@@ -23,6 +23,29 @@ func TestJtac(t *testing.T) {
 	r.Side1(station.Jtac, "Colt 1-1, checking out", "good day")
 }
 
+// The target of the JTAC stays where it is when Ogma follows another airfield.
+func TestJtacOtherField(t *testing.T) {
+	r := simkit.NewRig(t, "far")
+	r.S.Scenario("targets")
+	r.Run(2)
+	r.Side1(station.Jtac, "Warrior, Colt 1-1, on station", "say when ready for 9 line")
+	r.Side1(station.Jtac, "Colt 1-1, ready for nine line", "2 tanks, 1 armored vehicle and 1 truck")
+	r.Side1(station.Jtac, "Colt 1-1, no joy", "target bears 105, 15 miles")
+	place := func(v geo.Vec) geo.Vec { return geo.Batumi.Local(r.E.F.Geo(v)) }
+	target, last := place(r.E.Cas.Pos), place(r.E.LastPos)
+	for _, n := range []string{"Kobuleti", "Kutaisi", "Batumi"} {
+		r.E.SetField(geo.FieldNamed("Caucase", n))
+		if d := place(r.E.Cas.Pos).Sub(target).Len(); d > 1 {
+			t.Errorf("%s: target moved by %.0f m", n, d)
+		}
+		if d := place(r.E.LastPos).Sub(last).Len(); d > 1 {
+			t.Errorf("%s: last known position moved by %.0f m", n, d)
+		}
+		r.Side1(station.Jtac, "Colt 1-1, no joy", ", 15 miles")
+	}
+	r.Side1(station.Jtac, "Colt 1-1, in hot", "cleared hot")
+}
+
 func TestRange(t *testing.T) {
 	r := simkit.NewRig(t, "far")
 	r.Side1(station.Range, "Range Control, Colt 1-1, request range entry", "no range is open")
