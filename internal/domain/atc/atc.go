@@ -42,7 +42,8 @@ func (e *Engine) Words() []string {
 			add(HotName, w[0])
 		}
 	}
-	add(HotName, e.F.Name+" Tower", e.F.Name+" Ground", e.F.Name+" Approach", e.F.Name, geo.ZoneOf[e.F].Civil, geo.ZoneOf[e.F].Military, e.SideName(station.Awacs), "bogey dope", "picture", "declare", "Marshal", "Hornet ball")
+	add(HotName, e.F.Name+" Tower", e.F.Name+" Ground", e.F.Name+" Approach", e.F.Name, e.SideName(station.Awacs), "bogey dope", "picture", "declare", "Marshal", "Hornet ball")
+	add(HotName, geo.EnrouteNames(e.F)...)
 	for _, f := range geo.Fields {
 		if f.Map == e.F.Map && f != e.F.Main() && f.Local(e.F.Lat, e.F.Lon).Len() < config.Radio.FieldsHeard && len(l) < 40 {
 			add(HotName, f.Name)

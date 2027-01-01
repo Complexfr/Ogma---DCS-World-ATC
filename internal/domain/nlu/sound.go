@@ -186,6 +186,7 @@ var sayings = sync.OnceValue(func() []saying {
 		"sayagain":   "say again;repeat",
 		"heading":    "heading to the field;where is the airfield",
 		"trafficq":   "any traffic;traffic information",
+		"fis":        "flight information service;request flight information",
 		"info":       "airfield information;request information",
 		"mayday":     "mayday;declaring emergency;engine failure",
 		"divert":     "request diversion;nearest airfield;divert",
@@ -324,7 +325,7 @@ var nameCache sync.Map
 func namesFor(callsign string, f *geo.Airfield) []saying {
 	key := callsign
 	if f != nil {
-		key += "/" + f.Map + "/" + f.Name
+		key += "/" + f.Map + "/" + f.Name + "/" + geo.SectorNames(f.Map)
 	}
 	if v, ok := nameCache.Load(key); ok {
 		return v.([]saying)
@@ -352,8 +353,9 @@ func namesFor(callsign string, f *geo.Airfield) []saying {
 		for _, x := range []string{"", " tower", " ground", " approach"} {
 			add(n + x)
 		}
-		add(strings.ToLower(geo.ZoneOf[f].Civil))
-		add(strings.ToLower(geo.ZoneOf[f].Military))
+		for _, x := range geo.EnrouteNames(f) {
+			add(strings.ToLower(x))
+		}
 		for _, x := range f.Points {
 			add("point " + strings.ToLower(x.Name))
 		}

@@ -245,6 +245,10 @@ var (
 	}
 	Enroute struct {
 		BorderEvery     time.Duration
+		BorderAhead     float64 `unit:"s"`
+		BorderClimb     float64 `unit:"s"`
+		BorderHeld      time.Duration
+		EnterWithin     time.Duration
 		CeilingEvery    time.Duration
 		ArrivalFrom     float64 `unit:"m"`
 		ArrivalEvery    time.Duration
@@ -439,6 +443,23 @@ var (
 		OrbitLost    float64 `unit:"m"`
 		OrbitUnder   float64 `unit:"ft"`
 		OverflyUnder float64 `unit:"ft"`
+	}
+	Information struct {
+		Around   float64 `unit:"m"`
+		Altitude float64 `unit:"ft"`
+		Listed   int
+	}
+	Sectors struct {
+		Most      int
+		Corners   int
+		Name      int
+		Smallest  float64 `unit:"m"`
+		Largest   float64 `unit:"m"`
+		FromField float64 `unit:"m"`
+		Highest   int     `unit:"ft"`
+		Freqs     int
+		LowFreq   float64
+		HighFreq  float64
 	}
 	Zones struct {
 		LeaveTime      time.Duration
@@ -790,6 +811,8 @@ func groups() map[string]any {
 		"strike":      &Strike,
 		"raid":        &Raid,
 		"tasks":       &Tasks,
+		"information": &Information,
+		"sectors":     &Sectors,
 		"zones":       &Zones,
 		"ambiance":    &Ambiance,
 		"surprises":   &Surprises,

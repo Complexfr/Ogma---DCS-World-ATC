@@ -10,6 +10,7 @@ type Desk struct {
 	*Closures
 	*Recording
 	*Spacing
+	*Airspace
 }
 
 // NewDesk sets the positions up around s.
@@ -22,5 +23,6 @@ func NewDesk(s *State) *Desk {
 	d.Closures = &Closures{State: s}
 	d.Recording = &Recording{State: s, Radio: d.Radio, Met: d.Met, Closures: d.Closures}
 	d.Spacing = &Spacing{State: s, Radio: d.Radio}
+	d.Airspace = &Airspace{State: s, Radio: d.Radio}
 	return d
 }

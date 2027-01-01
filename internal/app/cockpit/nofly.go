@@ -140,5 +140,30 @@ func (a *Areas) ZoneView() []map[string]any {
 		}
 		l = append(l, map[string]any{"name": z.Name, "x": p.X / geo.Nm, "y": p.Y / geo.Nm, "r": z.Radius, "top": z.Top, "range": z.Range, "pts": pts})
 	}
+	for _, s := range geo.Sectors() {
+		if s.Map == a.E.F.Map {
+			l = append(l, a.sectorView(s))
+		}
+	}
 	return l
+}
+
+// sectorView describes a zone drawn by the player, like those of the mission.
+func (a *Areas) sectorView(s *geo.Sector) map[string]any {
+	at := func(lat, lon float64) [2]float64 {
+		v := a.E.F.Local(lat, lon)
+		return [2]float64{math.Round(v.X/geo.Nm*1000) / 1000, math.Round(v.Y/geo.Nm*1000) / 1000}
+	}
+	pts := [][2]float64{}
+	if len(s.Pts) > 1 {
+		for _, q := range s.Pts {
+			pts = append(pts, at(q[0], q[1]))
+		}
+	}
+	c := at(s.Middle())
+	name := s.Name
+	if s.Zone != nil {
+		name = s.Zone.Station(s.Kind)
+	}
+	return map[string]any{"name": name, "x": c[0], "y": c[1], "r": s.Reach() / geo.Nm, "floor": s.Floor, "top": s.Ceiling, "range": false, "kind": s.Kind, "pts": pts}
 }

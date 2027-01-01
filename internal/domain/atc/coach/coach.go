@@ -83,13 +83,8 @@ func (e *Coach) handoffHint(p *model.Pilot) model.Hint {
 	} else if p.Sent == station.Ground {
 		s = "runway vacated"
 	}
-	f := ""
-	if station.EnRoute(p.Sent) {
-		f = station.Mhz(e.Zone(p).Freqs(p.Sent)[:1])
-	} else {
-		f = e.F.FreqText(p.Sent)
-	}
-	return model.Hint{Say: e.Station(p, p.Sent) + ", " + p.Callsign + ", " + s, Why: "Passe sur " + e.Dial(e.Station(p, p.Sent), f) + ", puis appelle."}
+	name, f := e.NextStation(p)
+	return model.Hint{Say: name + ", " + p.Callsign + ", " + s, Why: "Passe sur " + e.Dial(name, f) + ", puis appelle."}
 }
 
 var reReport = regexp.MustCompile(`report (downwind|base|final|\d+ mile final|5 mile initial|initial|10 miles|high key|low key|established)`)

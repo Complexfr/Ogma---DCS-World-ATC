@@ -9,6 +9,15 @@ import (
 //go:embed campaign.html
 var Campaign []byte
 
+//go:embed airspaces.html
+var AirspacesPage []byte
+
+// Coasts, borders, roads and towns around the airfields, from Natural Earth (public domain);
+// made by tools/basemap.
+//
+//go:embed basemap.json.gz
+var Basemap []byte
+
 //go:embed control.html
 var Control []byte
 

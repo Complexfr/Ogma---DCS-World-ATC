@@ -3,6 +3,7 @@ package app
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"mime"
@@ -14,6 +15,7 @@ import (
 	"ogma/assets"
 	"ogma/internal/adapter/dcs"
 	"ogma/internal/adapter/mission"
+	"ogma/internal/app/cockpit"
 	"ogma/internal/app/core"
 	"ogma/internal/app/logs"
 	"ogma/internal/app/web"
@@ -57,7 +59,7 @@ func pickedParts(r *http.Request) map[string]bool {
 // routes lists the pages and the requests of the window.
 func (a *App) routes() http.Handler {
 	mux := http.NewServeMux()
-	for _, add := range []func(*http.ServeMux){a.pageRoutes, a.stateRoutes, a.missionRoutes, a.planRoutes, a.campaignRoutes, a.shareRoutes, a.reviewRoutes} {
+	for _, add := range []func(*http.ServeMux){a.pageRoutes, a.stateRoutes, a.missionRoutes, a.airspaceRoutes, a.planRoutes, a.campaignRoutes, a.shareRoutes, a.reviewRoutes} {
 		add(mux)
 	}
 	return mux
@@ -183,6 +185,47 @@ func (a *App) missionRoutes(mux *http.ServeMux) {
 		w.Header().Set("Content-Type", "application/octet-stream")
 		w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": f.Name}))
 		w.Write(f.B)
+	}))
+}
+
+// airspaceRoutes serves the editor of the zones.
+func (a *App) airspaceRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("GET /zones", a.page(assets.AirspacesPage))
+	mux.HandleFunc("GET /api/zones", guard(func(w http.ResponseWriter, r *http.Request) { sendJSON(w, a.Airspaces.View()) }))
+	mux.HandleFunc("GET /api/zones/fond", guard(func(w http.ResponseWriter, r *http.Request) {
+		m := r.URL.Query().Get("map")
+		if m == "" {
+			a.Under(func() { m = a.E.F.Map })
+		}
+		v := cockpit.Ground(m)
+		if v == nil {
+			http.Error(w, "carte inconnue", 404)
+			return
+		}
+		sendJSON(w, v)
+	}))
+	mux.HandleFunc("POST /api/zones", guard(func(w http.ResponseWriter, r *http.Request) {
+		var c struct {
+			Do   string
+			I    int
+			Zone *geo.Sector
+		}
+		if r.Header.Get("Content-Type") != "application/json" || json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16)).Decode(&c) != nil {
+			http.Error(w, "refusé", 415)
+			return
+		}
+		err := errors.New("Demande inconnue.")
+		switch {
+		case c.Do == "put" && c.Zone != nil:
+			err = a.Airspaces.Put(c.I, c.Zone)
+		case c.Do == "drop":
+			err = a.Airspaces.Drop(c.I)
+		}
+		if err != nil {
+			sendJSON(w, map[string]string{"error": err.Error()})
+			return
+		}
+		sendJSON(w, a.Airspaces.View())
 	}))
 }
 

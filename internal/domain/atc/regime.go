@@ -146,5 +146,5 @@ func (e *Engine) checkCode(p *model.Pilot, o *traffic.Track, now time.Time) {
 
 // needsIdent: radar service in dense traffic, outside the approach and the circuit.
 func (e *Engine) needsIdent(p *model.Pilot, o *traffic.Track) bool {
-	return (p.Svc == station.Approach || station.EnRoute(p.Svc)) && p.IFR.App == "" && !p.Vector && p.Phase != model.PhPattern && p.Phase != model.PhCleared && p.Rule != station.Tactical && e.Density(p, o) == desk.DenHeavy
+	return (p.Svc == station.Approach || p.Svc != station.Info && station.EnRoute(p.Svc)) && p.IFR.App == "" && !p.Vector && p.Phase != model.PhPattern && p.Phase != model.PhCleared && p.Rule != station.Tactical && e.Density(p, o) == desk.DenHeavy
 }

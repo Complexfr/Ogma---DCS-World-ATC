@@ -10,7 +10,7 @@ Fenster und Handbuch gibt es auf Deutsch, Englisch, Französisch, Spanisch und C
 
 ### [⬇ Ogma.exe herunterladen](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
 
-Version 0.47.1 · Windows 10 oder 11, 64 Bit · [Änderungen (auf Englisch)](CHANGELOG.md)
+Version 0.48.0 · Windows 10 oder 11, 64 Bit · [Änderungen (auf Englisch)](CHANGELOG.md)
 
 ![Das Ogma-Fenster: Funkgeräte des Flugzeugs, Karte, Gespräch mit Batumi Ground und Menüs](docs/images/window.de.png)
 
@@ -30,6 +30,9 @@ Version 0.47.1 · Windows 10 oder 11, 64 Bit · [Änderungen (auf Englisch)](CHA
 - Eine Anzeige sagt, was ein Mehrspieler-Server erlaubt: deine Position, die anderen Flugzeuge.
 - Frequenzen aus dem Cockpit gelesen: Jede Position hört nur ihre eigene. Wechsel von Frequenz und Transpondercode unterwegs.
 - Zivile und militärische Kontrolle je nach Karte. Militärlotsen können einen Kanal deiner Presets nennen („push channel 5“).
+- Zonenwechsel vor dem Verlassen angekündigt, mit der nächsten Station und ihrer Frequenz.
+- Fluginformationsdienst (FIS): keine Anweisungen, andere Flugzeuge nur gemeldet, wenn sie stören oder du danach fragst.
+- Zoneneditor auf einer Karte: Name, Frequenzen, Höhen und Art: zivil, militärisch, Fluginformation oder Flugverbot.
 - Slots für Start und Landung, wenn mehrere Spieler denselben Platz benutzen.
 - Mehrpersonenbesatzung: Spieler im selben Flugzeug bilden einen einzigen Flug, und jeder kann mit dem ATC sprechen. In den Modi Geteilt und Unter Freunden.
 

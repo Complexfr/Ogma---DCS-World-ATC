@@ -8,6 +8,7 @@ Embedded in the program
 - opus-go, BSD licence, https://github.com/kazzmir/opus-go, Go translation of libopus (text below)
 - Terrain relief: high points computed from "Terrain Tiles" (Mapzen, AWS Open Data), https://registry.opendata.aws/terrain-tiles/. Sources: SRTM, GMTED2010 and 3DEP (USGS), ETOPO1 (NOAA), EU-DEM (Copernicus), open data from the United Kingdom (Environment Agency), Austria (data.gv.at) and Norway (Kartverket).
 - Airfields and runways: partly from OurAirports, public domain, https://ourairports.com/data/
+- Background of the zone editor (file assets/basemap.json.gz): coasts, lakes, rivers, borders, roads and towns made with Natural Earth, public domain, https://www.naturalearthdata.com
 - DCS beacons and ILS: frequencies taken from DCS Liberation and pydcs, LGPL 3 licence, https://github.com/dcs-liberation/dcs_liberation and https://github.com/pydcs/dcs, then compared with an installed DCS
 - purego, Apache 2.0 licence, https://github.com/ebitengine/purego (text below)
 - Go and golang.org/x/sys, BSD licence, https://go.dev/LICENSE

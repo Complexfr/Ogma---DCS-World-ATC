@@ -34,9 +34,9 @@ func (e *Freqs) Listeners(tuned []float64) []phrase.Heard {
 		next:
 		}
 	}
-	for _, z := range geo.Zones {
-		for _, svc := range []string{station.Civil, station.Military} {
-			if z.Map == e.F.Map && slices.ContainsFunc(e.ZoneFreqs(z, svc), func(x float64) bool {
+	for _, z := range geo.ZonesOn(e.F.Map) {
+		for _, svc := range z.Services() {
+			if slices.ContainsFunc(e.ZoneFreqs(z, svc), func(x float64) bool {
 				return station.On(tuned, x)
 			}) {
 				l = append(l, phrase.Heard{F: e.F, Svc: svc, Zone: z})

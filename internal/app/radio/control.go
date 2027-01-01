@@ -44,7 +44,7 @@ type proposal struct {
 	Text string
 }
 
-var HeldSvcs = []string{station.Ground, station.Tower, station.Approach, station.Civil, station.Military, station.Awacs, station.Jtac, station.Range}
+var HeldSvcs = []string{station.Ground, station.Tower, station.Approach, station.Civil, station.Military, station.Info, station.Awacs, station.Jtac, station.Range}
 
 func pilotSvc(p *model.Pilot) string {
 	switch {

@@ -66,6 +66,7 @@ func Mhz(l []float64) string {
 const (
 	Civil    = "control"
 	Military = "military"
+	Info     = "info" // flight information service (SIV): no clearance, no vectors
 
 	CAG = "CAG"
 	CAM = "CAM"
@@ -75,7 +76,10 @@ const (
 	Tactical   = "T"
 )
 
-func EnRoute(svc string) bool { return svc == Civil || svc == Military }
+// Routes are the positions of an en-route zone.
+var Routes = []string{Civil, Military, Info}
+
+func EnRoute(svc string) bool { return svc == Civil || svc == Military || svc == Info }
 
 func OfRegime(reg string) string {
 	if reg == CAM {

@@ -19,7 +19,7 @@ import (
 func (e *Radio) antenna(svc string) (at geo.Vec, ground, alt float64, ok bool) {
 	elev := e.F.ElevFt
 	switch svc {
-	case station.Awacs, station.Civil, station.Military:
+	case station.Awacs, station.Civil, station.Military, station.Info:
 		return
 	case station.Marshal, station.Boat, station.BoatApp:
 		if c := e.Ship(); c != nil {

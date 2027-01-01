@@ -3,7 +3,9 @@ package civil
 import (
 	"fmt"
 	"math"
+	"slices"
 	"strings"
+	"time"
 
 	"ogma/internal/config"
 	"ogma/internal/domain/atc/desk"
@@ -55,8 +57,10 @@ func (e *Regimes) Regime(p *model.Pilot, q nlu.Parsed) {
 }
 
 // usualRegime is the regime of the position in contact.
-func usualRegime(p *model.Pilot) string {
-	if p.Svc == station.Military {
+func usualRegime(p *model.Pilot) string { return regimeOf(p.Svc) }
+
+func regimeOf(svc string) string {
+	if svc == station.Military {
 		return station.CAM
 	}
 	return station.CAG
@@ -85,7 +89,7 @@ func wantedRegime(p *model.Pilot, q nlu.Parsed) (reg, rule string) {
 
 // departRegime gives the regime on the ground: it goes with the departure clearance.
 func (e *Regimes) departRegime(p *model.Pilot, q nlu.Parsed, reg, rule string) {
-	p.Reg, p.Rule = reg, rule
+	p.Reg, p.Rule, p.Home = reg, rule, ""
 	if rule == station.Instrument {
 		e.Instruments.clearance(p, q)
 		return
@@ -105,7 +109,11 @@ func (e *Regimes) departRegime(p *model.Pilot, q nlu.Parsed, reg, rule string) {
 
 // passRegime hands the request off to the position in charge of the regime.
 func (e *Regimes) passRegime(p *model.Pilot, q nlu.Parsed, reg, rule string) {
-	z, svc, w := e.Zone(p), station.OfRegime(reg), q
+	z, to, svc, w := e.Zone(p), geo.ZoneOf[e.F], station.OfRegime(reg), q
+	if to.Old {
+		e.Say(p, "", "", "unable, no civil or military radar control in this area")
+		return
+	}
 	w.Station, w.Svc, w.Norm = nil, "", strings.ToLower(reg)+" "+map[string]string{station.Visual: "vfr", station.Instrument: "ifr", station.Tactical: "tactical"}[rule]
 	if p.IFR.Dest != nil {
 		w.Norm += " to " + nlu.Joined(p.IFR.Dest.Name)
@@ -119,9 +127,11 @@ func (e *Regimes) passRegime(p *model.Pilot, q nlu.Parsed, reg, rule string) {
 	if p.Reg != "" && p.Reg != reg {
 		end = z.RegimeText(p.Reg, p.Rule) + " terminated, "
 	}
-	p.Zone = geo.ZoneOf[e.F]
-	e.Transfer(p, svc)
-	e.Say(p, "contact", "", "roger, %s%s", end, e.Contact(p, p.Zone.Station(svc), e.ZoneFreqs(p.Zone, svc)))
+	if p.Zone != nil && p.Zone.Drawn && station.EnRoute(p.Svc) {
+		p.Aside = p.Zone // the pilot prefers another service than that of the sector
+	}
+	e.Pass(p, desk.Charge{Zone: to, Svc: svc})
+	e.Say(p, "contact", "", "roger, %s%s", end, e.Contact(p, to.Station(svc), e.ZoneFreqs(to, svc)))
 }
 
 // startRegime applies the regime to a flight in contact with the right position.
@@ -298,22 +308,54 @@ func (e *Regimes) toApproach(p *model.Pilot, f *geo.Airfield, pre string) {
 	e.Say(p, "contact", "", "%s%s", pre, e.Contact(p, f.Name+" Approach", f.Freqs(station.Approach)))
 }
 
+// border announces the change of zone to a flight about to leave the present one. True if it
+// did. The same call is made again if the pilot crosses without changing frequency.
+func (e *Regimes) border(p *model.Pilot, o *traffic.Track) bool {
+	if p.Zone == nil || !station.EnRoute(p.Svc) {
+		return false
+	}
+	to, left, ok := e.Ahead(p, o)
+	if !ok || p.Sent != "" && (p.Next != to.Zone || left > 0) {
+		p.Border = time.Time{}
+		return false
+	}
+	if p.Border.IsZero() {
+		p.Border = e.Now()
+	}
+	if e.Now().Sub(p.Border) < config.Enroute.BorderHeld || !e.Once(p, "border", config.Enroute.BorderEvery) {
+		return false
+	}
+	name, verb := e.Station(p, p.Svc), "leaving"
+	if to.Zone.Drawn {
+		name, verb = to.Zone.Station(to.Svc), "entering"
+	}
+	where := verb + " " + name + " airspace"
+	if left > 0 {
+		where += " in " + phrase.Miles(left)
+	}
+	if to.Zone.Old { // nobody controls beyond
+		p.Phase, p.Zone = model.PhLeft, nil
+		p.StopIFR(false)
+		e.Say(p, "", "", "%s, resume own navigation, frequency change approved, good day", where)
+		return true
+	}
+	p.XP.Ided = false
+	p.Reg = regimeOf(to.Svc)
+	p.Want = &nlu.Parsed{Intent: "regime", Score: 1, Request: true, Norm: strings.ToLower(p.Reg)}
+	e.Pass(p, to)
+	e.Say(p, "contact", "", "%s, %s, good day", where, e.Contact(p, to.Zone.Station(to.Svc), e.ZoneFreqs(to.Zone, to.Svc)))
+	return true
+}
+
 // RouteWatch follows an en-route flight.
 func (e *Regimes) RouteWatch(p *model.Pilot, o *traffic.Track, quiet bool) {
 	if !quiet || !station.EnRoute(p.Svc) && p.Svc != "" {
 		return
 	}
-	z := geo.ZoneOf[e.F]
-	if p.Zone != nil && z != p.Zone && !z.Old && p.Sent == "" && station.EnRoute(p.Svc) && e.Once(p, "frontière", config.Enroute.BorderEvery) {
-		// The pilot has moved into the neighbouring region.
-		p.Zone, p.XP.Ided = z, false
-		p.Want = &nlu.Parsed{Intent: "regime", Score: 1, Request: true, Norm: strings.ToLower(p.Reg)}
-		e.Transfer(p, p.Svc)
-		p.NewZone = true
-		e.Say(p, "contact", "", "%s, good day", e.Contact(p, z.Station(p.Svc), e.ZoneFreqs(z, p.Svc)))
+	if e.border(p, o) {
 		return
 	}
-	z = e.Zone(p)
+	z := e.Zone(p)
 	if p.Rule == station.Visual && o.AltFt > float64(z.VfrMax)+500 && e.Once(p, "fl195", config.Enroute.CeilingEvery) {
 		e.Say(p, "", "", "maximum %s for V F R, descend or request I F R", e.Lvl(z.VfrMax))
 		return
@@ -346,7 +388,7 @@ func (e *Regimes) SquawkVFR(p *model.Pilot) string {
 // Identify: true if ATC must first identify the pilot by transponder.
 func (e *Regimes) Identify(p *model.Pilot, q nlu.Parsed) bool {
 	o := e.Track(p)
-	if o == nil || e.Zone(p).Old || o.Ground || !(p.Svc == station.Approach || station.EnRoute(p.Svc)) {
+	if o == nil || e.Zone(p).Old || o.Ground || !slices.Contains([]string{station.Approach, station.Civil, station.Military}, p.Svc) {
 		return false
 	}
 	switch q.Intent {

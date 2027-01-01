@@ -3,6 +3,7 @@ package tactical
 import (
 	"math"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -69,8 +70,24 @@ func AreaKind(name string) (label string, top int, isRange, ok bool) {
 	return strings.Join(w, " "), top, isRange, true
 }
 
+// All gives the zones of the mission and the prohibited ones drawn by the player.
+func (e *Zones) All() []model.NoFly {
+	l := slices.Clip(e.NoFly)
+	for _, s := range geo.Sectors() {
+		if s.Kind != geo.Prohibited {
+			continue
+		}
+		z := model.NoFly{Map: s.Map, Name: s.Name, Radius: s.Reach() / geo.Nm, Floor: s.Floor, Top: s.Ceiling}
+		if z.Lat, z.Lon = s.Middle(); len(s.Pts) > 1 {
+			z.Pts = s.Pts
+		}
+		l = append(l, z)
+	}
+	return l
+}
+
 func (e *Zones) InZone(z model.NoFly, pos geo.Vec, alt float64) bool {
-	if z.Map != e.F.Map || z.Top != 0 && alt >= float64(z.Top) || pos.Sub(e.F.Local(z.Lat, z.Lon)).Len() > z.Radius*geo.Nm {
+	if z.Map != e.F.Map || alt < float64(z.Floor) || z.Top != 0 && alt >= float64(z.Top) || pos.Sub(e.F.Local(z.Lat, z.Lon)).Len() > z.Radius*geo.Nm {
 		return false
 	}
 	if len(z.Pts) < 3 {
@@ -142,7 +159,7 @@ func (e *Zones) ZoneWatch(o *traffic.Track, quiet bool) {
 		return
 	}
 	inside := false
-	for _, z := range e.NoFly {
+	for _, z := range e.All() {
 		if z.Map != e.F.Map || z.Range || e.zoneHome[z.Name] {
 			continue
 		}
@@ -164,7 +181,7 @@ func (e *Zones) ZoneWatch(o *traffic.Track, quiet bool) {
 // noteHome remembers the zones we take off from: they are not forbidden to us.
 func (e *Zones) noteHome(o *traffic.Track) {
 	e.zoneHome = map[string]bool{}
-	for _, z := range e.NoFly {
+	for _, z := range e.All() {
 		if e.InZone(z, o.Pos, o.AltFt) {
 			e.zoneHome[z.Name] = true
 		}
@@ -217,6 +234,9 @@ func (e *Zones) warnAhead(g, by *model.Pilot, z model.NoFly, o *traffic.Track) {
 		return
 	}
 	low := math.Min(o.AltFt, o.AltFt+o.VS*2)
+	if o.AltFt < float64(z.Floor) { // below the zone: only a climb leads into it
+		low = math.Max(o.AltFt, o.AltFt+o.VS*2)
+	}
 	d := e.zoneAhead(z, o.Pos, o.Trk, low, far)
 	if d < 0 || !e.Once(g, "zone"+z.Name, config.Zones.AheadEvery) {
 		return

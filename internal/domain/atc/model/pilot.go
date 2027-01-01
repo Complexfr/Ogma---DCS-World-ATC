@@ -94,6 +94,13 @@ type Pilot struct {
 	Rule    string    // station.Visual, Instrument or Tactical
 	Zone    *geo.Zone // en-route control region
 	NewZone bool      // changes unit without changing service
+	Next    *geo.Zone // region it has just been handed off to
+	Home    string    // service to go back to after a sector of the player
+	Served  *geo.Zone // flight information service opened here
+	Aside   *geo.Zone // sector left on request, to ask for another service
+	Border  time.Time // heading for a border since
+	ZoneAt  time.Time // first call to the region
+	Entered bool      // it has been inside the region since
 	CodeV   bool      // common VFR code
 	Code    string    // assigned transponder code
 	codes   []string  // codes already given

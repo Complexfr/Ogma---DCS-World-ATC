@@ -44,7 +44,7 @@ func TestI18nFiles(t *testing.T) {
 }
 
 func TestI18nPages(t *testing.T) {
-	for n, b := range map[string][]byte{"ui": assets.UI, "guide": assets.Guide, "radios": assets.Radios, "codes": assets.Codes, "calibrage": assets.Calibration, "controle": assets.Control, "debrief": assets.Debrief, "rejeu": assets.Replay, "plan": assets.Plan, "partage": assets.Share, "phone": assets.Phone} {
+	for n, b := range map[string][]byte{"ui": assets.UI, "guide": assets.Guide, "radios": assets.Radios, "codes": assets.Codes, "calibrage": assets.Calibration, "controle": assets.Control, "debrief": assets.Debrief, "rejeu": assets.Replay, "plan": assets.Plan, "partage": assets.Share, "phone": assets.Phone, "zones": assets.AirspacesPage} {
 		if string(core.Localize(b, "fr", "Magic", false)) != string(b) {
 			t.Errorf("%s: the French page changes", n)
 		}

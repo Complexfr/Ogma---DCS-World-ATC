@@ -22,6 +22,12 @@ var SideFreqs = func() map[string]map[string][]float64 {
 			m[z.Map][svc] = []float64{pickFreq(z.Map, 141.05+d), pickFreq(z.Map, 265.05+d)}
 		}
 	}
+	// Flight information comes last: the frequencies known to the players do not move.
+	for _, z := range Zones {
+		if !z.Old {
+			z.FreqI = []float64{pickFreq(z.Map, 134.05), pickFreq(z.Map, 282.05)}
+		}
+	}
 	return m
 }()
 

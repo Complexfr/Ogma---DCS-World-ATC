@@ -2381,3 +2381,97 @@ unvollständiger Inhalt
 Version %s existiert, aber ihr Programm fehlt auf GitHub
 Audioausgabe nicht verfügbar (Code %d)
 kein Flugzeugträger in dieser Mission sichtbar
+Zonenwechsel
+Etwa zwei Minuten bevor du seine Zone verlässt, kündigt der Lotse es an und nennt dir die nächste Station mit ihrer Frequenz. Er spricht noch auf seiner eigenen Frequenz: zurücklesen, wechseln, dann rufen.
+Vor der Grenze
+Erstanruf beim nächsten
+Rufst du nicht, erinnert er dich daran, sobald du die Grenze überflogen hast. Das gilt für Länder und für deine eigenen Zonen, auch für ihre Höhengrenzen.
+Fluginformationsdienst (FIS)
+Für Sichtflüge ohne Kontrolle. Jedes Land hat seinen eigenen mit eigener Frequenz, angezeigt im Ogma-Fenster: Tbilisi Information, Langen Information, Reno Radio…
+Den Dienst bei einem anderen Lotsen anfragen: Er nennt die Frequenz
+Oder direkt rufen
+Antwort
+Position der Flugzeuge im Umkreis von 15 Meilen und 5000 Fuß, höchstens drei
+Den Dienst verlassen
+Ohne Nachfrage wird ein anderes Flugzeug nur gemeldet, wenn eure Flugwege in Konflikt stehen.
+Der Dienst gibt weder Freigaben noch Kurse oder Höhen: Das Ausweichen bleibt deine Aufgabe.
+Bittest du um einen IFR-Flug, militärische Kontrolle oder eine Landung, übergibt er dich an den zuständigen Lotsen.
+Wie überall gilt: Verbirgt der Server die anderen Flugzeuge, sagt er dir, dass keine Verkehrsinformation verfügbar ist.
+Eigene Kontrollzonen zeichnen
+Die Seite <a href="/zones">Kontrollzonen</a> öffnet sich auch über das Menü „Platz, Piste und Zonen“. Du zeichnest auf einer Karte mit Relief, Küsten, Straßen, Städten und Flugplätzen.
+Wähle die Karte, dann <b>Umriss zeichnen</b> oder <b>Kreis zeichnen</b>.
+Gib einen Namen, die Art der Kontrolle, eine oder zwei Frequenzen, Untergrenze und Obergrenze an.
+<b>Speichern</b>: Die Flugsicherung berücksichtigt sie sofort, ohne Neustart.
+Vier Arten:
+<b>Zivile Kontrolle</b>: Radarbetreuung, VFR und IFR.
+<b>Militärkontrolle</b>: derselbe Dienst, mit den taktischen Phasen.
+<b>Fluginformation (FIS)</b>: siehe <a href="#siv">Fluginformationsdienst</a>.
+<b>Flugverbotszone</b>: Die Flugsicherung warnt dich vor dem Einflug und befiehlt dir dann, sie zu verlassen. Keine Frequenz.
+Vor dem Einflug in deine Zone
+Deine Zone hat Vorrang vor der des Landes. Überlappen sich zwei deiner Zonen, gilt die kleinere. Beim Verlassen übergibt dich der Lotse zurück an das Land.
+Um eine Zone zu ändern, klicke sie an: Punkt ziehen, auf eine Seite klicken, um einen hinzuzufügen, Rechtsklick, um ihn zu entfernen. Eine Frequenz, die schon eine andere Station nutzt, wird abgelehnt.
+Deine Zonen bleiben auf deinem PC. Um sie einem Freund zu geben, kreuze „Kontrollzonen“ unter <a href="/partage">Einstellungen teilen</a> an. Im Modus Geteilt gelten die Zonen des kontrollierenden Ogma für alle Spieler. Der Kartenhintergrund stammt von Natural Earth und kann etwas vom DCS-Gelände abweichen.
+Kontrollzonen
+Zeichne eine Zone und gib ihr eine Frequenz und Höhen. Ihr Lotse übernimmt dich beim Einflug und gibt dich beim Verlassen zurück.
+Gehe zu
+Umriss zeichnen
+Kreis zeichnen
+Deine Zonen
+Neue Zone
+Auf der Karte: Ziehe einen Punkt, um ihn zu verschieben, klicke auf eine Seite, um einen hinzuzufügen, Rechtsklick auf einen Punkt entfernt ihn.
+Name, am Funk gesprochen
+Art der Kontrolle
+Fluginformation (FIS)
+Frequenz, in MHz
+Zweite Frequenz
+Untergrenze, in Fuß
+Obergrenze, in Fuß
+Radius, in Seemeilen
+Du rufst:
+Zone löschen
+Geländekarte mit Flugplätzen und Zonen
+optional
+unbegrenzt
+Radarbetreuung, VFR und IFR, Führung zu den Flugplätzen.
+Derselbe Dienst für Militärflüge, mit den taktischen Phasen.
+ein Flugplatz…
+Keine Zone auf dieser Karte.
+Klicke, um die Punkte zu setzen. Klicke auf den ersten oder drücke Enter, um die Zone zu schließen. Escape bricht ab.
+Klicke auf die Mitte, dann klicke, um den Radius festzulegen. Escape bricht ab.
+Zone ändern
+Zone gespeichert. Die Flugsicherung berücksichtigt sie sofort.
+Löschen bestätigen
+Zone gelöscht.
+Keine Freigabe und keine Führung. Ein anderes Flugzeug wird nur gemeldet, wenn es dich stört oder du danach fragst.
+Die Flugsicherung warnt dich vor dem Einflug und befiehlt dir dann, sie zu verlassen. Keine Frequenz.
+Unmögliche Höhe.
+Die Obergrenze muss über der Untergrenze liegen.
+Unbekannte Art der Kontrolle.
+Der Name darf nur Buchstaben und Ziffern enthalten.
+Gib einen kurzen Namen an, der am Funk leicht zu sprechen ist.
+Zeichne die Zone auf der Karte: mindestens drei Punkte oder einen Kreis.
+Diese Zone hat zu viele Punkte.
+Unmöglicher Radius.
+Diese Zone liegt nicht auf der Karte.
+Gib eine Frequenz an, zum Beispiel 127.5.
+Diese Zone hat zu viele Frequenzen.
+Für ein Funkgerät unmögliche Frequenz.
+Diese Frequenz ist für Notfälle reserviert.
+Eine andere Zone auf dieser Karte trägt bereits diesen Namen.
+Diese Frequenz gehört bereits zu %s.
+Du hast die Höchstzahl an Zonen erreicht.
+Diese Zone gibt es nicht mehr.
+Die Zonen können nicht gespeichert werden: %s
+Zeichne deine eigenen auf einer Karte: Frequenz, Höhen, Art der Kontrolle.
+Zoneneditor öffnen
+Fluginformation
+ab Boden
+Behoben: Seit 0.41.0 sah die Flugsicherung die anderen Flugzeuge, Fahrzeuge und Waffen aus der DCS-Verbindung nicht mehr. Jetzt sieht sie sie wieder.
+Neu: Der Lotse kündigt den Zonenwechsel etwa zwei Minuten vor dem Verlassen seiner Zone an, mit der nächsten Station und ihrer Frequenz. Für Länder, gezeichnete Zonen und ihre Höhengrenzen.
+Behoben: Dieser Wechsel wurde erst nach der Grenze angekündigt, manchmal auf der Frequenz des nächsten Lotsen, und war daher nie zu hören.
+Neu: der Fluginformationsdienst (FIS) für Sichtflüge ohne Kontrolle. Er meldet ein anderes Flugzeug nur bei einem Konflikt oder nennt Positionen auf Nachfrage. „Request flight information service“.
+Neu: ein Editor, um eigene Zonen auf einer Karte zu zeichnen, mit Name, Frequenzen, Unter- und Obergrenze und Art der Kontrolle: zivil, militärisch, Fluginformation oder Flugverbotszone. Unter „Platz, Piste und Zonen“.
+Deine Zonen kannst du mit „Einstellungen teilen“ an einen Freund weitergeben.
+Behoben: mehrere Hänger und Abstürze, vor allem mit SRS und unter Freunden. Ogma speichert den Flug vor dem Schließen.
+Verbessert: Flugzeuge, Hubschrauber und Flugplätze mit den DCS-Dateien abgeglichen. Druckeinheiten, ILS, Funkfeuer, fehlende Pisten und Pistenkreuzungen korrigiert.
+Ogma ist jetzt freie Software unter der Lizenz GPL-3.0 oder später.

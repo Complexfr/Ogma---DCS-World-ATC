@@ -98,6 +98,12 @@ func (e *Engine) Hear(p *model.Pilot, text string) nlu.Parsed {
 
 // route hands an understood request to the position that handles it.
 func (e *Engine) route(p *model.Pilot, q nlu.Parsed) {
+	if p.Svc == station.Info {
+		if !e.Information.Heard(p, q) {
+			e.act(p, q)
+		}
+		return
+	}
 	if station.EnRoute(p.Svc) && e.Regimes.Enroute(p, q) {
 		return
 	}

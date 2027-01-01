@@ -34,6 +34,7 @@ func (e *Engine) hear(p *model.Pilot, text string) nlu.Parsed {
 		return m.q
 	}
 	e.settle(m)
+	enroute(m)
 	if e.heardAside(m) {
 		return m.q
 	}
@@ -73,6 +74,21 @@ func (e *Engine) settle(m *message) {
 	}
 	if r := e.F.Runway(q.Runway); r != "" {
 		q.Runway = r
+	}
+}
+
+// enroute reads a first call in long form, "VFR from Batumi to Kutaisi, 5000 feet": an en-route
+// position needs the flight rules, flight information needs nothing.
+func enroute(m *message) {
+	if m.q.Score >= config.Hearing.Heard || m.p.Confirm != nil {
+		return
+	}
+	_, rule := model.RegimeOf(m.q.Norm)
+	switch {
+	case m.p.Svc == station.Info && m.p.Served != m.p.Zone && m.p.Zone != nil && m.q.Norm != "":
+		m.q.Intent, m.q.Score = "fis", 1
+	case station.EnRoute(m.p.Svc) && rule != "":
+		m.q.Intent, m.q.Score = "regime", 1
 	}
 }
 

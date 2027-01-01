@@ -36,6 +36,9 @@ var Lands, Zones = func() ([]*Land, []*Zone) {
 		if !z.Old {
 			z.FreqC = []float64{pickFreq(z.Map, 125.05), pickFreq(z.Map, 275.05)}
 			z.FreqM = []float64{pickFreq(z.Map, 139.05), pickFreq(z.Map, 341.05)}
+			if z.Info == "" {
+				z.Info = CallWord(z.Civil) + " Information"
+			}
 		}
 	}
 	return l, z
