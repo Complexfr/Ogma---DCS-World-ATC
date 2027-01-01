@@ -152,7 +152,10 @@ func TestInterceptLostOtherField(t *testing.T) {
 			r.run(1)
 		}
 		if other {
-			r.e.SetField(geo.FieldNamed("Caucase", "Kutaisi"))
+			f := geo.FieldNamed("Caucase", "Kutaisi")
+			if r.e.SetField(f); f == nil || r.e.F != f {
+				t.Fatal("airfield not changed")
+			}
 		}
 		n := len(r.out)
 		r.run(30)

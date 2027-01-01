@@ -166,7 +166,7 @@ func (a *Wingmates) escortCall() {
 const byTrainer = "Instructor"
 
 type threat struct {
-	pos, last  geo.Vec
+	lat, lon   float64 // last position, which stays right if the airfield followed changes
 	alt        float64
 	at         time.Time
 	min        float64
@@ -215,7 +215,7 @@ func (a *Wingmates) followMissile(id string, r []any, me geo.Vec, now time.Time)
 	d := math.Hypot(pos.Sub(me).Len(), alt-a.E.Tr.Own.AltFt*geo.Ft)
 	t := a.threats[id]
 	if t == nil {
-		a.threats[id] = &threat{pos: pos, last: pos, alt: alt, at: now, min: d, dist: d, mine: d < 150}
+		a.threats[id] = &threat{lat: lat, lon: lon, alt: alt, at: now, min: d, dist: d, mine: d < 150}
 		return
 	}
 	dt := now.Sub(t.at).Seconds()
@@ -223,21 +223,22 @@ func (a *Wingmates) followMissile(id string, r []any, me geo.Vec, now time.Time)
 		return
 	}
 	t.closing = 0.5*t.closing + 0.5*(t.dist-d)/dt
-	v := pos.Sub(t.pos)
+	v := pos.Sub(a.E.F.Local(t.lat, t.lon))
 	t.seen++
-	t.pos, t.alt, t.at, t.dist, t.min = pos, alt, now, d, math.Min(t.min, d)
+	t.lat, t.lon, t.alt, t.at, t.dist, t.min = lat, lon, alt, now, d, math.Min(t.min, d)
 	if t.mine || t.closing < 100 || t.seen < 4 || v.Len() < 1 {
 		return
 	}
-	a.warnMissile(t, v, me)
+	a.warnMissile(t, pos, v, me)
 }
 
-// warnMissile announces a missile coming at you, then the moment to turn; v is its last move.
-func (a *Wingmates) warnMissile(t *threat, v, me geo.Vec) {
-	to, d := me.Sub(t.pos), t.dist
+// warnMissile announces a missile coming at you, then the moment to turn; pos is
+// its position, v its last move.
+func (a *Wingmates) warnMissile(t *threat, pos, v, me geo.Vec) {
+	to, d := me.Sub(pos), t.dist
 	aim := to.Len() < 500 || math.Abs(geo.AngDiff(v.Hdg(), to.Hdg())) < 25 // pointing at you, lead included
 	if !t.said && aim && d < config.Wingmates.MissileFrom && d > 800 {
-		t.said, t.clock = true, phrase.Clock(t.pos.Sub(me).Hdg(), a.E.Tr.Own.Trk)
+		t.said, t.clock = true, phrase.Clock(pos.Sub(me).Hdg(), a.E.Tr.Own.Trk)
 		hour, _, _ := strings.Cut(t.clock, " ")
 		a.Bord(byTrainer, fmt.Sprintf("Missile, %s, %s.", t.clock, phrase.Miles(d)), fmt.Sprintf("Missile, %s heures, %s.", hour, strings.Replace(phrase.Miles(d), "mile", "mille", 1)))
 	} else if t.said && !t.near && aim && d < config.Wingmates.MissileBreak {
@@ -257,7 +258,7 @@ func (a *Wingmates) judgeMissile(id string, t *threat, gone bool, now time.Time)
 	}
 	delete(a.threats, id)
 	if past && !gone {
-		a.threats[id] = &threat{pos: t.pos, at: now, mine: true, dist: t.dist, min: t.min} // already judged, no longer tracked
+		a.threats[id] = &threat{lat: t.lat, lon: t.lon, at: now, mine: true, dist: t.dist, min: t.min} // already judged, no longer tracked
 	}
 	if !t.said {
 		return
