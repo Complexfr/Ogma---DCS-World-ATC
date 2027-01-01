@@ -1,5 +1,12 @@
 # Ogma, changelog
 
+## 0.50.1 — 01/01/2027
+
+- Fixed: "Create the mission" did nothing after "Use the real current weather" with a clear sky. A hidden setting out of range no longer blocks the button, and a visible one is reported beside it.
+- Fixed: with "Continuous traffic", DCS showed a script error when the mission started, and no aircraft appeared. Missions made before this version must be created again.
+- Fixed: on the military self-announce frequency, Ogma answered "no carrier visible". It had given this frequency to the carrier, because it was in the presets of the mission.
+- New: "Areas of the whole map", below the airfield frequencies and on the phone: civil and military controls, flight information and self-announce of each country, with their frequencies.
+
 ## 0.50.0 — 01/01/2027
 
 - New: thirty more requests to ATC, taken from the documentation of IVAO France: TACAN, VOR, NDB or RNAV approaches, circling, direct route, heading, weather avoidance, special VFR, formation departures, alpha scramble, work in an area. The list is in the guide.

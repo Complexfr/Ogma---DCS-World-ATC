@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"ogma/assets"
 	"ogma/internal/adapter/dcs"
 	"ogma/internal/app/core"
 	"ogma/internal/domain/atc/desk"
@@ -346,5 +347,16 @@ func TestInstallCommand(t *testing.T) {
 	do("installall", "")
 	if _, err := os.Stat(hook); err != nil {
 		t.Error(err)
+	}
+}
+
+// The page has no browser to run in here: this keeps the line that takes hidden fields out of the
+// check of the form. Without it, one of them out of its limits blocks the button without a word.
+func TestHiddenMissionFields(t *testing.T) {
+	p := string(assets.MissionBuilder)
+	for _, s := range []string{"e.disabled=!!e.closest('[hidden]')", "Un réglage est hors limites"} {
+		if !strings.Contains(p, s) {
+			t.Errorf("%q is missing from the page", s)
+		}
 	}
 }

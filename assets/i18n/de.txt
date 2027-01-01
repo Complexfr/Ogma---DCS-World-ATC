@@ -2474,11 +2474,11 @@ Nicht geprüftes Update installieren und neu starten
 Nicht geprüftes Ogma-Update
 Ogma konnte diese Datei nicht überprüfen. Installiere sie nur, wenn du weißt, woher sie kommt: Rechtsklick auf das Symbol.
 Militärische Eigenmeldung
-Eine Frequenz pro Land, unter Piloten. Kein Lotse antwortet darauf.
+Von jedem Flugplatz aus gleich. Auf der militärischen Eigenmeldungsfrequenz antwortet kein Lotse: Sie dient nur den Piloten.
 Diese Frequenz ist die der militärischen Eigenmeldung.
 %s ist die militärische Eigenmeldung, ohne Lotsen: Nur andere Piloten hören dich
 Jedes Land hat eine Frequenz für militärische Eigenmeldungen, nicht zu verwechseln mit dem FIS. Es gibt keinen Lotsen: Die Piloten melden dort selbst ihre Position und Absichten.
-Die Liste nach Ländern steht unter <b>Frequenzen und Funkgeräte</b>. Die des Landes, in dem du bist, steht auch auf der Telefonseite, dem Kneeboard und in den von Ogma erstellten Missionen.
+Die Liste nach Ländern steht unter <b>Frequenzen und Funkgeräte</b> und im Hauptfenster unter den Frequenzen des Flugplatzes, mit den zivilen und militärischen Kontrollstellen und den Fluginformationsdiensten der ganzen Karte. Die des Landes, in dem du bist, steht auch auf dem Kneeboard und in den von Ogma erstellten Missionen.
 Ogma antwortet nie auf dieser Frequenz und transkribiert nicht, was dort gesagt wird.
 Um die anderen Piloten zu hören, braucht ihr SRS oder den in DCS integrierten Sprachchat, auf derselben Frequenz.
 Sie liegt im UHF-Band, das moderne Militärflugzeuge empfangen. Auf den Karten von 1944 liegt sie im VHF-Band.
@@ -2580,4 +2580,11 @@ Dieser Server
 Dein Server
 Dieses Spiel
 Dein Einzelspiel
+Eine Einstellung liegt außerhalb der Grenzen: Korrigiere das markierte Feld und versuche es erneut.
+Behoben: Die Schaltfläche zum Erstellen der Mission tat nichts, wenn zuvor das echte Wetter bei klarem Himmel übernommen wurde. Eine verborgene Einstellung außerhalb der Grenzen blockiert sie nicht mehr, eine sichtbare wird daneben gemeldet.
+Behoben: Bei fortlaufendem Verkehr zeigte DCS beim Start der Mission einen Skriptfehler und es erschien kein Flugzeug. Vor dieser Version erstellte Missionen müssen neu erstellt werden.
+Bereiche der ganzen Karte
+Meine Bereiche
+Behoben: Auf der militärischen Eigenmeldungsfrequenz antwortete Ogma, es sei kein Flugzeugträger sichtbar. Es hatte diese Frequenz dem Träger gegeben, weil sie in den Presets der Mission stand.
+Neu: „Bereiche der ganzen Karte“ unter den Frequenzen des Flugplatzes und auf dem Telefon: zivile und militärische Kontrollstellen, Fluginformation und Eigenmeldung jedes Landes mit ihren Frequenzen.
 Verbundene Spieler

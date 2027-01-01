@@ -2474,11 +2474,11 @@ Installer la mise à jour non vérifiée et relancer
 Mise à jour d'Ogma non vérifiée
 Ogma n'a pas pu vérifier ce fichier. Installe-le seulement si tu sais d'où il vient : clic droit sur l'icône.
 Auto-info militaire
-Une fréquence par pays, entre pilotes. Aucun contrôleur n'y répond.
+Les mêmes depuis n'importe quel aérodrome. Sur l'auto-info militaire, aucun contrôleur ne répond : elle sert entre pilotes.
 Cette fréquence est celle de l'auto-info militaire.
 %s est l'auto-info militaire, sans contrôleur : seuls les autres pilotes t'entendent
 Chaque pays a une fréquence d'auto-info militaire, à ne pas confondre avec le SIV. Il n'y a aucun contrôleur : les pilotes y annoncent eux-mêmes leur position et leurs intentions.
-La liste par pays est dans <b>Fréquences et radios</b>. Celle du pays où tu es figure aussi sur la page du téléphone, le kneeboard et les missions créées par Ogma.
+La liste par pays est dans <b>Fréquences et radios</b>, et sous les fréquences de l'aérodrome dans la fenêtre principale, avec les contrôles civils, militaires et les SIV de toute la carte. Celle du pays où tu es figure aussi sur le kneeboard et les missions créées par Ogma.
 Ogma ne répond jamais sur cette fréquence et ne transcrit pas ce qui s'y dit.
 Pour entendre les autres pilotes, il vous faut SRS ou la voix intégrée de DCS, sur la même fréquence.
 Elle est en UHF, que les avions militaires modernes reçoivent. Sur les cartes de 1944, elle est en VHF.
@@ -2580,4 +2580,11 @@ Ce serveur
 Ton serveur
 Cette partie
 Ta partie solo
+Un réglage est hors limites : corrige le champ signalé, puis recommence.
+Corrigé : « Créer la mission » ne faisait rien après « Mettre la météo réelle du moment » par ciel clair. Un réglage caché hors limites ne bloque plus le bouton, et un réglage visible est signalé à côté.
+Corrigé : avec « Trafic continu », DCS affichait une erreur de script au lancement de la mission et aucun avion n'apparaissait. Il faut recréer les missions faites avant cette version.
+Zones de toute la carte
+Mes zones
+Corrigé : sur l'auto-info militaire, Ogma répondait « aucun porte-avions visible ». Il avait donné cette fréquence au porte-avions, parce qu'elle était dans les presets de la mission.
+Nouveau : « Zones de toute la carte », sous les fréquences de l'aérodrome et sur le téléphone : contrôles civils et militaires, SIV et auto-info de chaque pays, avec leurs fréquences.
 Joueurs reliés

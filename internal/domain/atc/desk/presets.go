@@ -155,7 +155,7 @@ func (e *Freqs) freeChannels(pre [][]float64) []freeChannel {
 	var l []freeChannel
 	for _, r := range pre {
 		for _, x := range r {
-			if !stationFreq(x) || station.Near(e.Presets.Busy, x, config.Radio.Apart) || slices.ContainsFunc(l, func(v freeChannel) bool { return station.On([]float64{v.f}, x) }) {
+			if !stationFreq(x) || geo.RouteFreq(e.F.Map, x) || station.Near(e.Presets.Busy, x, config.Radio.Apart) || slices.ContainsFunc(l, func(v freeChannel) bool { return station.On([]float64{v.f}, x) }) {
 				continue
 			}
 			if d := e.towerUsing(x); d > config.Radio.NearTower {

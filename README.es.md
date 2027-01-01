@@ -10,7 +10,7 @@ La ventana y la guía están en español, inglés, francés, alemán y chino.
 
 ### [⬇ Descargar Ogma.exe](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
 
-Versión 0.50.0 · Windows 10 u 11, 64 bits · [Novedades (en inglés)](CHANGELOG.md)
+Versión 0.50.1 · Windows 10 u 11, 64 bits · [Novedades (en inglés)](CHANGELOG.md)
 
 ![La ventana de Ogma: radios del avión, mapa, conversación con Batumi Ground y menús](docs/images/window.es.png)
 
@@ -34,6 +34,7 @@ Versión 0.50.0 · Windows 10 u 11, 64 bits · [Novedades (en inglés)](CHANGELO
 - Cambio de zona anunciado antes de salir, con la siguiente estación y su frecuencia.
 - Servicio de información de vuelo (FIS): sin órdenes, otro avión solo se anuncia si te estorba o cuando lo pides.
 - Frecuencia de autoinformación militar por país, entre pilotos, sin controlador.
+- Lista de las frecuencias de todo el mapa: controles civiles y militares, información de vuelo y autoinformación de cada país.
 - Editor de zonas en un mapa: nombre, frecuencias, altitudes y tipo civil, militar, información de vuelo o prohibida.
 - Slots de salida y llegada cuando varios jugadores usan el mismo aeródromo.
 - Multitripulación: los jugadores del mismo avión forman un solo vuelo y cada uno puede hablar con el ATC. En los modos Compartido y Entre amigos.

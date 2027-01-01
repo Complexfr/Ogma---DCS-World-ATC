@@ -2474,11 +2474,11 @@ Instalar la actualización no verificada y reiniciar
 Actualización de Ogma no verificada
 Ogma no ha podido verificar este archivo. Instálalo solo si sabes de dónde viene: clic derecho en el icono.
 Autoinformación militar
-Una frecuencia por país, entre pilotos. Ningún controlador responde en ella.
+Las mismas desde cualquier aeródromo. En la autoinformación militar no responde ningún controlador: es solo entre pilotos.
 Esta frecuencia es la de autoinformación militar.
 %s es la autoinformación militar, sin controlador: solo te oyen los demás pilotos
 Cada país tiene una frecuencia de autoinformación militar, que no debe confundirse con el FIS. No hay controlador: los propios pilotos anuncian su posición y sus intenciones.
-La lista por países está en <b>Frecuencias y radios</b>. La del país en el que estás aparece también en la página del teléfono, el kneeboard y las misiones creadas por Ogma.
+La lista por países está en <b>Frecuencias y radios</b> y debajo de las frecuencias del aeródromo en la ventana principal, con los controles civiles y militares y los servicios de información de vuelo de todo el mapa. La del país donde estás figura también en el kneeboard y en las misiones creadas por Ogma.
 Ogma nunca responde en esta frecuencia ni transcribe lo que se dice en ella.
 Para oír a los demás pilotos, necesitáis SRS o la voz integrada de DCS, en la misma frecuencia.
 Está en UHF, que los aviones militares modernos reciben. En los mapas de 1944, está en VHF.
@@ -2580,4 +2580,11 @@ Este servidor
 Tu servidor
 Esta partida
 Tu partida en solitario
+Un ajuste está fuera de los límites: corrige el campo señalado e inténtalo de nuevo.
+Corregido: el botón para crear la misión no hacía nada tras poner la meteorología real con cielo despejado. Un ajuste oculto fuera de los límites ya no lo bloquea, y uno visible se indica al lado.
+Corregido: con el tráfico continuo, DCS mostraba un error de script al iniciar la misión y no aparecía ningún avión. Hay que volver a crear las misiones hechas antes de esta versión.
+Zonas de todo el mapa
+Mis zonas
+Corregido: en la autoinformación militar, Ogma respondía que no había ningún portaaviones visible. Había dado esa frecuencia al portaaviones porque estaba en los presets de la misión.
+Nuevo: «Zonas de todo el mapa», debajo de las frecuencias del aeródromo y en el teléfono: controles civiles y militares, información de vuelo y autoinformación de cada país, con sus frecuencias.
 Jugadores conectados

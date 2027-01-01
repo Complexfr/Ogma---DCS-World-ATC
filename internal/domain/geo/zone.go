@@ -150,6 +150,15 @@ func (z *Zone) VfrCode(altFt float64) string {
 	return string(b)
 }
 
+// RouteFreq tells whether a frequency already has a use all over a map: an en-route control, a flight
+// information service, a self-announce or a zone of the player. Nobody else may be put on it.
+func RouteFreq(m string, mhz float64) bool {
+	on := func(l []float64) bool { return station.Near(l, mhz, config.Radio.Apart) }
+	return slices.ContainsFunc(Zones, func(z *Zone) bool {
+		return z.Map == m && (on(z.FreqC) || on(z.FreqM) || on(z.FreqI) || on(z.FreqA))
+	}) || slices.ContainsFunc(Sectors(), func(s *Sector) bool { return s.Map == m && on(s.Freqs) })
+}
+
 // SelfAnnounce gives the country of a map whose military self-announce frequency is one of
 // these, nil if there is none.
 func SelfAnnounce(m string, tuned []float64) *Zone {

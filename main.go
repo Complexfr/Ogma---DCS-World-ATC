@@ -10,7 +10,7 @@ import (
 	"ogma/internal/app"
 )
 
-const version = "0.50.0"
+const version = "0.50.1"
 
 //go:embed CHANGELOG.fr.md
 var changelog string
