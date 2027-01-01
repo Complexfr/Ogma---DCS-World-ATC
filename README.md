@@ -10,7 +10,7 @@ The window and the guide are available in English, French, German, Spanish and C
 
 ### [⬇ Download Ogma.exe](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
 
-Version 0.49.0 · Windows 10 or 11, 64-bit · [Changelog](CHANGELOG.md)
+Version 0.49.1 · Windows 10 or 11, 64-bit · [Changelog](CHANGELOG.md)
 
 ![The Ogma window: aircraft radios, map, exchanges with Batumi Ground and menus](docs/images/window.en.png)
 
@@ -27,7 +27,7 @@ Version 0.49.0 · Windows 10 or 11, 64-bit · [Changelog](CHANGELOG.md)
 - Recognises the mission's map, even when an airfield exists on two maps (Syria and Sinai, Normandy and The Channel).
 - Runway chosen from the wind, ATIS, mission weather, flight plan.
 - Separation from the aircraft the server lets you see. If it hides them, Ogma guides you as if you were alone.
-- An indicator says what ATC sees on a multiplayer server: every aircraft, only you, you and your friends, or nobody.
+- An indicator says what ATC sees on a multiplayer server: every aircraft, only you, you and your friends, or nobody. One colour and one verdict for each case.
 - Frequencies read from the cockpit: each position only hears its own. Frequency and transponder code changes along the way.
 - Civil and military control depending on the theatre. Military controllers can give you one of your preset channels (“push channel 5”).
 - Change of zone announced before you leave it, with the next station and its frequency.

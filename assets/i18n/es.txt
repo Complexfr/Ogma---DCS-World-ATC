@@ -2514,11 +2514,25 @@ Os separa entre vosotros: %s. Puede haber otros aviones volando sin que los vea.
 El ATC solo te ve a ti
 Puede haber otros aviones volando sin que los vea. Ningún amigo envía todavía su posición.
 Puede haber otros aviones volando sin que los vea. En el modo Entre amigos, también vería a tus amigos.
-En un servidor multijugador, Ogma muestra en la parte superior de su ventana lo que el ATC ve realmente. La misma línea está en la ventana de Ogma en el juego y en la página del teléfono.
-<b>El ATC ve todos los aviones</b> (verde): te separa de todo el tráfico.
-<b>El ATC solo te ve a ti y a tus amigos</b> (naranja): con el mismo código en el modo Entre amigos, vuestros Ogma intercambian las posiciones y el ATC os separa entre vosotros. Se muestran los nombres. Los demás aviones siguen invisibles.
-<b>El ATC solo te ve a ti</b> (naranja): te guía, pero puede haber otros aviones volando sin que te avise.
-<b>El ATC no ve ningún avión</b> (rojo): responde según lo que anuncias y no separa a nadie.
+En un servidor multijugador, Ogma muestra en la parte superior de su ventana lo que el ATC ve realmente. Cada caso tiene su color, su dibujo y su veredicto, y tres casillas muestran a quién ve: a ti, a tus amigos, a los demás aviones. El veredicto también está en la ventana de Ogma en el juego y en la página del teléfono.
+🟢 <b>Separación total</b>: El ATC ve todos los aviones (verde): te separa de todo el tráfico.
+🔵 <b>Separación entre amigos</b>: El ATC solo te ve a ti y a tus amigos (azul): con el mismo código en el modo Entre amigos, vuestros Ogma intercambian las posiciones y el ATC os separa entre vosotros. Se muestran los nombres. Los demás aviones siguen invisibles.
+🟠 <b>Guía sin separación</b>: El ATC solo te ve a ti (naranja): te guía, pero puede haber otros aviones volando sin que te avise.
+🔴 <b>Ninguna posición</b>: El ATC no ve ningún avión (rojo): responde según lo que anuncias y no separa a nadie.
 Debajo, <b>✓</b> y <b>✗</b> muestran lo que permite el dueño del servidor, según el propio DCS:
 Mejorado: el indicador del servidor dice claramente lo que ve el ATC: todos los aviones, solo a ti, a ti y a tus amigos, o a nadie. Así sabes si puede separarte de los demás. También está en la ventana del juego y en el teléfono.
 %s (FIS)
+🟣 <b>Eres invisible</b>: El ATC ve los demás aviones, pero no a ti (violeta). Responde según lo que anuncias y no puede separarte de ellos.
+Mejorado: el indicador del servidor tiene un color, un dibujo y un veredicto distintos para cada caso. Tres casillas muestran a quién ve el ATC: a ti, a tus amigos, a los demás aviones.
+Separación total
+Separación entre amigos
+Guía sin separación
+Eres invisible
+Ninguna posición
+Separación entre jugadores conectados
+Tus amigos
+Lo que ve el ATC
+Este servidor
+Tu servidor
+Esta partida
+Tu partida en solitario

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -73,6 +74,10 @@ func TestSight(t *testing.T) {
 		}
 		if l := strings.Join(a.Panel.PanelBody(time.Now()), "|"); !strings.Contains(l, a.SubTr(title)) {
 			t.Error("not in the window of the game:", l)
+		}
+		colour := map[string]string{"all": "g", "friends": "b", "own": "a", "others": "v", "none": "r"}[level]
+		if l := a.Panel.PanelBody(time.Now()); !slices.Contains(l, colour+a.SubTr(s.Brief)) {
+			t.Errorf("no %s line %q in the window of the game: %q", colour, s.Brief, l)
 		}
 	}
 	set(&yes, &yes)

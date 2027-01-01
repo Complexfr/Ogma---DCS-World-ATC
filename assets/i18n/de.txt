@@ -2514,11 +2514,25 @@ Sie trennt euch voneinander: %s. Andere Flugzeuge können fliegen, ohne dass sie
 Die Flugsicherung sieht nur dich
 Andere Flugzeuge können fliegen, ohne dass sie sie sieht. Noch sendet kein Freund seine Position.
 Andere Flugzeuge können fliegen, ohne dass sie sie sieht. Im Modus Unter Freunden würde sie auch deine Freunde sehen.
-Auf einem Mehrspielerserver zeigt Ogma oben im Fenster, was die Flugsicherung wirklich sieht. Dieselbe Zeile steht im Ogma-Fenster im Spiel und auf der Telefonseite.
-<b>Die Flugsicherung sieht alle Flugzeuge</b> (grün): Sie trennt dich von allem Verkehr.
-<b>Die Flugsicherung sieht nur dich und deine Freunde</b> (orange): Mit demselben Code im Modus Unter Freunden tauschen eure Ogmas eure Positionen aus, und die Flugsicherung trennt euch voneinander. Die Namen werden angezeigt. Die anderen Flugzeuge bleiben unsichtbar.
-<b>Die Flugsicherung sieht nur dich</b> (orange): Sie führt dich, aber andere Flugzeuge können fliegen, ohne dass sie dich warnt.
-<b>Die Flugsicherung sieht kein Flugzeug</b> (rot): Sie antwortet nach deinen Meldungen und trennt niemanden.
+Auf einem Mehrspielerserver zeigt Ogma oben im Fenster, was die Flugsicherung wirklich sieht. Jeder Fall hat seine eigene Farbe, sein Symbol und sein Urteil, und drei Felder zeigen, wer gesehen wird: du, deine Freunde, die anderen Flugzeuge. Das Urteil steht auch im Ogma-Fenster im Spiel und auf der Telefonseite.
+🟢 <b>Volle Staffelung</b>: Die Flugsicherung sieht alle Flugzeuge (grün): Sie trennt dich von allem Verkehr.
+🔵 <b>Staffelung unter Freunden</b>: Die Flugsicherung sieht nur dich und deine Freunde (blau): Mit demselben Code im Modus Unter Freunden tauschen eure Ogmas eure Positionen aus, und die Flugsicherung trennt euch voneinander. Die Namen werden angezeigt. Die anderen Flugzeuge bleiben unsichtbar.
+🟠 <b>Führung ohne Staffelung</b>: Die Flugsicherung sieht nur dich (orange): Sie führt dich, aber andere Flugzeuge können fliegen, ohne dass sie dich warnt.
+🔴 <b>Keine Positionen</b>: Die Flugsicherung sieht kein Flugzeug (rot): Sie antwortet nach deinen Meldungen und trennt niemanden.
 Darunter zeigen <b>✓</b> und <b>✗</b>, was der Betreiber des Servers erlaubt, laut DCS selbst:
 Verbessert: Die Serveranzeige sagt klar, was die Flugsicherung sieht: alle Flugzeuge, nur dich, dich und deine Freunde oder niemanden. So weißt du, ob sie dich von den anderen trennen kann. Sie steht auch im Fenster im Spiel und auf dem Telefon.
 %s (FIS)
+🟣 <b>Du bist unsichtbar</b>: Die Flugsicherung sieht die anderen Flugzeuge, aber nicht dich (violett). Sie antwortet nach deinen Meldungen und kann dich nicht von ihnen trennen.
+Verbessert: Die Serveranzeige hat für jeden Fall eine eigene Farbe, ein eigenes Symbol und ein eigenes Urteil. Drei Felder zeigen, wen die Flugsicherung sieht: dich, deine Freunde, die anderen Flugzeuge.
+Volle Staffelung
+Staffelung unter Freunden
+Führung ohne Staffelung
+Du bist unsichtbar
+Keine Positionen
+Staffelung unter verbundenen Spielern
+Deine Freunde
+Was die Flugsicherung sieht
+Dieser Server
+Dein Server
+Dieses Spiel
+Dein Einzelspiel
