@@ -14,6 +14,10 @@ type request struct {
 	ground, air bool           // both false without radar contact
 }
 
+// replaces: the requests that give up a circling approach.
+var replaces = map[string]bool{"ifr": true, "vectors": true, "navapp": true, "rodeo": true, "deckland": true, "lowcircuit": true, "sfo": true, "overhead": true, "circuits": true,
+	"inbound": true, "mayday": true, "pan": true, "divert": true, "abortapp": true, "cancelifr": true, "emdescent": true}
+
 // actions gives the answer to each request. Without an entry ("affirm", "negative",
 // "ack"...), the message is an acknowledgement: normal radio silence.
 var actions = map[string]func(*Engine, *request){
@@ -144,6 +148,9 @@ func (e *Engine) act(p *model.Pilot, q nlu.Parsed) {
 	}
 	if e.procs(p, r.q, o) {
 		return
+	}
+	if replaces[r.q.Intent] && (r.q.Intent != "ifr" || r.q.Request) {
+		r.p.CircleTo = "" // another approach, or an emergency: no circling any more
 	}
 	if do := actions[r.q.Intent]; do != nil {
 		do(e, r)

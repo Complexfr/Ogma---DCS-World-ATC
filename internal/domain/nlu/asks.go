@@ -56,10 +56,23 @@ func init() { rules = append(rules, askRules...) }
 // reReal: words that never belong to an exercise.
 var reReal = phrase.RegexpMust(`\bmayday\b|\bpan pan\b|\bdeclar\w+ (an )?emergency\b|\breal emergency\b|\b(not|no) (a )?(exercise|simulat\w+|drill)\b`)
 
+// reOver: the end of an exercise, not a request for another one.
+var reOver = phrase.RegexpMust(`\b(exercise|practice|simulat\w+|drill|engine (failure|out))\b.*\b(complete|completed|finished|terminated|over)\b|\bend of (the )?(exercise|practice|simulation|drill)\b`)
+
 // realOnly drops the exercises when the pilot says that the emergency is real.
 func realOnly(score map[string]float64, n string) {
 	if reReal.MatchString(n) {
 		delete(score, "sfo")
 		delete(score, "efato")
+	}
+	if reOver.MatchString(n) { // the pilot ends the exercise
+		delete(score, "sfo")
+		delete(score, "efato")
+	}
+	if score["mayday"] > 0 {
+		delete(score, "emdescent") // the descent is part of the emergency
+	}
+	if score["wind"] > 0 {
+		delete(score, "speed") // "request wind speed"
 	}
 }

@@ -20,18 +20,22 @@ var (
 
 func number(s string) int { n, _ := strconv.Atoi(s); return n }
 
-// ownHeading approves the heading a pilot asks for, if the terrain allows it.
+// ownHeading approves the heading a pilot asks for: the terrain is theirs to avoid, and ATC says it.
 func (e *Engine) ownHeading(r *request) {
 	if e.grounded(r) {
 		return
 	}
 	m := reHeading.FindStringSubmatch(r.q.Norm)
-	if m == nil {
+	if m == nil || number(m[1]) > 360 {
 		e.Say(r.p, "", "", "say requested heading")
 		return
 	}
+	h := number(m[1])
+	if h == 0 {
+		h = 360
+	}
 	r.p.Vector = false
-	e.Say(r.p, "", "", "heading %03d approved, own terrain separation%s", number(m[1])%360, e.TrafficTail(r.p))
+	e.Say(r.p, "", "", "heading %03d approved, own terrain separation%s", h, e.TrafficTail(r.p))
 }
 
 // deviate lets a pilot go around the weather.
