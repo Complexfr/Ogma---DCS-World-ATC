@@ -9,6 +9,7 @@ import (
 
 	"ogma/assets"
 	"ogma/internal/app/core"
+	"ogma/internal/config"
 	"ogma/internal/domain/atc"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
@@ -45,7 +46,7 @@ func TestLearnRephrase(t *testing.T) {
 		p := downwindPilot(e)
 		out = nil
 		q := e.Hear(p, bad)
-		if i == 0 && q.Score >= nlu.SureScore {
+		if i == 0 && q.Score >= config.Hearing.Sure {
 			t.Fatal("already understood")
 		}
 		if want != "" && !strings.Contains(strings.Join(out, "\n"), want) {
@@ -57,7 +58,7 @@ func TestLearnRephrase(t *testing.T) {
 			e.Hear(p, "affirm")
 		}
 	}
-	if q := e.Hear(downwindPilot(e), bad); !q.Learned || q.Intent != "downwind" || q.Score < nlu.SureScore {
+	if q := e.Hear(downwindPilot(e), bad); !q.Learned || q.Intent != "downwind" || q.Score < config.Hearing.Sure {
 		t.Fatalf("not learned: %+v", q)
 	}
 	// File read back at the next startup.
@@ -145,7 +146,7 @@ func TestCommonPhrases(t *testing.T) {
 		if strings.Contains(k, "|") {
 			continue
 		}
-		if q := nlu.ParseText(k, "", nil, geo.Batumi); q.Score >= nlu.SureScore && q.Intent != in {
+		if q := nlu.ParseText(k, "", nil, geo.Batumi); q.Score >= config.Hearing.Sure && q.Intent != in {
 			t.Errorf("%q => %s: already understood as %s", k, in, q.Intent)
 		}
 		if q := nlu.Parse("Colt 1-1, "+k, "Colt 1-1", nil, geo.Batumi); q.Intent != in {

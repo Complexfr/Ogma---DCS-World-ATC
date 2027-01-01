@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"ogma/internal/app/core"
+	"ogma/internal/config"
+	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/analysis"
 	"ogma/internal/domain/atc/carrier"
 	"ogma/internal/domain/atc/model"
@@ -29,7 +31,7 @@ func (a *Logbooks) logEntry(kind, field string, score float64, text string) {
 	now := time.Now()
 	before := a.Lb.State(analysis.Qualifs[i], now).Got != nil
 	score = math.Round(math.Max(0, math.Min(10, score))*10) / 10
-	a.Lb.Add(analysis.LogEntry{At: now, Kind: kind, Plane: traffic.PlaneName(a.Plane), Field: field, Score: score, Text: text})
+	a.Lb.Add(analysis.LogEntry{At: now, Kind: kind, Plane: aircraft.Of(a.Plane).Name, Field: field, Score: score, Text: text})
 	s := a.Lb.State(analysis.Qualifs[i], now)
 	a.Session.Note("vol", fmt.Sprintf("Carnet · %s · %s sur 10", analysis.Qualifs[i].Title, phrase.DecimalComma(score)), nil)
 	if s.Got != nil && !before {
@@ -84,7 +86,7 @@ func (a *Logbooks) LogLanding(field string, vs, axis float64) {
 	score := (g.Radio() + touch) / 2
 	text = fmt.Sprintf("Radio %s · toucher %s · %d ft/min · %d m de l'axe", phrase.DecimalComma(g.Radio()), phrase.DecimalComma(touch), int(math.Round(math.Abs(vs)/50)*50), int(math.Abs(axis)))
 	if !g.Clear {
-		score = math.Min(score-3, analysis.LbPass-1)
+		score = math.Min(score-3, config.Logbook.Pass-1)
 		text += " · sans autorisation d'atterrir"
 	}
 	a.logEntry(kind, field, score, text)
@@ -120,7 +122,7 @@ func (a *Logbooks) LogTrap(x carrier.Trap) {
 func (a *Logbooks) LogTanker(o *traffic.Track, now time.Time) {
 	g := &a.Leg
 	near := func(t *traffic.Track) bool {
-		if t.Ground || t.GS < 100 || !model.ReTanker.MatchString(t.Type) {
+		if t.Ground || t.GS < 100 || !aircraft.Of(t.Type).Tanker {
 			return false
 		}
 		d, c := carrier.Astern(t, o.Pos, t.Trk)
@@ -129,7 +131,7 @@ func (a *Logbooks) LogTanker(o *traffic.Track, now time.Time) {
 	}
 	if !o.Ground && o.GS > 100 {
 		for _, t := range a.E.Tr.Others {
-			if !near(t) || g.Tank != "" && g.Tank != t.ID && now.Sub(g.TankAt) < analysis.TankGone {
+			if !near(t) || g.Tank != "" && g.Tank != t.ID && now.Sub(g.TankAt) < config.Tanker.PassGap {
 				continue
 			}
 			if g.Tank != t.ID {
@@ -145,12 +147,12 @@ func (a *Logbooks) LogTanker(o *traffic.Track, now time.Time) {
 			return
 		}
 	}
-	if g.Tank == "" || now.Sub(g.TankAt) < analysis.TankGone {
+	if g.Tank == "" || now.Sub(g.TankAt) < config.Tanker.PassGap {
 		return
 	}
 	held, drift, id := g.Held, g.Drift, g.Tank
 	g.Tank, g.Held, g.Drift = "", 0, 0
-	if held < analysis.TankHold {
+	if held < config.Tanker.Hold {
 		return
 	}
 	name := "Ravitailleur"
@@ -158,6 +160,6 @@ func (a *Logbooks) LogTanker(o *traffic.Track, now time.Time) {
 		name = t.Type
 	}
 	// 7 for one minute, 10 from four upwards; less if the speed wanders.
-	score := 7 + math.Min(3, (held-analysis.TankHold)/60) - math.Max(0, drift/held-3)
+	score := 7 + math.Min(3, (held-config.Tanker.Hold)/60) - math.Max(0, drift/held-3)
 	a.logEntry(analysis.LbTanker, name, score, fmt.Sprintf("Position tenue %d s · écart de vitesse moyen %s kt", int(held), phrase.DecimalComma(drift/held)))
 }

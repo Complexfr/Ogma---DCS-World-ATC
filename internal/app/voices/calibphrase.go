@@ -3,6 +3,7 @@ package voices
 import (
 	"strings"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/atc"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/nlu"
@@ -27,5 +28,5 @@ func (p CalibPhrase) Check(heard, call string, f *geo.Airfield) bool {
 	x := e.Pilot("own", call)
 	x.Phase = p.Phase
 	q := nlu.Parse(heard, call, e.Prior(x), f)
-	return q.Score >= 0.55 && q.Intent == p.Intent
+	return q.Score >= config.Hearing.Heard && q.Intent == p.Intent
 }

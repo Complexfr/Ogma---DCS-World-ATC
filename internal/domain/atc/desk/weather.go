@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/phrase"
@@ -16,11 +17,9 @@ func MinKnown(a, b float64) float64 {
 	return min(a, b)
 }
 
-const ftM = 0.3048
-
 // visibility at the airfield, in metres; 0 if unknown.
 func (e *Met) visibility() float64 {
-	if w := &e.Wx; w.FogM > 0 && w.FogTop > e.F.ElevFt*ftM {
+	if w := &e.Wx; w.FogM > 0 && w.FogTop > e.F.ElevFt*geo.Ft {
 		return MinKnown(w.VisM, w.FogM)
 	}
 	return e.Wx.VisM
@@ -28,7 +27,7 @@ func (e *Met) visibility() float64 {
 
 // skyFt is the height of the layer above the airfield, in feet.
 func (e *Met) skyFt() int {
-	h := e.Wx.BaseM/ftM - e.F.ElevFt
+	h := e.Wx.BaseM/geo.Ft - e.F.ElevFt
 	if h < 10000 {
 		return max(phrase.Round(h, 100), 100)
 	}
@@ -52,7 +51,7 @@ func (e *Met) below(vis float64, ceil int) bool {
 
 // Imc: conditions below the visual flight minimums in a control zone (5 km
 // visibility, 1500-foot ceiling).
-func (e *Met) Imc() bool { return e.below(5000, 1500) }
+func (e *Met) Imc() bool { return e.below(config.Weather.VfrVisibility, config.Weather.VfrCeiling) }
 
 func (e *Met) visText() string {
 	v := e.visibility()
@@ -93,14 +92,14 @@ func (e *Met) skyText() string {
 func (e *Met) WxText() string {
 	w := &e.Wx
 	l := []string{e.visText()}
-	if v := e.visibility(); w.FogM > 0 && w.FogTop > e.F.ElevFt*ftM && v < 5000 {
+	if v := e.visibility(); w.FogM > 0 && w.FogTop > e.F.ElevFt*geo.Ft && v < 5000 {
 		l = append(l, map[bool]string{true: "fog", false: "mist"}[v < 1000])
 	} else if w.Dust {
 		l = append(l, "dust")
 	}
 	l = append(l, []string{"", "rain", "thunderstorm", "snow", "snowstorm"}[min(max(w.Precip, 0), 4)], e.skyText())
 	if w.Temp != nil {
-		t := int(math.Round(*w.Temp - 0.0065*e.F.ElevFt*ftM))
+		t := int(math.Round(*w.Temp - 0.0065*e.F.ElevFt*geo.Ft))
 		if t < 0 {
 			l = append(l, fmt.Sprintf("temperature minus %d", -t))
 		} else {
@@ -146,7 +145,7 @@ func (e *Met) VfrNotice(p *model.Pilot, arriving bool) {
 		s += e.skyText() + ", "
 	}
 	switch {
-	case !e.below(1500, 600):
+	case !e.below(config.Weather.SpecialVisibility, config.Weather.SpecialCeiling):
 		s += "special V F R approved, remain clear of cloud, "
 	case arriving:
 		s += "recommend instrument approach, "
@@ -160,14 +159,14 @@ func (e *Met) VfrNotice(p *model.Pilot, arriving bool) {
 // for Case II, otherwise Case III, as at night.
 func (e *Met) BoatCase() int {
 	_, layer := e.ceiling()
-	ft, v := e.Wx.BaseM/ftM, e.Wx.VisM // the boat is at sea level
+	ft, v := e.Wx.BaseM/geo.Ft, e.Wx.VisM // the boat is at sea level
 	if e.Wx.FogM > 0 {
 		v = MinKnown(v, e.Wx.FogM)
 	}
 	switch {
-	case e.Night(), v > 0 && v < 5*geo.Nm, layer && ft < 1000:
+	case e.Night(), v > 0 && v < config.Weather.Case3Visibility, layer && ft < config.Weather.Case3Ceiling:
 		return 3
-	case layer && ft < 3000:
+	case layer && ft < config.Weather.Case1Ceiling:
 		return 2
 	}
 	return 1

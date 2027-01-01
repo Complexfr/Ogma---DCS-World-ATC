@@ -27,7 +27,7 @@ func TestReportEcho(t *testing.T) {
 	for _, s := range []string{"One zero one three will report to operation complete, code one one.", "QNH 1013, report operation complete, Colt 1-1", "own separation, QNH 1013, operations complete, Colt 1-1"} {
 		r.Now = r.Now.Add(8 * time.Second)
 		r.Hear(s)
-		if r.Last != "" || r.P.Rule != "T" {
+		if r.Last != "" || r.P.Rule != station.Tactical {
 			t.Errorf("%q : %q", s, r.Last)
 		}
 	}
@@ -103,7 +103,7 @@ func TestTransition(t *testing.T) {
 			}
 			continue
 		}
-		if geo.ZoneOf[f].TA == 0 && float64(ta) < f.ElevFt+3000 || ta > 18000 || tl*100 < ta || tl%5 != 0 {
+		if geo.ZoneOf[f].TransitionAltitude == 0 && float64(ta) < f.ElevFt+3000 || ta > 18000 || tl*100 < ta || tl%5 != 0 {
 			t.Error(f.Map, f.Name, ta, tl)
 		}
 	}

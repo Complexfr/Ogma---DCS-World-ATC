@@ -7,6 +7,8 @@ import (
 	"strings"
 	"time"
 
+	"ogma/internal/config"
+	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/french"
@@ -64,7 +66,7 @@ func (e *Banter) Chatter(idle bool, skip func(*traffic.Track) bool) (out []*mode
 		e.chat = map[string]*model.ChatState{}
 	}
 	for id, c := range e.chat {
-		if now.Sub(c.At) > 5*time.Minute && e.Tr.Others[id] == nil {
+		if now.Sub(c.At) > config.Ambiance.ForgetAircraft && e.Tr.Others[id] == nil {
 			delete(e.chat, id)
 		}
 	}
@@ -81,7 +83,7 @@ func (e *Banter) Chatter(idle bool, skip func(*traffic.Track) bool) (out []*mode
 		return
 	}
 	for _, t := range e.Others(p) {
-		if model.Helo(t.Type) || e.SideOf(t) == "hostile" || skip != nil && skip(t) || t.Pos.Sub(e.F.Center()).Len() > 30*geo.Nm {
+		if aircraft.Of(t.Type).Helicopter || e.SideOf(t) == "hostile" || skip != nil && skip(t) || t.Pos.Sub(e.F.Center()).Len() > config.Ambiance.Around {
 			continue
 		}
 		c := e.chat[t.ID]
@@ -153,7 +155,7 @@ func (e *Banter) runwayBlocked(p *model.Pilot, t *traffic.Track, dep string) str
 		l = append(l, o)
 	}
 	for _, x := range l {
-		if leg, d := x.Leg(e.F, dep); x.ID != t.ID && leg == "final" && d < 3*geo.Nm {
+		if leg, d := x.Leg(e.F, dep); x.ID != t.ID && leg == "final" && d < config.Ambiance.ShortFinal {
 			return "traffic on final"
 		}
 	}
@@ -185,7 +187,7 @@ func (e *Banter) chatStage(t *traffic.Track, c *model.ChatState) string {
 		return stage
 	}
 	if r := e.legRwy(t, "final"); r != "" && t.VS < 300 && t.GS < 260 {
-		if _, d := t.Leg(e.F, r); d < 5*geo.Nm && d > 0.7*geo.Nm {
+		if _, d := t.Leg(e.F, r); d < config.Ambiance.FinalCall && d > config.Ambiance.FinalCallEnd {
 			return "final"
 		}
 	}
@@ -203,7 +205,7 @@ func (e *Banter) parked(t *traffic.Track, c *model.ChatState) {
 	} else if c.Still.IsZero() {
 		c.Still = e.Now()
 	}
-	if stageIn(c, "clear", "out") && !c.Still.IsZero() && e.Now().Sub(c.Still) > 3*time.Minute {
+	if stageIn(c, "clear", "out") && !c.Still.IsZero() && e.Now().Sub(c.Still) > config.Ambiance.ParkedAfter {
 		c.Stage, c.Parked, c.Rwy = "", t.Pos, ""
 	}
 }
@@ -261,13 +263,13 @@ func (e *Banter) cruiseStage(t *traffic.Track, c *model.ChatState, agl float64) 
 	in := e.F.Center().Sub(t.Pos)
 	dist, home := in.Len(), math.Abs(geo.AngDiff(t.Trk, in.Hdg()))
 	switch {
-	case stageIn(c, "inbound") && dist < 10*geo.Nm && home < 60:
+	case stageIn(c, "inbound") && dist < config.Ambiance.ToTower && home < 60:
 		return "tower"
-	case stageIn(c, "away", "around") && dist < 7*geo.Nm && slowAndLow(t, agl) && e.legRwy(t, "downwind") != "":
+	case stageIn(c, "away", "around") && dist < config.Ambiance.PatternWithin && slowAndLow(t, agl) && e.legRwy(t, "downwind") != "":
 		return "pattern"
-	case stageIn(c, "away") && dist > 18*geo.Nm && home > 90:
+	case stageIn(c, "away") && dist > config.Ambiance.LeaveArea && home > 90:
 		return "out"
-	case dist > 10*geo.Nm && dist < 28*geo.Nm && home < 30 && comingDown(t, c, agl):
+	case dist > config.Ambiance.ArrivalFrom && dist < config.Ambiance.ArrivalTo && home < 30 && comingDown(t, c, agl):
 		return "inbound"
 	}
 	return ""
@@ -287,17 +289,15 @@ func comingDown(t *traffic.Track, c *model.ChatState, agl float64) bool {
 
 // ---- Application side ----------------------------------------------------
 
-const talkLife = 40 * time.Second // beyond this, the exchange no longer makes sense
-
 // Talks queues the new exchanges and removes the old ones.
 func Talks(l, more []*model.Talk, now time.Time) []*model.Talk {
 	return slices.DeleteFunc(append(l, more...), func(k *model.Talk) bool {
-		return !k.Busy && (len(k.Lines) == 0 || now.Sub(k.At) > talkLife)
+		return !k.Busy && (len(k.Lines) == 0 || now.Sub(k.At) > config.Ambiance.TalkLife)
 	})
 }
 
 // InTalk says whether the player has just been talking with this position.
 func (e *Banter) InTalk(svc string, now time.Time) bool {
 	p := e.Pilots["own"]
-	return p != nil && (p.Svc == svc || p.Svc == "" && svc == station.Tower) && (now.Sub(p.LastAt) < 6*time.Second || now.Sub(p.TalkAt) < 6*time.Second)
+	return p != nil && (p.Svc == svc || p.Svc == "" && svc == station.Tower) && (now.Sub(p.LastAt) < config.Ambiance.PlayerTalking || now.Sub(p.TalkAt) < config.Ambiance.PlayerTalking)
 }

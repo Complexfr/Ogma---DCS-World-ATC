@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"math"
 	"strings"
-	"time"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/flightdata"
 	"ogma/internal/domain/atc/model"
@@ -43,8 +43,8 @@ func (e *Regimes) Regime(p *model.Pilot, q nlu.Parsed) {
 		e.departRegime(p, q, reg, rule)
 		return
 	}
-	if o != nil && rule == "V" && o.AltFt > float64(z.VFRMax)+300 {
-		e.Say(p, "", "", "unable V F R above %s, descend or request I F R", e.Lvl(z.VFRMax))
+	if o != nil && rule == station.Visual && o.AltFt > float64(z.VfrMax)+300 {
+		e.Say(p, "", "", "unable V F R above %s, descend or request I F R", e.Lvl(z.VfrMax))
 		return
 	}
 	if p.Svc != "" && p.Svc != station.OfRegime(reg) {
@@ -73,10 +73,10 @@ func wantedRegime(p *model.Pilot, q nlu.Parsed) (reg, rule string) {
 		reg = usualRegime(p)
 	}
 	if rule == "" {
-		if rule = p.Rule; rule == "" || rule == "T" && reg == station.CAG {
-			rule = "V"
+		if rule = p.Rule; rule == "" || rule == station.Tactical && reg == station.CAG {
+			rule = station.Visual
 			if p.IFR.On {
-				rule = "I"
+				rule = station.Instrument
 			}
 		}
 	}
@@ -86,7 +86,7 @@ func wantedRegime(p *model.Pilot, q nlu.Parsed) (reg, rule string) {
 // departRegime gives the regime on the ground: it goes with the departure clearance.
 func (e *Regimes) departRegime(p *model.Pilot, q nlu.Parsed, reg, rule string) {
 	p.Reg, p.Rule = reg, rule
-	if rule == "I" {
+	if rule == station.Instrument {
 		e.Instruments.clearance(p, q)
 		return
 	}
@@ -106,7 +106,7 @@ func (e *Regimes) departRegime(p *model.Pilot, q nlu.Parsed, reg, rule string) {
 // passRegime hands the request off to the position in charge of the regime.
 func (e *Regimes) passRegime(p *model.Pilot, q nlu.Parsed, reg, rule string) {
 	z, svc, w := e.Zone(p), station.OfRegime(reg), q
-	w.Station, w.Svc, w.Norm = nil, "", strings.ToLower(reg)+" "+map[string]string{"V": "vfr", "I": "ifr", "T": "tactical"}[rule]
+	w.Station, w.Svc, w.Norm = nil, "", strings.ToLower(reg)+" "+map[string]string{station.Visual: "vfr", station.Instrument: "ifr", station.Tactical: "tactical"}[rule]
 	if p.IFR.Dest != nil {
 		w.Norm += " to " + nlu.Joined(p.IFR.Dest.Name)
 	}
@@ -128,7 +128,7 @@ func (e *Regimes) passRegime(p *model.Pilot, q nlu.Parsed, reg, rule string) {
 func (e *Regimes) startRegime(p *model.Pilot, q nlu.Parsed, reg, rule string) {
 	o, z, old := e.Track(p), e.Zone(p), p.Rule
 	p.StopIFR(true)
-	p.Reg, p.Rule, p.IFR.On = reg, rule, rule == "I"
+	p.Reg, p.Rule, p.IFR.On = reg, rule, rule == station.Instrument
 	p.Phase, p.Pending, p.Vector, p.Via = model.PhEnroute, "", false, ""
 	code := p.Code
 	e.Transponder.CodeFor(p)
@@ -141,16 +141,16 @@ func (e *Regimes) startRegime(p *model.Pilot, q nlu.Parsed, reg, rule string) {
 	}
 	var tail string
 	switch {
-	case rule == "T":
+	case rule == station.Tactical:
 		tail = "operate at own discretion, own separation, " + e.QnhText() + "report operations complete"
-	case rule == "V":
-		tail = "maintain V M C, own navigation, maximum " + e.Lvl(z.VFRMax)
+	case rule == station.Visual:
+		tail = "maintain V M C, own navigation, maximum " + e.Lvl(z.VfrMax)
 	case o == nil:
 		tail = "no radar contact, own navigation"
 	default:
 		tail = e.routeText(p, o)
 	}
-	if old == "T" && rule != "T" {
+	if old == station.Tactical && rule != station.Tactical {
 		tail = "tactical phase terminated, " + tail
 	}
 	e.Say(p, "regime", "", "%s%s, %s%s", sq, z.RegimeText(reg, rule), tail, e.TrafficTail(p))
@@ -258,7 +258,7 @@ func (e *Regimes) enrouteHello(p *model.Pilot, q nlu.Parsed, reg string) {
 func (e *Regimes) enrouteChange(p *model.Pilot, q nlu.Parsed, reg string, dest *geo.Airfield) {
 	switch q.Intent {
 	case "opsdone":
-		if dest == nil && p.Rule == "T" {
+		if dest == nil && p.Rule == station.Tactical {
 			e.Say(p, "", "", "roger, operations complete, say destination and V F R or I F R")
 			return
 		}
@@ -304,7 +304,7 @@ func (e *Regimes) RouteWatch(p *model.Pilot, o *traffic.Track, quiet bool) {
 		return
 	}
 	z := geo.ZoneOf[e.F]
-	if p.Zone != nil && z != p.Zone && !z.Old && p.Sent == "" && station.EnRoute(p.Svc) && e.Once(p, "frontière", 2*time.Minute) {
+	if p.Zone != nil && z != p.Zone && !z.Old && p.Sent == "" && station.EnRoute(p.Svc) && e.Once(p, "frontière", config.Enroute.BorderEvery) {
 		// The pilot has moved into the neighbouring region.
 		p.Zone, p.XP.Ided = z, false
 		p.Want = &nlu.Parsed{Intent: "regime", Score: 1, Request: true, Norm: strings.ToLower(p.Reg)}
@@ -314,16 +314,16 @@ func (e *Regimes) RouteWatch(p *model.Pilot, o *traffic.Track, quiet bool) {
 		return
 	}
 	z = e.Zone(p)
-	if p.Rule == "V" && o.AltFt > float64(z.VFRMax)+500 && e.Once(p, "fl195", 3*time.Minute) {
-		e.Say(p, "", "", "maximum %s for V F R, descend or request I F R", e.Lvl(z.VFRMax))
+	if p.Rule == station.Visual && o.AltFt > float64(z.VfrMax)+500 && e.Once(p, "fl195", config.Enroute.CeilingEvery) {
+		e.Say(p, "", "", "maximum %s for V F R, descend or request I F R", e.Lvl(z.VfrMax))
 		return
 	}
 	d := p.IFR.Dest
-	if p.Rule != "I" || d == nil || p.Sent == station.Approach {
+	if p.Rule != station.Instrument || d == nil || p.Sent == station.Approach {
 		return
 	}
 	v := e.ToField(d).Sub(o.Pos)
-	if v.Len() < 35*geo.Nm && math.Abs(geo.AngDiff(o.Trk, v.Hdg())) < 100 && e.Once(p, "arrivée", 3*time.Minute) {
+	if v.Len() < config.Enroute.ArrivalFrom && math.Abs(geo.AngDiff(o.Trk, v.Hdg())) < 100 && e.Once(p, "arrivée", config.Enroute.ArrivalEvery) {
 		if p.Svc == "" {
 			return
 		}
@@ -382,7 +382,7 @@ func (e *Regimes) Identify(p *model.Pilot, q nlu.Parsed) bool {
 		}
 	}
 	if e.Density(p, o) == desk.DenLight {
-		p.XP = model.XPDR{Ided: true, Check: now.Add(25 * time.Second)}
+		p.XP = model.XPDR{Ided: true, Check: now.Add(config.Transponder.FirstCheck)}
 		if sq != "" {
 			p.Pre += sq + mil + ", "
 		}
@@ -398,7 +398,7 @@ func (e *Regimes) Identify(p *model.Pilot, q nlu.Parsed) bool {
 }
 
 // XPOn: SRS is currently sending the transponder state.
-func (e *Regimes) XPOn() bool { return e.Now().Sub(e.Transponder.XPAt) < 4*time.Second }
+func (e *Regimes) XPOn() bool { return e.Now().Sub(e.Transponder.XPAt) < config.Transponder.Fresh }
 
 // SetXP receives the transponder state: mode 3 code (negative if off) and ident.
 func (e *Regimes) SetXP(code int, ident bool) {

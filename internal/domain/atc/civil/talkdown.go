@@ -7,13 +7,12 @@ import (
 	"strings"
 	"time"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/phrase"
 	"ogma/internal/domain/traffic"
 )
-
-const glide = 3.0
 
 // talkdown is an aircraft guided by radar on final, at one moment.
 type talkdown struct {
@@ -33,9 +32,9 @@ type talkdown struct {
 func newTalkdown(e *Instruments, p *model.Pilot, o *traffic.Track) *talkdown {
 	d, c := e.F.Rel(p.Rwy, o.Pos)
 	h := o.AltFt - e.F.ElevFt
-	path := d/geo.Ft*math.Tan(glide*geo.Rad) + 50
+	path := d/geo.Ft*math.Tan(config.Approach.Glide*geo.Rad) + 50
 	return &talkdown{Instruments: e, p: p, o: o, i: &p.IFR, now: e.Now(), d: d, mi: d / geo.Nm, h: h, path: path,
-		off: math.Atan2(c, d+0.15*geo.Nm) / geo.Rad,
+		off: math.Atan2(c, d+config.Approach.AngleBase) / geo.Rad,
 		dev: math.Atan2((h-path)*geo.Ft, d) / geo.Rad}
 }
 
@@ -60,11 +59,11 @@ func (t *talkdown) guide() {
 			l = append(l, s)
 		}
 	}
-	if t.i.Descent == 0 && len(l) == 1 && l[0] == "on course" && t.now.Sub(t.p.LastAt) < 14*time.Second {
+	if t.i.Descent == 0 && len(l) == 1 && l[0] == "on course" && t.now.Sub(t.p.LastAt) < config.Approach.OnCourseEvery {
 		return // level and on course: a call now and then is enough
 	}
 	s := strings.Join(l, ", ")
-	t.i.TalkAt = t.now.Add(2500*time.Millisecond + time.Duration(len(phrase.Spoken(s))*62)*time.Millisecond)
+	t.i.TalkAt = t.now.Add(config.Approach.TalkPause + time.Duration(len(phrase.Spoken(s))*62)*time.Millisecond)
 	t.p.Greeted = true
 	t.Say(t.p, "", "", "%s", s)
 }
@@ -98,10 +97,10 @@ func (t *talkdown) runwayDecision() bool {
 		return false
 	}
 	_, ahead, gap := t.Sequence(p, p.Rwy, t.d)
-	if t.RunwayBusy(p) == nil && t.HeadOn(p) == nil && (ahead == nil || gap > 2.5*geo.Nm) {
+	if t.RunwayBusy(p) == nil && t.HeadOn(p) == nil && (ahead == nil || gap > config.Approach.ClearGap) {
 		p.Phase, p.Pending, p.Touched = model.PhCleared, "", false
 		t.Say(p, "", "", "runway %s, %s%s", p.Rwy, t.WindText(), t.ClearText(p))
-		t.i.TalkAt = t.now.Add(5 * time.Second)
+		t.i.TalkAt = t.now.Add(config.Approach.AfterClearance)
 		return true
 	}
 	if t.mi < 1.5 {
@@ -178,13 +177,13 @@ func (t *talkdown) glidepath() string {
 // descent prepares then orders the descent; "" if there is nothing to say yet.
 func (t *talkdown) descent() string {
 	below := (t.path - t.h) * geo.Ft // still to fly at this level before the glidepath
-	toGo := below / math.Tan(-glide*geo.Rad) * -1
+	toGo := below / math.Tan(-config.Approach.Glide*geo.Rad) * -1
 	second := t.o.GS * geo.Kt // distance flown in one second
 	switch {
-	case toGo > 0 && (t.mi < 4 || t.o.VS < -350 && toGo < 3*geo.Nm):
+	case toGo > 0 && (t.mi < 4 || t.o.VS < -350 && toGo < config.Approach.DescentSoon):
 		t.i.Descent = 2 // already descending below the glidepath
 		return ""
-	case t.i.Descent == 0 && toGo > 1*geo.Nm+second*6:
+	case t.i.Descent == 0 && toGo > config.Approach.DescentWarn+second*6:
 		return ""
 	case t.i.Descent == 0 && toGo > second*6:
 		t.i.Descent = 1

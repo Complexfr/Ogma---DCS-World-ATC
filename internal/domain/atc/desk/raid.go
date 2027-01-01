@@ -3,6 +3,8 @@ package desk
 import (
 	"regexp"
 	"time"
+
+	"ogma/internal/config"
 )
 
 // Group raid: one target, one time on target, one slot and one altitude block per
@@ -26,7 +28,7 @@ func (r *Raid) Plan() {
 			if x.Name == s.Role {
 				s.Tot = r.TOT.Add(x.Off)
 				if s.Role == "strike" {
-					s.Tot = s.Tot.Add(time.Duration(n[s.Role]) * raidGap)
+					s.Tot = s.Tot.Add(time.Duration(n[s.Role]) * config.Raid.Gap)
 				}
 				n[s.Role]++
 			}
@@ -45,8 +47,6 @@ type RaidSlot struct {
 	Abort  func()    // tells this player that the raid is cancelled
 }
 
-const raidGap = time.Minute
-
 type raidRole struct {
 	Name string
 	Off  time.Duration // offset from the time on target
@@ -54,7 +54,7 @@ type raidRole struct {
 }
 
 var RaidRoles = []raidRole{
-	{"escort", -3 * time.Minute, regexp.MustCompile(`\b(escort|sweep|cap|fighter)\b`)},
-	{"suppression", -2 * time.Minute, regexp.MustCompile(`\b(sead|seed|suppression|weasel|harm)\b`)},
+	{"escort", config.Raid.EscortAhead, regexp.MustCompile(`\b(escort|sweep|cap|fighter)\b`)},
+	{"suppression", config.Raid.SuppressionAhead, regexp.MustCompile(`\b(sead|seed|suppression|weasel|harm)\b`)},
 	{"strike", 0, regexp.MustCompile(`\b(strike|striker|bomber|attack)\b`)},
 }

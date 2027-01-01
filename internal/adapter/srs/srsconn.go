@@ -7,6 +7,8 @@ import (
 	"net"
 	"slices"
 	"time"
+
+	"ogma/internal/config"
 )
 
 // srsConn is a connection to the server, for one side and ten frequencies at most.
@@ -83,7 +85,7 @@ func (c *srsConn) write(tcp net.Conn, out <-chan []byte, quit <-chan struct{}) {
 		case <-quit:
 			return
 		case b := <-out:
-			tcp.SetWriteDeadline(time.Now().Add(5 * time.Second))
+			tcp.SetWriteDeadline(time.Now().Add(config.Srs.Write))
 			if _, err := tcp.Write(b); err != nil {
 				tcp.Close()
 				return
@@ -94,7 +96,7 @@ func (c *srsConn) write(tcp net.Conn, out <-chan []byte, quit <-chan struct{}) {
 
 func (c *srsConn) run() {
 	n := c.net
-	for wait := time.Second; ; wait = min(wait*2, 20*time.Second) {
+	for wait := config.Srs.Retry; ; wait = min(wait*2, config.Srs.RetryMax) {
 		start := time.Now()
 		err := c.session()
 		n.Mu.Lock()
@@ -107,8 +109,8 @@ func (c *srsConn) run() {
 		if done {
 			return
 		}
-		if time.Since(start) > time.Minute {
-			wait = time.Second
+		if time.Since(start) > config.Srs.Stable {
+			wait = config.Srs.Retry
 		}
 		select {
 		case <-n.Stop:
@@ -123,7 +125,7 @@ func (c *srsConn) session() error {
 	if n.stopped() {
 		return nil
 	}
-	tcp, err := net.DialTimeout("tcp", n.addr, 8*time.Second)
+	tcp, err := net.DialTimeout("tcp", n.addr, config.Srs.Connect)
 	if err != nil {
 		return errors.New("serveur SRS injoignable à " + n.addr)
 	}
@@ -214,7 +216,7 @@ func (c *srsConn) welcome(l []*Peer) {
 // voice receives the voice and keeps the UDP link alive.
 func (c *srsConn) voice(udp *net.UDPConn, quit chan struct{}) {
 	go func() {
-		t := time.NewTicker(10 * time.Second)
+		t := time.NewTicker(config.Srs.VoicePing)
 		defer t.Stop()
 		for {
 			udp.Write([]byte(c.guid))
@@ -226,7 +228,7 @@ func (c *srsConn) voice(udp *net.UDPConn, quit chan struct{}) {
 		}
 	}()
 	go func() { // reports the radios regularly, even when nothing changed
-		t := time.NewTicker(45 * time.Second)
+		t := time.NewTicker(config.Srs.Resend)
 		defer t.Stop()
 		for {
 			select {
@@ -251,7 +253,7 @@ func (c *srsConn) voice(udp *net.UDPConn, quit chan struct{}) {
 			select {
 			case <-quit:
 				return
-			case <-time.After(200 * time.Millisecond):
+			case <-time.After(config.Srs.ReadAgain):
 			}
 			continue
 		}

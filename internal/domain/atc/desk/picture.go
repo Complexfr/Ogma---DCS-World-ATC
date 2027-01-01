@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"math"
 	"sort"
-	"time"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/phrase"
@@ -39,7 +39,7 @@ func (e *Picture) Groups(within float64) []model.Group {
 	}
 	var in []*traffic.Track
 	for _, t := range e.Tr.List() {
-		if t.Ground || t.GS < 60 || t.Pos.Sub(o.Pos).Len() > within {
+		if t.Ground || t.GS < config.Tracks.Flying || t.Pos.Sub(o.Pos).Len() > within {
 			continue
 		}
 		in = append(in, t)
@@ -50,7 +50,7 @@ next:
 	for _, t := range in {
 		s := e.SideOf(t)
 		for i := range l {
-			if g := &l[i]; g.Side == s && g.Lead.Pos.Sub(t.Pos).Len() < 3*geo.Nm && math.Abs(g.Lead.AltFt-t.AltFt) < 10000 {
+			if g := &l[i]; g.Side == s && g.Lead.Pos.Sub(t.Pos).Len() < config.Awacs.GroupWidth && math.Abs(g.Lead.AltFt-t.AltFt) < 10000 {
 				g.N++
 				continue next
 			}
@@ -113,7 +113,7 @@ func (e *Picture) Target() *model.Cluster {
 			near = t
 		}
 	}
-	if near.Pos.Sub(o.Pos).Len() > 40*geo.Nm {
+	if near.Pos.Sub(o.Pos).Len() > config.Awacs.TargetWithin {
 		return nil
 	}
 	c := &model.Cluster{}
@@ -137,7 +137,7 @@ func (e *Picture) Friends(at geo.Vec) (string, float64) {
 			b, bd = t, d
 		}
 	}
-	if b == nil || bd > 10*geo.Nm {
+	if b == nil || bd > config.Awacs.NearTroops {
 		return "no friendlies near", math.Inf(1)
 	}
 	return fmt.Sprintf("friendlies %s %d meters", phrase.Cardinal(b.Pos.Sub(at).Hdg()), phrase.Round(bd, 100)), bd
@@ -146,7 +146,7 @@ func (e *Picture) Friends(at geo.Vec) (string, float64) {
 func (e *Picture) Alive() int {
 	n := 0
 	for _, id := range e.Cas.Ids {
-		if t := e.Tr.Ships[id]; t != nil && e.Now().Sub(t.Seen) < 6*time.Second {
+		if t := e.Tr.Ships[id]; t != nil && e.Now().Sub(t.Seen) < config.Awacs.TargetSeen {
 			n++
 		}
 	}

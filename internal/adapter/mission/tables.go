@@ -1,5 +1,7 @@
 package mission
 
+import "slices"
+
 var mizStarts = []string{"froid", "chaud", "piste", "vol", "bateau"}
 
 // AI traffic aircraft: none needs a paid module.
@@ -43,11 +45,36 @@ var mizFoes = map[string]map[int]string{
 	"P-51D":         {},
 }
 
-type mizShip struct{ ID, Name, Kind string } // Kind: cat, vstol, ski
+// The groups that a campaign recognises in flight by the start of their name.
+const (
+	FoeName    = "Hostile "
+	TargetName = "Target "
+)
+
+// mizShip is an aircraft carrier. icls: it has the American landing system; link: it can
+// also guide the landing by data link (Link 4, ACLS).
+type mizShip struct {
+	ID, Name, Module string
+	icls, link       bool
+}
 
 var mizBoats = []mizShip{
-	{"Stennis", "CVN-74 John C. Stennis", ""}, {"CVN_71", "CVN-71 Theodore Roosevelt", "Supercarrier"}, {"CVN_72", "CVN-72 Abraham Lincoln", "Supercarrier"},
-	{"CVN_73", "CVN-73 George Washington", "Supercarrier"}, {"CVN_75", "CVN-75 Harry S. Truman", "Supercarrier"}, {"LHA_Tarawa", "LHA-1 Tarawa", ""}, {"KUZNECOW", "Admiral Kuznetsov", ""},
+	{"Stennis", "CVN-74 John C. Stennis", "", true, true},
+	{"CVN_71", "CVN-71 Theodore Roosevelt", "Supercarrier", true, true},
+	{"CVN_72", "CVN-72 Abraham Lincoln", "Supercarrier", true, true},
+	{"CVN_73", "CVN-73 George Washington", "Supercarrier", true, true},
+	{"CVN_75", "CVN-75 Harry S. Truman", "Supercarrier", true, true},
+	{"LHA_Tarawa", "LHA-1 Tarawa", "", true, false},
+	{"KUZNECOW", "Admiral Kuznetsov", "", false, false},
+}
+
+// boatOf returns a ship, or an empty one.
+func boatOf(id string) mizShip {
+	i := slices.IndexFunc(mizBoats, func(b mizShip) bool { return b.ID == id })
+	if i < 0 {
+		return mizShip{}
+	}
+	return mizBoats[i]
 }
 
 var (

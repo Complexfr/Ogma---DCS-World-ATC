@@ -16,6 +16,7 @@ import (
 	"ogma/internal/adapter/online"
 	"ogma/internal/app/core"
 	"ogma/internal/app/logs"
+	"ogma/internal/config"
 )
 
 // Main runs Ogma; news is the changelog shown in the window after an update.
@@ -35,7 +36,7 @@ func Main(version, news string) {
 	url := "http://" + core.UiAddr + "/"
 	l, err := net.Listen("tcp4", core.UiAddr)
 	for i := 0; err != nil && *after && i < 60; i++ { // the old version is closing, in ten seconds at most
-		time.Sleep(250 * time.Millisecond)
+		time.Sleep(config.Window.StartRetry)
 		l, err = net.Listen("tcp4", core.UiAddr)
 	}
 	if err != nil && *quiet {
@@ -43,7 +44,7 @@ func Main(version, news string) {
 	}
 	if err != nil {
 		// Ogma is probably already running: ask it to show its window.
-		c := http.Client{Timeout: 3 * time.Second}
+		c := http.Client{Timeout: config.Window.Other}
 		if r, e := c.Post(url+"api/cmd", "application/json", strings.NewReader(`{"cmd":"show"}`)); e == nil && r.StatusCode == 200 {
 			return
 		}

@@ -3,8 +3,9 @@ package tower
 import (
 	"fmt"
 	"math"
-	"time"
 
+	"ogma/internal/config"
+	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
@@ -43,13 +44,13 @@ func (e *Wing) tanker(id string) *traffic.Track {
 		if id != "" && t.ID != id {
 			continue
 		}
-		if s := e.SideOf(t); !t.Ground && t.GS > 60 && model.ReTanker.MatchString(t.Type) && s != "hostile" && s != "neutral" {
+		if s := e.SideOf(t); !t.Ground && t.GS > config.Tracks.Flying && aircraft.Of(t.Type).Tanker && s != "hostile" && s != "neutral" {
 			if id != "" {
 				return t
 			}
 			best := t
 			for _, x := range e.Tr.List() {
-				if y := e.SideOf(x); !x.Ground && x.GS > 60 && model.ReTanker.MatchString(x.Type) && y != "hostile" && y != "neutral" && x.Pos.Sub(o.Pos).Len() < best.Pos.Sub(o.Pos).Len() {
+				if y := e.SideOf(x); !x.Ground && x.GS > config.Tracks.Flying && aircraft.Of(x.Type).Tanker && y != "hostile" && y != "neutral" && x.Pos.Sub(o.Pos).Len() < best.Pos.Sub(o.Pos).Len() {
 					best = x
 				}
 			}
@@ -99,7 +100,7 @@ func (e *Wing) JoinWatch(p *model.Pilot, quiet bool) bool {
 	}
 	o, t := e.Tr.Own, e.tanker(p.Tank)
 	if t == nil {
-		if quiet && e.Now().Sub(p.TankAt) > 20*time.Second {
+		if quiet && e.Now().Sub(p.TankAt) > config.Tanker.Every {
 			p.Tank = ""
 			e.Say(p, "", "", "tanker contact lost, say intentions")
 		}
@@ -109,11 +110,11 @@ func (e *Wing) JoinWatch(p *model.Pilot, quiet bool) bool {
 	since := e.Now().Sub(p.TankAt)
 	switch {
 	case !quiet:
-	case d < 1*geo.Nm && math.Abs(t.AltFt-o.AltFt) < 2500:
+	case d < config.Tanker.Contact && math.Abs(t.AltFt-o.AltFt) < 2500:
 		p.Tank = ""
 		e.Say(p, "", "", "you are with the tanker, call the tanker on its own frequency, report refuel complete")
 		return true
-	case d < 6*geo.Nm && !p.TankNear:
+	case d < config.Tanker.Near && !p.TankNear:
 		p.TankNear, p.TankAt = true, e.Now()
 		alt := "same altitude"
 		if x := t.AltFt - o.AltFt; math.Abs(x) >= 300 {
@@ -125,9 +126,9 @@ func (e *Wing) JoinWatch(p *model.Pilot, quiet bool) bool {
 		}
 		e.Say(p, "", "", "tanker %s, %s, %s%s, join on the left side, report visual", phrase.Clock(t.Pos.Sub(o.Pos).Hdg(), o.Trk), phrase.Miles(d), alt, slow)
 		return true
-	case d >= 6*geo.Nm && since > 45*time.Second:
+	case d >= config.Tanker.Near && since > config.Tanker.EveryFar:
 		h := Cutoff(o, t)
-		if math.Abs(geo.AngDiff(h, p.VecHdg)) > 12 || since > 150*time.Second {
+		if math.Abs(geo.AngDiff(h, p.VecHdg)) > 12 || since > config.Tanker.Refresh {
 			p.TankAt, p.VecHdg = e.Now(), h
 			e.Say(p, "", "", "steer %s, tanker %s, %s", e.Mag(h), phrase.Miles(d), model.Thousands(t.AltFt))
 			return true

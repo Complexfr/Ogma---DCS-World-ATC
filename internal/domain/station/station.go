@@ -3,12 +3,35 @@ package station
 
 import (
 	"fmt"
+	"math"
+	"slices"
 	"strings"
+
+	"ogma/internal/config"
 )
 
 // Distress frequency: 121.5 and 243.0 MHz, monitored everywhere, even far from any
 // airfield.
 const Guard = "guard"
+
+var GuardFreqs = []float64{121.5, 243}
+
+// NearGuard says whether a frequency is closer than this to guard.
+func NearGuard(f, near float64) bool { return Near(GuardFreqs, f, near) }
+
+// Near says whether one of the frequencies is closer than this to f, in MHz.
+func Near(l []float64, f, near float64) bool {
+	return slices.ContainsFunc(l, func(x float64) bool { return math.Abs(x-f) < near })
+}
+
+// On says whether one of the frequencies is f. A radio does not always give the last
+// digits (8.33 kHz channels), so they only have to be close.
+func On(l []float64, f float64) bool { return Near(l, f, config.Radio.SameFreq) }
+
+// OnAny says whether the two lists have a frequency in common.
+func OnAny(l, m []float64) bool {
+	return slices.ContainsFunc(m, func(f float64) bool { return On(l, f) })
+}
 
 // Operations: forward air controller, range, alert, return to base and search for
 // ejected crews.
@@ -28,7 +51,7 @@ var Names = map[string]string{Ground: "Ground", Tower: "Tower", Approach: "Appro
 
 // DCS gives only one frequency per airfield and band: the tower's. Ground and
 // approach are derived from it by a fixed offset.
-var Shift = map[string]float64{Tower: 0, Ground: 0.2, Approach: 0.4}
+var Shift = map[string]float64{Tower: 0, Ground: config.Radio.GroundShift, Approach: config.Radio.ApproachShift}
 
 func Mhz(l []float64) string {
 	var o []string
@@ -46,6 +69,10 @@ const (
 
 	CAG = "CAG"
 	CAM = "CAM"
+
+	Visual     = "V" // flight rules
+	Instrument = "I"
+	Tactical   = "T"
 )
 
 func EnRoute(svc string) bool { return svc == Civil || svc == Military }

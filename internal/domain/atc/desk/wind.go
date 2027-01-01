@@ -5,6 +5,7 @@ import (
 	"math"
 	"strings"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/nlu"
@@ -88,10 +89,10 @@ func (e *State) SetArr(p *model.Pilot, q nlu.Parsed) {
 // LandSide: on the land side, gives the safe point to reach before any vectoring.
 func (e *State) LandSide(p *model.Pilot, o *traffic.Track) string {
 	d, c := e.F.Rel(p.Rwy, o.Pos)
-	if e.F.Flat || !(d < -geo.Nm || d < 3*geo.Nm && math.Abs(c) > 8*geo.Nm) {
+	if e.F.Flat || !(d < -config.Vectors.LandSidePast || d < config.Vectors.LandSideShort && math.Abs(c) > config.Vectors.LandSideAside) {
 		return ""
 	}
-	pt := &geo.Point{Name: "", Pos: e.F.From(p.Rwy, 9*geo.Nm, 0)}
+	pt := &geo.Point{Name: "", Pos: e.F.From(p.Rwy, config.Vectors.LongFinal, 0)}
 	for i := range e.F.Points {
 		x := &e.F.Points[i]
 		if a, _ := e.F.Rel(p.Rwy, x.Pos); a > 0 && e.F.Allowed(*x, p.Rwy) && (pt.Name == "" || o.Pos.Sub(x.Pos).Len() < o.Pos.Sub(pt.Pos).Len()) {
@@ -100,14 +101,14 @@ func (e *State) LandSide(p *model.Pilot, o *traffic.Track) string {
 	}
 	to := e.ToPoint(o, pt)
 	if pt.Name == "" {
-		to = "a 9 mile final" + strings.TrimPrefix(to, "point ")
+		to = fmt.Sprintf("a %.0f mile final", config.Vectors.LongFinal/geo.Nm) + strings.TrimPrefix(to, "point ")
 	}
 	return to
 }
 
 func (e *State) OnAxis(p *model.Pilot, o *traffic.Track, wide float64) bool {
 	d, c := e.F.Rel(p.Rwy, o.Pos)
-	return d > 0.5*geo.Nm && d < 14*geo.Nm && math.Abs(c) < wide*geo.Nm && math.Abs(c) < 0.15*d+0.1*geo.Nm && math.Abs(geo.AngDiff(o.Trk, e.F.RwyHdg(p.Rwy))) < 40
+	return d > config.Approach.AxisFrom && d < config.Approach.AxisTo && math.Abs(c) < wide*geo.Nm && math.Abs(c) < 0.15*d+config.Approach.AxisBase && math.Abs(geo.AngDiff(o.Trk, e.F.RwyHdg(p.Rwy))) < 40
 }
 
 func (e *State) Dep(p *model.Pilot) string {

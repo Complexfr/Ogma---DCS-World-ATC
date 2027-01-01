@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"ogma/internal/app/core"
+	"ogma/internal/config"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/station"
 )
@@ -38,7 +39,7 @@ type lookState struct {
 // the ground, and the nearest one (lock held).
 func (a *Field) LookTick(now time.Time) {
 	s, o := &a.look, a.E.Tr.Own
-	if o == nil || now.Sub(s.at) < time.Second {
+	if o == nil || now.Sub(s.at) < config.Dcs.FieldEvery {
 		return
 	}
 	s.at = now
@@ -154,7 +155,7 @@ func (a *Field) DeafHelp(tuned []float64) string {
 // (lock held).
 func (a *Field) OnTheatre(name string) {
 	name = strings.TrimSpace(name)
-	m := geo.Theatres[name]
+	m := geo.MapOf(name)
 	if m == "" {
 		a.E.Theatre.Sure = false
 		return

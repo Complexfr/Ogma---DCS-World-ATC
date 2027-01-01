@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strconv"
 	"time"
+
+	"ogma/internal/config"
 )
 
 // migration gives the files of a data folder their English names.
@@ -20,7 +22,7 @@ type migration struct {
 // version, Ogma's own files join the new folder unless it already has them; the
 // rest stays where it is.
 func MigrateData(dir string) {
-	m := migration{dir, time.Now().Add(3 * time.Second)}
+	m := migration{dir, time.Now().Add(config.Files.MoveMax)}
 	for name := range OldNames {
 		if name != "results.json" && !slices.Contains(modelNames, name) {
 			m.rename(filepath.Join(dir, OldNames[name]), filepath.Join(dir, name))
@@ -50,7 +52,7 @@ func (m migration) rename(old, name string) {
 			log.Printf("data: %s keeps its old name: %v", filepath.Base(old), err)
 			return
 		}
-		time.Sleep(200 * time.Millisecond)
+		time.Sleep(config.Files.MoveRetry)
 	}
 	if there(old) && there(name) {
 		log.Printf("data: %s left aside, %s is already there", filepath.Base(old), filepath.Base(name))

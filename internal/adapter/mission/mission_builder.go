@@ -8,15 +8,14 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strings"
 	"sync"
 	"time"
 
 	"ogma/assets"
+	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/geo"
-	"ogma/internal/domain/traffic"
 )
 
 type mizField struct {
@@ -36,9 +35,6 @@ var MizAll = sync.OnceValue(func() *mizTables {
 	}
 	return t
 })
-
-// reDeck: airplanes and helicopters that launch from a deck.
-var reDeck = regexp.MustCompile(`^(?:FA-18|F-14|Su-33|AV8|UH-|Mi-|SA342|AH-|OH-?58|Ka-|CH-|SH-|T-45|A-4E)`)
 
 // ---- Settings --------------------------------------------------------------
 
@@ -141,7 +137,7 @@ func CreateLists() map[string]any {
 	var planes []map[string]any
 	for _, p := range t.Planes {
 		if p.Fly {
-			planes = append(planes, map[string]any{"id": p.ID, "h": p.Helo, "n": traffic.PlaneName(p.ID)})
+			planes = append(planes, map[string]any{"id": p.ID, "h": p.Helo, "n": aircraft.Of(p.ID).Name})
 		}
 	}
 	sort.Slice(planes, func(i, j int) bool { return planes[i]["id"].(string) < planes[j]["id"].(string) })
@@ -152,7 +148,7 @@ func CreateLists() map[string]any {
 	sort.Strings(foes)
 	boats := [][3]string{}
 	for _, b := range mizBoats {
-		boats = append(boats, [3]string{b.ID, b.Name, b.Kind})
+		boats = append(boats, [3]string{b.ID, b.Name, b.Module})
 	}
 	return map[string]any{"maps": maps, "planes": planes, "clouds": t.Clouds, "foes": foes, "boats": boats, "calls": mizCalls, "awacs": mizAwacs, "tankers": mizTanks}
 }

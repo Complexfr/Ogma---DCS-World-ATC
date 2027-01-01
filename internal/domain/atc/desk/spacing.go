@@ -4,8 +4,9 @@ import (
 	"fmt"
 	"math"
 	"strings"
-	"time"
 
+	"ogma/internal/config"
+	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/nlu"
@@ -24,7 +25,7 @@ func (e *Spacing) Sequence(p *model.Pilot, rwy string, own float64) (n int, ahea
 	n = 1
 	for _, t := range e.Others(p) {
 		l, d := t.Leg(e.F, rwy)
-		if l == "" || t.GS < 50 || d >= own && !(d < own+geo.Nm && l == "final" && e.PeerIn(t, model.PhCleared)) {
+		if l == "" || t.GS < 50 || d >= own && !(d < own+config.Spacing.ClearedAhead && l == "final" && e.PeerIn(t, model.PhCleared)) {
 			continue
 		}
 		n++
@@ -54,7 +55,7 @@ func (e *Spacing) FollowText(n int, t *traffic.Track, rwy string) string {
 	l, d := t.Leg(e.F, rwy)
 	where := model.FinalText(t, d)
 	if l != "final" {
-		where = traffic.SpokenType(t.Type) + " on " + l
+		where = aircraft.Of(t.Type).Spoken + " on " + l
 	}
 	return fmt.Sprintf("number %d, follow %s", n, where)
 }
@@ -75,14 +76,14 @@ func (e *Spacing) Truly(p *model.Pilot, q *nlu.Parsed) bool {
 		leg, _ := o.Leg(e.F, p.Rwy)
 		return leg == q.Intent && !ReWill.MatchString(q.Norm)
 	case "ready", "lineup":
-		return o.Ground && !ReTold.MatchString(q.Norm) && o.Pos.Sub(e.HoldPos(p, e.Dep(p))).Len() < 120
+		return o.Ground && !ReTold.MatchString(q.Norm) && o.Pos.Sub(e.HoldPos(p, e.Dep(p))).Len() < config.Taxi.AtHold
 	case "airborne":
 		return !o.Ground
 	case "vacated":
 		return o.Ground && !o.OnRunway(e.F) && p.Phase == model.PhRollout
 	case "position":
 		pt := e.F.Point(q.Point)
-		return pt != nil && o.Pos.Sub(pt.Pos).Len() < 3.5*geo.Nm
+		return pt != nil && o.Pos.Sub(pt.Pos).Len() < config.Circuit.Reached
 	}
 	return false
 }
@@ -94,18 +95,18 @@ var ReWill = phrase.RegexpMust(`\b(will|join\w*|report|roger|wilco|call you|next
 func (e *Spacing) Aligned(p *model.Pilot) bool {
 	o := e.Track(p)
 	if o == nil {
-		return e.Now().Sub(p.LastAt) > 25*time.Second
+		return e.Now().Sub(p.LastAt) > config.Runway.LineupTime
 	}
 	if !o.OnRunway(e.F) || o.GS > 20 || e.Turning(p, o) {
 		return false
 	}
-	return math.Abs(geo.AngDiff(o.Trk, e.F.RwyHdg(p.Rwy))) <= 25 || e.Now().Sub(p.LastAt) > 25*time.Second && o.GS < 3
+	return math.Abs(geo.AngDiff(o.Trk, e.F.RwyHdg(p.Rwy))) <= 25 || e.Now().Sub(p.LastAt) > config.Runway.LineupTime && o.GS < 3
 }
 
 // Squeeze returns the aircraft on final that turning now would conflict with.
 func (e *Spacing) Squeeze(p *model.Pilot, o *traffic.Track) *traffic.Track {
 	d, c := e.F.Rel(p.Rwy, o.Pos)
-	turn := math.Max(d, geo.Nm)
+	turn := math.Max(d, config.Spacing.ShortestTurn)
 	mine := o.Eta((turn - d) + math.Abs(c) + turn)
 	for _, t := range e.Others(p) {
 		if l, td := t.Leg(e.F, p.Rwy); l == "final" {
@@ -137,7 +138,7 @@ func (e *Spacing) HeadOn(p *model.Pilot) *traffic.Track {
 			return t
 		}
 		d, c := e.F.Rel(p.Rwy, t.Pos)
-		if !t.Ground && d > -e.F.Length && d < 2*geo.Nm && math.Abs(c) < 800 && t.Agl(e.F) < 1500 && math.Abs(geo.AngDiff(t.Trk, e.F.RwyHdg(p.Rwy))) > 150 {
+		if !t.Ground && d > -e.F.Length && d < config.Spacing.Opposite && math.Abs(c) < 800 && t.Agl(e.F) < 1500 && math.Abs(geo.AngDiff(t.Trk, e.F.RwyHdg(p.Rwy))) > 150 {
 			return t
 		}
 	}
@@ -184,7 +185,7 @@ func (e *Spacing) near(p *model.Pilot) []*traffic.Track {
 	o := e.Track(p)
 	var l []*traffic.Track
 	for _, t := range e.Others(p) {
-		if t.Ground && !t.OnRunway(e.F) || t.Pos.Sub(e.F.Center()).Len() > 15*geo.Nm {
+		if t.Ground && !t.OnRunway(e.F) || t.Pos.Sub(e.F.Center()).Len() > config.Spacing.Listed {
 			continue
 		}
 		if !t.Ground && o != nil && math.Abs(t.AltFt-o.AltFt) > 6000 && t.AltFt > 8000 {
@@ -211,12 +212,12 @@ func (e *Spacing) TrafficReport(p *model.Pilot) string {
 		}
 		switch {
 		case t.Ground:
-			s = append(s, traffic.SpokenType(t.Type)+" on the runway")
+			s = append(s, aircraft.Of(t.Type).Spoken+" on the runway")
 		case o != nil && !o.Ground:
 			s = append(s, e.TrafficText(o, t))
 		default:
 			v := t.Pos.Sub(e.F.Center())
-			s = append(s, fmt.Sprintf("%s %s %s of the field, %d feet", traffic.SpokenType(t.Type), phrase.Miles(v.Len()), phrase.Cardinal(v.Hdg()), phrase.Round(math.Max(t.AltFt, 100), 100)))
+			s = append(s, fmt.Sprintf("%s %s %s of the field, %d feet", aircraft.Of(t.Type).Spoken, phrase.Miles(v.Len()), phrase.Cardinal(v.Hdg()), phrase.Round(math.Max(t.AltFt, 100), 100)))
 		}
 	}
 	return strings.Join(s, ", ")
@@ -256,25 +257,25 @@ func (e *Spacing) Conflicts(p *model.Pilot, o *traffic.Track) {
 		}
 		dist := t.Pos.Sub(o.Pos).Len()
 		// Formation: same velocity vector, very close, for a sustained time.
-		if dist < 0.6*geo.Nm && math.Abs(t.GS-o.GS) < 40 && math.Abs(geo.AngDiff(t.Trk, o.Trk)) < 20 && math.Abs(t.AltFt-o.AltFt) < 800 {
+		if dist < config.Spacing.Formation && math.Abs(t.GS-o.GS) < config.Spacing.FormationSpeed && math.Abs(geo.AngDiff(t.Trk, o.Trk)) < config.Spacing.FormationTrack && math.Abs(t.AltFt-o.AltFt) < config.Spacing.FormationAltitude {
 			if p.Mates[t.ID].IsZero() && p.Phase != model.PhPattern && p.Phase != model.PhCleared {
 				p.Mates[t.ID] = now
 			}
-		} else if dist > 1.5*geo.Nm {
+		} else if dist > config.Spacing.FormationBreak {
 			delete(p.Mates, t.ID)
 		}
 		tm, h, v := cpa(o, t, o.Trk, o.VS)
-		if dist > 8*geo.Nm || now.Sub(p.Visual[t.ID]) < 90*time.Second {
+		if dist > config.Spacing.Watched || now.Sub(p.Visual[t.ID]) < config.Spacing.InSight {
 			continue
 		}
-		if tm < 35 && h < 0.35*geo.Nm && v < 350 && tm > 0 && now.Sub(p.Told["!"+t.ID]) > 25*time.Second {
+		if tm < config.Spacing.AlertTime && h < config.Spacing.AlertMiss && v < config.Spacing.AlertAltitude && tm > 0 && now.Sub(p.Told["!"+t.ID]) > config.Spacing.AlertEvery {
 			p.Told["!"+t.ID], p.Told[t.ID], p.Adv = now, now, t.ID
 			e.Radio.Say(p, "", "", "traffic alert, %s, %s", e.TrafficText(o, t), e.escape(p, o, t))
 			continue
 		}
-		if tm < 90 && h < geo.Nm && v < 800 && tm > 0 && now.Sub(p.Told[t.ID]) > 60*time.Second {
+		if tm < config.Spacing.AdvisoryTime && h < config.Spacing.AdvisoryMiss && v < config.Spacing.AdvisoryAltitude && tm > 0 && now.Sub(p.Told[t.ID]) > config.Spacing.AdvisoryEvery {
 			p.Told[t.ID], p.Adv = now, t.ID
-			e.Radio.Say(p, "", "", "%s, %s, report in sight", e.TrafficText(o, t), traffic.SpokenType(t.Type))
+			e.Radio.Say(p, "", "", "%s, %s, report in sight", e.TrafficText(o, t), aircraft.Of(t.Type).Spoken)
 		}
 	}
 }
@@ -299,7 +300,7 @@ func (e *Spacing) escape(p *model.Pilot, o, threat *traffic.Track) string {
 		}
 		m := math.Inf(1)
 		for _, t := range e.Others(p) {
-			if t.Ground || t.Pos.Sub(o.Pos).Len() > 6*geo.Nm {
+			if t.Ground || t.Pos.Sub(o.Pos).Len() > config.Spacing.EscapeCheck {
 				continue
 			}
 			_, h, v := cpa(o, t, x.trk, x.vs)
@@ -323,7 +324,7 @@ func (e *Spacing) safeTurn(o *traffic.Track, trk float64) bool {
 	if !e.F.VecA {
 		return false
 	}
-	d, _ := e.F.Rel(e.F.RwyA, o.Pos.Add(geo.DirVec(trk).Mul(3*geo.Nm)))
+	d, _ := e.F.Rel(e.F.RwyA, o.Pos.Add(geo.DirVec(trk).Mul(config.Spacing.LookAhead)))
 	return d > 0
 }
 
@@ -348,7 +349,7 @@ func (e *Spacing) FlightTail(p *model.Pilot, what string) string {
 // not announce a formation. Ahead of them, it blocks the take-off.
 func (e *Spacing) Beside(p *model.Pilot, t *traffic.Track, rwy string) bool {
 	o := e.Track(p)
-	if o == nil || p.Split || !o.Ground || !o.OnRunway(e.F) || t.GS > 5 || o.Type == "" || traffic.SpokenType(t.Type) != traffic.SpokenType(o.Type) || e.PeerIn(t, model.PhLineup, model.PhTakeoff, model.PhRollout) {
+	if o == nil || p.Split || !o.Ground || !o.OnRunway(e.F) || t.GS > 5 || o.Type == "" || aircraft.Of(t.Type).Spoken != aircraft.Of(o.Type).Spoken || e.PeerIn(t, model.PhLineup, model.PhTakeoff, model.PhRollout) {
 		return false
 	}
 	mine, _ := e.F.Rel(rwy, o.Pos)
@@ -356,12 +357,12 @@ func (e *Spacing) Beside(p *model.Pilot, t *traffic.Track, rwy string) bool {
 	if mine-his > 100 || t.Pos.Sub(o.Pos).Len() > 1000 {
 		return false
 	}
-	p.Mates[t.ID] = e.Now().Add(-time.Minute) // and it stays a companion once airborne
+	p.Mates[t.ID] = e.Now().Add(-config.Spacing.MatesSince) // and it stays a companion once airborne
 	return true
 }
 
 func (e *Spacing) CableText() string {
-	if e.F.Length < 1800 {
+	if e.F.Length < config.Runway.Long {
 		return "no cable at this field"
 	}
 	return "approach end cable indicates up"
@@ -384,9 +385,9 @@ func (e *Spacing) Density(p *model.Pilot, o *traffic.Track) int {
 			continue
 		}
 		switch d := t.Pos.Sub(o.Pos).Len(); {
-		case d < 5*geo.Nm:
+		case d < config.Spacing.Close:
 			n += 3 // two close echoes are easily confused
-		case d < 40*geo.Nm:
+		case d < config.Spacing.Medium:
 			n++
 		}
 	}

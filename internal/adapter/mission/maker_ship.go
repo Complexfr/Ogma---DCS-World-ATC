@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"math"
-	"slices"
 
 	"ogma/internal/domain/geo"
 )
@@ -29,16 +28,16 @@ func (k *mizMaker) carrier() error {
 	pts := tl{mizPoint("Turning Point", "Turning Point", k.bx, k.by, 0, speed, k.shipSignals()), mizPoint("Turning Point", "Turning Point", ex, ey, 0, speed, nil),
 		mizPoint("Turning Point", "Turning Point", k.bx, k.by, 0, 15*geo.Kt, nil), mizPoint("Turning Point", "Turning Point", ex, ey, 0, speed, nil)}
 	pts[0].(tb)["ETA_locked"] = true
-	i := slices.IndexFunc(mizBoats, func(b mizShip) bool { return b.ID == k.q.Boat })
-	name := mizBoats[i].Name
+	ship := boatOf(k.q.Boat)
+	name := ship.Name
 	k.ships[k.q.Side] = append(k.ships[k.q.Side], tb{"visible": false, "tasks": tb{}, "uncontrollable": false, "route": tb{"points": pts}, "groupId": k.group, "hidden": false, "x": k.bx, "y": k.by,
 		"name": name, "start_time": 0, "units": tl{tb{"type": k.q.Boat, "transportable": tb{"randomTransportable": false}, "unitId": k.boat, "skill": "High", "x": k.bx, "y": k.by, "name": name,
 			"heading": k.bhdg, "modulation": 0, "frequency": 127500000}}})
-	if mizBoats[i].Kind != "" {
+	if ship.Module != "" {
 		k.note("%s : le module Supercarrier est nécessaire pour décoller du pont ou y apponter.", name)
 	}
 	t := fmt.Sprintf("%s, %.0f NM / %03.0f°, TACAN %dX", name, dist, geo.Norm360(math.Round(k.f.Local(k.blat, k.blon).Hdg())), k.q.BoatCh)
-	if k.icls() {
+	if ship.icls {
 		t += fmt.Sprintf(", ICLS %d", k.q.BoatIcls)
 	}
 	t += fmt.Sprintf(", BRC %03.0f°", geo.Norm360(math.Round(hdg-k.f.MagVar)))
@@ -49,9 +48,6 @@ func (k *mizMaker) carrier() error {
 	}
 	return nil
 }
-
-// icls tells whether the ship has an American landing system.
-func (k *mizMaker) icls() bool { return k.q.Boat != "KUZNECOW" }
 
 // nearestSea places the ship in the open water nearest to the airfield. It returns the
 // distance in miles, infinite if there is none.
@@ -115,9 +111,9 @@ func (k *mizMaker) shipSignals() tl {
 		mhz = 1151 + float64(ch) - 64
 	}
 	tasks := tl{wrapped(1, "ActivateBeacon", tb{"type": 4, "AA": false, "callsign": call, "modeChannel": "X", "channel": ch, "system": 3, "unitId": k.boat, "bearing": true, "frequency": mhz * 1e6})}
-	if k.icls() {
+	if boatOf(k.q.Boat).icls {
 		tasks = append(tasks, wrapped(2, "ActivateICLS", tb{"type": 131584, "channel": k.q.BoatIcls, "unitId": k.boat}))
-		if k.q.Boat != "LHA_Tarawa" {
+		if boatOf(k.q.Boat).link {
 			tasks = append(tasks, wrapped(3, "ActivateLink4", tb{"frequency": 336000000, "name": call, "unitId": k.boat}), wrapped(4, "ActivateACLS", tb{"name": call, "unitId": k.boat}))
 		}
 	}

@@ -7,6 +7,7 @@ import (
 
 	"ogma/internal/adapter/store"
 	"ogma/internal/app/core"
+	"ogma/internal/config"
 	"ogma/internal/domain/analysis"
 	"ogma/internal/domain/atc"
 	"ogma/internal/domain/atc/carrier"
@@ -66,7 +67,7 @@ func TestLogbookScores(t *testing.T) {
 	a.Logbooks.LogLanding("Batumi", -200, 3)     // no radio: nothing
 	a.Logbooks.Leg = analysis.Leg{Sum: 27, N: 3} // without clearance
 	a.Logbooks.LogLanding("Batumi", -200, 3)
-	if len(a.Logbooks.Lb.L) != 1 || a.Logbooks.Lb.L[0].Score >= analysis.LbPass || !strings.Contains(a.Logbooks.Lb.L[0].Text, "sans autorisation") {
+	if len(a.Logbooks.Lb.L) != 1 || a.Logbooks.Lb.L[0].Score >= config.Logbook.Pass || !strings.Contains(a.Logbooks.Lb.L[0].Text, "sans autorisation") {
 		t.Fatalf("%+v", a.Logbooks.Lb.L)
 	}
 	for i := range 5 {

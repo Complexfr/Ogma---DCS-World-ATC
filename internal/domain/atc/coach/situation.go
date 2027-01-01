@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/phrase"
@@ -60,11 +61,11 @@ func (s *situation) firstCall() model.Hint {
 		}
 		return model.Hint{Say: s.call(station.Ground, "request start-up"), Why: "Demande la mise en route."}
 	}
-	if far > 60*geo.Nm || left && far > 25*geo.Nm {
+	if far > config.Coach.VeryFar || left && far > config.Coach.FarLeaving {
 		return model.Hint{Say: "", Why: "En route. Appelle l'approche vers 40 milles du terrain."}
 	}
 	svc := station.Tower
-	if far > 20*geo.Nm {
+	if far > config.Circuit.Far {
 		svc = station.Approach
 	}
 	return model.Hint{Say: s.call(svc, s.where()+", inbound for landing"), Why: "Annonce ta position et ta demande."}
@@ -79,7 +80,7 @@ func (s *situation) taxi() model.Hint {
 	if p.Pending == "takeoff" {
 		return model.Hint{Say: "", Why: "Attends l'autorisation de la tour."}
 	}
-	if s.o.Pos.Sub(s.HoldPos(p, s.Dep(p))).Len() > 150 && p.Phase == model.PhTaxi {
+	if s.o.Pos.Sub(s.HoldPos(p, s.Dep(p))).Len() > config.Taxi.AwayFromHold && p.Phase == model.PhTaxi {
 		return model.Hint{Say: "", Why: "Roule jusqu'au point d'arrêt de la piste " + s.Dep(p) + "."}
 	}
 	return model.Hint{Say: s.tower(strings.TrimPrefix(s.ReadyCall(p), "report ")), Why: "Au point d'arrêt, avant d'entrer sur la piste."}
@@ -136,7 +137,7 @@ func (s *situation) pattern() model.Hint {
 	}
 	leg, d := s.o.Leg(s.F, s.rwy)
 	switch {
-	case leg == "final" && d < 6*geo.Nm:
+	case leg == "final" && d < config.Circuit.Final:
 		return model.Hint{Say: s.tower(fmt.Sprintf("%s final runway %s", phrase.Miles(d), s.rwy)), Why: "Annonce la finale."}
 	case leg == "base":
 		return model.Hint{Say: s.tower("base, gear down"), Why: "Annonce l'étape de base."}

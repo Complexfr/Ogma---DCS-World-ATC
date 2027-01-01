@@ -4,6 +4,8 @@ import (
 	rand "math/rand/v2"
 	"time"
 
+	"ogma/internal/config"
+	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/atc/tactical"
@@ -94,22 +96,22 @@ func (e *Surprises) delicate(x *desk.State, p *model.Pilot) bool {
 	if o == nil {
 		return false
 	}
-	if p.IFR.Talk || p.Phase == model.PhTakeoff || p.Phase == model.PhLineup || o.OnRunway(x.F) || !p.UrgentAt.IsZero() && e.Now().Sub(p.UrgentAt) < time.Hour {
+	if p.IFR.Talk || p.Phase == model.PhTakeoff || p.Phase == model.PhLineup || o.OnRunway(x.F) || !p.UrgentAt.IsZero() && e.Now().Sub(p.UrgentAt) < config.Surprises.AfterEmergency {
 		return true
 	}
 	leg, d := o.Leg(x.F, p.Rwy)
-	return leg == "final" && d < 4*geo.Nm
+	return leg == "final" && d < config.Surprises.ShortFinal
 }
 
 // available says whether a pilot, in contact with the airfield, is taxiing or arriving.
 func (e *Surprises) available(p *model.Pilot) bool {
 	o := e.Track(p)
-	if o == nil || model.Helo(o.Type) || !p.Contacted || p.Svc != "" && p.Svc != station.Tower && p.Svc != station.Approach && p.Svc != station.Ground || e.Now().Sub(p.LastAt) < 8*time.Second {
+	if o == nil || aircraft.Of(o.Type).Helicopter || !p.Contacted || p.Svc != "" && p.Svc != station.Tower && p.Svc != station.Approach && p.Svc != station.Ground || e.Now().Sub(p.LastAt) < config.Surprises.AfterTalk {
 		return false
 	}
 	switch p.Phase {
 	case model.PhInbound, model.PhPattern, model.PhCleared:
-		return !o.Ground && o.Pos.Sub(e.F.Center()).Len() < 30*geo.Nm
+		return !o.Ground && o.Pos.Sub(e.F.Center()).Len() < config.Surprises.Around
 	case model.PhTaxi, model.PhHold:
 		return o.Ground
 	}
@@ -123,7 +125,7 @@ func (e *Surprises) realTraffic() bool {
 			return true
 		}
 		for _, r := range []string{e.F.RwyA, e.F.RwyB} {
-			if leg, d := t.Leg(e.F, r); leg == "final" && d < 3*geo.Nm {
+			if leg, d := t.Leg(e.F, r); leg == "final" && d < config.Surprises.RealTraffic {
 				return true
 			}
 		}
@@ -137,7 +139,7 @@ func (e *Surprises) SurpriseStart(p *model.Pilot, kind string) {
 	if kind == "ferme" { // the diversion must stay short
 		if o.Ground {
 			kind = "piste"
-		} else if _, d := e.Diverts.Divert(o, e.F.Main()); d > 50*geo.Nm {
+		} else if _, d := e.Diverts.Divert(o, e.F.Main()); d > config.Surprises.DivertMax {
 			kind = "piste"
 		}
 	}
@@ -148,9 +150,9 @@ func (e *Surprises) SurpriseStart(p *model.Pilot, kind string) {
 		s.Until = now.Add(time.Duration(3+rand.IntN(4)) * time.Minute)
 	case "ferme":
 		s.Why = model.ShutWork
-		s.Until = now.Add(30 * time.Minute)
+		s.Until = now.Add(config.Surprises.FieldShut)
 	case "detresse":
-		s.Why, s.From = model.ShutMayday, now.Add(28*time.Second)
+		s.Why, s.From = model.ShutMayday, now.Add(config.Surprises.MaydayIn)
 		s.Until = now.Add(time.Duration(200+rand.IntN(100)) * time.Second)
 		s.Call = e.Banter.chatCall(&traffic.Track{ID: "imprévu" + now.String()})
 		rwy, _ := e.Runways()

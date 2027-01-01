@@ -8,6 +8,8 @@ import (
 	"ogma/internal/app/core"
 	"ogma/internal/app/logs"
 	"ogma/internal/app/multi"
+	"ogma/internal/config"
+	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/atc/tactical"
 	"ogma/internal/domain/atc/tower"
@@ -78,7 +80,7 @@ func (a *Scores) Shots(m dcs.ExportMsg, now time.Time) {
 func (a *Scores) shooter(f *geo.Airfield, pos geo.Vec, alt float64, now time.Time) (string, float64) {
 	id, hdg, best := "", 0.0, 400.0
 	try := func(t *traffic.Track, name string) {
-		if t == nil || now.Sub(t.Seen) > 4*time.Second || t.Ground {
+		if t == nil || now.Sub(t.Seen) > config.Crew.ShooterFresh || t.Ground {
 			return
 		}
 		p := t.Pos.Add(geo.DirVec(t.Trk).Mul(t.GS * geo.Kt * now.Sub(t.Seen).Seconds()))
@@ -99,9 +101,9 @@ func (a *Scores) ScoreTick(now time.Time) {
 	for by, k := range x.Salvos {
 		busy := false
 		for _, s := range x.Shots {
-			busy = busy || s.By == by && now.Sub(s.T1) < 2*time.Second
+			busy = busy || s.By == by && now.Sub(s.T1) < config.Crew.ScoreGap
 		}
-		if busy && now.Sub(k.At) < 20*time.Second || now.Sub(k.At) < 1500*time.Millisecond {
+		if busy && now.Sub(k.At) < config.Crew.ScoreEvery || now.Sub(k.At) < config.Crew.ScoreMin {
 			continue
 		}
 		delete(x.Salvos, by)
@@ -122,7 +124,7 @@ func (a *Scores) ScoreTick(now time.Time) {
 			who = a.Own().Callsign
 		}
 		if s, ok := e.Ranges.Spot(k.L, x.Targets, x.F); ok {
-			s.Who, s.Plane, s.At = who, traffic.PlaneName(plane), now
+			s.Who, s.Plane, s.At = who, aircraft.Of(plane).Name, now
 			a.Book.Add(s)
 			if by == "own" {
 				a.LogLine("info", s.French(), "")

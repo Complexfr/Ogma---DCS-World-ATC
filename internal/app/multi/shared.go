@@ -10,6 +10,7 @@ import (
 
 	"ogma/internal/adapter/srs"
 	"ogma/internal/app/cockpit"
+	"ogma/internal/config"
 	"ogma/internal/domain/atc"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/flightdata"
@@ -110,7 +111,7 @@ func (s *Shared) Tick(now time.Time) {
 	s.followPlayers()
 	var all []*desk.State
 	for k, x := range s.Seats {
-		if now.Sub(x.Talked) > 20*time.Minute {
+		if now.Sub(x.Talked) > config.Multi.EngineLife {
 			delete(s.Seats, k)
 			continue
 		}
@@ -149,12 +150,12 @@ func (s *Shared) listened(peers []srs.Peer) (want map[int][]srs.Tuning, atis map
 // forget drops the aircraft and ships DCS no longer shows (lock held).
 func (s *Shared) forget(now time.Time) {
 	for id, w := range s.world {
-		if now.Sub(w.at) > 15*time.Second {
+		if now.Sub(w.at) > config.Multi.AircraftFresh {
 			delete(s.world, id)
 		}
 	}
 	for id, w := range s.ships {
-		if now.Sub(w.at) > 30*time.Second {
+		if now.Sub(w.at) > config.Multi.AircraftForget {
 			delete(s.ships, id)
 		}
 	}
@@ -168,7 +169,7 @@ func (s *Shared) followPlayers() {
 		return
 	}
 	for _, w := range s.world {
-		if f, d := geo.NearestMap(w.o.Lat, w.o.Lon, a.E.Theatre.Map, a.E.F.Map); f.Map != a.E.F.Map && d < 200*geo.Nm {
+		if f, d := geo.NearestMap(w.o.Lat, w.o.Lon, a.E.Theatre.Map, a.E.F.Map); f.Map != a.E.F.Map && d < config.Maps.Edge {
 			a.E.SetField(f)
 		}
 		break

@@ -3,8 +3,8 @@ package desk
 import (
 	"fmt"
 	"math"
-	"time"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 )
@@ -19,8 +19,7 @@ type Closures struct {
 // Ogma infers it from what it sees.
 
 const (
-	shutBomb   = "damage"
-	repairTime = 45 * time.Minute
+	shutBomb = "damage"
 )
 
 func (e *Closures) Shut(f *geo.Airfield) *Closure {
@@ -52,7 +51,7 @@ func (e *Closures) Bombed(pos geo.Vec, f *geo.Airfield) bool {
 		for _, s := range x.Strips {
 			d, c := s.Rel(s.RwyA, s.Local(lat, lon))
 			if -d > -10 && -d < s.Length+10 && math.Abs(c) < max(s.Half, 20)+8 {
-				e.CloseRwy(s, Closure{Why: shutBomb, Until: e.Now().Add(repairTime)})
+				e.CloseRwy(s, Closure{Why: shutBomb, Until: e.Now().Add(config.Runway.RepairTime)})
 				hit = true
 			}
 		}
@@ -66,7 +65,7 @@ func (e *Closures) ToggleRwy() {
 		delete(e.Air.Shut, e.F)
 		return
 	}
-	e.CloseRwy(e.F, Closure{Why: model.ShutWork, Until: e.Now().Add(repairTime), Manual: true})
+	e.CloseRwy(e.F, Closure{Why: model.ShutWork, Until: e.Now().Add(config.Runway.RepairTime), Manual: true})
 }
 
 func (e *Closures) closedAtis() string {

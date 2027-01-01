@@ -1,5 +1,7 @@
 package analysis
 
+import "ogma/internal/config"
+
 type Report struct {
 	React  float64      `json:"react"` // median
 	NR     int          `json:"nr"`
@@ -17,7 +19,7 @@ type Report struct {
 func (r *Report) Slowest() *phaseLoad {
 	var b *phaseLoad
 	for i := range r.Phases {
-		if p := &r.Phases[i]; p.NR >= 2 && p.NR < r.NR && p.React > 1.4*r.React && p.React > reactGood+1 && (b == nil || p.React > b.React) {
+		if p := &r.Phases[i]; p.NR >= 2 && p.NR < r.NR && p.React > 1.4*r.React && p.React > config.Workload.ReactGood+1 && (b == nil || p.React > b.React) {
 			b = p
 		}
 	}

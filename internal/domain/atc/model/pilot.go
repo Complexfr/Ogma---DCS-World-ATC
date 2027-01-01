@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/nlu"
 )
@@ -90,7 +91,7 @@ type Pilot struct {
 	New     bool        // first message on this position
 	IFR     IFR
 	Reg     string    // CAG, CAM or ""
-	Rule    string    // "V", "I" or "T"
+	Rule    string    // station.Visual, Instrument or Tactical
 	Zone    *geo.Zone // en-route control region
 	NewZone bool      // changes unit without changing service
 	CodeV   bool      // common VFR code
@@ -133,14 +134,14 @@ func (p *Pilot) StopIFR(keep bool) {
 
 // Due is true when the last ATC message expects a readback.
 func (p *Pilot) Due(now time.Time) bool {
-	return p.LastKind != "" && !p.LastAt.Before(p.TalkAt) && now.Sub(p.LastAt) < 45*time.Second && ReadbackText(p.Last) != ""
+	return p.LastKind != "" && !p.LastAt.Before(p.TalkAt) && now.Sub(p.LastAt) < config.Talk.Readback && ReadbackText(p.Last) != ""
 }
 
 // Grade marks text; last is the instruction to read back, empty if there is none.
 func (p *Pilot) Grade(text string, q nlu.Parsed, last string, first bool) Grade {
 	g := Grade{Score: 10, Echo: last != "" && !q.Request && q.Intent != "sayagain", First: first, Again: q.Intent == "sayagain"}
 	t := nlu.PlainText(text)
-	if q.Score < 0.55 && last == "" {
+	if q.Score < config.Hearing.Heard && last == "" {
 		g.lose(5, "incompris", "Ogma n'a pas compris. Fais plus court : indicatif, puis demande.")
 	}
 	if q.Callsign == "" {

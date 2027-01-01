@@ -3,6 +3,8 @@ package geo
 import (
 	"math"
 	"strings"
+
+	"ogma/internal/config"
 )
 
 // Taxiways traced from the ground charts: one line per taxiway, in metres from the
@@ -17,11 +19,6 @@ type edge struct {
 	len  float64
 	Name string
 }
-
-const (
-	holdGap   = 90.0  // distance between the runway centreline and the holding point
-	Backtrack = 450.0 // lost runway length from which a backtrack is announced
-)
 
 func buildNet(ways []Way, a *Airfield) *taxiNet {
 	if len(ways) == 0 {
@@ -113,7 +110,7 @@ func names(legs []edge) (l []string) {
 // there, it takes precedence over a long backtrack.
 func (a *Airfield) Route(from Vec, rwy string) *TaxiRoute {
 	r := a.route(from, rwy)
-	if a.net == nil || !a.net.chart || r != nil && r.Lost < Backtrack {
+	if a.net == nil || !a.net.chart || r != nil && r.Lost < config.Taxi.Backtrack {
 		return r
 	}
 	if s := a.signHold(from, rwy); s != nil {
@@ -155,8 +152,8 @@ func (a *Airfield) route(from Vec, rwy string) *TaxiRoute {
 	for i := len(r.Path) - 1; i > 0 && !signed; i-- {
 		_, c1 := a.Rel(rwy, r.Path[i])
 		_, c0 := a.Rel(rwy, r.Path[i-1])
-		if math.Abs(c0) >= holdGap {
-			t := (math.Abs(c0) - holdGap) / math.Max(1, math.Abs(c0)-math.Abs(c1))
+		if math.Abs(c0) >= config.Taxi.HoldGap {
+			t := (math.Abs(c0) - config.Taxi.HoldGap) / math.Max(1, math.Abs(c0)-math.Abs(c1))
 			r.Pos = r.Path[i-1].Add(r.Path[i].Sub(r.Path[i-1]).Mul(Clamp(t, 0, 1)))
 			r.Path, r.Legs = append(append([]Vec{}, r.Path[:i]...), r.Pos), r.Legs[:i]
 			break

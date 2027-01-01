@@ -14,6 +14,7 @@ import (
 	"ogma/internal/adapter/voice"
 	"ogma/internal/app/core"
 	"ogma/internal/app/logs"
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/station"
 )
@@ -82,7 +83,7 @@ func (a *Calibration) CalibView() map[string]any {
 	if a.Mic != nil {
 		lvl = a.Mic.Level()
 	}
-	return map[string]any{"rows": l, "done": len(a.Calib), "good": good, "rec": a.CalibRec, "ready": a.Rec != nil && a.Mic != nil, "level": lvl, "dir": a.CalibDir(), "need": tuneMin, "tuning": a.tuning, "result": a.TuneText, "tuned": a.Cfg.Tune.Model != ""}
+	return map[string]any{"rows": l, "done": len(a.Calib), "good": good, "rec": a.CalibRec, "ready": a.Rec != nil && a.Mic != nil, "level": lvl, "dir": a.CalibDir(), "need": config.Voice.TuneFrom, "tuning": a.tuning, "result": a.TuneText, "tuned": a.Cfg.Tune.Model != ""}
 }
 
 // CalibTalk starts or ends the reading of a phrase.

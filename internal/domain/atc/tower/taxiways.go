@@ -3,8 +3,8 @@ package tower
 import (
 	"math"
 	"strings"
-	"time"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/traffic"
@@ -44,7 +44,7 @@ func (e *Ground) Crossing(p *model.Pilot, o *traffic.Track) {
 	if len(p.Cross) == 0 || !o.Ground {
 		return
 	}
-	if !p.Crossed && p.Hold != nil && !p.Hold.Loose && o.Pos.Sub(p.Hold.Pos).Len() < 120 {
+	if !p.Crossed && p.Hold != nil && !p.Hold.Loose && o.Pos.Sub(p.Hold.Pos).Len() < config.Taxi.AtHold {
 		p.Cross = nil // reached the holding point: nothing left to cross
 		return
 	}
@@ -66,7 +66,7 @@ func (e *Ground) Crossing(p *model.Pilot, o *traffic.Track) {
 	}
 	rw := e.CrossName(p, s)
 	if why := e.Runway.stripBusy(p, s); why != "" {
-		if e.Once(p, "cross"+rw, 45*time.Second) {
+		if e.Once(p, "cross"+rw, config.Taxi.CrossEvery) {
 			e.Say(p, "hold", rw, "hold short runway %s, traffic %s", rw, why)
 		}
 		return
@@ -79,7 +79,7 @@ func (e *Ground) Crossing(p *model.Pilot, o *traffic.Track) {
 // point. Crossing first, line-up next.
 func (e *Ground) StillCrossing(p *model.Pilot) bool {
 	o := e.Track(p)
-	if len(p.Cross) == 0 || o == nil || o.OnRunway(e.F) || p.Hold != nil && o.Pos.Sub(p.Hold.Pos).Len() < 120 {
+	if len(p.Cross) == 0 || o == nil || o.OnRunway(e.F) || p.Hold != nil && o.Pos.Sub(p.Hold.Pos).Len() < config.Taxi.AtHold {
 		return false
 	}
 	s := p.Cross[0]

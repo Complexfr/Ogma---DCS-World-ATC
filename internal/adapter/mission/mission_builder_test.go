@@ -25,7 +25,7 @@ func fr(s string) string { return s }
 // Map names are the ones DCS gives Ogma in flight.
 func TestCreateTheatres(t *testing.T) {
 	for n, m := range MizAll().Maps {
-		if geo.Theatres[m.Theatre] != n {
+		if geo.MapOf(m.Theatre) != n {
 			t.Errorf("%s : %q", n, m.Theatre)
 		}
 	}

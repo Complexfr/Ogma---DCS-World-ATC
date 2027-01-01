@@ -12,6 +12,7 @@ import (
 	"golang.org/x/sys/windows"
 
 	"ogma/internal/adapter/store"
+	"ogma/internal/config"
 )
 
 // Icon in the notification area, next to the clock.
@@ -129,7 +130,7 @@ func UpdateFile() string { _, upd := updatePath(); return upd }
 func UpdateReady() bool {
 	cur, upd := updatePath()
 	st, err := os.Stat(upd)
-	if err != nil || st.Size() < 1<<20 || time.Since(st.ModTime()) < 5*time.Second || strings.EqualFold(cur, upd) {
+	if err != nil || st.Size() < 1<<20 || time.Since(st.ModTime()) < config.Update.Settled || strings.EqualFold(cur, upd) {
 		return false
 	}
 	f, err := os.Open(upd) // refused while the copy is in progress
@@ -169,6 +170,6 @@ func CleanUpdate() {
 		if !store.Exists(cur+".ancien") && !store.Exists(oldExe()) {
 			return
 		}
-		time.Sleep(500 * time.Millisecond)
+		time.Sleep(config.Window.RestartWait)
 	}
 }

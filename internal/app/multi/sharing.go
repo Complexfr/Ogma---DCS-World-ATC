@@ -1,7 +1,6 @@
 package multi
 
 import (
-	"math"
 	"slices"
 	"strings"
 	"time"
@@ -217,7 +216,7 @@ func (a *Sharing) isHost(p srs.Peer) bool {
 func AtcFreq(e *atc.Engine, mhz float64) bool {
 	m := e.F.Map
 	near := func(l []float64) bool {
-		return slices.ContainsFunc(l, func(x float64) bool { return math.Abs(x-mhz) < 0.012 })
+		return station.On(l, mhz)
 	}
 	for _, z := range geo.Zones {
 		if z.Map == m && (near(z.FreqC) || near(e.ZoneFreqs(z, station.Military))) {
@@ -239,7 +238,7 @@ func AtcFreq(e *atc.Engine, mhz float64) bool {
 
 func atisField(m string, mhz float64, near *geo.Airfield) *geo.Airfield {
 	try := func(f *geo.Airfield) bool {
-		return f.Map == m && slices.ContainsFunc(f.AtisFreqs(), func(x float64) bool { return math.Abs(x-mhz) < 0.012 })
+		return f.Map == m && station.On(f.AtisFreqs(), mhz)
 	}
 	if near != nil && try(near) {
 		return near

@@ -11,6 +11,7 @@ import (
 
 	"ogma/internal/adapter/store"
 	"ogma/internal/app/core"
+	"ogma/internal/config"
 	"ogma/internal/domain/analysis"
 	"ogma/internal/domain/atc/model"
 )
@@ -54,7 +55,7 @@ func (a *Reviews) Voiced(m analysis.VoiceMeta) {
 	x.Dur, x.Gap, x.Over = math.Round(m.Dur*10)/10, math.Round(m.Gap*100)/100, m.Over
 	for i := len(a.Ends) - 1; i >= 0; i-- {
 		if d := m.At.Sub(a.Ends[i]); d >= 0 {
-			if d < analysis.AnswerIn {
+			if d < config.Talk.AnswerIn {
 				x.React = max(0.1, math.Round(d.Seconds()*10)/10)
 			}
 			a.Ends = a.Ends[i+1:]
@@ -70,12 +71,12 @@ func (a *Reviews) LoadTick(now time.Time) {
 	if f == nil {
 		return
 	}
-	if w := a.Session.Wait; w != nil && !a.Talking && now.Sub(w.At) > analysis.AnswerIn+5*time.Second {
+	if w := a.Session.Wait; w != nil && !a.Talking && now.Sub(w.At) > config.Talk.AnswerIn+config.Review.AnswerMargin {
 		if a.Session.Wait = nil; w.F == f && w.N < len(f.Lines) {
 			f.Lines[w.N].Mute, f.Dirty = true, true
 		}
 	}
-	if o := a.E.Tr.Own; o != nil && !a.Paused && now.Sub(o.Seen) < 5*time.Second {
+	if o := a.E.Tr.Own; o != nil && !a.Paused && now.Sub(o.Seen) < config.Dcs.Live {
 		if f.Time == nil {
 			f.Time = map[string]int{}
 		}

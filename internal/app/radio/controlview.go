@@ -5,11 +5,11 @@ import (
 	"time"
 
 	"ogma/internal/app/core"
+	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/atc"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
-	"ogma/internal/domain/traffic"
 )
 
 var phaseNames = map[string]string{model.PhNew: "Contact", model.PhStart: "Mise en route", model.PhTaxi: "Roulage", model.PhHold: "Point d'attente", model.PhLineup: "Aligné", model.PhTakeoff: "Décollage", model.PhDep: "Départ", model.PhInbound: "Arrivée", model.PhPattern: "Tour de piste", model.PhCleared: "Autorisé à atterrir", model.PhRollout: "Roule sur la piste", model.PhLeft: "Parti", model.PhEnroute: "En route"}
@@ -54,7 +54,7 @@ func (a *Control) ControlView(tab string) map[string]any {
 	tr := []core.Point{}
 	for _, t := range a.E.Tr.List() {
 		if !b.own[t.ID] {
-			tr = append(tr, core.ToPoint(t, traffic.PlaneName(t.Type)))
+			tr = append(tr, core.ToPoint(t, aircraft.Of(t.Type).Name))
 		}
 	}
 	l := a.radioLog()
@@ -122,7 +122,7 @@ func (a *Control) addStrip(b *stripBoard, key, name string, e *atc.Engine) {
 		t.Pos = v
 		q := core.ToPoint(&t, p.Callsign)
 		d := v.Sub(a.E.F.Center())
-		s.Type, s.Pos, s.Dist, s.Brg = traffic.PlaneName(o.Type), &q, d.Len()/geo.Nm, int(d.Hdg())
+		s.Type, s.Pos, s.Dist, s.Brg = aircraft.Of(o.Type).Name, &q, d.Len()/geo.Nm, int(d.Hdg())
 	}
 	if f := e.Plans.FiledPlan(); f != nil && f.Closed == "" {
 		s.Plan = f.Plan.Line()

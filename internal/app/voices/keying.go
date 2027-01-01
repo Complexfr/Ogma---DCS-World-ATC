@@ -7,6 +7,7 @@ import (
 	"ogma/internal/adapter/desktop"
 	"ogma/internal/adapter/srs"
 	"ogma/internal/app/core"
+	"ogma/internal/config"
 	"ogma/internal/domain/analysis"
 )
 
@@ -82,7 +83,7 @@ func (k *Keying) start(radio int, m core.Microphone) {
 		}
 		a.Last = core.Attempt{Press: time.Now(), Why: why}
 		a.HeardNote, a.HeardAt = why, time.Now()
-		a.Subtitle("", "Non reçu : "+why, 'r', 6*time.Second)
+		a.Subtitle("", "Non reçu : "+why, 'r', config.Subtitles.Short)
 		log.Print("transmission with no recipient: ", why)
 	})
 	if k.sending {
@@ -96,7 +97,7 @@ func (k *Keying) end(m core.Microphone, rec core.Recogniser) {
 	if !k.sending {
 		return
 	}
-	time.Sleep(120 * time.Millisecond) // end of the last word
+	time.Sleep(config.Voice.KeyTail) // end of the last word
 	pcm := m.Stop()
 	if len(pcm) < desktop.MicRate*7/10 || rec == nil {
 		a.Under(func() { a.Last.Short = rec != nil })

@@ -9,6 +9,8 @@ import (
 
 	"ogma/internal/adapter/dcs"
 	"ogma/internal/app/core"
+	"ogma/internal/config"
+	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/atc/desk"
 )
 
@@ -23,7 +25,7 @@ type Channels struct {
 // OnPresets receives the channels of an aircraft (takes the lock, but not while it
 // reads the mission file).
 func (a *Channels) OnPresets(m dcs.ExportMsg) {
-	if m.Type == "" || desk.NoPresets[m.Type] || !desk.GoodPresets(m.Ch) {
+	if m.Type == "" || !aircraft.Of(m.Type).Channels || !desk.GoodPresets(m.Ch) {
 		return
 	}
 	own := m.Own != nil && *m.Own
@@ -74,7 +76,7 @@ func (a *Channels) SetBook() {
 }
 
 func (a *Channels) StalePresets(now time.Time) {
-	if !a.Presets.At.IsZero() && now.Sub(a.Presets.At) > 15*time.Second {
+	if !a.Presets.At.IsZero() && now.Sub(a.Presets.At) > config.Dcs.MissionFresh {
 		a.Presets = desk.PresetBook{Logged: a.Presets.Logged}
 		a.SetBook()
 	}

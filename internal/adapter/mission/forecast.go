@@ -8,9 +8,9 @@ import (
 	"math"
 	"net/url"
 	"strings"
-	"time"
 
 	"ogma/internal/adapter/online"
+	"ogma/internal/config"
 	"ogma/internal/domain/geo"
 )
 
@@ -37,7 +37,7 @@ type realWx struct {
 
 func FetchWx(ctx context.Context, f *geo.Airfield) (*realWx, error) {
 	q := url.Values{"latitude": {fmt.Sprintf("%.3f", f.Lat)}, "longitude": {fmt.Sprintf("%.3f", f.Lon)}, "current": {strings.Join(realwxAsk, ",")}, "wind_speed_unit": {"kn"}, "timeformat": {"unixtime"}}
-	ctx, stop := context.WithTimeout(ctx, 12*time.Second)
+	ctx, stop := context.WithTimeout(ctx, config.Online.Forecast)
 	defer stop()
 	r, err := online.Get(ctx, realwxURL+"?"+q.Encode())
 	if err != nil {

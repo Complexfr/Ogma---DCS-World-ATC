@@ -18,9 +18,10 @@ import (
 	"ogma/internal/adapter/online"
 	"ogma/internal/adapter/store"
 	"ogma/internal/app/core"
+	"ogma/internal/config"
+	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/phrase"
-	"ogma/internal/domain/traffic"
 )
 
 func (a *Defects) DefectFile() string { return store.DataPath(a.Dir, "defects.jsonl") }
@@ -30,7 +31,7 @@ func (a *Defects) DefectFile() string { return store.DataPath(a.Dir, "defects.js
 func (a *Defects) NoteDefect(text string, voice bool) error {
 	now, e := a.E.Now(), a.E
 	arr, dep := e.Runways()
-	d := Defect{At: now.Format("2006-01-02 15:04:05"), Version: online.Version, Text: phrase.Clip(text, 500), Voice: voice, Lines: []DefectLine{}, Map: e.F.Map, Field: e.F.Name, Plane: traffic.PlaneName(a.Plane), Phase: a.Session.LegNow(), Mode: a.ModeName(), Runway: strings.Join(slices.Compact([]string{arr, dep}), " / ")}
+	d := Defect{At: now.Format("2006-01-02 15:04:05"), Version: online.Version, Text: phrase.Clip(text, 500), Voice: voice, Lines: []DefectLine{}, Map: e.F.Map, Field: e.F.Name, Plane: aircraft.Of(a.Plane).Name, Phase: a.Session.LegNow(), Mode: a.ModeName(), Runway: strings.Join(slices.Compact([]string{arr, dep}), " / ")}
 	if a.Cfg.Source == "sim" {
 		d.Plane = "Phraseology training"
 	}
@@ -63,12 +64,12 @@ func (a *Defects) NoteDefect(text string, voice bool) error {
 		v := o.Pos.Sub(e.F.Center())
 		d.Place = fmt.Sprintf("%s %03d°, %.1f NM", e.F.Name, int(v.Hdg()), v.Len()/geo.Nm)
 		for _, t := range e.Tr.List() {
-			if r := t.Pos.Sub(o.Pos).Len(); r < 10*geo.Nm && len(d.Near) < 8 {
+			if r := t.Pos.Sub(o.Pos).Len(); r < config.Review.DefectAround && len(d.Near) < 8 {
 				s := "airborne"
 				if t.Ground {
 					s = "on the ground"
 				}
-				d.Near = append(d.Near, fmt.Sprintf("%s, %.1f NM, %d ft, %s", traffic.PlaneName(t.Type), r/geo.Nm, int(t.AltFt), s))
+				d.Near = append(d.Near, fmt.Sprintf("%s, %.1f NM, %d ft, %s", aircraft.Of(t.Type).Name, r/geo.Nm, int(t.AltFt), s))
 			}
 		}
 	}
@@ -143,8 +144,6 @@ type Defects struct {
 // to the log, which quotes players. At the next startup a trace is kept in
 // crash.txt, for the report.
 
-const crashLines = 200
-
 func CrashFile(dir string) string { return filepath.Join(dir, "crash.txt") }
 
 // traceFile receives the trace of the running program, after a line with the date
@@ -157,7 +156,7 @@ func crashOf(s string) string {
 	if len(l) < 2 {
 		return ""
 	}
-	return strings.Join(l[:min(len(l), crashLines)], "\n") + "\n"
+	return strings.Join(l[:min(len(l), config.Reports.CrashLines)], "\n") + "\n"
 }
 
 // OpenLog opens a new log, and the file that would receive a crash trace.

@@ -4,6 +4,7 @@ import (
 	rand "math/rand/v2"
 	"time"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/traffic"
@@ -32,7 +33,7 @@ func (e *Engine) relieve(p *model.Pilot, o *traffic.Track, quiet bool) {
 	case model.PhCleared, model.PhTakeoff, model.PhLineup, model.PhRollout:
 		return
 	}
-	if !quiet || p.IFR.Talk || p.Pending != "" || p.LastKind != "" && now.Sub(p.LastAt) < 40*time.Second {
+	if !quiet || p.IFR.Talk || p.Pending != "" || p.LastKind != "" && now.Sub(p.LastAt) < config.Talk.Answer {
 		return
 	}
 	if o != nil && !o.Ground && p.Rwy != "" {
@@ -41,7 +42,7 @@ func (e *Engine) relieve(p *model.Pilot, o *traffic.Track, quiet bool) {
 		}
 	}
 	s.N, s.At = s.N+1, long()
-	if now.Sub(p.TalkAt) > 15*time.Minute {
+	if now.Sub(p.TalkAt) > config.Human.Unnoticed {
 		return // nobody is talking: the shift change goes unnoticed
 	}
 	what := "go ahead with your requests"

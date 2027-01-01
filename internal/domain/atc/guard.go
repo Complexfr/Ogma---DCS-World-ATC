@@ -2,8 +2,8 @@ package atc
 
 import (
 	"strings"
-	"time"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/nlu"
@@ -120,13 +120,13 @@ func (e *Engine) fault(p *model.Pilot, q nlu.Parsed, o *traffic.Track) {
 
 // gearText says what the tower sees of the landing gear, when DCS provides it.
 func (e *Engine) gearText() string {
-	if !e.GearSeen || e.Now().Sub(e.GearAt) > 5*time.Second {
+	if !e.GearSeen || e.Now().Sub(e.GearAt) > config.Guard.GearFresh {
 		return ""
 	}
 	switch {
-	case e.Gear > 0.95:
+	case e.Gear > config.Guard.GearDown:
 		return "gear appears down"
-	case e.Gear < 0.05:
+	case e.Gear < config.Guard.GearUp:
 		return "gear appears up"
 	}
 	return "gear appears partially down"
@@ -135,7 +135,7 @@ func (e *Engine) gearText() string {
 // SetGear receives the gear position: 0 up, 1 down.
 func (e *Engine) SetGear(v float64) {
 	e.Gear, e.GearAt = v, e.Now()
-	if o := e.Tr.Own; o != nil && o.Ground && v > 0.95 {
+	if o := e.Tr.Own; o != nil && o.Ground && v > config.Guard.GearDown {
 		e.GearSeen = true // the value is reliable on this aircraft
 	}
 }
@@ -146,16 +146,16 @@ func (e *Engine) gearWatch(p *model.Pilot, o *traffic.Track) {
 		return
 	}
 	l, d := o.Leg(e.F, p.Rwy)
-	if l != "final" || d > 1.8*geo.Nm {
+	if l != "final" || d > config.Guard.GearFrom {
 		return
 	}
-	if d < 0.6*geo.Nm {
-		if o.Agl(e.F) < 500 && e.Once(p, "gearup", time.Minute) {
+	if d < config.Guard.GearGoAround {
+		if o.Agl(e.F) < config.Guard.GearGoAroundUnder && e.Once(p, "gearup", config.Guard.GearGoAroundEvery) {
 			e.Runway.GoAround(p, "gear not down, ")
 		}
 		return
 	}
-	if e.Once(p, "gear", 45*time.Second) {
+	if e.Once(p, "gear", config.Guard.GearEvery) {
 		e.Say(p, "", "", "check gear, gear appears up")
 	}
 }

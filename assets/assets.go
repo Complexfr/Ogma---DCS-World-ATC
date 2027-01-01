@@ -18,6 +18,21 @@ var Checklists string
 //go:embed plan.html
 var Plan []byte
 
+// Rules are the distances, delays and limits of the program, read by internal/config.
+//
+//go:embed config/rules.ini
+var Rules string
+
+// What Ogma knows about each aircraft.
+//
+//go:embed config/aircraft.ini
+var Aircraft string
+
+// The maps of DCS and their countries.
+//
+//go:embed config/theatres.ini
+var Theatres string
+
 //go:embed french.txt
 var French string
 

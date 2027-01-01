@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/phrase"
@@ -134,7 +135,7 @@ func (x *exchange) away() {
 	x.on(station.Tower, 0)
 	x.say("contact " + x.F.Name + " Approach, " + x.freq(station.Approach) + ", good day")
 	x.pilot(x.freq(station.Approach) + ", " + x.c.Call)
-	x.on(station.Approach, 12*time.Second)
+	x.on(station.Approach, config.Ambiance.ApproachAnswer)
 	x.hello("airborne")
 	x.say("identified, report leaving the zone")
 	x.pilot("wilco, " + x.c.Call)

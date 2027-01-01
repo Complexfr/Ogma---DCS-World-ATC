@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/civil"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/flightdata"
@@ -17,7 +18,7 @@ import (
 // identDone: the ident is seen or announced, the pending request resumes.
 func (e *Engine) identDone(p *model.Pilot) {
 	n := p.XP.Next
-	p.XP = model.XPDR{Ided: true, Check: e.Now().Add(20 * time.Second)}
+	p.XP = model.XPDR{Ided: true, Check: e.Now().Add(config.Transponder.IdentWait)}
 	if n == nil {
 		e.Say(p, "", "", "ident observed, identified")
 		return
@@ -90,7 +91,7 @@ func (e *Engine) xpWatch(p *model.Pilot, o *traffic.Track, quiet bool) {
 		return
 	}
 	// Dense traffic and an aircraft close by: new identification, at least five minutes apart.
-	if x.Ided && quiet && e.needsIdent(p, o) && now.Sub(p.LastAt) > 40*time.Second && e.Once(p, "ident", 5*time.Minute) {
+	if x.Ided && quiet && e.needsIdent(p, o) && now.Sub(p.LastAt) > config.Talk.Answer && e.Once(p, "ident", config.Transponder.IdentEvery) {
 		x.Ided, x.Wait, x.At, x.Tries, x.Next = false, true, now, 0, nil
 		e.Say(p, "squawk", "", "squawk ident")
 	}
@@ -103,10 +104,10 @@ func (e *Engine) awaitIdent(p *model.Pilot, quiet bool, now time.Time) {
 	case x.Next == nil && p.Phase == model.PhCleared:
 		x.Wait, x.Ided = false, true // on final: do not disturb any more
 	case !e.Transponder.XPIdent.Before(x.At) && !e.Transponder.XPIdent.IsZero():
-		if quiet || now.Sub(p.LastAt) > 3*time.Second {
+		if quiet || now.Sub(p.LastAt) > config.Talk.Breath {
 			e.identDone(p)
 		}
-	case now.Sub(x.At) < 30*time.Second || !quiet:
+	case now.Sub(x.At) < config.Transponder.CheckAfter || !quiet:
 	case x.Tries == 0:
 		x.Tries, x.At = 1, now
 		e.Say(p, "squawk", "", "ident not observed, squawk %s ident", p.Code)
@@ -132,11 +133,11 @@ func (e *Engine) checkCode(p *model.Pilot, o *traffic.Track, now time.Time) {
 	want, _ := strconv.Atoi(p.Code)
 	switch code := e.Transponder.XPCode; {
 	case code < 0:
-		x.Tries, x.Check = x.Tries+1, now.Add(40*time.Second)
+		x.Tries, x.Check = x.Tries+1, now.Add(config.Transponder.Again)
 		e.Say(p, "squawk", "", "transponder not observed, squawk %s", p.Code)
 	case code == 7700 || code == 7600 || code == 7500:
 	case code != want:
-		x.Tries, x.Check = x.Tries+1, now.Add(40*time.Second)
+		x.Tries, x.Check = x.Tries+1, now.Add(config.Transponder.Again)
 		e.Say(p, "squawk", "", "confirm squawking %s, I read %04d", p.Code, code)
 	default:
 		e.Transponder.CheckModes(p, o)
@@ -145,5 +146,5 @@ func (e *Engine) checkCode(p *model.Pilot, o *traffic.Track, now time.Time) {
 
 // needsIdent: radar service in dense traffic, outside the approach and the circuit.
 func (e *Engine) needsIdent(p *model.Pilot, o *traffic.Track) bool {
-	return (p.Svc == station.Approach || station.EnRoute(p.Svc)) && p.IFR.App == "" && !p.Vector && p.Phase != model.PhPattern && p.Phase != model.PhCleared && p.Rule != "T" && e.Density(p, o) == desk.DenHeavy
+	return (p.Svc == station.Approach || station.EnRoute(p.Svc)) && p.IFR.App == "" && !p.Vector && p.Phase != model.PhPattern && p.Phase != model.PhCleared && p.Rule != station.Tactical && e.Density(p, o) == desk.DenHeavy
 }

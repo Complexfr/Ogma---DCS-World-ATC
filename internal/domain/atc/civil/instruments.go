@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"ogma/internal/config"
+	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/flightdata"
 	"ogma/internal/domain/atc/model"
@@ -31,18 +33,6 @@ type Instruments struct {
 // Instrument flight: clearance, departure, arrival, holding, ILS approach or radar
 // approach down to the threshold, missed approach. ICAO phraseology, precision
 // guidance following military practice.
-
-// Aircraft with no ILS receiver usable on land: radar guidance by default.
-var noILS = []string{"FA-18", "F-14", "F-5", "F-86", "F-4E", "AV8", "MiG-", "Su-", "J-11", "JF-17", "L-39", "AJS37", "Mi-", "Ka-", "UH-", "SA342", "AH-", "OH-", "P-", "Bf", "FW-", "Spit", "Mosq", "I-16", "TF-"}
-
-func hasILS(typ string) bool {
-	for _, x := range noILS {
-		if strings.HasPrefix(typ, x) {
-			return false
-		}
-	}
-	return true
-}
 
 var (
 	reFL     = phrase.RegexpMust(`\b(?:flight level|level|fl) ?(\d(?: ?\d){1,2})\b`)
@@ -79,8 +69,8 @@ func LevelOf(n string) int {
 func (e *Instruments) clearance(p *model.Pilot, q nlu.Parsed) {
 	i := &p.IFR
 	dest, lvl := model.DestOf(q.Norm, e.F), LevelOf(q.Norm)
-	if p.Rule != "I" {
-		p.Rule = "I"
+	if p.Rule != station.Instrument {
+		p.Rule = station.Instrument
 	}
 	e.Transponder.CodeFor(p)
 	if dest != nil {
@@ -103,7 +93,7 @@ func (e *Instruments) clearance(p *model.Pilot, q nlu.Parsed) {
 	}
 	as := ""
 	if p.Reg == station.CAM {
-		as = geo.ZoneOf[e.F].RegimeText(station.CAM, "I") + ", "
+		as = geo.ZoneOf[e.F].RegimeText(station.CAM, station.Instrument) + ", "
 	}
 	limit := "the training area"
 	if i.Dest != nil {
@@ -157,7 +147,7 @@ func (e *Instruments) ClearanceReadback(p *model.Pilot, q *nlu.Parsed) bool {
 	case len(said) >= 4:
 		i.BadRB++
 		e.Say(p, "clearance", p.Rwy, "negative, squawk %s, confirm squawk", p.Code)
-	case q.Intent == "ack" || q.Intent == "" || q.Score < 0.55 || q.Intent == "ifr":
+	case q.Intent == "ack" || q.Intent == "" || q.Score < config.Hearing.Heard || q.Intent == "ifr":
 		i.BadRB++
 		e.Say(p, "clearance", p.Rwy, "read back squawk code")
 	default:
@@ -235,7 +225,7 @@ func (e *Instruments) approachFor(p *model.Pilot, q nlu.Parsed, o *traffic.Track
 	case strings.Contains(n, " radar ") || strings.Contains(n, " par ") || strings.Contains(n, " gca ") || strings.Contains(n, "precision") || strings.Contains(n, "talkdown") || strings.Contains(n, "surveillance"):
 		return model.AppRadar
 	}
-	if hasILS(o.Type) {
+	if aircraft.Of(o.Type).Ils {
 		return model.AppILS
 	}
 	return model.AppRadar
@@ -292,12 +282,12 @@ func (e *Instruments) WantIFR(p *model.Pilot, q nlu.Parsed) {
 	}
 	if !e.F.CanVector(p.Rwy) {
 		p.Phase, p.Vector, i.Fix = model.PhInbound, false, true
-		fix := e.F.From(p.Rwy, 10*geo.Nm, 0)
+		fix := e.F.From(p.Rwy, config.Approach.RadarFix, 0)
 		what := "report established"
 		if app == model.AppRadar {
 			what = "expect radar talkdown from there"
 		}
-		e.Say(p, "vector", p.Rwy, "%sidentified, unable vectors due to terrain, own navigation and terrain separation to 10 mile final, heading %s, %s, then cleared %s approach runway %s%s, %s", pre, e.Mag(fix.Sub(o.Pos).Hdg()), phrase.Miles(fix.Sub(o.Pos).Len()), appName(app), p.Rwy, e.ilsText(p), what)
+		e.Say(p, "vector", p.Rwy, "%sidentified, unable vectors due to terrain, own navigation and terrain separation to %.0f mile final, heading %s, %s, then cleared %s approach runway %s%s, %s", pre, config.Approach.RadarFix/geo.Nm, e.Mag(fix.Sub(o.Pos).Hdg()), phrase.Miles(fix.Sub(o.Pos).Len()), appName(app), p.Rwy, e.ilsText(p), what)
 		return
 	}
 	if msg := e.LandSide(p, o); msg != "" {
@@ -336,9 +326,9 @@ func (e *Instruments) Holding(p *model.Pilot, q nlu.Parsed, o *traffic.Track) {
 		e.Say(p, "", "", "hold at present position, maintain %s, own terrain separation, report ready for approach", e.Lvl(phrase.Round(o.AltFt, 500)))
 		return
 	}
-	fix := e.F.From(p.Rwy, 10*geo.Nm, 0)
+	fix := e.F.From(p.Rwy, config.Approach.RadarFix, 0)
 	v := fix.Sub(o.Pos)
-	e.Say(p, "", "", "hold at 10 mile final runway %s, heading %s, %s, inbound track %s, %s turns, 1 minute legs, maintain %s, no delay expected, report ready for approach", p.Rwy, e.Mag(v.Hdg()), phrase.Miles(v.Len()), e.Mag(e.F.RwyHdg(p.Rwy)), geo.SideWord(e.F.PatternSide(p.Rwy)), e.SafeLvl(e.Above(fix, 8*geo.Nm, e.VecFt(4000))))
+	e.Say(p, "", "", "hold at %.0f mile final runway %s, heading %s, %s, inbound track %s, %s turns, 1 minute legs, maintain %s, no delay expected, report ready for approach", config.Approach.RadarFix/geo.Nm, p.Rwy, e.Mag(v.Hdg()), phrase.Miles(v.Len()), e.Mag(e.F.RwyHdg(p.Rwy)), geo.SideWord(e.F.PatternSide(p.Rwy)), e.SafeLvl(e.Above(fix, config.Approach.HoldOffset, e.VecFt(4000))))
 }
 
 // Established: the aircraft is on the final course, reported by the pilot or observed.
@@ -387,17 +377,17 @@ func (e *Instruments) IfrWatch(p *model.Pilot, o *traffic.Track, quiet bool) boo
 	}
 	if i.Fix {
 		if i.App == model.AppRadar && e.OnAxis(p, o, 1.5) {
-			if d, _ := e.F.Rel(p.Rwy, o.Pos); d < 11*geo.Nm {
+			if d, _ := e.F.Rel(p.Rwy, o.Pos); d < config.Approach.TalkdownFrom {
 				i.Fix, i.Est, i.Talk, i.TalkMi, i.Descent, i.Dh = false, true, true, 99, 0, false
 				p.Phase, i.TurnHdg = model.PhPattern, ""
 				return true
 			}
 		}
-		if i.App == model.AppILS && e.OnAxis(p, o, 0.3) && quiet && e.Now().Sub(p.LastAt) > 15*time.Second && math.Abs(geo.AngDiff(o.Trk, e.F.RwyHdg(p.Rwy))) < 12 {
+		if i.App == model.AppILS && e.OnAxis(p, o, 0.3) && quiet && e.Now().Sub(p.LastAt) > config.Talk.Settled && math.Abs(geo.AngDiff(o.Trk, e.F.RwyHdg(p.Rwy))) < 12 {
 			e.Established(p, o, false)
 			return true
 		}
-		if d, c := e.F.Rel(p.Rwy, o.Pos); e.F.CanVector(p.Rwy) && quiet && d < 4*geo.Nm && math.Abs(c) > 1*geo.Nm {
+		if d, c := e.F.Rel(p.Rwy, o.Pos); e.F.CanVector(p.Rwy) && quiet && d < config.Approach.MissedCourse && math.Abs(c) > config.Approach.OffCourse {
 			// Final course missed: another approach.
 			i.Fix = false
 			p.Phase, p.Vector, p.VecStage, p.VecAlt, p.VecHdg, p.VecAt = model.PhInbound, true, 0, 0, -1, time.Time{}
@@ -412,7 +402,7 @@ func (e *Instruments) IfrWatch(p *model.Pilot, o *traffic.Track, quiet bool) boo
 func (e *Instruments) Missed(p *model.Pilot, pre string) {
 	i := &p.IFR
 	rad := i.App == model.AppRadar && p.Svc != station.Tower
-	i.Talk, i.Fix, i.Est, i.Descent, i.Out = false, false, false, 0, e.Now().Add(75*time.Second)
+	i.Talk, i.Fix, i.Est, i.Descent, i.Out = false, false, false, 0, e.Now().Add(config.Approach.ClimbOut)
 	side := e.F.PatternSide(p.Rwy)
 	h := geo.Norm360(e.F.RwyHdg(p.Rwy) + 180)
 	p.Pending, p.Extend, p.Touched, p.From = "", false, false, ""
@@ -422,7 +412,7 @@ func (e *Instruments) Missed(p *model.Pilot, pre string) {
 	if p.Svc == "" || rad {
 		// Same position: the guidance resumes by itself.
 		if e.F.CanVector(p.Rwy) {
-			p.Vector, p.VecStage, p.VecAlt, p.VecHdg, p.VecAt = true, 0, e.MissedAlt(p.Rwy), h, e.Now().Add(25*time.Second)
+			p.Vector, p.VecStage, p.VecAlt, p.VecHdg, p.VecAt = true, 0, e.MissedAlt(p.Rwy), h, e.Now().Add(config.Vectors.AfterMissed)
 			tail = ", expect vectors for another approach"
 		} else {
 			i.App = ""

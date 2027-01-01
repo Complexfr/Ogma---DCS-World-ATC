@@ -2,6 +2,8 @@ package geo
 
 import (
 	"math"
+
+	"ogma/internal/config"
 )
 
 type taxiNet struct {
@@ -59,7 +61,7 @@ func (n *taxiNet) paths(p Vec, through bool) (cost []float64, prev []int, by []e
 		}
 		fee := 0.0
 		if n.entry[b] || n.other != nil && n.other[b] {
-			fee = crossFee
+			fee = config.Taxi.CrossDetour
 		}
 		for _, x := range n.adj[b] {
 			if c := cost[b] + x.len + fee; c < cost[x.to] {
@@ -80,5 +82,5 @@ func (n *taxiNet) trace(prev []int, by []edge, start Vec, to int) (path []Vec, l
 // the runway does not cross it to reach a taxiway.
 func (n *taxiNet) sameSide(i, j int, p Vec) bool {
 	c, m := n.side(p), (n.side(n.pos[i])+n.side(n.pos[j]))/2
-	return math.Abs(c) < rwyBand || c*m > 0
+	return math.Abs(c) < config.Taxi.AxisBand || c*m > 0
 }

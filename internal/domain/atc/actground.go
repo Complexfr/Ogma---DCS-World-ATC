@@ -1,12 +1,10 @@
 package atc
 
 import (
-	"time"
-
+	"ogma/internal/config"
+	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/atc/model"
-	"ogma/internal/domain/geo"
 	"ogma/internal/domain/station"
-	"ogma/internal/domain/traffic"
 )
 
 // ---- Requests made on the ground -----------------------------------------------
@@ -16,7 +14,7 @@ func (e *Engine) startUp(r *request) {
 	e.PickDep(p, r.q)
 	e.Plans.PlanGreet(p)
 	p.Phase = model.PhStart
-	e.Say(p, "startup", p.Rwy, "start-up approved, runway in use %s, %s%s%sreport ready to taxi", p.Rwy, e.WindText(), e.QnhText(), e.Slotter.DepSlot(p, 10*time.Minute))
+	e.Say(p, "startup", p.Rwy, "start-up approved, runway in use %s, %s%s%sreport ready to taxi", p.Rwy, e.WindText(), e.QnhText(), e.Slotter.DepSlot(p, config.Slots.AskStartup))
 }
 
 func (e *Engine) taxi(r *request) {
@@ -88,12 +86,12 @@ func (e *Engine) crossRunway(r *request) {
 		rw = e.Dep(p)
 	}
 	if t := e.RunwayBusy(p); t != nil {
-		e.Say(p, "hold", rw, "hold short runway %s, %s on the runway", rw, traffic.SpokenType(t.Type))
+		e.Say(p, "hold", rw, "hold short runway %s, %s on the runway", rw, aircraft.Of(t.Type).Spoken)
 		return
 	}
 	for _, end := range []string{e.F.RwyA, e.F.RwyB} {
 		for _, t := range e.Others(p) {
-			if l, d := t.Leg(e.F, end); l == "final" && d < 4*geo.Nm {
+			if l, d := t.Leg(e.F, end); l == "final" && d < config.Runway.KeepClear {
 				e.Say(p, "hold", rw, "hold short runway %s, traffic %s", rw, model.FinalText(t, d))
 				return
 			}
@@ -118,7 +116,7 @@ func (e *Engine) circuits(r *request) {
 		e.Say(p, "", "", "closed traffic approved, report downwind")
 		return
 	}
-	if r.ground && p.Rwy != "" && (o.OnRunway(e.F) || o.Pos.Sub(e.HoldPos(p, p.Rwy)).Len() < 120) && r.q.Runway == "" {
+	if r.ground && p.Rwy != "" && (o.OnRunway(e.F) || o.Pos.Sub(e.HoldPos(p, p.Rwy)).Len() < config.Taxi.AtHold) && r.q.Runway == "" {
 		p.Phase = model.PhHold // already at the holding point: do not make them taxi again
 		e.Say(p, "", "", "closed traffic approved, %s", e.ReadyCall(p))
 		return

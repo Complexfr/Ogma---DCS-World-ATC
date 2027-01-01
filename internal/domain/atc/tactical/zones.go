@@ -7,6 +7,8 @@ import (
 	"strings"
 	"time"
 
+	"ogma/internal/config"
+	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
@@ -133,11 +135,11 @@ func (e *Zones) ZoneWatch(o *traffic.Track, quiet bool) {
 		e.noteHome(o)
 		return
 	}
-	if o.GS < 60 {
+	if o.GS < config.Tracks.Flying {
 		return
 	}
 	g, by := e.voices()
-	if !quiet || e.Now().Sub(g.LastAt) < 5*time.Second {
+	if !quiet || e.Now().Sub(g.LastAt) < config.Talk.Quiet {
 		return
 	}
 	inside := false
@@ -153,7 +155,7 @@ func (e *Zones) ZoneWatch(o *traffic.Track, quiet bool) {
 		}
 	}
 	if !inside {
-		if !e.zoneIn.IsZero() && e.Now().Sub(e.zoneIn) > 45*time.Second {
+		if !e.zoneIn.IsZero() && e.Now().Sub(e.zoneIn) > config.Zones.LeaveTime {
 			e.Say(by, "", "", "you are clear of the restricted area, resume own navigation")
 		}
 		e.zoneIn = time.Time{}
@@ -195,12 +197,12 @@ func (e *Zones) orderOut(g, by *model.Pilot, z model.NoFly, o *traffic.Track) {
 		e.zoneIn = e.Now()
 		g.Told[key] = e.Now()
 		e.Say(by, "", "", "you have entered restricted area %s, leave immediately heading %s", z.Name, e.Mag(out))
-	case e.Now().Sub(e.zoneIn) <= 45*time.Second:
-	case e.Once(g, key+"2", 5*time.Minute):
+	case e.Now().Sub(e.zoneIn) <= config.Zones.LeaveTime:
+	case e.Once(g, key+"2", config.Zones.SecondEvery):
 		e.Say(g, "", "", "this is guard, you are inside restricted area %s, turn immediately heading %s or you will be intercepted", z.Name, e.Mag(out))
 	default:
-		if t := e.interceptor(o); t != nil && e.Once(g, "intercept", 3*time.Minute) {
-			e.Say(g, "", "", "you have been intercepted by %s, rock your wings to acknowledge and follow, heading %s", traffic.SpokenType(t.Type), e.Mag(out))
+		if t := e.interceptor(o); t != nil && e.Once(g, "intercept", config.Zones.InterceptEvery) {
+			e.Say(g, "", "", "you have been intercepted by %s, rock your wings to acknowledge and follow, heading %s", aircraft.Of(t.Type).Spoken, e.Mag(out))
 		}
 	}
 }
@@ -217,7 +219,7 @@ func (e *Zones) warnAhead(g, by *model.Pilot, z model.NoFly, o *traffic.Track) {
 	}
 	low := math.Min(o.AltFt, o.AltFt+o.VS*2)
 	d := e.zoneAhead(z, o.Pos, o.Trk, low, far)
-	if d < 0 || !e.Once(g, "zone"+z.Name, 3*time.Minute) {
+	if d < 0 || !e.Once(g, "zone"+z.Name, config.Zones.AheadEvery) {
 		return
 	}
 	turn := e.wayAround(z, o, low, d+2*z.Radius*geo.Nm)
@@ -242,7 +244,7 @@ func (e *Zones) wayAround(z model.NoFly, o *traffic.Track, alt, far float64) flo
 // interceptor: an aircraft that came to fly next to you.
 func (e *Zones) interceptor(o *traffic.Track) *traffic.Track {
 	for _, t := range e.Tr.List() {
-		if !t.Ground && t.Pos.Sub(o.Pos).Len() < 1500 && math.Abs(t.AltFt-o.AltFt) < 1500 && math.Abs(geo.AngDiff(t.Trk, o.Trk)) < 30 && t.GS > 60 {
+		if !t.Ground && t.Pos.Sub(o.Pos).Len() < 1500 && math.Abs(t.AltFt-o.AltFt) < 1500 && math.Abs(geo.AngDiff(t.Trk, o.Trk)) < 30 && t.GS > config.Tracks.Flying {
 			return t
 		}
 	}

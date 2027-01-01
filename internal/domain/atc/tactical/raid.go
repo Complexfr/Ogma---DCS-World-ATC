@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"time"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
@@ -149,8 +150,6 @@ func (e *Raids) RaidSpeed(r *desk.Raid, s *desk.RaidSlot) (dist, kts, left float
 	return dist, dist / math.Max(left, 1) / geo.Kt, left
 }
 
-const raidCruise = 420.0 // reference ground speed, knots
-
 func (e *Raids) raidText(r *desk.Raid, s *desk.RaidSlot) string {
 	o := e.Tr.Own
 	v := e.F.Local(r.Lat, r.Lon).Sub(o.Pos)
@@ -159,12 +158,12 @@ func (e *Raids) raidText(r *desk.Raid, s *desk.RaidSlot) string {
 		t += fmt.Sprintf(", %d flights in the package", len(r.Slots))
 	}
 	_, kts, left := e.RaidSpeed(r, s)
-	push := left - v.Len()/(raidCruise*geo.Kt)
+	push := left - v.Len()/(config.Raid.Cruise*geo.Kt)
 	switch {
 	case left <= 0:
 		t += ", time already passed, proceed when able"
 	case kts > 600:
-		t += fmt.Sprintf(", unable to make the time, you will be %d minutes late", int(math.Ceil((v.Len()/(raidCruise*geo.Kt)-left)/60)))
+		t += fmt.Sprintf(", unable to make the time, you will be %d minutes late", int(math.Ceil((v.Len()/(config.Raid.Cruise*geo.Kt)-left)/60)))
 	case push > 60 && !o.Ground:
 		t += fmt.Sprintf(", hold, push in %d minutes", int(math.Round(push/60)))
 	case push > 60:
@@ -200,7 +199,7 @@ func (e *Raids) raidWatch(p *model.Pilot, quiet bool) bool {
 	}
 	d, kts, left := e.RaidSpeed(r, s)
 	switch {
-	case d < 3*geo.Nm && !o.Ground && left < 240:
+	case d < config.Raid.AtHold && !o.Ground && left < 240:
 		s.Done = true
 		e.overTarget(p, left)
 		return true
@@ -209,12 +208,12 @@ func (e *Raids) raidWatch(p *model.Pilot, quiet bool) bool {
 		return false
 	case o.Ground || left <= 30:
 		return false
-	case !s.Pushed && left < d/(raidCruise*geo.Kt):
+	case !s.Pushed && left < d/(config.Raid.Cruise*geo.Kt):
 		s.Pushed, s.At = true, now
 		v := e.F.Local(r.Lat, r.Lon).Sub(o.Pos)
 		e.Say(p, "", "", "push, push, push, target heading %s, %s, %d knots over the ground", e.Mag(v.Hdg()), phrase.Miles(v.Len()), phrase.Round(kts, 10))
 		return true
-	case s.Pushed && now.Sub(s.At) > 75*time.Second && d > 8*geo.Nm:
+	case s.Pushed && now.Sub(s.At) > config.Raid.SpeedEvery && d > config.Raid.SpeedUntil:
 		return e.correctSpeed(p, s, d/(math.Max(o.GS, 200)*geo.Kt)-left, kts)
 	}
 	return false

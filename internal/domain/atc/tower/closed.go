@@ -6,6 +6,8 @@ import (
 	"strings"
 	"time"
 
+	"ogma/internal/config"
+	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
@@ -26,7 +28,7 @@ func (e *Strips) ClosedTick() {
 		}
 	}
 	for s, c := range e.Air.Shut {
-		if !c.Until.IsZero() && now.After(c.Until) || c.Until.IsZero() && now.Sub(c.Seen) > 15*time.Second {
+		if !c.Until.IsZero() && now.After(c.Until) || c.Until.IsZero() && now.Sub(c.Seen) > config.Runway.ClearAfter {
 			delete(e.Air.Shut, s)
 		}
 	}
@@ -38,7 +40,7 @@ func (e *Strips) ClosedTick() {
 		}
 		if c == nil {
 			e.reopened(p, o)
-		} else if now.Sub(p.LastAt) >= 3*time.Second {
+		} else if now.Sub(p.LastAt) >= config.Talk.Breath {
 			e.warnClosed(p, o, c)
 		}
 	}
@@ -73,7 +75,7 @@ func (e *Strips) warnClosed(p *model.Pilot, o *traffic.Track, c *desk.Closure) {
 			return // already landed
 		}
 		l, d := o.Leg(e.F, p.Rwy)
-		if l == "final" && d < 3*geo.Nm && (p.GaAt.IsZero() || now.Sub(p.GaAt) > 40*time.Second) {
+		if l == "final" && d < config.Runway.GoAroundFrom && (p.GaAt.IsZero() || now.Sub(p.GaAt) > config.Runway.GoAroundEvery) {
 			p.Told["shut"] = now
 			p.IFR.Talk = false
 			e.Runway.GoAround(p, "runway closed, "+c.Why+" on the runway, ")
@@ -111,20 +113,20 @@ func (e *Strips) stuck(s *geo.Airfield) (*traffic.Track, string) {
 	}
 	hold := e.Holder()
 	for _, t := range e.Tr.List() {
-		if t == hold || e.PeerIn(t, model.PhLineup, model.PhTakeoff, model.PhRollout) || model.Helo(t.Type) {
+		if t == hold || e.PeerIn(t, model.PhLineup, model.PhTakeoff, model.PhRollout) || aircraft.Of(t.Type).Helicopter {
 			continue
 		}
 		// Near a runway end, an aircraft may be waiting for its departure.
-		wait := 2 * time.Minute
+		wait := config.Runway.WreckEdge
 		if d, _ := s.Rel(s.RwyA, s.Local(e.F.Geo(t.Pos))); -d < 300 || -d > s.Length-300 {
-			wait = 6 * time.Minute
+			wait = config.Runway.WreckMiddle
 		}
 		if look(t, model.ShutWreck, wait) {
 			return t, model.ShutWreck
 		}
 	}
 	for _, t := range e.Tr.Ships {
-		if t.Land && look(t, model.ShutCar, 30*time.Second) {
+		if t.Land && look(t, model.ShutCar, config.Runway.VehicleSeen) {
 			return t, model.ShutCar
 		}
 	}
@@ -208,7 +210,7 @@ func (e *Strips) Waits(p *model.Pilot, q nlu.Parsed) bool {
 // Closed runs before a runway request: true if the closure answers it.
 func (e *Strips) Closed(p *model.Pilot, q nlu.Parsed, o *traffic.Track) bool {
 	c := e.Shut(e.F)
-	if c == nil || desk.HeloPad(e.F, o) || o != nil && model.Helo(o.Type) {
+	if c == nil || desk.HeloPad(e.F, o) || o != nil && aircraft.Of(o.Type).Helicopter {
 		return false
 	}
 	flying := o != nil && !o.Ground
@@ -253,7 +255,7 @@ func (e *Strips) refuseDeparture(p *model.Pilot, q nlu.Parsed, o *traffic.Track,
 
 // refuseArrival sends an aircraft on short final around, and tells the others to wait.
 func (e *Strips) refuseArrival(p *model.Pilot, o *traffic.Track, c *desk.Closure) {
-	if l, d := o.Leg(e.F, p.Rwy); p.Rwy != "" && l == "final" && d < 3*geo.Nm {
+	if l, d := o.Leg(e.F, p.Rwy); p.Rwy != "" && l == "final" && d < config.Runway.GoAroundFrom {
 		p.Told["shut"] = e.Now()
 		e.Runway.GoAround(p, "runway closed, "+c.Why+" on the runway, ")
 		return

@@ -7,8 +7,9 @@ import (
 	"strings"
 	"time"
 
+	"ogma/internal/config"
+	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/atc/model"
-	"ogma/internal/domain/geo"
 	"ogma/internal/domain/nlu"
 	"ogma/internal/domain/traffic"
 )
@@ -16,8 +17,6 @@ import (
 var reStrike = regexp.MustCompile(`\bbird ?strike\b|\b(hit|struck|ingested) (a |some |several )?birds?\b`)
 
 // Aircraft without an arresting hook, among those in DCS.
-var reNoHook = regexp.MustCompile(`(?i)^(a-?10|av-?8|mig|su-(17|24|25|27|30|34)|j-11|l-39|jf-17|c-101|mb-339|yak|tf-51|p-51|p-47|spitfire|bf-|fw-|mosquito|i-16|c-130|ka-|mi-|uh-|ah-|sa342|oh-?58|ch-47)`)
-
 // procs handles special requests. True if the message is handled.
 func (e *Engine) procs(p *model.Pilot, q nlu.Parsed, o *traffic.Track) bool {
 	ground := o != nil && o.Ground
@@ -102,7 +101,7 @@ func (e *Engine) hung(p *model.Pilot, q nlu.Parsed, o *traffic.Track) {
 // cable: taking the cable on landing, or at the runway end with brakes failed.
 func (e *Engine) cable(p *model.Pilot, q nlu.Parsed, o *traffic.Track) {
 	n := q.Norm
-	short := e.F.Length < 1800
+	short := e.F.Length < config.Runway.Long
 	switch {
 	case o != nil && o.Ground && nlu.RegexpHas(`\bcable\b.*\bcable\b`, n):
 		if short {
@@ -121,7 +120,7 @@ func (e *Engine) cable(p *model.Pilot, q nlu.Parsed, o *traffic.Track) {
 		e.Say(p, "", "", "%s", e.CableText())
 	case short:
 		e.Say(p, "", "", "negative cable at this field, say if you want to divert")
-	case o != nil && reNoHook.MatchString(o.Type):
+	case o != nil && !aircraft.Of(o.Type).Hook:
 		e.Say(p, "", "", "your type has no hook, full length runway available, emergency services standing by")
 	case p.Cable && nlu.RegexpHas(`\bhook\b.*\bdown\b`, n):
 		if p.Phase == model.PhCleared || p.Phase == model.PhPattern && e.nearFinal(p, o) {
@@ -142,7 +141,7 @@ func (e *Engine) nearFinal(p *model.Pilot, o *traffic.Track) bool {
 		return false
 	}
 	l, d := o.Leg(e.F, p.Rwy)
-	return l == "final" && d < 6*geo.Nm
+	return l == "final" && d < config.Circuit.Final
 }
 
 var (
@@ -320,7 +319,7 @@ func (e *Engine) nordoGround(p *model.Pilot, o *traffic.Track) {
 		p.Nordo, p.NordoAir, p.Phase = false, false, model.PhNew
 	case on && o.GS > 40:
 		p.Phase = model.PhTakeoff
-	case on || o.Pos.Sub(e.HoldPos(p, p.Rwy)).Len() < 150:
+	case on || o.Pos.Sub(e.HoldPos(p, p.Rwy)).Len() < config.Taxi.AwayFromHold:
 		if why, _ := e.Runway.TakeoffBlock(p, p.Rwy); why != "" {
 			e.light(p, "ground", "stop")
 		} else {
@@ -336,13 +335,13 @@ func (e *Engine) nordoGround(p *model.Pilot, o *traffic.Track) {
 // nordoFlight gives the light signals to an aircraft that comes back to land.
 func (e *Engine) nordoFlight(p *model.Pilot, o *traffic.Track) {
 	away := o.Pos.Sub(e.F.Center()).Len()
-	if away > 8*geo.Nm {
+	if away > config.Nordo.Left {
 		p.NordoOut = true
 	}
 	leg, d := o.Leg(e.F, p.Rwy)
 	switch {
-	case away > 6*geo.Nm || !p.NordoOut && leg != "downwind" && leg != "base" && leg != "final":
-	case leg == "final" && d < 5*geo.Nm:
+	case away > config.Nordo.Back || !p.NordoOut && leg != "downwind" && leg != "base" && leg != "final":
+	case leg == "final" && d < config.Nordo.Light:
 		if e.RunwayBusy(p) != nil || e.HeadOn(p) != nil {
 			p.Phase = model.PhPattern
 			e.light(p, "air", "wait")
@@ -364,7 +363,7 @@ func (e *Engine) SetBank(b float64) {
 	}
 	flips, side := 0, 0.0
 	for _, x := range e.banks {
-		if now.Sub(x.t) > 7*time.Second || math.Abs(x.b) < 15 {
+		if now.Sub(x.t) > config.Nordo.RockTime || math.Abs(x.b) < 15 {
 			continue
 		}
 		if s := math.Copysign(1, x.b); s != side {
@@ -372,7 +371,7 @@ func (e *Engine) SetBank(b float64) {
 		}
 	}
 	p, o := e.Pilots["own"], e.Tr.Own
-	if flips < 4 || p == nil || o == nil || p.Nordo || o.Ground || o.Agl(e.F) > 3000 || o.Pos.Sub(e.F.Center()).Len() > 5*geo.Nm || !p.TalkAt.IsZero() && now.Sub(p.TalkAt) < 5*time.Minute {
+	if flips < 4 || p == nil || o == nil || p.Nordo || o.Ground || o.Agl(e.F) > 3000 || o.Pos.Sub(e.F.Center()).Len() > config.Nordo.RockRange || !p.TalkAt.IsZero() && now.Sub(p.TalkAt) < config.Nordo.SilentFor {
 		return
 	}
 	p.Rwy, _ = e.Runways()

@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"ogma/internal/app/core"
+	"ogma/internal/config"
 )
 
 // Rights tells what the server lets Ogma see.
@@ -69,7 +70,7 @@ func (a *Rights) RightsView(now time.Time) map[string]any {
 	case !obj:
 		note = "Ogma te guide comme si tu étais seul, sans information de trafic."
 	}
-	if !own && a.E.Tr.Own != nil && now.Sub(a.LastTac) < 5*time.Second || !obj && now.Sub(a.LastTac) < 5*time.Second {
+	if !own && a.E.Tr.Own != nil && now.Sub(a.LastTac) < config.Dcs.Live || !obj && now.Sub(a.LastTac) < config.Dcs.Live {
 		note = "Tacview fournit les positions que le serveur n'exporte pas."
 	}
 	return map[string]any{"who": who, "own": own, "obj": obj, "note": note}

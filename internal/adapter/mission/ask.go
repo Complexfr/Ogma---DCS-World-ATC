@@ -96,7 +96,7 @@ func (q *Ask) limitSupport() {
 	}
 	q.TankAlt, q.TankKt = InRange(q.TankAlt, 3000, 32000, 20000), InRange(q.TankKt, 180, 330, 280)
 	q.TankCh, q.BoatCh, q.BoatIcls = InRange(q.TankCh, 1, 126, 25), InRange(q.BoatCh, 1, 126, 74), InRange(q.BoatIcls, 1, 20, 11)
-	if q.Boat != "" && !slices.ContainsFunc(mizBoats, func(b mizShip) bool { return b.ID == q.Boat }) {
+	if q.Boat != "" && boatOf(q.Boat).ID == "" {
 		q.Boat = "Stennis"
 	}
 }
@@ -114,7 +114,7 @@ func (q *Ask) limitAreas() {
 
 func (q *Ask) limitWeather() {
 	q.Vis, q.FogVis, q.FogTop = InRange(q.Vis, 1, 80, 80), InRange(q.FogVis, 100, 6000, 1500), InRange(q.FogTop, 100, 3000, 600)
-	q.QNH = InRange(q.QNH, 950, 1050, 1013.25)
+	q.QNH = InRange(q.QNH, 950, 1050, geo.StdHpa)
 	q.Temp = max(-40, min(q.Temp, 50))
 	q.Turb = max(0, min(q.Turb, 60))
 	for i := range q.Wind {

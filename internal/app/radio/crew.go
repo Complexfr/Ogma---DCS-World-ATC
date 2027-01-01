@@ -10,6 +10,7 @@ import (
 
 	"ogma/internal/app/cockpit"
 	"ogma/internal/app/core"
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/french"
 	"ogma/internal/domain/geo"
@@ -119,7 +120,7 @@ func (a *Crew) copilotAsk(t string) {
 	default:
 		s := regexp.MustCompile(`^(please |can you |could you |tell (him|them|tower|ground|approach) (that )?(we (are|re) )?|ask (him|them|tower|ground|approach|for|to)+ ?(for |to )?|request for |demande (a la tour|au sol|a l'approche|lui|leur) ?|dis (lui|leur|a la tour|a l'approche|au sol) (que )?(on est |nous sommes )?)`).ReplaceAllString(t, "")
 		q := nlu.Parse(a.E.English(s), a.Own().Accepted(), nil, a.E.F)
-		if q.Intent == "" || q.Score < nlu.SureScore {
+		if q.Intent == "" || q.Score < config.Hearing.Sure {
 			a.Bord(ByCopilot, "Say again, what do I tell them?", "Répète, je leur dis quoi ?")
 			return
 		}
@@ -164,7 +165,7 @@ func (a *Crew) callUp(s string) string {
 func (a *Crew) copilotSay(text string) {
 	l, on := a.Tuned()
 	a.Add("moi", text, "copilote")
-	a.Subtitle(ByCopilot, "« "+text+" »", 'w', 5*time.Second)
+	a.Subtitle(ByCopilot, "« "+text+" »", 'w', config.Subtitles.Crew)
 	if a.Syn != nil {
 		select {
 		case a.Speech <- core.Speech{Text: text, Who: ByCopilot, Epoch: a.Epoch, By: ByCopilot, Radio: true}:
@@ -236,11 +237,11 @@ func (a *Crew) stillRolling(say string) bool {
 
 // tooSoon leaves the pilot a moment to speak, and does not repeat the same phrase.
 func (a *Crew) tooSoon(p *model.Pilot, say string, due bool, now time.Time) bool {
-	c, wait := &a.Duty, 3*time.Second
+	c, wait := &a.Duty, config.Crew.ReadBackWait
 	if due {
-		wait = time.Second
+		wait = config.Crew.ReadBackSoon
 	}
-	return now.Sub(c.since) < wait || now.Sub(c.said[say]) < 90*time.Second && !(due && c.said[say].Before(p.LastAt))
+	return now.Sub(c.since) < wait || now.Sub(c.said[say]) < config.Crew.SameEvery && !(due && c.said[say].Before(p.LastAt))
 }
 
 // elsewhere tells whether ATC sent the pilot to a frequency the radios are not on.
@@ -251,7 +252,7 @@ func (a *Crew) elsewhere(p *model.Pilot) bool {
 
 // askTune reminds the pilot of the next frequency: it is up to them to tune it.
 func (a *Crew) askTune(p *model.Pilot) {
-	if !a.E.Once(p, "copfreq", time.Minute) {
+	if !a.E.Once(p, "copfreq", config.Crew.FreqEvery) {
 		return
 	}
 	f := a.E.F.FreqText(p.Sent)
@@ -353,7 +354,7 @@ func (a *Crew) MarshalTick(now time.Time) {
 		key, en, fr = "ahead", "Come straight ahead.", "Avance tout droit."
 	}
 	c.mDist = math.Min(c.mDist, d)
-	if key == c.mSaid && now.Sub(c.mAt) < 15*time.Second || now.Sub(c.mAt) < 2*time.Second || len(a.Speech) > 0 || a.RxSvc != "" {
+	if key == c.mSaid && now.Sub(c.mAt) < config.Crew.ChiefSame || now.Sub(c.mAt) < config.Crew.ChiefEvery || len(a.Speech) > 0 || a.RxSvc != "" {
 		return
 	}
 	c.mSaid, c.mAt = key, now

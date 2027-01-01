@@ -12,6 +12,7 @@ import (
 
 	"ogma/internal/adapter/store"
 	"ogma/internal/app/logs"
+	"ogma/internal/config"
 	"ogma/internal/domain/analysis"
 	"ogma/internal/domain/phrase"
 	"ogma/internal/domain/station"
@@ -55,7 +56,7 @@ func (r *draft) faults(list []logs.Defect) {
 	r.p("REPORTED FAULTS: %d", len(list))
 	for i := len(list) - 1; i >= 0; i-- {
 		d := list[i]
-		if d.Flight != "" && len(r.want) < reportFlights {
+		if d.Flight != "" && len(r.want) < config.Reports.Flights {
 			r.want[d.Flight] = true
 		}
 		r.fault(d)

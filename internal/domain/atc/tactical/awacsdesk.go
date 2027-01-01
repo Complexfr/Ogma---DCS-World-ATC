@@ -6,8 +6,8 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
-	"time"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/atc/tower"
@@ -45,7 +45,7 @@ func (e *AwacsDesk) Answer(p *model.Pilot, in, norm string) {
 		e.Say(p, "", "", "radar contact, no picture available, vector to home plate available")
 		return
 	}
-	all := e.Groups(150 * geo.Nm)
+	all := e.Groups(config.Awacs.Radar)
 	var foe []model.Group
 	for _, g := range all {
 		if g.Side == "hostile" || g.Side == "bogey" {
@@ -112,11 +112,11 @@ func (e *AwacsDesk) bearing(p *model.Pilot, in string) {
 // group ahead.
 func (e *AwacsDesk) declare(p *model.Pilot, all []model.Group, norm string) {
 	o := e.Tr.Own
-	at, asked, bd := o.Pos.Add(geo.DirVec(o.Trk).Mul(20*geo.Nm)), false, 60*geo.Nm
+	at, asked, bd := o.Pos.Add(geo.DirVec(o.Trk).Mul(config.Awacs.DeclareAhead)), false, config.Awacs.DeclareWithin
 	if m := reDeclare.FindStringSubmatch(norm); m != nil {
 		b, _ := strconv.ParseFloat(m[1], 64)
 		r, _ := strconv.ParseFloat(m[2], 64)
-		at, asked, bd = o.Pos.Add(geo.DirVec(b+e.F.MagVar).Mul(r*geo.Nm)), true, 10*geo.Nm
+		at, asked, bd = o.Pos.Add(geo.DirVec(b+e.F.MagVar).Mul(r*geo.Nm)), true, config.Awacs.DeclareNear
 	}
 	best := -1
 	for i, g := range all {
@@ -170,14 +170,14 @@ func (e *AwacsDesk) AwacsWatch(p *model.Pilot, quiet bool) {
 	if e.Wing.JoinWatch(p, quiet) || e.Intercept.icptWatch(p, quiet) || e.Raids.raidWatch(p, quiet) || e.Raids.routeTurn(p, quiet) || e.Raids.samWatch(p, quiet) {
 		return
 	}
-	for _, g := range e.Groups(35 * geo.Nm) {
-		if g.Side != "hostile" || e.Intercept.Icpt != nil && g.Lead.Pos.Sub(e.Intercept.Icpt.last).Len() < 4*geo.Nm {
+	for _, g := range e.Groups(config.Awacs.Threat) {
+		if g.Side != "hostile" || e.Intercept.Icpt != nil && g.Lead.Pos.Sub(e.Intercept.Icpt.last).Len() < config.Awacs.SameTarget {
 			continue
 		}
-		if a := desk.Aspect(g.Lead, o.Pos); a != "hot" && g.Dist > 12*geo.Nm {
+		if a := desk.Aspect(g.Lead, o.Pos); a != "hot" && g.Dist > config.Awacs.ColdThreat {
 			continue
 		}
-		if e.Once(p, "group"+g.Lead.ID, 90*time.Second) {
+		if e.Once(p, "group"+g.Lead.ID, config.Awacs.ThreatEvery) {
 			e.Say(p, "", "", "threat, group %s", e.Braa(g))
 			return
 		}

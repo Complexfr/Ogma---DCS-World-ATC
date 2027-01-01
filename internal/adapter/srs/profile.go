@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"ogma/internal/adapter/desktop"
+	"ogma/internal/config"
 )
 
 type Profile struct {
@@ -327,5 +328,5 @@ func PortIn(dir string) int {
 	if n, err := strconv.Atoi(sections(b)["Network Settings"]["outgoingdcsudpother"]); err == nil && n > 1023 && n < 65536 {
 		return n
 	}
-	return 7082
+	return config.Ports.SrsState
 }

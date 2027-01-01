@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/nlu"
@@ -49,13 +50,13 @@ func TestAccentScore(t *testing.T) {
 		}
 		good = good && (c.Rwy == "" || f.Runway(q.Runway) == c.Rwy) && (c.Point == "" || q.Point == c.Point)
 		switch {
-		case good && q.Score < nlu.SureScore:
+		case good && q.Score < config.Hearing.Sure:
 			s.conf++
 		case good:
 			s.ok++
 		case intent == "":
 			s.miss++
-		case q.Score < nlu.SureScore:
+		case q.Score < config.Hearing.Sure:
 			s.wconf++
 		default:
 			s.wrong++

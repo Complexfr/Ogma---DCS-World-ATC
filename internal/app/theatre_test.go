@@ -89,7 +89,8 @@ func TestTheatre(t *testing.T) {
 	if f, _ := geo.NearestMap(si.Lat, si.Lon, "", "Sinaï"); f != si {
 		t.Error(f.Map)
 	}
-	for dcs, m := range geo.Theatres {
+	for _, l := range geo.Lands {
+		dcs, m := l.Dcs, l.Name
 		if fieldNames := func() (n int) {
 			for _, f := range geo.Fields {
 				if f.Map == m {

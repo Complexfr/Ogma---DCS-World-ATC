@@ -12,6 +12,7 @@ import (
 
 	"ogma/internal/adapter/dcs"
 	"ogma/internal/app/core"
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/french"
 	"ogma/internal/domain/nlu"
@@ -132,7 +133,7 @@ func TestPanelAsks(t *testing.T) {
 		q := nlu.Parse(p.Callsign+", "+s, p.Accepted(), nil, a.E.F)
 		f := nlu.Parse(french.FromFrench(fr), p.Accepted(), nil, a.E.F)
 		t.Log(s, "|", q.Intent, q.Score, "|", fr, "|", f.Intent)
-		if q.Intent == "" || q.Score < nlu.SureScore || f.Intent != q.Intent {
+		if q.Intent == "" || q.Score < config.Hearing.Sure || f.Intent != q.Intent {
 			t.Errorf("%q: %q %.2f, French %q", s, q.Intent, q.Score, f.Intent)
 		}
 	}

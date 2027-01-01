@@ -13,6 +13,7 @@ import (
 	"ogma/internal/adapter/desktop"
 	"ogma/internal/adapter/online"
 	"ogma/internal/app/core"
+	"ogma/internal/config"
 )
 
 type tray struct {
@@ -115,7 +116,7 @@ func showRadios(dir string) {
 			desktop.SetPos.Call(h, ^uintptr(0), 0, 0, 0, 0, 0x1|0x2|0x40) // always visible, same place, same size
 			return
 		}
-		time.Sleep(250 * time.Millisecond)
+		time.Sleep(config.Window.StartRetry)
 	}
 }
 
@@ -153,7 +154,7 @@ func runTray(a *App) error {
 	}
 	for i := 0; i < 10 && !t.ok; i++ { // Explorer may be slow at startup
 		if t.ok = t.send(desktop.NimAdd, t.tip(), "", ""); !t.ok {
-			time.Sleep(500 * time.Millisecond)
+			time.Sleep(config.Window.RestartWait)
 		}
 	}
 	if !t.ok {

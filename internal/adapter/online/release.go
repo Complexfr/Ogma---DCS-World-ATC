@@ -14,8 +14,8 @@ import (
 	"os"
 	"strconv"
 	"strings"
-	"time"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/phrase"
 )
 
@@ -102,7 +102,7 @@ func LastVersion() (*Release, error) {
 // commit named by version.json: the two always go together, even if GitHub keeps
 // the old file cached for a while.
 func branchVersion() (*Release, error) {
-	ctx, stop := context.WithTimeout(context.Background(), 20*time.Second)
+	ctx, stop := context.WithTimeout(context.Background(), config.Online.Request)
 	defer stop()
 	r, err := Get(ctx, UpdateRaw+"/"+UpdateRepo+"/"+updateBranch+"/version.json")
 	if err != nil {
@@ -130,7 +130,7 @@ func branchVersion() (*Release, error) {
 
 // lastRelease returns the published version if it is newer, otherwise nil.
 func lastRelease() (*Release, error) {
-	ctx, stop := context.WithTimeout(context.Background(), 20*time.Second)
+	ctx, stop := context.WithTimeout(context.Background(), config.Online.Request)
 	defer stop()
 	r, err := Get(ctx, UpdateAPI+"/repos/"+UpdateRepo+"/releases/latest")
 	if err != nil {
@@ -165,7 +165,7 @@ func lastRelease() (*Release, error) {
 
 // Download writes the new version to dst after verifying its checksum.
 func (v *Release) Download(dst string, progress func(int64)) error {
-	ctx, stop := context.WithTimeout(context.Background(), 15*time.Minute)
+	ctx, stop := context.WithTimeout(context.Background(), config.Online.Download)
 	defer stop()
 	r, err := Get(ctx, v.url)
 	if err != nil {

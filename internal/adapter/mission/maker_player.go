@@ -42,9 +42,9 @@ func (k *mizMaker) channels() []mizChan {
 	l := []mizChan{{n + " Ground", k.f.Freqs(station.Ground)}, {n + " Tower", k.f.Freqs(station.Tower)}, {n + " Approach", k.f.Freqs(station.Approach)}}
 	z := geo.ZoneOf[k.f]
 	if z != nil && !z.Old {
-		l = append(l, mizChan{z.Civ, z.FreqC})
-		if z.Mil != "" {
-			l = append(l, mizChan{z.Mil, z.FreqM})
+		l = append(l, mizChan{z.Civil, z.FreqC})
+		if z.Military != "" {
+			l = append(l, mizChan{z.Military, z.FreqM})
 		}
 	}
 	s := geo.SideFreqs[k.q.Map]

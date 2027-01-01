@@ -19,6 +19,7 @@ import (
 	"ogma/internal/adapter/online"
 	"ogma/internal/adapter/store"
 	"ogma/internal/app/core"
+	"ogma/internal/config"
 	"ogma/internal/domain/analysis"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/traffic"
@@ -91,9 +92,7 @@ func (a *Recorder) Replay(id string) map[string]any {
 // compressed, next to the transcript.
 
 const (
-	recNear = 5 * geo.Nm
-	recFar  = 40 * geo.Nm
-	recMax  = 40 << 20 // bytes before compression
+	recMax = 40 << 20 // bytes before compression
 )
 
 func (a *Recorder) recEnv() *RecEnv {
@@ -170,7 +169,7 @@ func (a *Recorder) RecTick(now time.Time) {
 		a.Session.RecSave()
 		a.Session.Recd = tape{}
 	}
-	if a.Cfg.Source != "dcs" || o == nil || a.Paused || now.Sub(o.Seen) > 3*time.Second {
+	if a.Cfg.Source != "dcs" || o == nil || a.Paused || now.Sub(o.Seen) > config.Review.PositionFresh {
 		return
 	}
 	r := a.recording()
@@ -182,7 +181,7 @@ func (a *Recorder) RecTick(now time.Time) {
 		l := []RecEvent{me}
 		for _, t := range a.E.Tr.List() {
 			d := t.Pos.Sub(o.Pos).Len()
-			if d > recFar || d > recNear && !far {
+			if d > config.Review.RecordFar || d > config.Review.RecordNear && !far {
 				continue
 			}
 			l = append(l, obsOf("a", t, at))
@@ -204,7 +203,7 @@ func (a *Recorder) RecTick(now time.Time) {
 	for _, x := range frame(r.at(now), now.Unix()%5 == 0) {
 		r.Put(x)
 	}
-	if now.Sub(r.flush) > recFlush {
+	if now.Sub(r.flush) > config.Review.FlushEvery {
 		a.Session.RecSave()
 	}
 }
@@ -400,7 +399,7 @@ func RerunNeeded(dir, skip string) bool {
 
 // WatchReruns replays the flights when DCS is closed, then says what changed.
 func (a *Recorder) WatchReruns() {
-	for ok := a.Life.Pause(15 * time.Second); ok; ok = a.Life.Pause(2 * time.Minute) {
+	for ok := a.Life.Pause(config.Review.RerunFirst); ok; ok = a.Life.Pause(config.Review.RerunEvery) {
 		a.Mu.Lock()
 		busy, cur := a.DcsRunning || a.DcsLive || a.Talking, a.Session.Recd.Id
 		if !busy && cur != "" { // DCS closed: this flight is over

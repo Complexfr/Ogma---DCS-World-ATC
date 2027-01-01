@@ -5,8 +5,9 @@ import (
 	"math"
 	"strings"
 	"sync"
-	"time"
 
+	"ogma/internal/config"
+	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/phrase"
@@ -15,9 +16,6 @@ import (
 
 // Transition altitude and level. DCS has none: Ogma uses the published values when
 // it knows them, and computes them otherwise.
-
-// Airfields whose published value differs from that of their country.
-var fieldTA = map[string][2]int{"Tbilisi": {11000, 130}, "Soganlug": {11000, 130}, "Vaziani": {11000, 130}}
 
 var taCache sync.Map // *Airfield: computed altitude
 
@@ -28,11 +26,11 @@ func (e *Met) Ta() int {
 	if z == nil || z.Old {
 		return 0
 	}
-	if x, ok := fieldTA[e.F.Name]; ok && e.F.Map == "Caucase" {
-		return x[0]
+	if v := e.F.Transition[0]; v > 0 {
+		return v
 	}
-	if z.TA > 0 {
-		return z.TA
+	if z.TransitionAltitude > 0 {
+		return z.TransitionAltitude
 	}
 	if v, ok := taCache.Load(e.F); ok {
 		return v.(int)
@@ -47,7 +45,7 @@ func (e *Met) qnhGap() float64 {
 	if e.QNH <= 0 {
 		return 0
 	}
-	return (1013.25 - e.QNH) * 27.3
+	return (geo.StdHpa - e.QNH) * geo.FtHpa
 }
 
 // Tl is the transition level, in hundreds of feet: the first level that is a
@@ -58,7 +56,7 @@ func (e *Met) Tl() int {
 		return 0
 	}
 	if ta == 18000 { // American rule
-		switch in := e.QNH / 33.8639; {
+		switch in := e.QNH / geo.HpaInHg; {
 		case e.QNH <= 0 || in >= 29.915:
 			return 180
 		case in >= 28.915:
@@ -66,9 +64,9 @@ func (e *Met) Tl() int {
 		}
 		return 200
 	}
-	pub := geo.ZoneOf[e.F].TL
-	if x, ok := fieldTA[e.F.Name]; ok {
-		pub = x[1]
+	pub := geo.ZoneOf[e.F].TransitionLevel
+	if v := e.F.Transition[1]; v > 0 {
+		pub = v
 	}
 	v := int(math.Ceil((float64(ta)+1000+e.qnhGap()-30)/500)) * 5
 	return max(v, pub)
@@ -106,7 +104,7 @@ func (e *Met) SafeLvl(v int) string {
 // and transition level.
 func (e *Met) LevelDown(p *model.Pilot, o *traffic.Track, to int) string {
 	ta := e.Ta()
-	if o == nil || ta == 0 || to > ta || o.AltFt <= float64(ta)+200 || !e.Once(p, "tldown", 3*time.Minute) {
+	if o == nil || ta == 0 || to > ta || o.AltFt <= float64(ta)+200 || !e.Once(p, "tldown", config.Enroute.TransitionEvery) {
 		return ""
 	}
 	return e.downText()
@@ -145,7 +143,7 @@ func (e *Met) stdText() (string, string) {
 	if e.Tr.Own != nil {
 		typ = e.Tr.Own.Type
 	}
-	switch u := pressUnit(typ); {
+	switch u := aircraft.Of(typ).Pressure; {
 	case e.HPa:
 	case u == "inhg" || u == "" && e.Radio.Us() || e.InHg:
 		return "29.92", "29.92"
@@ -163,7 +161,7 @@ func (e *Met) Transition(p *model.Pilot) (en, fr string) {
 		p.Std = o != nil && !o.Ground && p.Std
 		return
 	}
-	if o.Pos.Sub(e.F.Center()).Len() > 150*geo.Nm {
+	if o.Pos.Sub(e.F.Center()).Len() > config.Enroute.TransitionRange {
 		return
 	}
 	low := float64(tl)*100 - e.qnhGap() // true altitude of the transition level

@@ -8,6 +8,7 @@ import (
 	"regexp"
 
 	"ogma/assets"
+	"ogma/internal/config"
 )
 
 // chart is an airfield's chart, in metres around O.
@@ -50,15 +51,10 @@ type Stop struct {
 	Pos  Vec
 }
 
-const (
-	rwyBand  = 27.0  // half-width used for "on the centreline" in these charts
-	crossFee = 500.0 // detour accepted to avoid crossing a runway
-)
-
 // inBand tells whether a point is on the runway, extensions included.
 func (a *Airfield) inBand(p Vec) bool {
 	d, c := a.Rel(a.RwyA, p)
-	return math.Abs(c) < rwyBand && d < 90 && -d < a.Length+90
+	return math.Abs(c) < config.Taxi.AxisBand && d < 90 && -d < a.Length+90
 }
 
 // useChart sets up the airfield's taxi chart in this runway's frame.
@@ -100,7 +96,7 @@ func (a *Airfield) useChart(strips []*Airfield) {
 				mine, best = s == a, x
 			}
 		}
-		if mine && best > rwyBand {
+		if mine && best > config.Taxi.AxisBand {
 			a.stops = append(a.stops, Stop{h[0].(string), p})
 		}
 	}

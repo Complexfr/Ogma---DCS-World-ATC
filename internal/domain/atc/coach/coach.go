@@ -6,13 +6,12 @@ import (
 	"math"
 	"regexp"
 	"strings"
-	"time"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/carrier"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/french"
-	"ogma/internal/domain/geo"
 	"ogma/internal/domain/phrase"
 	"ogma/internal/domain/station"
 	"ogma/internal/domain/traffic"
@@ -60,7 +59,7 @@ func (e *Coach) fieldHint(p *model.Pilot) model.Hint {
 // the next position. False if it calls for nothing.
 func (e *Coach) replyHint(p *model.Pilot) (model.Hint, bool) {
 	cs, now := p.Callsign, e.Now()
-	if p.Confirm != nil && now.Sub(p.LastAt) < 40*time.Second {
+	if p.Confirm != nil && now.Sub(p.LastAt) < config.Talk.Answer {
 		return model.Hint{Say: "Affirm, " + cs, Why: "Il demande une confirmation. Sinon : « negative », puis ta demande."}, true
 	}
 	if p.IFR.Talk && p.IFR.App == model.AppRadar {
@@ -70,7 +69,7 @@ func (e *Coach) replyHint(p *model.Pilot) (model.Hint, bool) {
 		s := model.ReadbackText(p.Last)
 		return model.Hint{Say: strings.ToUpper(s[:1]) + s[1:] + ", " + cs, Why: "Répète la consigne."}, true
 	}
-	if p.Sent != "" && p.Sent != p.Svc && now.Sub(p.Told["handoff"]) < 10*time.Minute {
+	if p.Sent != "" && p.Sent != p.Svc && now.Sub(p.Told["handoff"]) < config.Coach.HandoffLife {
 		return e.handoffHint(p), true
 	}
 	return model.Hint{}, false
@@ -134,7 +133,7 @@ func (e *Coach) sideHint() (model.Hint, bool) {
 	if p == nil || ph == "" || ph == carrier.CvLaunch || ph == carrier.CvDeck {
 		return e.boatFirstCall(ship, o)
 	}
-	if e.Now().Sub(p.LastAt) < 45*time.Second && !p.LastAt.Before(p.TalkAt) && strings.Contains(p.Last, "contact ") {
+	if e.Now().Sub(p.LastAt) < config.Talk.Readback && !p.LastAt.Before(p.TalkAt) && strings.Contains(p.Last, "contact ") {
 		return model.Hint{Say: model.ReadbackText(p.Last) + ", " + cs, Why: "Répète, puis change de fréquence."}, true
 	}
 	return e.boatHint(ship, o, cs), true
@@ -152,7 +151,7 @@ func (e *Coach) boatFirstCall(ship, o *traffic.Track) (model.Hint, bool) {
 		return model.Hint{Say: "Carrier Tower, " + own.Callsign + ", request launch", Why: "Demande le catapultage."}, true
 	}
 	// At sea, far from any airfield: we return to the boat.
-	if own.Contacted || o.Ground || d > 60*geo.Nm || o.Pos.Sub(e.F.Center()).Len() < d {
+	if own.Contacted || o.Ground || d > config.Coach.BoatWithin || o.Pos.Sub(e.F.Center()).Len() < d {
 		return model.Hint{}, false
 	}
 	return model.Hint{Say: fmt.Sprintf("Marshal, %s, %s, inbound for recovery", own.Callsign, phrase.Miles(d)), Why: "Premier appel au porte-avions."}, true
@@ -164,12 +163,12 @@ func (e *Coach) boatHint(ship, o *traffic.Track, cs string) model.Hint {
 	case carrier.CvHold:
 		return model.Hint{Say: "Carrier Tower, " + cs + ", see you at 10", Why: "Quand tu vois le bateau, à 10 milles."}
 	case carrier.CvCharlie:
-		if d, _ := carrier.Astern(ship, o.Pos, carrier.ShipHdg(ship)); d > geo.Nm {
+		if d, _ := carrier.Astern(ship, o.Pos, carrier.ShipHdg(ship)); d > config.Coach.BoatInitial {
 			return model.Hint{Say: cs + ", initial", Why: "À 3 milles derrière le bateau, 800 pieds."}
 		}
 		return model.Hint{Say: cs + ", abeam, gear down", Why: "Par le travers du pont, en vent arrière."}
 	case carrier.CvMarshal:
-		if e.Now().Before(e.CV.Push.Add(-time.Minute)) {
+		if e.Now().Before(e.CV.Push.Add(-config.Coach.PushSoon)) {
 			return model.Hint{Say: cs + fmt.Sprintf(", established angels %d", e.CV.Angels), Why: "Une fois dans l'attente."}
 		}
 		return model.Hint{Say: cs + ", commencing", Why: "À l'heure d'approche donnée."}

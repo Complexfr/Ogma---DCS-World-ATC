@@ -8,6 +8,7 @@ import (
 
 	"ogma/internal/app/core"
 	"ogma/internal/app/logs"
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/carrier"
 	"ogma/internal/domain/phrase"
 )
@@ -38,23 +39,23 @@ type exercise struct {
 
 var ExerciseList = []exercise{
 	{"depart", "Départ à vue", "Mise en route, roulage et décollage.", "parking", "none", []goal{
-		{"Mise en route demandée", "i:startup"}, {"Roulage demandé", "i:taxi"}, {"Autorisé au décollage", "p:takeoff"}, {"En l'air", "p:departed"}}, 12 * time.Minute},
+		{"Mise en route demandée", "i:startup"}, {"Roulage demandé", "i:taxi"}, {"Autorisé au décollage", "p:takeoff"}, {"En l'air", "p:departed"}}, config.Exercises.Departure},
 	{"circuit", "Tour de piste", "Vent arrière, finale et atterrissage.", "downwind", "none", []goal{
-		{"Intégré au circuit", "p:pattern"}, {"Finale annoncée", "i:final"}, {"Autorisé à atterrir", "p:cleared"}, {"Posé", "p:rollout"}}, 12 * time.Minute},
+		{"Intégré au circuit", "p:pattern"}, {"Finale annoncée", "i:final"}, {"Autorisé à atterrir", "p:cleared"}, {"Posé", "p:rollout"}}, config.Exercises.Circuit},
 	{"arrivee", "Arrivée avec trafic", "Rejoindre un terrain où d'autres avions tournent.", "inbound", "busy", []goal{
-		{"Arrivée annoncée", "i:inbound"}, {"Intégré au circuit", "p:pattern"}, {"Autorisé à atterrir", "p:cleared"}, {"Posé", "p:rollout"}}, 18 * time.Minute},
+		{"Arrivée annoncée", "i:inbound"}, {"Intégré au circuit", "p:pattern"}, {"Autorisé à atterrir", "p:cleared"}, {"Posé", "p:rollout"}}, config.Exercises.Arrival},
 	{"ifr", "Approche aux instruments", "Demander une approche et la suivre jusqu'au sol.", "far", "none", []goal{
-		{"Approche demandée", "i:ifr"}, {"Approche en cours", "x:approach"}, {"Autorisé à atterrir", "p:cleared"}, {"Posé", "p:rollout"}}, 20 * time.Minute},
+		{"Approche demandée", "i:ifr"}, {"Approche en cours", "x:approach"}, {"Autorisé à atterrir", "p:cleared"}, {"Posé", "p:rollout"}}, config.Exercises.Approach},
 	{"clairance", "Clairance IFR", "Demander la clairance et répéter le code.", "parking", "none", []goal{
-		{"Clairance demandée", "i:ifr"}, {"Code répété", "x:squawk"}, {"Mise en route demandée", "i:startup"}}, 8 * time.Minute},
+		{"Clairance demandée", "i:ifr"}, {"Code répété", "x:squawk"}, {"Mise en route demandée", "i:startup"}}, config.Exercises.Clearance},
 	{"awacs", "Travail avec l'AWACS", "Check-in, situation, menace la plus proche, retour.", "far", "bandits", []goal{
-		{"Check-in", "i:checkin"}, {"Situation demandée", "i:picture"}, {"Menace demandée", "i:dope"}, {"Retour annoncé", "i:rtb"}}, 10 * time.Minute},
+		{"Check-in", "i:checkin"}, {"Situation demandée", "i:picture"}, {"Menace demandée", "i:dope"}, {"Retour annoncé", "i:rtb"}}, config.Exercises.Awacs},
 	{"jtac", "Appui au sol", "Neuf lignes, passe et bilan avec Warrior.", "far", "targets", []goal{
-		{"Check-in", "i:checkin"}, {"Neuf lignes reçues", "i:nine"}, {"Passe annoncée", "i:hot"}, {"Fin de passe", "i:off"}}, 12 * time.Minute},
+		{"Check-in", "i:checkin"}, {"Neuf lignes reçues", "i:nine"}, {"Passe annoncée", "i:hot"}, {"Fin de passe", "i:off"}}, config.Exercises.Strike},
 	{"urgence", "Urgence en vol", "Déclarer une détresse et se poser.", "far", "none", []goal{
-		{"Détresse déclarée", "i:mayday"}, {"Autorisé à atterrir", "p:cleared"}, {"Posé", "p:rollout"}}, 18 * time.Minute},
+		{"Détresse déclarée", "i:mayday"}, {"Autorisé à atterrir", "p:cleared"}, {"Posé", "p:rollout"}}, config.Exercises.Emergency},
 	{"bateau", "Appontage", "De l'appel à Marshal jusqu'au pont.", "boat", "none", []goal{
-		{"Appel à Marshal", "i:inbound"}, {"Entrée dans le circuit", "x:charlie"}, {"Balle annoncée", "i:ball"}, {"Sur le pont", "x:deck"}}, 25 * time.Minute},
+		{"Appel à Marshal", "i:inbound"}, {"Entrée dans le circuit", "x:charlie"}, {"Balle annoncée", "i:ball"}, {"Sur le pont", "x:deck"}}, config.Exercises.Carrier},
 }
 
 // Run is the current exercise.

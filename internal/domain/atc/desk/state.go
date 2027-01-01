@@ -10,6 +10,8 @@ import (
 	"strings"
 	"time"
 
+	"ogma/internal/config"
+	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/phrase"
@@ -105,7 +107,7 @@ func (e *State) Others(p *model.Pilot) []*traffic.Track {
 		if at, ok := p.Gone[t.ID]; ok && t.GS < 5 && t.Pos.Sub(at).Len() < 25 && !e.PeerIn(t, model.PhLineup, model.PhTakeoff, model.PhRollout) {
 			continue // the pilot sees the runway clear, and this position is not moving
 		}
-		if p.Mates[t.ID] != (time.Time{}) && e.Now().Sub(p.Mates[t.ID]) > 20*time.Second && !e.PeerIn(t, model.PhInbound, model.PhPattern, model.PhCleared, model.PhRollout, model.PhLineup, model.PhTakeoff) {
+		if p.Mates[t.ID] != (time.Time{}) && e.Now().Sub(p.Mates[t.ID]) > config.Spacing.FormationTime && !e.PeerIn(t, model.PhInbound, model.PhPattern, model.PhCleared, model.PhRollout, model.PhLineup, model.PhTakeoff) {
 			continue
 		}
 		l = append(l, t)
@@ -151,7 +153,7 @@ func (e *State) Called(f *geo.Airfield) bool {
 	if o == nil {
 		return f.Map == e.F.Map
 	}
-	return f.Local(e.F.Geo(o.Pos)).Sub(f.Center()).Len() < 200*geo.Nm
+	return f.Local(e.F.Geo(o.Pos)).Sub(f.Center()).Len() < config.Radio.Around
 }
 
 // VecFt gives a vectoring altitude: height above the airfield, rounded.
@@ -235,7 +237,7 @@ func (e *State) Ship() *traffic.Track {
 			best = t
 		}
 	}
-	if best != nil && o != nil && best.Pos.Sub(o.Pos).Len() > 200*geo.Nm {
+	if best != nil && o != nil && best.Pos.Sub(o.Pos).Len() > config.Radio.Around {
 		return nil
 	}
 	return best
@@ -254,7 +256,7 @@ func (e *State) Night() bool {
 		return false
 	}
 	h := e.Clock(e.Now()).Hour()
-	return h < 7 || h >= 19
+	return h < config.Weather.DayFrom || h >= config.Weather.DayTo
 }
 
 func (e *State) IsHeld(svc string) bool { return e.Air != nil && e.Air.Held[SeatKey(e, svc)] }
@@ -276,7 +278,7 @@ func (e *State) Reached(p *model.Pilot, s string) bool {
 	}
 	for k, w := range map[string]string{"downwind": "downwind", "vent arrière": "downwind", "base": "base", "final": "final"} {
 		if strings.Contains(low, k) {
-			return leg == w && (w != "final" || d < 6*geo.Nm)
+			return leg == w && (w != "final" || d < config.Circuit.Final)
 		}
 	}
 	return true
@@ -299,17 +301,17 @@ func (e *State) Wingmen(p *model.Pilot) map[string]bool {
 	if p.Flight < 2 || p.Split || o == nil {
 		return nil
 	}
-	lim := 1.5 * geo.Nm
+	lim := config.Spacing.MateRange
 	if o.Ground {
 		lim = 400
 	}
 	var l []*traffic.Track
 	for _, t := range e.Tr.List() {
 		r, h := lim, 2500.0
-		if now := e.Now(); !o.Ground && now.Sub(o.GndAt) < 6*time.Minute && now.Sub(t.GndAt) < 6*time.Minute {
-			r, h = 5*geo.Nm, 6000
+		if now := e.Now(); !o.Ground && now.Sub(o.GndAt) < config.Spacing.JoinTime && now.Sub(t.GndAt) < config.Spacing.JoinTime {
+			r, h = config.Spacing.JoinRange, 6000
 		}
-		if t.Pos.Sub(o.Pos).Len() < r && traffic.SpokenType(t.Type) == traffic.SpokenType(o.Type) && math.Abs(t.AltFt-o.AltFt) < h {
+		if t.Pos.Sub(o.Pos).Len() < r && aircraft.Of(t.Type).Spoken == aircraft.Of(o.Type).Spoken && math.Abs(t.AltFt-o.AltFt) < h {
 			l = append(l, t)
 		}
 	}
@@ -332,7 +334,7 @@ func (e *State) FieldPos(f *geo.Airfield) geo.Vec {
 
 // HeloPad: helicopter landed off the runway.
 func HeloPad(f *geo.Airfield, o *traffic.Track) bool {
-	return o != nil && o.Ground && model.Helo(o.Type) && !o.OnRunway(f)
+	return o != nil && o.Ground && aircraft.Of(o.Type).Helicopter && !o.OnRunway(f)
 }
 
 // ---- Shift change --------------------------------------------------------------
@@ -396,13 +398,9 @@ func (e *State) SidePilot(svc string) *model.Pilot {
 	return p
 }
 
-const (
-	slotLate = 10 * time.Minute // beyond this, the slot is lost
-)
-
 // Slotted: this pilot still counts for slots.
 func (e *State) Slotted(p *model.Pilot) bool {
-	if !p.Contacted || p.Slot == nil || p.Slot.F != e.F || e.Now().Sub(p.Slot.At) > slotLate {
+	if !p.Contacted || p.Slot == nil || p.Slot.F != e.F || e.Now().Sub(p.Slot.At) > config.Slots.Late {
 		return false
 	}
 	if p.Slot.Arr {

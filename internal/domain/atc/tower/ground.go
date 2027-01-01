@@ -3,6 +3,7 @@ package tower
 import (
 	"time"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/flightdata"
 	"ogma/internal/domain/atc/model"
@@ -34,7 +35,7 @@ func (e *Ground) Taxi(p *model.Pilot, q nlu.Parsed) {
 		}
 	}
 	e.VfrNotice(p, false)
-	e.Say(p, "taxi", p.Rwy, "taxi to %s, %s%s%s%s%s", e.TaxiRoute(p), e.QnhText(), e.Transponder.GroundCode(p), e.Plans.DepartQueue(p), e.Slotter.DepSlot(p, 5*time.Minute), e.Handoff(p, station.Tower, e.ReadyCall(p))+e.Runway.WhenReady(p))
+	e.Say(p, "taxi", p.Rwy, "taxi to %s, %s%s%s%s%s", e.TaxiRoute(p), e.QnhText(), e.Transponder.GroundCode(p), e.Plans.DepartQueue(p), e.Slotter.DepSlot(p, config.Slots.AskTaxi), e.Handoff(p, station.Tower, e.ReadyCall(p))+e.Runway.WhenReady(p))
 }
 
 func (e *Ground) WantTakeoff(p *model.Pilot, q nlu.Parsed) {
@@ -71,7 +72,7 @@ func (e *Ground) WantTakeoff(p *model.Pilot, q nlu.Parsed) {
 
 // atParking says whether an aircraft that asks to take off must taxi first.
 func (e *Ground) atParking(p *model.Pilot, o *traffic.Track) bool {
-	return !desk.HeloPad(e.F, o) && !o.OnRunway(e.F) && (p.Phase == model.PhNew || p.Phase == model.PhStart) && o.Pos.Sub(e.HoldPos(p, p.Rwy)).Len() > 150
+	return !desk.HeloPad(e.F, o) && !o.OnRunway(e.F) && (p.Phase == model.PhNew || p.Phase == model.PhStart) && o.Pos.Sub(e.HoldPos(p, p.Rwy)).Len() > config.Taxi.AwayFromHold
 }
 
 // runwayFree clears a takeoff, or lines the aircraft up when that is enough for now.

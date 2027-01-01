@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/phrase"
@@ -68,7 +69,7 @@ func (e *Engine) position(r *request) {
 	pt := e.F.Point(r.q.Point)
 	switch {
 	case pt != nil && (out || p.Phase == model.PhLeft):
-		if o != nil && o.Pos.Sub(pt.Pos).Len() > 3*geo.Nm {
+		if o != nil && o.Pos.Sub(pt.Pos).Len() > config.Circuit.AtPoint {
 			e.Say(p, "", "", "roger, %s", e.ToPoint(o, pt))
 		} else {
 			p.Exit = ""
@@ -210,7 +211,7 @@ func (e *Engine) wantLanding(r *request) {
 	default:
 		if o != nil {
 			arr, _ := e.Runways()
-			if l, d := o.Leg(e.F, arr); l == "final" && d < 5*geo.Nm {
+			if l, d := o.Leg(e.F, arr); l == "final" && d < config.Circuit.FinalCalled {
 				e.SetArr(p, r.q)
 				p.Phase = model.PhPattern
 				e.Runway.Landing(p, false)

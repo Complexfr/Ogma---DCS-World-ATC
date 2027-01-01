@@ -2,9 +2,8 @@ package carrier
 
 import (
 	"math"
-	"time"
 
-	"ogma/internal/domain/geo"
+	"ogma/internal/config"
 	"ogma/internal/domain/phrase"
 	"ogma/internal/domain/station"
 )
@@ -97,7 +96,7 @@ func (r *recovery) commence() {
 		r.inbound()
 		return
 	}
-	if w := b.Push.Sub(r.Now()); w > 30*time.Second && r.boatTraffic(r.ship, 45*geo.Nm) > 0 {
+	if w := b.Push.Sub(r.Now()); w > config.Carrier.PushWait && r.boatTraffic(r.ship, config.Carrier.ControlArea) > 0 {
 		r.Say(r.p, "", "", "negative, traffic ahead, hold angels %d, expected approach time %02d", b.Angels, r.Clock(b.Push).Minute())
 		return
 	}
@@ -135,7 +134,7 @@ func (r *recovery) overhead() {
 		r.Say(r.p, "", "", "%s", r.BoatOn(r.p, station.Boat))
 		return
 	}
-	if t := r.boatTraffic(r.ship, 4*geo.Nm); t > 0 {
+	if t := r.boatTraffic(r.ship, config.Carrier.Pattern); t > 0 {
 		r.b.Phase = CvHold
 		r.Say(r.p, "", "", "roger, signal Delta, hold angels %d, %d in the pattern", max(r.b.Angels, 2), t)
 		return

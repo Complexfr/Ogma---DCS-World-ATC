@@ -18,6 +18,7 @@ import (
 	"golang.org/x/sys/windows/registry"
 
 	"ogma/internal/adapter/store"
+	"ogma/internal/config"
 )
 
 var (
@@ -128,7 +129,7 @@ func OpenMic(name string) (*Mic, error) {
 				inClose.Call(h)
 				globalFree.Call(mem)
 				return
-			case <-time.After(10 * time.Millisecond):
+			case <-time.After(config.Sound.MicPoll):
 			}
 			for hd[i].flags&1 != 0 { // WHDR_DONE
 				m.push(unsafe.Slice((*int16)(ptr(hd[i].data)), hd[i].recorded/2))
@@ -166,9 +167,9 @@ func PlayPCM(name string, x []float32, rate int, stop func() bool) error {
 	}
 	outPrep.Call(h, uintptr(unsafe.Pointer(hd)), hdrSize)
 	r, _, _ := outWrite.Call(h, uintptr(unsafe.Pointer(hd)), hdrSize)
-	end := time.Now().Add(time.Duration(len(x))*time.Second/time.Duration(rate) + 3*time.Second)
+	end := time.Now().Add(time.Duration(len(x))*time.Second/time.Duration(rate) + config.Sound.PlayMargin)
 	for r == 0 && hd.flags&1 == 0 && time.Now().Before(end) && !stop() {
-		time.Sleep(15 * time.Millisecond)
+		time.Sleep(config.Sound.Poll)
 	}
 	outReset.Call(h)
 	outUnprep.Call(h, uintptr(unsafe.Pointer(hd)), hdrSize)
@@ -220,7 +221,7 @@ func keysDown() map[int]bool {
 // ScanKey waits for a new keyboard key or mouse button, while on.
 func ScanKey(on func() bool) (PTT, bool) {
 	was := keysDown()
-	for ; on(); time.Sleep(15 * time.Millisecond) {
+	for ; on(); time.Sleep(config.Sound.Poll) {
 		now := keysDown()
 		for k := range now {
 			if !was[k] {
@@ -240,7 +241,7 @@ func ScanJoy(on func() bool) (PTT, bool) {
 	for i := range was {
 		was[i] = joyButtons(i)
 	}
-	for ; on(); time.Sleep(15 * time.Millisecond) {
+	for ; on(); time.Sleep(config.Sound.Poll) {
 		if p, ok := Joys.picked(); ok {
 			return p, true
 		}
@@ -252,7 +253,7 @@ func ScanJoy(on func() bool) (PTT, bool) {
 			seen[i] |= b &^ was[i]
 			if off := seen[i] & was[i] &^ b; off != 0 {
 				// Fallback if Raw Input does not see the controller.
-				time.Sleep(150 * time.Millisecond)
+				time.Sleep(config.Sound.JoySettle)
 				if p, ok := Joys.picked(); ok {
 					return p, true
 				}

@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"strings"
 
+	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/phrase"
 	"ogma/internal/domain/traffic"
 )
@@ -33,7 +34,7 @@ var ReExact = regexp.MustCompile(`(?i)^(mig|su|tu|f|jf|a|av|il|j|h|l)[-_ ]?(\d{1
 func ExactType(t string) string {
 	m := ReExact.FindStringSubmatch(t)
 	if m == nil {
-		return traffic.SpokenType(t)
+		return aircraft.Of(t).Spoken
 	}
 	n := strings.ToUpper(m[1])
 	switch n {
@@ -44,7 +45,3 @@ func ExactType(t string) string {
 	}
 	return n + "-" + m[2]
 }
-
-var (
-	ReTanker = regexp.MustCompile(`(?i)kc-?130|kc-?135|kc_?10|il-?78|tanker|a330`)
-)

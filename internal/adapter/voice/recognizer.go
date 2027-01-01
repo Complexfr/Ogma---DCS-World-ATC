@@ -19,6 +19,7 @@ import (
 
 	"ogma/internal/adapter/desktop"
 	"ogma/internal/adapter/store"
+	"ogma/internal/config"
 )
 
 // Direct binding to the sherpa-onnx v2.0.4 C API (without cgo). The structs follow
@@ -262,7 +263,7 @@ func (r *Recognizer) Close() {
 }
 
 // Retire frees the model a little later: a phrase just recorded may be about to use it.
-func (r *Recognizer) Retire() { time.AfterFunc(5*time.Second, r.Close) }
+func (r *Recognizer) Retire() { time.AfterFunc(config.Voice.Retire, r.Close) }
 
 // bpeVocab writes the vocabulary in the format the library expects, from
 // tokens.txt: each piece and its rank.

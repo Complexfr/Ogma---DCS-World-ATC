@@ -131,6 +131,7 @@ func static() {
 	run("Ogma.exe builds", []string{"GOOS=windows", "GOARCH=amd64", "CGO_ENABLED=0"}, "build", "-trimpath", "-ldflags", "-s -w -H windowsgui", "-o", filepath.Join(tmp, "Ogma.exe"), ".")
 	rule("comments are in English", french())
 	shape()
+	rule("values are in assets/config, not in the code", written())
 	rule("the layers are respected (see Architecture in AGENTS.md)", layers())
 	rule(".claude/skills matches .agents/skills (go run ./tools/check sync)", stale())
 }
@@ -141,22 +142,28 @@ var pure = strings.Fields(`bufio bytes compress/gzip compress/zlib container/hea
 	encoding/json errors fmt hash/fnv io iter log maps math math/big math/rand math/rand/v2 path regexp slices sort
 	strconv strings sync sync/atomic time unicode unicode/utf8`)
 
+// common are the packages that every layer may use, from the lowest: the files of the program
+// and its settings.
+var common = []string{"ogma/assets", "ogma/internal/config"}
+
+func in(p, layer string) bool { return p == layer || strings.HasPrefix(p, layer+"/") }
+
 // misplaced tells why package p may not import i, "" if it may.
 func misplaced(p, i string) string {
 	const domain, adapter, app, kit = "ogma/internal/domain", "ogma/internal/adapter", "ogma/internal/app", "ogma/internal/testkit"
-	in := func(p, layer string) bool { return p == layer || strings.HasPrefix(p, layer+"/") }
 	own := in(i, "ogma")
 	switch {
 	case in(i, kit) && !in(p, kit):
 		return "is for tests"
-	case in(p, domain) && own && i != "ogma/assets" && !in(i, domain):
+	case in(p, domain) && own && !slices.Contains(common, i) && !in(i, domain):
 		return "is outside the domain"
 	case in(p, domain) && !own && !slices.Contains(pure, i):
 		return "does not belong in the domain: ask for it through a port"
 	case in(p, adapter) && in(i, app):
 		return "is above the adapters"
-	case in(p, "ogma/assets") && own:
-		return "is not needed to embed files"
+	}
+	if n := slices.Index(common, p); n >= 0 && own && !slices.Contains(common[:n], i) {
+		return "is above: everything uses this package"
 	}
 	return ""
 }
@@ -347,7 +354,7 @@ func tests(race, short bool, shards int) {
 // buildTests compiles the tests of every package in tmp. After a failure, it returns the
 // messages of go.
 func buildTests(tmp string, race bool) (pkgs []testPkg, out string, err error) {
-	args := []string{"test", "-c", "-cover", "-coverpkg=ogma/internal/domain/...,ogma/internal/adapter/...,ogma/internal/app/..."}
+	args := []string{"test", "-c", "-cover", "-coverpkg=ogma/internal/config,ogma/internal/domain/...,ogma/internal/adapter/...,ogma/internal/app/..."}
 	if race {
 		// The voice codec is C code translated to Go: it computes offsets from a null pointer,
 		// which the pointer checks added by -race refuse.

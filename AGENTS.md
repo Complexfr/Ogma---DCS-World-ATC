@@ -43,6 +43,13 @@ go test -run '^TestName$' ./internal/domain/atc   # one test
   are listed in `tools/check/complex.txt`, with a number that may only go down: split one when you
   change it. In a pull request, CI compares the list with the target branch and refuses a new line or a
   bigger number; a function that moves to another package keeps its line.
+- **No value in the code**: distances, delays and limits are in `assets/config/rules.ini`, with their unit and what
+  they are for; the code reads `config.Spacing.Close`. What depends on an aircraft is in `aircraft.ini`, on a map or
+  a country in `theatres.ini`. Never test a name (`if typ == "MiG-29G"`, `if land == "Nevada"`): add a line that
+  says what is different, and test that. A sentence that says a distance gets it from the settings too. Ogma
+  refuses to start, and the tests fail, if a line is missing, unknown or has the wrong unit. `check` refuses the
+  multiplications (`5*geo.Nm`, `20*time.Second`) and the tests on names. Only the scripted flights of `domain/sim`
+  and the tests may write values.
 - **Lock**: `a.Mu` (`core.State`) protects `App` and `Engine`. Comments say "lock held" when the caller must hold
   it. Use `a.Under(func() {...})` or `core.Locked(a.State, func() T {...})`, never a bare `Lock` without `defer`:
   net/http recovers panics, and a kept lock freezes the program. No network or disk wait under it
@@ -72,7 +79,7 @@ Ports and adapters: the domain decides, the adapters talk to the outside, the ap
 them. Dependencies only point inwards.
 
 ```
-main.go ──> internal/app ──> internal/adapter/* ──> internal/domain/* ──> assets
+main.go ──> internal/app ──> internal/adapter/* ──> internal/domain/* ──> internal/config ──> assets
                   └───────────────────────────────────────┘
 ```
 
@@ -84,6 +91,7 @@ main.go ──> internal/app ──> internal/adapter/* ──> internal/domain/
 - **`internal/app`** assembles the program (`App`, in `app.go`), with its commands and its HTTP routes. Each
   part is a component in a sub-package. It reaches the voice and the microphone through interfaces
   (`core/state.go`; `ports.go` checks that the adapters fit).
+- **`internal/config`** reads the settings of `assets/config`, once, at start-up. Every layer may use it.
 - **`internal/testkit`** is for tests only: `simkit` flies the simulator, `testkit` has the fake SRS
   server and `Path`, which finds a file of the repository.
 - `go run ./tools/check` refuses an import that goes the wrong way, in every file except tests, whatever
@@ -97,7 +105,7 @@ main.go ──> internal/app ──> internal/adapter/* ──> internal/domain/
     `carrier`, `coach`, `tactical`, `ambiance`, then `atc`, which hears and answers.
   - application, from the lowest: `core` (state, settings, lock, `Life`), `logs`, `cockpit`, `party`, `multi`, `radio`,
     `play`, `voices`, `web`, `reports`, `update`, `link`, then `app`.
-- Domain packages, from the lowest: `station`, `geo`, `phrase`, `traffic`, `french`, `nlu`, `atc`,
+- Domain packages, from the lowest: `aircraft`, `station`, `geo`, `phrase`, `traffic`, `french`, `nlu`, `atc`,
   `sim`, `analysis`. A function goes in the lowest package that has all it needs.
 - Export a name only if another package uses it. A field exported in a structure sent as JSON needs
   a tag: `json:"-"` if the page or the file must not see it.
@@ -109,6 +117,9 @@ main.go ──> internal/app ──> internal/adapter/* ──> internal/domain/
 |---|---|
 | Version, embedded changelog | `main.go`: must stay at the root |
 | Embedded files | `assets/`: must stay there, installed copies download two of them |
+| Distances, delays, limits, ports | `assets/config/rules.ini`, `config/values.go` |
+| What each aircraft can do | `assets/config/aircraft.ini`, `domain/aircraft` |
+| Maps, countries and their practices | `assets/config/theatres.ini`, `domain/geo/theatre.go`, `zone.go` |
 | Startup, closing | `app/main.go`, `app/running.go` |
 | HTTP on 47810, commands of the window | `app/routes.go`, `app/command.go`; settings: `core/state.go`, `app/play/settings.go` |
 | ATC engine | `domain/atc`: what it hears (`hear.go`, `message.go`), answers (`act*.go`) and watches (`watch.go`); `domain/sim` |

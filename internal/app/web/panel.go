@@ -14,6 +14,7 @@ import (
 	"ogma/internal/app/core"
 	"ogma/internal/app/logs"
 	"ogma/internal/app/voices"
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/station"
 )
@@ -30,7 +31,7 @@ type Panel struct {
 
 func (a *Panel) PanelTick(now time.Time) {
 	s := &a.Window
-	if !s.Dirty.IsZero() && now.Sub(s.Dirty) > 2*time.Second {
+	if !s.Dirty.IsZero() && now.Sub(s.Dirty) > config.Panel.Settle {
 		s.Dirty = time.Time{}
 		b, _ := json.Marshal(s)
 		store.ReplaceFile(s.File, b)
@@ -44,7 +45,7 @@ func (a *Panel) PanelTick(now time.Time) {
 	if a.Cfg.Panel != "" {
 		msg += strings.Join(a.PanelBody(now), "\n")
 	}
-	if msg == s.Sent && now.Sub(s.At) < 3*time.Second {
+	if msg == s.Sent && now.Sub(s.At) < config.Panel.Every {
 		return
 	}
 	s.Sent, s.At = msg, now
@@ -68,7 +69,7 @@ func (a *Panel) PanelBody(now time.Time) []string {
 		g.line("d", a.SubTr("Créneau")+" "+a.E.Clock(p.Slot.At).Format("15:04"), 1)
 	}
 	a.lookedUp(g)
-	if now.Sub(a.Window.Noted) < 6*time.Second {
+	if now.Sub(a.Window.Noted) < config.Panel.NoteFor {
 		g.line("g", a.SubTr("Défaut noté."), 1)
 	}
 

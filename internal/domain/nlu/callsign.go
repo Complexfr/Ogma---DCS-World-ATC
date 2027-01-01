@@ -4,6 +4,7 @@ import (
 	"strings"
 	"sync"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/geo"
 )
 
@@ -75,7 +76,7 @@ func closest(heard string, f *geo.Airfield, limit float64) *geo.Airfield {
 			continue
 		}
 		far := x.Local(f.Lat, f.Lon).Len()
-		if far > 250*geo.Nm {
+		if far > config.Hearing.FarField {
 			continue
 		}
 		names := []string{Joined(x.Name)}
@@ -88,7 +89,7 @@ func closest(heard string, f *geo.Airfield, limit float64) *geo.Airfield {
 		}
 		for _, n := range names {
 			// When equally alike, the nearest wins.
-			g := nameGap(heard, n) + far/(1000*geo.Nm)*0.05
+			g := nameGap(heard, n) + far/(config.Hearing.FieldWeight)*0.05
 			if g < bd {
 				if best != x {
 					second, sd = best, bd

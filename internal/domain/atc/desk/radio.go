@@ -9,6 +9,8 @@ import (
 	"strings"
 	"time"
 
+	"ogma/internal/config"
+	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/french"
 	"ogma/internal/domain/geo"
@@ -137,8 +139,6 @@ func (e *Radio) Shown(p *model.Pilot, svc string) string {
 // Rare, never in an emergency, always corrected: the controller either corrects at
 // once ("correction"), or fixes a pressure a few seconds later.
 
-const slipEvery = 6 * time.Minute
-
 var (
 	reSlip    = regexp.MustCompile(`\b(runway|piste|heading|cap|squawk|transpondez) (\d{4}|\d{3}|\d{2}[LRC]?)\b`)
 	rePress   = regexp.MustCompile(`\bQNH (\d{3,4})( hectopascals)?\b`)
@@ -160,7 +160,7 @@ func swapped(s string) string {
 // Slip sometimes puts a corrected mistake into a message.
 func (e *Radio) Slip(p *model.Pilot, text string) string {
 	now := e.Now()
-	if !e.Slips || p.IFR.Talk || p.Fix != "" || now.Sub(e.slipAt) < slipEvery || reUrgent.MatchString(text) || rand.IntN(12) > 0 {
+	if !e.Slips || p.IFR.Talk || p.Fix != "" || now.Sub(e.slipAt) < config.Radio.SlipEvery || reUrgent.MatchString(text) || rand.IntN(12) > 0 {
 		return text
 	}
 	t := e.SlipAs(p, text, rand.IntN(3))
@@ -175,7 +175,7 @@ func (e *Radio) SlipAs(p *model.Pilot, text string, kind int) string {
 		if m := rePress.FindStringSubmatchIndex(text); m != nil {
 			v, _ := strconv.Atoi(text[m[2]:m[3]])
 			bad := fmt.Sprint(v + 10)
-			p.Fix, p.FixBad, p.FixAt = "correction, "+text[m[0]:m[1]], bad, e.Now().Add(9*time.Second)
+			p.Fix, p.FixBad, p.FixAt = "correction, "+text[m[0]:m[1]], bad, e.Now().Add(config.Radio.SlipFix)
 			return text[:m[2]] + bad + strings.TrimSuffix(text[m[3]:m[1]], " hectopascals") + text[m[1]:]
 		}
 		kind = 0
@@ -248,7 +248,7 @@ func (e *Radio) NotGot(p *model.Pilot, norm string) {
 // Understood links the missed phrases to the one just understood.
 func (e *Radio) Understood(p *model.Pilot, in string) {
 	for _, u := range p.Unclear {
-		if e.Now().Sub(u.At) < nlu.LessonDelay {
+		if e.Now().Sub(u.At) < config.Hearing.LessonDelay {
 			e.Learn(p, u.Norm, in, 1)
 		}
 	}
@@ -257,8 +257,8 @@ func (e *Radio) Understood(p *model.Pilot, in string) {
 
 // Objected removes what a learned phrase has just wrongly triggered.
 func (e *Radio) Objected(p *model.Pilot, in string) {
-	if u := p.Taught; u.In != "" && e.Now().Sub(u.At) < 25*time.Second && (in == "negative" || in == "disregard") {
-		e.Learn(p, u.Norm, u.In, -nlu.LessonSure)
+	if u := p.Taught; u.In != "" && e.Now().Sub(u.At) < config.Talk.Undo && (in == "negative" || in == "disregard") {
+		e.Learn(p, u.Norm, u.In, -config.Hearing.LessonSure)
 	}
 	p.Taught = nlu.Taught{}
 }
@@ -274,7 +274,7 @@ func (e *Radio) Persona(p *model.Pilot) phrase.Persona {
 // for the frequency. True if the message ends there.
 func (e *Radio) PresetTalk(p *model.Pilot, norm, text, raw string) bool {
 	c := &e.Freqs.Push
-	if c.Name == "" || e.Now().Sub(c.At) > 3*time.Minute {
+	if c.Name == "" || e.Now().Sub(c.At) > config.Radio.PresetLife {
 		return false
 	}
 	t := norm + " . " + strings.Join(strings.Fields(strings.NewReplacer("'", " ", "’", " ", "-", " ", ",", " ", ".", " ").Replace(strings.ToLower(phrase.NoAccents(raw)))), " ")
@@ -298,7 +298,7 @@ func (e *Radio) PresetTalk(p *model.Pilot, norm, text, raw string) bool {
 		e.Say(p, "contact", "", "roger, contact %s on %s", c.Name, f)
 		return true
 	}
-	if n := SaidChannel(text); n > 0 && c.Ch > 0 && e.Now().Sub(c.At) < time.Minute {
+	if n := SaidChannel(text); n > 0 && c.Ch > 0 && e.Now().Sub(c.At) < config.Radio.PresetAnswer {
 		if n != c.Ch {
 			e.Say(p, "contact", "", "negative, contact %s, push %s", c.Name, c.Channel())
 		}
@@ -307,35 +307,10 @@ func (e *Radio) PresetTalk(p *model.Pilot, norm, text, raw string) bool {
 	return false
 }
 
-// Altimeter unit by aircraft. A type not listed is in hectopascals, except in
-// Nevada.
-var (
-	inHgPlanes = strings.Fields("FA-18 EA-18 F-4 F-5 F-14 F-15 F-16 F-86 F-100 F-104 VSN_F A-4 A-10 AV8B AH-6 AH-64 OH-6 OH58 CH-47 UH- MH- SH- C-130 HERCULES P-47 P-51 TF-51 F4U T-45")
-	mmHgPlanes = strings.Fields("MIG- SU- J-11 KA-50 MI-8 MI-24 YAK-52 LA-7 I-16")
-)
-
-func pressUnit(typ string) string {
-	u := strings.ToUpper(typ)
-	if strings.HasPrefix(u, "MIG-29G") { // German version
-		return "hpa"
-	}
-	for _, x := range inHgPlanes {
-		if strings.HasPrefix(u, x) {
-			return "inhg"
-		}
-	}
-	for _, x := range mmHgPlanes {
-		if strings.HasPrefix(u, x) {
-			return "mmhg"
-		}
-	}
-	return ""
-}
-
 // Press says a pressure in hectopascals in the aircraft's unit, then in the other.
 // name and us name it in each unit.
 func (e *Radio) Press(name, us string, v float64) string {
-	h, i := name+" "+model.Hpa(v), fmt.Sprintf("%s %.2f", us, v/33.8639)
+	h, i := name+" "+model.Hpa(v), fmt.Sprintf("%s %.2f", us, v/geo.HpaInHg)
 	switch {
 	case e.InHg:
 		return i
@@ -344,7 +319,7 @@ func (e *Radio) Press(name, us string, v float64) string {
 	}
 	unit := ""
 	if e.Tr.Own != nil {
-		unit = pressUnit(e.Tr.Own.Type)
+		unit = aircraft.Of(e.Tr.Own.Type).Pressure
 	}
 	if unit == "" && e.Us() {
 		unit = "inhg"
@@ -353,7 +328,7 @@ func (e *Radio) Press(name, us string, v float64) string {
 	case "inhg":
 		return i + ", " + h
 	case "mmhg":
-		return h + fmt.Sprintf(", %.0f millimeters", v/1.33322)
+		return h + fmt.Sprintf(", %.0f millimeters", v/geo.HpaMmHg)
 	}
 	return h + ", " + i
 }
@@ -361,7 +336,7 @@ func (e *Radio) Press(name, us string, v float64) string {
 // Us is true where people talk as in the United States.
 func (e *Radio) Us() bool {
 	z := geo.ZoneOf[e.F]
-	return z != nil && z.Codes == "us" && !e.French
+	return z != nil && z.American && !e.French
 }
 
 // Wrong sends the pilot to the right position. True if it did.

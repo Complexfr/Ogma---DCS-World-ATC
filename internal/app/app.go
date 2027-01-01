@@ -26,6 +26,7 @@ import (
 	"ogma/internal/app/update"
 	"ogma/internal/app/voices"
 	"ogma/internal/app/web"
+	"ogma/internal/config"
 	"ogma/internal/domain/analysis"
 	"ogma/internal/domain/atc"
 	"ogma/internal/domain/atc/desk"
@@ -158,7 +159,7 @@ func newApp(dir string) *App {
 	}
 	a := emptyApp()
 	a.Dir, a.E, a.Sim = dir, atc.New(geo.Batumi), sim.New(geo.Batumi)
-	a.SrsPort, a.Finder.Kick, a.TxRadio = 7082, make(chan struct{}, 1), -1
+	a.SrsPort, a.Finder.Kick, a.TxRadio = config.Ports.SrsState, make(chan struct{}, 1), -1
 	a.Speech, a.VoiceOK, a.Link.TacStatus = make(chan core.Speech, 20), "absente", "désactivé"
 	a.Scores.Book = tactical.LoadBook(store.DataFile(dir, "range.json"))
 	a.Logbooks.Lb = analysis.LoadLogbook(store.DataFile(dir, "logbook.json"))
@@ -169,7 +170,7 @@ func newApp(dir string) *App {
 	a.E.Light = func(color, mean string) {
 		text := "Signal de la tour : " + color + ", " + mean + "."
 		a.Add("info", text, "")
-		a.Subtitle(a.SubTr("Tour"), a.SubTr("Signal")+" "+a.SubTr(color)+" : "+a.SubTr(mean), 'a', 12*time.Second)
+		a.Subtitle(a.SubTr("Tour"), a.SubTr("Signal")+" "+a.SubTr(color)+" : "+a.SubTr(mean), 'a', config.Subtitles.Light)
 	}
 	a.E.Out = func(p *model.Pilot, text string) {
 		if a.Standby() {
@@ -181,7 +182,7 @@ func newApp(dir string) *App {
 		a.Radio.Emit(p, text)
 	}
 	a.E.Lost = func(p *model.Pilot) {
-		if now := time.Now(); now.Sub(a.Missed) > 20*time.Second {
+		if now := time.Now(); now.Sub(a.Missed) > config.Talk.MissedEvery {
 			a.Missed = now
 			a.Add("info", a.E.Station(p, p.Svc)+" t'a répondu, mais tu es "+desk.TooFar+".", "")
 		}

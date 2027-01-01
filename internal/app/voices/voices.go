@@ -16,6 +16,7 @@ import (
 	"ogma/internal/app/logs"
 	"ogma/internal/app/multi"
 	"ogma/internal/app/radio"
+	"ogma/internal/config"
 	"ogma/internal/domain/analysis"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
@@ -51,8 +52,6 @@ func rmsOf(pcm []float32) float64 {
 	return math.Sqrt(s / float64(max(1, len(pcm))))
 }
 
-const weakSound = 0.0025 // below this level, the microphone is muted or wrongly chosen
-
 func (a *Voices) Hear(text, note string) {
 	a.Mu.Lock()
 	l, on := a.Tuned()
@@ -87,7 +86,7 @@ func (a *Voices) HearVoice(text, note string, tuned []float64, on bool, m *analy
 		a.Log[len(a.Log)-1].Lost = "un autre Ogma contrôle, parle-lui sur SRS"
 		return
 	}
-	a.Subtitle("", "« "+text+" »", 'w', 5*time.Second)
+	a.Subtitle("", "« "+text+" »", 'w', config.Subtitles.Crew)
 	if a.Defects.DefectAsk(text) || a.Crew.CrewHear(text) {
 		return
 	}
@@ -120,7 +119,7 @@ func (a *Voices) KeyRadio(radio int) (l []float64, on bool, why string) {
 	a.Field.Remap(l)
 	if len(a.E.Listeners(l)) == 0 {
 		why = a.E.Deaf(l)
-		if c := &a.E.Push; c.Ch > 0 && a.E.Now().Sub(c.At) < 3*time.Minute {
+		if c := &a.E.Push; c.Ch > 0 && a.E.Now().Sub(c.At) < config.Radio.PresetLife {
 			why += fmt.Sprintf(" : le canal %d devait donner %s. Reviens sur la fréquence d'avant et dis « wrong preset, say frequency »", c.Ch, model.FreqWords(c.Mhz))
 		} else {
 			why += a.Field.DeafHelp(l)
@@ -181,16 +180,16 @@ func (a *Voices) speaking(s core.Speech, lasts time.Duration) {
 	if s.By != "" {
 		a.RxSvc = "bord"
 		if !s.Radio {
-			a.Subtitle(s.Who, s.Text, 'g', lasts+2*time.Second)
+			a.Subtitle(s.Who, s.Text, 'g', lasts+config.Subtitles.AfterNote)
 		}
 	}
 	if s.P != nil {
 		a.RxSvc = s.P.Svc
-		a.Subtitle(s.Who, s.Text, 'a', lasts+3*time.Second)
+		a.Subtitle(s.Who, s.Text, 'a', lasts+config.Subtitles.AfterVoice)
 	}
 	if s.From != nil {
 		a.RxSvc = s.From.Svc
-		a.Subtitle(s.Who, s.Text, 'a', lasts+3*time.Second)
+		a.Subtitle(s.Who, s.Text, 'a', lasts+config.Subtitles.AfterVoice)
 	}
 }
 
@@ -235,7 +234,7 @@ func (a *Voices) Listen(text string) error {
 
 func (a *Voices) PttLoop() {
 	k := Keying{A: a}
-	for range a.Life.Every(15 * time.Millisecond) {
+	for range a.Life.Every(config.Voice.KeyPoll) {
 		k.look()
 	}
 	k.finish()
@@ -415,7 +414,7 @@ func (a *Voices) keepVoice(pcm []float32, text string) {
 	os.WriteFile(filepath.Join(d, n+".wav"), voice.Wav(pcm, desktop.MicRate), 0o644)
 	os.WriteFile(filepath.Join(d, n+".txt"), []byte(text), 0o644)
 	l, _ := filepath.Glob(filepath.Join(d, "*.wav"))
-	for i := 0; i < len(l)-core.VoicesKept; i++ { // Glob sorts by name, hence by date
+	for i := 0; i < len(l)-config.Voice.Recordings; i++ { // Glob sorts by name, hence by date
 		os.Remove(l[i])
 		os.Remove(strings.TrimSuffix(l[i], ".wav") + ".txt")
 	}
@@ -428,7 +427,7 @@ func (a *Voices) understand(pcm []float32, rec core.Recogniser, l []float64, on 
 	a.keepVoice(pcm, text)
 	if text == "" {
 		a.Under(func() {
-			a.Last.Empty, a.Last.Weak = true, rmsOf(pcm) < weakSound
+			a.Last.Empty, a.Last.Weak = true, rmsOf(pcm) < config.Voice.WeakSound
 			a.Add("info", "Rien entendu. Vérifie le micro.", "")
 		})
 		return

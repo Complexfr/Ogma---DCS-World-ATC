@@ -13,6 +13,7 @@ import (
 	"ogma/internal/adapter/store"
 	"ogma/internal/app/core"
 	"ogma/internal/app/logs"
+	"ogma/internal/config"
 	"ogma/internal/domain/analysis"
 )
 
@@ -39,7 +40,7 @@ func (a *Squads) MyCard(now time.Time) squadCard {
 		}
 		c.Quals = append(c.Quals, x)
 	}
-	for i := len(a.Logbooks.Lb.L) - 1; i >= 0 && len(c.Last) < cardLast; i-- {
+	for i := len(a.Logbooks.Lb.L) - 1; i >= 0 && len(c.Last) < config.Party.Attempts; i-- {
 		x := a.Logbooks.Lb.L[i]
 		c.Last = append(c.Last, CardTry{x.At.Unix(), x.Kind, x.Field, x.Plane, x.Score})
 	}
@@ -127,7 +128,7 @@ func (a *Squads) SquadCast(now time.Time) string {
 	if a.Mine == nil || !a.Mine.Share || a.Logbooks.Lb == nil {
 		return ""
 	}
-	if c := &a.cards; now.Sub(c.at) > 5*time.Minute {
+	if c := &a.cards; now.Sub(c.at) > config.Party.CardsEvery {
 		c.at, c.text = now, a.MyCard(now).Code()
 	}
 	return a.cards.text

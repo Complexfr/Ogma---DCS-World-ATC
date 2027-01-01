@@ -162,12 +162,11 @@ func NewCampaign(path string, q CampAsk) (*Campaign, error) {
 
 // ---- Next mission -------------------------------------------------------------
 
-// campFoes: from oldest to most modern, depending on the level.
+// foe is the opponent of this side on this map, for the level.
 func (c *Campaign) foe() string {
-	if c.Ask.Map == "Normandie" || c.Ask.Map == "La Manche" {
-		return map[string]string{"blue": "Bf-109K-4", "red": "P-51D"}[c.Ask.Side]
-	}
-	return map[string][]string{"blue": {"MiG-21Bis", "MiG-29S", "Su-27"}, "red": {"F-5E-3", "F-16C_50", "F-15C"}}[c.Ask.Side][c.Ask.Level]
+	l := geo.LandOf(c.Ask.Map)
+	foes := map[string][]string{"blue": l.Blue, "red": l.Red}[c.Ask.Side]
+	return foes[min(c.Ask.Level, len(foes)-1)]
 }
 
 // plan decides the next mission from the situation.
@@ -227,14 +226,11 @@ func (c *Campaign) plan(why string) {
 // ask translates the mission into mission maker settings.
 func (c *Campaign) ask() mission.Ask {
 	m := &c.Next
-	day := map[bool]string{true: "1944-06-10", false: "2016-06-21"}[c.Ask.Map == "Normandie" || c.Ask.Map == "La Manche"]
-	d, _ := time.Parse("2006-01-02", day)
+	land := geo.LandOf(c.Ask.Map)
+	d, _ := time.Parse("2006-01-02", land.Day)
 	q := mission.Ask{Name: fmt.Sprintf("Campagne %s %d", c.ID, m.N), Map: c.Ask.Map, From: m.From, To: m.To, Plane: c.Ask.Plane, Side: c.Ask.Side, Seats: c.Ask.Seats, Host: c.Ask.Seats > 1,
 		Start: "froid", Fuel: 100, Alt: 15000, Call: 4, CallN: 1, Date: d.AddDate(0, 0, 2*(m.N-1)).Format("2006-01-02"), Time: m.Time, Vis: 80, Temp: 18, QNH: 1013,
-		Kind: "mixte", Every: 6, Arr: 1, Dep: 1, Awacs: true, AwacsCall: 2, Tag: c.Tag()}
-	if c.Ask.Map == "Normandie" || c.Ask.Map == "La Manche" {
-		q.Kind = "ancien"
-	}
+		Kind: land.Traffic, Every: 6, Arr: 1, Dep: 1, Awacs: true, AwacsCall: 2, Tag: c.Tag()}
 	w := func(dir, kt float64) {
 		q.Wind = [3]mission.MizWind{{Dir: dir, Kt: kt}, {Dir: dir + 10, Kt: kt * 1.8}, {Dir: dir + 20, Kt: kt * 3}}
 	}

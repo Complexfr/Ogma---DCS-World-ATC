@@ -3,6 +3,7 @@ package atc
 import (
 	"strings"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/nlu"
@@ -61,7 +62,7 @@ func (e *Engine) tellWind(r *request) {
 
 func (e *Engine) tellPressure(r *request) {
 	if e.QNH > 0 && strings.Contains(r.q.Norm, "qfe") { // pressure at airfield level
-		e.Say(r.p, "", "", "%s", e.Press("QFE", "QFE", e.QNH-e.F.ElevFt/27.3))
+		e.Say(r.p, "", "", "%s", e.Press("QFE", "QFE", e.QNH-e.F.ElevFt/geo.FtHpa))
 	} else if w := e.QnhText(); w != "" {
 		e.Say(r.p, "", "", "%s", model.Trim(w))
 	} else {
@@ -114,7 +115,7 @@ func (e *Engine) tellHeading(r *request) {
 		return
 	}
 	v := e.F.Center().Sub(o.Pos)
-	if v.Len() < 2*geo.Nm {
+	if v.Len() < config.Circuit.Overhead {
 		e.Say(p, "", "", "the field is at your %s, %s", phrase.Clock(v.Hdg(), o.Trk), phrase.Miles(v.Len()))
 		return
 	}

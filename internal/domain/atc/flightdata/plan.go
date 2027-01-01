@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strings"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/nlu"
@@ -147,7 +148,7 @@ func (e *Plans) PlanTick(p *model.Pilot, o *traffic.Track, quiet bool) {
 	}
 	said, text := e.hhmm()
 	if !o.Ground {
-		if f.Active == "" && o.Agl(e.F) > 300 && o.GS > 60 {
+		if f.Active == "" && o.Agl(e.F) > 300 && o.GS > config.Tracks.Flying {
 			f.Active = text
 			e.Plan.Dirty()
 		}

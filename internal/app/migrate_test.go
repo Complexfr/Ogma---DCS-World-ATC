@@ -25,6 +25,7 @@ import (
 	"ogma/internal/app/core"
 	"ogma/internal/app/logs"
 	"ogma/internal/app/reports"
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/french"
@@ -107,13 +108,13 @@ func TestFlightsLeaveOthers(t *testing.T) {
 		t.Fatal(err)
 	}
 	store.MigrateData(a.Dir)
-	for i := range logs.MaxFlights {
+	for i := range config.Review.Flights {
 		put(filepath.Join(a.Dir, "flights", fmt.Sprintf("2026-01-01 10-00-%02d.json", i)))
 	}
 	f := a.Session.Flight()
 	f.Said, f.Dirty = 1, true
 	a.Session.SaveFlight()
-	if n := store.FlightIDs(a.Dir, ".json"); len(n) != logs.MaxFlights || n[len(n)-1] != f.ID || store.Exists(gone[1]) {
+	if n := store.FlightIDs(a.Dir, ".json"); len(n) != config.Review.Flights || n[len(n)-1] != f.ID || store.Exists(gone[1]) {
 		t.Error("limit not applied:", len(n))
 	}
 	f.ID, f.Dirty = "2025-06-01 10-00-00", true // the clock of the PC went forward since

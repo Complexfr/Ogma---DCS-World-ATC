@@ -10,13 +10,13 @@ import (
 	"net"
 	"net/http"
 	"strings"
-	"time"
 
 	"rsc.io/qr"
 
 	"ogma/assets"
 	"ogma/internal/app/core"
 	"ogma/internal/app/radio"
+	"ogma/internal/config"
 )
 
 // Phone serves the page of the phone.
@@ -32,8 +32,6 @@ type Phone struct {
 // Ogma on a phone or tablet on the same network. Off by default. The address
 // contains a secret code; only private addresses are served, and the page can only
 // read the state, write to ATC and follow a checklist.
-
-const phonePort = 47813
 
 type phoneServer struct {
 	s   *http.Server // nil when closed
@@ -70,13 +68,13 @@ func (a *Phone) SetPhone() {
 		a.Cfg.PhoneKey = newPhoneKey()
 		a.Save()
 	}
-	l, err := net.Listen("tcp4", fmt.Sprintf(":%d", phonePort))
+	l, err := net.Listen("tcp4", fmt.Sprintf(":%d", config.Ports.Phone))
 	if err != nil {
 		a.Server.err = "port 47813 déjà utilisé"
 		log.Print("phone: ", err)
 		return
 	}
-	s := &http.Server{Handler: a.phoneHandler(a.Cfg.PhoneKey), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 20 * time.Second, MaxHeaderBytes: 1 << 14}
+	s := &http.Server{Handler: a.phoneHandler(a.Cfg.PhoneKey), ReadHeaderTimeout: config.Window.ReadHeader, ReadTimeout: config.Phone.Read, WriteTimeout: config.Phone.Write, MaxHeaderBytes: 1 << 14}
 	a.Server.s, a.Server.key = s, a.Cfg.PhoneKey
 	if !a.Life.Go(func() { s.Serve(l) }) { // Ogma has just started closing
 		l.Close()
@@ -193,7 +191,7 @@ func (a *Phone) PhoneURL() string {
 	if a.Server.s == nil || ip == "" {
 		return ""
 	}
-	return fmt.Sprintf("http://%s:%d/%s/", ip, phonePort, a.Server.key)
+	return fmt.Sprintf("http://%s:%d/%s/", ip, config.Ports.Phone, a.Server.key)
 }
 
 func (a *Phone) PhoneView() map[string]any {

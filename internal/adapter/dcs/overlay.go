@@ -8,12 +8,11 @@ import (
 
 	"ogma/assets"
 	"ogma/internal/adapter/store"
+	"ogma/internal/config"
 )
 
 // Subtitles in DCS and the in-game chat: a script in Saved Games\Scripts\Hooks
 // opens a window in the game. Nothing in the DCS folder.
-
-const overlayPort = 47812
 
 func overlayFiles(profile string) map[string][]byte {
 	return map[string][]byte{
@@ -83,7 +82,7 @@ func ChatBack(id, text string) {
 }
 
 var ToOverlay = func(s string) {
-	c, err := net.DialUDP("udp4", nil, &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: overlayPort})
+	c, err := net.DialUDP("udp4", nil, &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: config.Ports.ToDcs})
 	if err != nil {
 		return
 	}
