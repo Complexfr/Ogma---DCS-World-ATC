@@ -26,6 +26,7 @@ type Obs struct {
 	Lat, Lon, AltM  float64
 	AGLm            float64 // negative if unknown
 	Land            bool    // vehicle, filed with the ships
+	Heli            bool    // helicopter, according to DCS
 }
 
 // Traffic holds the air situation.

@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"ogma/internal/config"
-	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
@@ -113,7 +112,7 @@ func (e *Strips) stuck(s *geo.Airfield) (*traffic.Track, string) {
 	}
 	hold := e.Holder()
 	for _, t := range e.Tr.List() {
-		if t == hold || e.PeerIn(t, model.PhLineup, model.PhTakeoff, model.PhRollout) || aircraft.Of(t.Type).Helicopter {
+		if t == hold || e.PeerIn(t, model.PhLineup, model.PhTakeoff, model.PhRollout) || t.Kind().Helicopter {
 			continue
 		}
 		// Near a runway end, an aircraft may be waiting for its departure.
@@ -210,7 +209,7 @@ func (e *Strips) Waits(p *model.Pilot, q nlu.Parsed) bool {
 // Closed runs before a runway request: true if the closure answers it.
 func (e *Strips) Closed(p *model.Pilot, q nlu.Parsed, o *traffic.Track) bool {
 	c := e.Shut(e.F)
-	if c == nil || desk.HeloPad(e.F, o) || o != nil && aircraft.Of(o.Type).Helicopter {
+	if c == nil || desk.HeloPad(e.F, o) || o != nil && o.Kind().Helicopter {
 		return false
 	}
 	flying := o != nil && !o.Ground

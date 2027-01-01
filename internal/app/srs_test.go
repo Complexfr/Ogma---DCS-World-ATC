@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"ogma/internal/adapter/dcs"
-	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/atc/model"
 )
 
@@ -51,8 +50,9 @@ func TestHornetRadios(t *testing.T) {
 	check(1, "")
 	// FC3: no readable radio, every position hears, unless SRS gives them.
 	a.RadiosAt = time.Time{}
+	a.E.Tr.Own = nil // the player changes aircraft
 	a.Link.OnExport(dcs.ExportMsg{K: "o", ID: "2", Type: "Own new helo", Lat: 41.6, Lon: 41.6, Heli: true})
-	if !aircraft.Of("Own new helo").Helicopter {
+	if !a.E.Tr.Own.Kind().Helicopter {
 		t.Error("the player's helicopter is taken for an aeroplane")
 	}
 	a.Link.OnExport(dcs.ExportMsg{K: "o", ID: "2", Type: "F-15C", Lat: 41.6, Lon: 41.6})

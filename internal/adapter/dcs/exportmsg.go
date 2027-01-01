@@ -1,7 +1,6 @@
 package dcs
 
 import (
-	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/traffic"
 )
 
@@ -60,9 +59,7 @@ func (m ExportMsg) Objects() (l, ships []traffic.Obs) {
 				ships = append(ships, o)
 				continue
 			}
-			if len(r) > 9 && f(7) == 1 && f(9) == 2 { // not sent by an older script
-				aircraft.Rotor(o.Type)
-			}
+			o.Heli = len(r) > 9 && f(7) == 1 && f(9) == 2 // not sent by an older script
 		}
 		l = append(l, o)
 	}

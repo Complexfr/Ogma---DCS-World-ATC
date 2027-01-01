@@ -122,7 +122,7 @@ func (a *Logbooks) LogTrap(x carrier.Trap) {
 func (a *Logbooks) LogTanker(o *traffic.Track, now time.Time) {
 	g := &a.Leg
 	near := func(t *traffic.Track) bool {
-		if t.Ground || t.GS < 100 || !aircraft.Of(t.Type).Tanker {
+		if t.Ground || t.GS < 100 || !t.Kind().Tanker {
 			return false
 		}
 		d, c := carrier.Astern(t, o.Pos, t.Trk)

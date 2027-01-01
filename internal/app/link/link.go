@@ -18,7 +18,6 @@ import (
 	"ogma/internal/app/voices"
 	"ogma/internal/app/web"
 	"ogma/internal/config"
-	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/traffic"
 )
@@ -96,9 +95,6 @@ func (a *Link) takeOver() {
 // ownAircraft receives the state of the player's aircraft (lock held).
 func (a *Link) ownAircraft(m dcs.ExportMsg, now time.Time) {
 	a.OwnDenied, a.LastOwn = false, now
-	if m.Heli {
-		aircraft.Rotor(m.Type)
-	}
 	if a.Cfg.Pilot == "" && m.Pilot != "" {
 		a.E.Tr.OwnPilot = m.Pilot
 	}
@@ -112,7 +108,7 @@ func (a *Link) ownAircraft(m dcs.ExportMsg, now time.Time) {
 		a.Sets, a.RadiosAt, a.LuaRadios, a.RadioSrc = srs.CockpitRadios(m.Type, a.Raw), now, now, "DCS"
 	}
 	a.LogRadios()
-	me := traffic.Obs{ID: m.ID, Side: m.Side, Type: m.Type, Pilot: m.Pilot, Lat: m.Lat, Lon: m.Lon, AltM: m.Alt, AGLm: max(m.AGL, 0)}
+	me := traffic.Obs{ID: m.ID, Side: m.Side, Type: m.Type, Pilot: m.Pilot, Lat: m.Lat, Lon: m.Lon, AltM: m.Alt, AGLm: max(m.AGL, 0), Heli: m.Heli}
 	a.E.Tr.SetOwn(me, now)
 	a.OwnID = m.ID
 	if a.Sharing.Sh != nil {

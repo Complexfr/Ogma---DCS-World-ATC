@@ -159,7 +159,7 @@ func obsOf(k string, t *traffic.Track, at float64) RecEvent {
 		g = 1
 	}
 	r6 := func(v float64) float64 { return math.Round(v*1e6) / 1e6 }
-	return RecEvent{K: k, T: at, ID: t.ID, Type: t.Type, Side: t.Side, P: []float64{r6(t.Raw[0]), r6(t.Raw[1]), math.Round(t.Raw[2]*10) / 10, g}}
+	return RecEvent{K: k, T: at, ID: t.ID, Type: t.Type, Side: t.Side, Heli: t.Heli, P: []float64{r6(t.Raw[0]), r6(t.Raw[1]), math.Round(t.Raw[2]*10) / 10, g}}
 }
 
 // RecTick stores everyone's position, every second (lock held).

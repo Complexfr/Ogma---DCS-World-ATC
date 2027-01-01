@@ -117,7 +117,7 @@ func (r *rerun) move(x RecEvent) {
 	if len(x.P) < 4 {
 		return
 	}
-	o := traffic.Obs{ID: x.ID, Type: x.Type, Side: x.Side, Lat: x.P[0], Lon: x.P[1], AltM: x.P[2], AGLm: 1000 * (1 - x.P[3])}
+	o := traffic.Obs{ID: x.ID, Type: x.Type, Side: x.Side, Heli: x.Heli, Lat: x.P[0], Lon: x.P[1], AltM: x.P[2], AGLm: 1000 * (1 - x.P[3])}
 	if x.K == "a" {
 		r.e.Tr.Put(o, r.now)
 		return

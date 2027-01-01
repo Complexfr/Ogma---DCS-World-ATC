@@ -1,7 +1,6 @@
 package atc
 
 import (
-	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/nlu"
 	"ogma/internal/domain/phrase"
@@ -41,7 +40,7 @@ func (e *Engine) plainTalk(p *model.Pilot, q nlu.Parsed, o *traffic.Track) bool 
 		e.Say(p, "", "", "say requested runway")
 	case "rwystate":
 		if t := e.RunwayBusy(p); t != nil {
-			e.Say(p, "", "", "%s on the runway", aircraft.Of(t.Type).Spoken)
+			e.Say(p, "", "", "%s on the runway", t.Kind().Spoken)
 			return true
 		}
 		e.Say(p, "", "", "runway %s is clear", e.Dep(p))

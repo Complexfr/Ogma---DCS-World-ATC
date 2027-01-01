@@ -139,7 +139,9 @@ var frWords = map[string]string{
 	"trafic": "tʁafik", "hélicoptère": "elikɔptɛʁ", "relief": "ʁəljɛf", "secours": "səkuʁ", "gaz": "ɡaz", "vers": "vɛʁ", "plus": "ply", "tous": "tus", "avec": "avɛk", "hors": "ɔʁ",
 	"maintenez": "mɛ̃təne", "appareil": "apaʁɛj", "seuil": "sœj", "soleil": "sɔlɛj", "œil": "œj", "second": "səɡɔ̃", "seconde": "səɡɔ̃d", "secondes": "səɡɔ̃d", "break": "bʁɛk", "leader": "lidœʁ",
 	"bienvenue": "bjɛ̃vəny", "bien": "bjɛ̃", "rien": "ʁjɛ̃", "point": "pwɛ̃", "suspend": "syspɑ̃", "alignez-vous": "aliɲe vu", "équipier": "ekipje", "ravitailleur": "ʁavitajœʁ", "ailier": "elje",
-	"mirage": "miʁaʒ", "hornet": "ɔʁnɛt", "viper": "vajpœʁ", "eagle": "iɡœl", "tomcat": "tɔmkat", "warthog": "waʁtɔɡ", "falcon": "falkɔn", "mig": "miɡ", "sukhoi": "sukɔj", "harrier": "aʁje", "tacane": "takan",
+	"mirage": "miʁaʒ", "hornet": "ɔʁnɛt", "viper": "vajpœʁ", "eagle": "iɡœl", "tomcat": "tɔmkat", "warthog": "waʁtɔɡ", "falcon": "falkɔn", "mig": "miɡ", "sukhoi": "sukɔj", "harrier": "aʁje",
+	"growler": "ɡʁolœʁ", "super": "sypɛʁ", "starfighter": "staʁfajtœʁ", "skyhawk": "skajok", "goshawk": "ɡɔsok", "hawk": "ok", "intruder": "intʁudœʁ", "viggen": "viɡɛn", "mustang": "mystɑ̃ɡ",
+	"thunderbolt": "tœndœʁbɔlt", "spitfire": "spitfajœʁ", "wulf": "vulf", "hercules": "ɛʁkylɛs", "tucano": "tukano", "pucara": "pukaʁa", "christen": "kʁistɛn", "lavochkin": "lavɔtʃkin", "emme": "ɛm", "tacane": "takan",
 	"center": "sɑ̃tɛʁ", "kingpin": "kiŋpin", "faut": "fo", "tient": "tjɛ̃", "aux": "o", "os": "ɔs", "gendarme": "ʒɑ̃daʁm", "colt": "kɔlt", "visuel": "vizɥɛl", "actuelle": "aktɥɛl", "actuel": "aktɥɛl",
 	"batoumi": "batumi", "koutaïssi": "kutaisi", "tbilissi": "tbilisi", "sotchi": "sɔtʃi", "senaki": "senaki", "ident.": "idɑ̃", "attente": "atɑ̃t", "touch": "tœtʃ", "go": "ɡo", "and": "and",
 }

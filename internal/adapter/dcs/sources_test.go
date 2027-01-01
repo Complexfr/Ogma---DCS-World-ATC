@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"ogma/internal/adapter/store"
-	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/traffic"
 	"ogma/internal/testkit"
 )
@@ -105,7 +104,7 @@ dofile("` + testkit.Path("assets/OgmaExport.lua") + `") LuaExportAfterNextFrame(
 	if l, g := w.Objects(); !*w.OK || len(g) != 1 || !g[0].Land || g[0].Side != "Enemies" || len(l) != 1 || l[0].Pilot != "Bob" || l[0].AltM != 900 {
 		t.Fatalf("%+v", w)
 	}
-	if !aircraft.Of("Other mod").Helicopter {
+	if l, _ := w.Objects(); !l[0].Heli {
 		t.Error("the helicopter of a mod is taken for an aeroplane")
 	}
 	if e := next(); e.K != "e" || !*e.Own || !*e.Obj || e.MP != nil {

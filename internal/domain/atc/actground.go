@@ -2,7 +2,6 @@ package atc
 
 import (
 	"ogma/internal/config"
-	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/station"
 )
@@ -86,7 +85,7 @@ func (e *Engine) crossRunway(r *request) {
 		rw = e.Dep(p)
 	}
 	if t := e.RunwayBusy(p); t != nil {
-		e.Say(p, "hold", rw, "hold short runway %s, %s on the runway", rw, aircraft.Of(t.Type).Spoken)
+		e.Say(p, "hold", rw, "hold short runway %s, %s on the runway", rw, t.Kind().Spoken)
 		return
 	}
 	for _, end := range []string{e.F.RwyA, e.F.RwyB} {

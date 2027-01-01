@@ -33,6 +33,7 @@ func TestFrenchPhonemes(t *testing.T) {
 	for w, want := range map[string]string{
 		"autorisé": "otɔʁize", "décollage": "dekɔlaʒ", "aujourd'hui": "oʒuʁdɥi", "bonjour": "bɔ̃ʒuʁ", "fille": "fij", "oiseau": "wazo",
 		"chaud": "ʃo", "gagner": "ɡaɲe", "avions": "avjɔ̃", "montagne": "mɔ̃taɲ", "feu": "fø", "guide": "ɡid",
+		"starfighter": "staʁfajtœʁ", "super": "sypɛʁ", "skyhawk": "skajok", "wulf": "vulf",
 	} {
 		if s := frPhones(w, false); s != want {
 			t.Errorf("%s: %q instead of %q", w, s, want)

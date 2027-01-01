@@ -3,7 +3,6 @@ package atc_test
 import (
 	"testing"
 
-	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/station"
@@ -56,10 +55,9 @@ func TestAlertAndRescue(t *testing.T) {
 }
 
 func TestHelo(t *testing.T) {
-	aircraft.Rotor("Brand new helo") // a mod that Ogma does not know, but DCS does
 	for _, typ := range []string{"UH-1H", "Brand new helo"} {
 		r := simkit.NewRig(t, "parking")
-		r.S.Own.Typ = typ
+		r.S.Own.Typ, r.S.Own.Heli = typ, true // a new mod: DCS knows, not Ogma
 		r.Run(1)
 		r.Hear("Batumi Tower, Colt 1-1, ready for departure")
 		r.Want("cleared for takeoff from present position")

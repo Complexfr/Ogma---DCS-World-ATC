@@ -74,10 +74,9 @@ func TestCockpits(t *testing.T) {
 	}
 }
 
-// Two types with the same word are taken for the same aircraft in a formation (desk/state.go): an
-// aircraft that a player can fly needs its own.
+// An aircraft that a player can fly has its own name.
 func TestSpoken(t *testing.T) {
-	for _, typ := range strings.Split("A-4E-C,AJS37,AV8BNA,Bf-109K-4,C-101CC,EA-18G,F-100D,F-104G,F-4E-45MC,F-5E-3,F-86F Sabre,F4U-1D,FW-190A8,Hawk,J-11A,JF-17,L-39C,M-2000C,MosquitoFBMkVI,P-47D-40,P-51D,SpitfireLFMkIX,T-45", ",") {
+	for _, typ := range strings.Split("A-4E-C,AJS37,AV8BNA,Bf-109K-4,C-101CC,EA-18G,F-100D,F-104G,F-4E-45MC,F-5E-3,F-86F Sabre,F4U-1D,FW-190A8,Hawk,J-11A,JF-17,L-39C,M-2000C,MosquitoFBMkVI,P-47D-40,P-51D,SpitfireLFMkIX,T-45,MB-339A,Christen Eagle II,I-16,La-7,SK-60,A-29B,PUCARA", ",") {
 		if x := Of(typ); x.Spoken == "aircraft" {
 			t.Error(typ, "has no name on the radio")
 		}
@@ -95,24 +94,43 @@ func TestHelicopters(t *testing.T) {
 }
 
 // A new mod is not in the file: DCS says whether it is a helicopter. What the file says wins.
-func TestRotor(t *testing.T) {
-	if x := Of("New mod"); x.Helicopter || !x.Hook {
-		t.Errorf("before: %+v", x)
-	}
-	for _, typ := range []string{"New mod", "Su-27", ""} {
-		Rotor(typ)
-	}
-	if x, want := Of("New mod"), (Type{Name: "New mod", Spoken: "helicopter", Helicopter: true, Deck: true, Transponder: "3", Channels: true}); x != want {
+func TestSeen(t *testing.T) {
+	want := Type{Name: "New mod", Spoken: "helicopter", Helicopter: true, Deck: true, Transponder: "3", Channels: true}
+	if x := Seen("New_mod", true); x != want {
 		t.Errorf("\n got %+v\nwant %+v", x, want)
 	}
-	if Of("Su-27").Helicopter || Of("").Helicopter || Of("New").Helicopter {
-		t.Error("another type became a helicopter")
+	for _, typ := range []string{"New_mod", "Su-27", "UH-1H"} {
+		if Of(typ) != Seen(typ, false) || typ != "New_mod" && Of(typ) != Seen(typ, true) {
+			t.Error(typ, "is not what the file says")
+		}
+	}
+	if Of("New_mod").Helicopter {
+		t.Error("a helicopter seen once changes the aeroplanes")
 	}
 	for i := range 5000 { // the names may come from the network
-		Rotor(strings.Repeat("y", i))
+		Seen(strings.Repeat("y", i), true)
 	}
-	if len(rotors) > 1000 {
-		t.Error(len(rotors), "types kept")
+	if len(known) > 1001 {
+		t.Error(len(known), "types kept")
+	}
+}
+
+// A formation has aircraft that a controller calls by the same name.
+func TestAlike(t *testing.T) {
+	for _, x := range []struct {
+		a, b Type
+		want bool
+	}{
+		{Of("F-16C_50"), Of("F-16A"), true},
+		{Of("F-16C_50"), Of("F-15C"), false},
+		{Of("New jet"), Of("New jet"), true},
+		{Of("New jet"), Of("Other jet"), false},
+		{Seen("New helo", true), Of("UH-1H"), true},
+		{Seen("New helo", true), Of("New jet"), false},
+	} {
+		if Alike(x.a, x.b) != x.want || Alike(x.b, x.a) != x.want {
+			t.Errorf("%s with %s: not %v", x.a.Name, x.b.Name, x.want)
+		}
 	}
 }
 

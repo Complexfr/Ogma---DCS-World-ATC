@@ -21,6 +21,7 @@ type Track struct {
 	VS              float64 // ft/min
 	Ground          bool
 	Land            bool // vehicle
+	Heli            bool // helicopter, according to DCS
 	Seen            time.Time
 	Hist            []sample
 	airAt           time.Time // last time in flight
@@ -38,15 +39,7 @@ func (t *Track) update(a *geo.Airfield, o Obs, now time.Time) {
 	if n := len(t.Hist); n > 0 && now.Sub(t.Hist[n-1].t) < config.Tracks.Every {
 		return
 	}
-	if o.Pilot != "" {
-		t.Pilot = o.Pilot
-	}
-	if o.Type != "" {
-		t.Type = o.Type
-	}
-	if o.Side != "" {
-		t.Side = o.Side
-	}
+	t.identify(o)
 	if raw := [3]float64{o.Lat, o.Lon, o.AltM}; raw != t.Raw {
 		if dt := now.Sub(t.rawAt).Seconds(); !t.rawAt.IsZero() && dt > 0 {
 			t.step = p.Sub(t.Pos).Len() / dt / geo.Kt
@@ -87,6 +80,20 @@ func (t *Track) update(a *geo.Airfield, o Obs, now time.Time) {
 	}
 }
 
+// identify keeps what the source says of the aircraft: not every source says everything.
+func (t *Track) identify(o Obs) {
+	if o.Pilot != "" {
+		t.Pilot = o.Pilot
+	}
+	if o.Type != "" && o.Type != t.Type {
+		t.Type, t.Heli = o.Type, false
+	}
+	t.Heli = t.Heli || o.Heli
+	if o.Side != "" {
+		t.Side = o.Side
+	}
+}
+
 // Touching: above the runway without having landed, or landed just short of the threshold.
 func (t *Track) Touching(a *geo.Airfield, rwy string) bool {
 	d, c := a.Rel(rwy, t.Pos)
@@ -99,12 +106,18 @@ func (t *Track) Touching(a *geo.Airfield, rwy string) bool {
 	return d <= 0 && -d < a.Length && t.Agl(a) < 400 && t.VS < 300
 }
 
+// Kind tells what Ogma knows about this aircraft.
+func (t *Track) Kind() aircraft.Type { return aircraft.Seen(t.Type, t.Heli) }
+
+// Alike says whether both aircraft can be in the same formation.
+func (t *Track) Alike(o *Track) bool { return aircraft.Alike(t.Kind(), o.Kind()) }
+
 // Moving describes an aircraft rolling fast on the runway.
 func (t *Track) Moving() string {
 	if t.Ground && t.Seen.Sub(t.airAt) < config.Tracks.JustLanded {
-		return aircraft.Of(t.Type).Spoken + " landing"
+		return t.Kind().Spoken + " landing"
 	}
-	return aircraft.Of(t.Type).Spoken + " departing"
+	return t.Kind().Spoken + " departing"
 }
 
 func (t *Track) OnRunway(a *geo.Airfield) bool {
@@ -157,4 +170,4 @@ func (t *Track) frozen() bool {
 }
 
 // Heavy: aircraft whose wake turbulence bothers a fighter.
-func (t *Track) Heavy() bool { return aircraft.Of(t.Type).Heavy }
+func (t *Track) Heavy() bool { return t.Kind().Heavy }

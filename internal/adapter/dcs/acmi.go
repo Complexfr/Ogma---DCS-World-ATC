@@ -6,7 +6,6 @@ import (
 	"strconv"
 	"strings"
 
-	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/traffic"
 )
 
@@ -149,9 +148,7 @@ func (a *Acmi) Objects() (l, ships []traffic.Obs) {
 		x := traffic.Obs{ID: "t" + id, Type: o.name, Pilot: o.pilot, Lat: o.lat, Lon: o.lon, AltM: o.alt, AGLm: o.agl, Side: o.side, Hdg: o.hdg}
 		switch k := strings.Split(o.typ, "+"); {
 		case slices.Contains(k, "Air"):
-			if slices.Contains(k, "Rotorcraft") {
-				aircraft.Rotor(x.Type)
-			}
+			x.Heli = slices.Contains(k, "Rotorcraft")
 			l = append(l, x)
 		case slices.Contains(k, "Ground") && !slices.Contains(k, "Static"):
 			x.Land = true

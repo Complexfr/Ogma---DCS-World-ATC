@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"ogma/internal/config"
-	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/french"
@@ -83,7 +82,7 @@ func (e *Banter) Chatter(idle bool, skip func(*traffic.Track) bool) (out []*mode
 		return
 	}
 	for _, t := range e.Others(p) {
-		if aircraft.Of(t.Type).Helicopter || e.SideOf(t) == "hostile" || skip != nil && skip(t) || t.Pos.Sub(e.F.Center()).Len() > config.Ambiance.Around {
+		if t.Kind().Helicopter || e.SideOf(t) == "hostile" || skip != nil && skip(t) || t.Pos.Sub(e.F.Center()).Len() > config.Ambiance.Around {
 			continue
 		}
 		c := e.chat[t.ID]

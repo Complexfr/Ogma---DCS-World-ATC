@@ -66,7 +66,7 @@ func TestGroup(t *testing.T) {
 					a.Mu.Lock()
 					lat, lon := geo.Batumi.Geo(geo.Batumi.Parking.Add(geo.Vec{X: float64(i) * 60, Y: 0}))
 					a.RadiosAt = now
-					a.E.Tr.SetOwn(traffic.Obs{ID: a.OwnID, Type: "F-16C_50", Pilot: a.Player, Lat: lat, Lon: lon, AltM: 10, AGLm: 1}, now)
+					a.E.Tr.SetOwn(traffic.Obs{ID: a.OwnID, Type: "F-16C_50", Heli: true, Pilot: a.Player, Lat: lat, Lon: lon, AltM: 10, AGLm: 1}, now)
 					if a.Sharing.Sh != nil {
 						a.Sharing.Sh.Tick(now)
 					}
@@ -102,6 +102,11 @@ func TestGroup(t *testing.T) {
 	boss.Mu.Lock()
 	if n := len(boss.E.Tr.Others); n != 2 {
 		t.Errorf("known aircraft: %d", n)
+	}
+	for _, x := range boss.E.Tr.Others {
+		if !x.Heli {
+			t.Error("the group does not know that", x.Pilot, "flies a helicopter")
+		}
 	}
 	t.Log(boss.Sharing.Sh.LinkView(), boss.Sharing.Sh.View())
 	boss.Mu.Unlock()

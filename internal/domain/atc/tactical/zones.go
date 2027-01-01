@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"ogma/internal/config"
-	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
@@ -202,7 +201,7 @@ func (e *Zones) orderOut(g, by *model.Pilot, z model.NoFly, o *traffic.Track) {
 		e.Say(g, "", "", "this is guard, you are inside restricted area %s, turn immediately heading %s or you will be intercepted", z.Name, e.Mag(out))
 	default:
 		if t := e.interceptor(o); t != nil && e.Once(g, "intercept", config.Zones.InterceptEvery) {
-			e.Say(g, "", "", "you have been intercepted by %s, rock your wings to acknowledge and follow, heading %s", aircraft.Of(t.Type).Spoken, e.Mag(out))
+			e.Say(g, "", "", "you have been intercepted by %s, rock your wings to acknowledge and follow, heading %s", t.Kind().Spoken, e.Mag(out))
 		}
 	}
 }

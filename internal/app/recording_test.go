@@ -107,6 +107,27 @@ func TestRerun(t *testing.T) {
 	}
 }
 
+// The helicopter of a mod stays one when its flight is replayed.
+func TestRerunHelicopter(t *testing.T) {
+	r := newRecFlight(t)
+	r.a.Plane, r.s.Own.Typ, r.s.Own.Heli = "New helo", "New helo", true
+	r.run(5)
+	r.a.Voices.Hear("Batumi Tower, Colt 1-1, ready for departure", "")
+	r.run(5)
+	r.a.Session.RecSave()
+	ev, err := logs.ReadRec(logs.RecPath(r.a.Dir, r.a.Session.Recd.Id))
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := logs.Flown(ev)
+	if len(old.Msgs) != 1 || !strings.Contains(strings.Join(old.Msgs[0].Got, " "), "from present position") {
+		t.Fatalf("%+v", old.Msgs)
+	}
+	if rep := logs.Rerun(ev).Against(old); len(rep.Diffs) != 0 {
+		t.Errorf("%+v", rep.Diffs)
+	}
+}
+
 // oldRec rebuilds a recording from a flight older than 0.38.0: its track and its
 // transcript. Frequencies are deduced from the answers.
 func oldRec(f *analysis.Flight, r *analysis.Trail) []logs.RecEvent {

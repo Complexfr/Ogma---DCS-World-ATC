@@ -20,6 +20,17 @@ func TestHindRadios(t *testing.T) {
 	}
 }
 
+// The keys follow the order of SRS (SH60B.lua, F4U.lua), not that of the devices.
+func TestModRadios(t *testing.T) {
+	l := CockpitRadios("SH60B", [][]float64{{5, 243e6, 1}, {6, 127.5e6, 1}, {8, 251e6, 1}})
+	if len(l) != 5 || l[0].MHz != 251 || l[1].MHz != 127.5 || !l[2].None || !l[3].None || l[4].MHz != 243 {
+		t.Errorf("%+v", l)
+	}
+	if l := CockpitRadios("F4U-1D_CW", [][]float64{{8, 127.5e6, 1}}); len(l) != 1 || l[0].Name != "ARC-5" || l[0].MHz != 127.5 {
+		t.Errorf("%+v", l)
+	}
+}
+
 func TestSRSKeys(t *testing.T) {
 	d := t.TempDir()
 	w := func(n, s string) { os.WriteFile(filepath.Join(d, n), []byte(s), 0o644) }

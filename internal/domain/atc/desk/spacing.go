@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"ogma/internal/config"
-	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/nlu"
@@ -55,7 +54,7 @@ func (e *Spacing) FollowText(n int, t *traffic.Track, rwy string) string {
 	l, d := t.Leg(e.F, rwy)
 	where := model.FinalText(t, d)
 	if l != "final" {
-		where = aircraft.Of(t.Type).Spoken + " on " + l
+		where = t.Kind().Spoken + " on " + l
 	}
 	return fmt.Sprintf("number %d, follow %s", n, where)
 }
@@ -212,12 +211,12 @@ func (e *Spacing) TrafficReport(p *model.Pilot) string {
 		}
 		switch {
 		case t.Ground:
-			s = append(s, aircraft.Of(t.Type).Spoken+" on the runway")
+			s = append(s, t.Kind().Spoken+" on the runway")
 		case o != nil && !o.Ground:
 			s = append(s, e.TrafficText(o, t))
 		default:
 			v := t.Pos.Sub(e.F.Center())
-			s = append(s, fmt.Sprintf("%s %s %s of the field, %d feet", aircraft.Of(t.Type).Spoken, phrase.Miles(v.Len()), phrase.Cardinal(v.Hdg()), phrase.Round(math.Max(t.AltFt, 100), 100)))
+			s = append(s, fmt.Sprintf("%s %s %s of the field, %d feet", t.Kind().Spoken, phrase.Miles(v.Len()), phrase.Cardinal(v.Hdg()), phrase.Round(math.Max(t.AltFt, 100), 100)))
 		}
 	}
 	return strings.Join(s, ", ")
@@ -275,7 +274,7 @@ func (e *Spacing) Conflicts(p *model.Pilot, o *traffic.Track) {
 		}
 		if tm < config.Spacing.AdvisoryTime && h < config.Spacing.AdvisoryMiss && v < config.Spacing.AdvisoryAltitude && tm > 0 && now.Sub(p.Told[t.ID]) > config.Spacing.AdvisoryEvery {
 			p.Told[t.ID], p.Adv = now, t.ID
-			e.Radio.Say(p, "", "", "%s, %s, report in sight", e.TrafficText(o, t), aircraft.Of(t.Type).Spoken)
+			e.Radio.Say(p, "", "", "%s, %s, report in sight", e.TrafficText(o, t), t.Kind().Spoken)
 		}
 	}
 }
@@ -349,7 +348,7 @@ func (e *Spacing) FlightTail(p *model.Pilot, what string) string {
 // not announce a formation. Ahead of them, it blocks the take-off.
 func (e *Spacing) Beside(p *model.Pilot, t *traffic.Track, rwy string) bool {
 	o := e.Track(p)
-	if o == nil || p.Split || !o.Ground || !o.OnRunway(e.F) || t.GS > 5 || o.Type == "" || aircraft.Of(t.Type).Spoken != aircraft.Of(o.Type).Spoken || e.PeerIn(t, model.PhLineup, model.PhTakeoff, model.PhRollout) {
+	if o == nil || p.Split || !o.Ground || !o.OnRunway(e.F) || t.GS > 5 || o.Type == "" || !t.Alike(o) || e.PeerIn(t, model.PhLineup, model.PhTakeoff, model.PhRollout) {
 		return false
 	}
 	mine, _ := e.F.Rel(rwy, o.Pos)

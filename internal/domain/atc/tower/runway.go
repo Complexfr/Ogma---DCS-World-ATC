@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"ogma/internal/config"
-	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/flightdata"
 	"ogma/internal/domain/atc/model"
@@ -29,13 +28,13 @@ type Runway struct {
 func (e *Runway) TakeoffBlock(p *model.Pilot, rwy string) (why string, lineup bool) {
 	lineup = true
 	if t := e.Holder(); t != nil {
-		return aircraft.Of(t.Type).Spoken + " departing", false
+		return t.Kind().Spoken + " departing", false
 	}
 	if s := e.crossTraffic(p); s != "" {
 		return s, false
 	}
 	if t := e.Slotter.SlotAhead(p); t != nil {
-		return aircraft.Of(t.Type).Spoken + " departing first", false
+		return t.Kind().Spoken + " departing first", false
 	}
 	for _, t := range e.Others(p) {
 		if t.OnRunway(e.F) {
@@ -54,7 +53,7 @@ func (e *Runway) TakeoffBlock(p *model.Pilot, rwy string) (why string, lineup bo
 			lineup = false
 		}
 		if why == "" && e.justDeparted(t, rwy) {
-			why = aircraft.Of(t.Type).Spoken + " departing"
+			why = t.Kind().Spoken + " departing"
 		}
 	}
 	return why, lineup
@@ -69,7 +68,7 @@ func (e *Runway) occupies(p *model.Pilot, t *traffic.Track, rwy string) (why str
 	if t.GS > 40 && math.Abs(geo.AngDiff(t.Trk, e.F.RwyHdg(rwy))) < 30 {
 		return t.Moving(), true
 	}
-	why = aircraft.Of(t.Type).Spoken + " on the runway"
+	why = t.Kind().Spoken + " on the runway"
 	if o := e.Track(p); t.GS < 3 && o != nil && o.Ground && !desk.HeloPad(e.F, o) {
 		why += ", report runway clear" // stopped: the pilot sees it better than we do
 	}
@@ -80,7 +79,7 @@ func (e *Runway) occupies(p *model.Pilot, t *traffic.Track, rwy string) (why str
 func (e *Runway) landsFirst(t *traffic.Track, rwy string) string {
 	opp := e.F.Other(rwy)
 	if t.Touching(e.F, rwy) || t.Touching(e.F, opp) {
-		return aircraft.Of(t.Type).Spoken + " landing"
+		return t.Kind().Spoken + " landing"
 	}
 	if l, d := t.Leg(e.F, rwy); (l == "final" || l == "base") && t.Eta(d) < 90 {
 		return model.FinalText(t, d)
@@ -178,11 +177,11 @@ func (e *Runway) Landing(p *model.Pilot, auto bool) {
 	p.Phase, p.Pending, p.ClearAt = model.PhPattern, "landing", time.Time{}
 	switch {
 	case head != nil:
-		e.Say(p, "join", p.Rwy, "continue approach, traffic %s opposite direction", aircraft.Of(head.Type).Spoken)
+		e.Say(p, "join", p.Rwy, "continue approach, traffic %s opposite direction", head.Kind().Spoken)
 	case a != nil:
 		e.Say(p, "join", p.Rwy, "continue approach, %s", e.FollowText(n, a, p.Rwy))
 	default:
-		e.Say(p, "join", p.Rwy, "continue approach runway %s, %s on the runway", p.Rwy, aircraft.Of(busy.Type).Spoken)
+		e.Say(p, "join", p.Rwy, "continue approach runway %s, %s on the runway", p.Rwy, busy.Kind().Spoken)
 	}
 }
 
@@ -251,11 +250,11 @@ func (e *Runway) crossTraffic(p *model.Pilot) string {
 			x := *t // in the other runway's frame
 			x.Pos = s.Local(e.F.Geo(t.Pos))
 			if x.OnRunway(s) && x.GS > 30 {
-				return aircraft.Of(t.Type).Spoken + " on crossing runway"
+				return t.Kind().Spoken + " on crossing runway"
 			}
 			for _, r := range []string{s.RwyA, s.RwyB} {
 				if l, d := x.Leg(s, r); l == "final" && x.Eta(d) < 60 {
-					return aircraft.Of(t.Type).Spoken + " landing on crossing runway " + r
+					return t.Kind().Spoken + " landing on crossing runway " + r
 				}
 			}
 		}
@@ -287,7 +286,7 @@ func (e *Runway) stripBusy(p *model.Pilot, s *geo.Airfield) string {
 		x := *t
 		x.Pos = s.Local(e.F.Geo(t.Pos))
 		if x.OnRunway(s) && x.GS > 5 {
-			return aircraft.Of(t.Type).Spoken + " on the runway"
+			return t.Kind().Spoken + " on the runway"
 		}
 		for _, r := range []string{s.RwyA, s.RwyB} {
 			if l, d := x.Leg(s, r); l == "final" && d < config.Runway.BusyFinal {
@@ -297,7 +296,7 @@ func (e *Runway) stripBusy(p *model.Pilot, s *geo.Airfield) string {
 	}
 	if s == e.F {
 		if t := e.Holder(); t != nil && t.ID != p.ID {
-			return aircraft.Of(t.Type).Spoken + " on the runway"
+			return t.Kind().Spoken + " on the runway"
 		}
 	}
 	return ""
@@ -314,11 +313,11 @@ func (e *Runway) Wake(p *model.Pilot, dep bool) string {
 		d, c := e.F.Rel(p.Rwy, t.Pos)
 		switch {
 		case t.Ground && t.OnRunway(e.F) || !t.Ground && d < 0 && -d < config.Spacing.WakeAhead && math.Abs(c) < config.Spacing.WakeAside && t.Agl(e.F) < 6000 && math.Abs(geo.AngDiff(t.Trk, e.F.RwyHdg(p.Rwy))) < 60:
-			return ", caution wake turbulence, departing " + aircraft.Of(t.Type).Spoken
+			return ", caution wake turbulence, departing " + t.Kind().Spoken
 		case !dep && !t.Ground && o != nil:
 			if l, x := t.Leg(e.F, p.Rwy); l == "final" {
 				if y, _ := e.F.Rel(p.Rwy, o.Pos); x < y {
-					return ", caution wake turbulence, " + aircraft.Of(t.Type).Spoken + " ahead"
+					return ", caution wake turbulence, " + t.Kind().Spoken + " ahead"
 				}
 			}
 		}
@@ -347,7 +346,7 @@ func (e *Runway) MinFuel(p *model.Pilot, q nlu.Parsed, o *traffic.Track) {
 		d := o.Pos.Sub(e.F.Center()).Len()
 		n, a, _ := e.Sequence(p, p.Rwy, d)
 		if a != nil {
-			e.Say(p, "", "", "roger minimum fuel, number %d behind %s, declare emergency if unable to accept the delay", n, aircraft.Of(a.Type).Spoken)
+			e.Say(p, "", "", "roger minimum fuel, number %d behind %s, declare emergency if unable to accept the delay", n, a.Kind().Spoken)
 			return
 		}
 		e.Say(p, "", "", "roger minimum fuel, number 1, no delay expected, continue")

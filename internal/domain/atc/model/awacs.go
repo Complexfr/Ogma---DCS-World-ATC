@@ -5,7 +5,6 @@ import (
 	"regexp"
 	"strings"
 
-	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/phrase"
 	"ogma/internal/domain/traffic"
 )
@@ -31,10 +30,10 @@ func Thousands(ft float64) string {
 var ReExact = regexp.MustCompile(`(?i)^(mig|su|tu|f|jf|a|av|il|j|h|l)[-_ ]?(\d{1,3})`)
 
 // ExactType names the aircraft with its number when the type gives it.
-func ExactType(t string) string {
-	m := ReExact.FindStringSubmatch(t)
+func ExactType(t *traffic.Track) string {
+	m := ReExact.FindStringSubmatch(t.Type)
 	if m == nil {
-		return aircraft.Of(t).Spoken
+		return t.Kind().Spoken
 	}
 	n := strings.ToUpper(m[1])
 	switch n {

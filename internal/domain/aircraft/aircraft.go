@@ -56,46 +56,44 @@ func read(text string) (l []prefix, err error) {
 	return l, err
 }
 
-var (
-	mu     sync.Mutex
-	known  = map[string]Type{}
-	rotors = map[string]bool{} // types that the file does not have, helicopters according to DCS
-)
+// unnamed is what a controller says of a type without a name.
+const unnamed = "aircraft"
 
-// Rotor says that DCS gives this type as a helicopter. It only matters for a type that the file
-// does not have, a new mod for example: it gets the lines of [helicopter].
-func Rotor(typ string) {
-	if typ == "" || Known(typ) {
-		return
-	}
-	mu.Lock()
-	defer mu.Unlock()
-	if !rotors[typ] && len(rotors) < 1000 {
-		rotors[typ] = true
-		delete(known, typ)
-	}
+// seen is a type as DCS describes it.
+type seen struct {
+	typ        string
+	helicopter bool // the file does not have this type, and DCS says that it is a helicopter
 }
 
+var (
+	mu    sync.Mutex
+	known = map[seen]Type{}
+)
+
 // Of describes the type given by DCS, even one that the file does not have.
-func Of(typ string) Type {
+func Of(typ string) Type { return Seen(typ, false) }
+
+// Seen does the same when DCS says whether it is a helicopter. It only matters for a type that the
+// file does not have, a new mod for example: it gets the lines of [helicopter].
+func Seen(typ string, helicopter bool) Type {
+	k := seen{typ, helicopter && !Known(typ)}
 	mu.Lock()
 	defer mu.Unlock()
-	t, ok := known[typ]
+	t, ok := known[k]
 	if !ok {
 		if len(known) > 1000 { // the names may come from the network
 			clear(known)
 		}
-		t = find(typ)
-		known[typ] = t
+		t = find(k)
+		known[k] = t
 	}
 	return t
 }
 
-// find reads the file (mu held).
-func find(typ string) Type {
-	t := Type{Name: strings.ReplaceAll(typ, "_", " "), Spoken: "aircraft", Ils: true, Hook: true, Transponder: "3", Channels: true}
-	u := strings.ToUpper(typ)
-	if rotors[typ] {
+func find(k seen) Type {
+	t := Type{Name: strings.ReplaceAll(k.typ, "_", " "), Spoken: unnamed, Ils: true, Hook: true, Transponder: "3", Channels: true}
+	u := strings.ToUpper(k.typ)
+	if k.helicopter {
 		u = "HELICOPTER"
 	}
 	for _, x := range prefixes {
@@ -108,6 +106,12 @@ func find(typ string) Type {
 	}
 	t.Hook, t.Deck = t.Hook && !t.Helicopter, t.Deck || t.Helicopter
 	return t
+}
+
+// Alike says whether both can fly in the same formation: a controller calls them by the same name.
+// Without a name, they must be of the same type.
+func Alike(a, b Type) bool {
+	return a.Spoken == b.Spoken && (a.Spoken != unnamed || a.Name == b.Name)
 }
 
 // Known says whether the file has a line for this type.

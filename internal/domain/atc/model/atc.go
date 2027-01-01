@@ -6,7 +6,6 @@ import (
 	"math"
 	"strings"
 
-	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/phrase"
 	"ogma/internal/domain/traffic"
 )
@@ -39,7 +38,7 @@ func Hpa(v float64) string {
 func Trim(s string) string { return strings.TrimSuffix(strings.TrimSpace(s), ",") }
 
 func FinalText(t *traffic.Track, dist float64) string {
-	return fmt.Sprintf("%s on %s final", aircraft.Of(t.Type).Spoken, strings.Replace(phrase.Miles(dist), "miles", "mile", 1))
+	return fmt.Sprintf("%s on %s final", t.Kind().Spoken, strings.Replace(phrase.Miles(dist), "miles", "mile", 1))
 }
 
 var ReSaidCode = phrase.RegexpMust(`\bsquawk(?:ing)? (?:code )?([0-7]{4})\b`)
