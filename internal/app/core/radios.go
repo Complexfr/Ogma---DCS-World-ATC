@@ -11,6 +11,7 @@ import (
 	"ogma/internal/config"
 	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/atc/model"
+	"ogma/internal/domain/geo"
 	"ogma/internal/domain/station"
 )
 
@@ -37,6 +38,9 @@ type Radios struct {
 func (a *Radios) Cockpit() bool {
 	return a.Cfg.Source == "dcs" && len(a.Sets) > 0 && time.Since(a.RadiosAt) < config.Dcs.Live
 }
+
+// SelfAnnounce is what the window shows for the military self-announce frequency.
+const SelfAnnounce = "Auto-info militaire"
 
 // Tuned returns the frequencies you transmit on. on is false when frequency
 // checking is off or impossible (lock held).
@@ -125,6 +129,19 @@ func (a *Radios) Reaches(p *model.Pilot) bool {
 	return false
 }
 
+// heardOn names who is on a frequency, and says whether the last message came from there.
+func (a *Radios) heardOn(mhz float64) (who string, rx bool) {
+	if geo.SelfAnnounce(a.E.F.Map, []float64{mhz}) != nil {
+		return SelfAnnounce, false
+	}
+	var l []string
+	for _, h := range a.E.Listeners([]float64{mhz}) {
+		l = append(l, a.E.HeardName(h))
+		rx = rx || a.RxSvc != "" && h.Svc == a.RxSvc && h.F == a.E.F
+	}
+	return strings.Join(l, ", "), rx
+}
+
 // RadioView describes what your radio hears and transmits, for the interface.
 func (a *Radios) RadioView() map[string]any {
 	tuned, on := a.Tuned()
@@ -161,12 +178,7 @@ func (a *Radios) RadioView() map[string]any {
 			case !r.On:
 				v.State = "éteinte"
 			default:
-				var l []string
-				for _, h := range a.E.Listeners([]float64{r.MHz}) {
-					l = append(l, a.E.HeardName(h))
-					v.Rx = v.Rx || a.RxSvc != "" && h.Svc == a.RxSvc && h.F == a.E.F
-				}
-				v.Heard = strings.Join(l, ", ")
+				v.Heard, v.Rx = a.heardOn(r.MHz)
 			}
 			list = append(list, v)
 		}

@@ -14,8 +14,7 @@
 19 internal/app Main
 19 internal/app/cockpit Areas.SetAreas
 21 internal/app/cockpit Channels.OnPresets
-21 internal/app/cockpit Rights.RightsView
-24 internal/app/core Radios.RadioView
+20 internal/app/core Radios.RadioView
 18 internal/app/link Link.OnOverlay
 20 internal/app/link Link.StartTacview
 24 internal/app/logs Defects.NoteDefect

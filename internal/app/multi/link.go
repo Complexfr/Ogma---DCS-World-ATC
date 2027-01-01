@@ -99,13 +99,14 @@ func (s *Shared) linkTell(now time.Time) {
 // linkPlanes adds the others' aircraft, when DCS does not show them to us.
 func (s *Shared) linkPlanes(l []srs.Mate, now time.Time) {
 	a := s.A
-	s.Shared = 0
+	s.Shared, s.located = 0, nil
 	for _, m := range l {
 		lat, lon := m.Pos["lat"], m.Pos["lng"]
 		if m.ID == "" || m.ID == a.OwnID || lat == 0 && lon == 0 || math.Abs(lat) > 90 || math.Abs(lon) > 180 || lat != lat || lon != lon || a.Cfg.Source != "dcs" {
 			continue
 		}
 		s.Shared++
+		s.located = append(s.located, m.Name())
 		key := "x" + m.ID
 		known := false
 		for k, w := range s.world {

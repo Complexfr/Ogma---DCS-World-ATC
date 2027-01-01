@@ -144,6 +144,9 @@ func (a *Field) Remap(tuned []float64) {
 // DeafHelp adds what Ogma is set to, and what to do (lock held).
 func (a *Field) DeafHelp(tuned []float64) string {
 	f := a.E.F
+	if geo.SelfAnnounce(f.Map, tuned) != nil {
+		return ""
+	}
 	s := fmt.Sprintf(". Ici %s, carte %s : Sol %s, Tour %s", f.Name, f.Map, f.FreqText(station.Ground), f.FreqText(station.Tower))
 	if g := a.E.Elsewhere(tuned); g != nil && a.Cfg.Field != "" {
 		s += fmt.Sprintf(". C'est la fréquence de %s sur la carte %s : remets le terrain sur Automatique", g.Name, g.Map)

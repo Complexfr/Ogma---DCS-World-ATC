@@ -28,6 +28,15 @@ var SideFreqs = func() map[string]map[string][]float64 {
 			z.FreqI = []float64{pickFreq(z.Map, 134.05), pickFreq(z.Map, 282.05)}
 		}
 	}
+	// A single self-announce frequency for each country, or the pilots would not hear one
+	// another: in UHF, which some fighters have alone, and in VHF for those of 1944.
+	for _, z := range Zones {
+		from := 235.05
+		if z.Old {
+			from = 122.05
+		}
+		z.FreqA = []float64{pickFreq(z.Map, from)}
+	}
 	return m
 }()
 

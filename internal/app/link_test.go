@@ -97,6 +97,9 @@ func TestLinkedOgmas(t *testing.T) {
 	}
 	first := settle("départ")
 	first.Mu.Lock()
+	if n, group := first.Sharing.Located(); len(n) != 2 || group {
+		t.Error("players whose position is known:", n, group)
+	}
 	if n := len(first.E.Tr.Others); n != 2 || first.Sharing.Sh.Shared != 2 {
 		t.Errorf("others' aircraft: %d, %d", n, first.Sharing.Sh.Shared)
 	}
