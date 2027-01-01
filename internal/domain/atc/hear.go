@@ -212,6 +212,7 @@ var (
 // plainest writes the same instruction in the same way: "descending 3 thousand" and "descend 3000".
 func plainest(s string) string {
 	s = reVerbing.ReplaceAllString(strings.ReplaceAll(s, "switching", "contact"), "$1")
+	s = strings.NewReplacer("v m c", "vmc", "v and c", "vmc", " max ", " maximum ").Replace(s)
 	s = reDecimal.ReplaceAllString(s, "$1.$2")
 	return reThousands.ReplaceAllStringFunc(s, func(x string) string {
 		m := reThousands.FindStringSubmatch(x)

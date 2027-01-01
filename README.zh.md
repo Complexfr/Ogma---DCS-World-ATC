@@ -10,7 +10,7 @@
 
 ### [⬇ 下载 Ogma.exe](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
 
-版本 0.50.1 · Windows 10 或 11，64 位 · [更新日志（英语）](CHANGELOG.md)
+版本 0.51.0 · Windows 10 或 11，64 位 · [更新日志（英语）](CHANGELOG.md)
 
 ![Ogma 窗口：飞机电台、地图、与 Batumi Ground 的通话和菜单](docs/images/window.zh.png)
 
@@ -21,9 +21,11 @@
 **空中交通管制**
 - 开车、滑行、起飞、起落航线、目视进场、仪表进近或雷达引导进近。
 - 先“Line up and wait”，再给起飞许可。会检查复诵，不作多余回答。
+- 复诵方式自由：顺序不限、可以较晚、可以带“goodbye”。正确时 ATC 保持沉默。着陆后，它会给出脱离滑行道和地面频率。
 - 跑道被误判为占用？回答“runway is clear”，ATC 就会把跑道给你。
 - 回答你的询问：QNH、使用跑道、风、天气、过渡高度层、某个席位的频率。
 - 取自 IVAO 法国文档的三十种请求：TACAN、VOR 或 RNAV 进近、盘旋进近、直飞、绕飞天气、特殊 VFR、编队离场、alpha scramble、机场颜色。
+- 理解能力用 来自美国、欧洲和澳大利亚的 2800 条真实无线电消息测试过：日常说法都能听懂。
 - 气压使用你飞机的单位；过渡高度和过渡高度层取决于机场和当日 QNH。
 - 能识别任务所用地图，即使同一机场出现在两张地图上（叙利亚和西奈、诺曼底和英吉利海峡）。
 - 根据风选择跑道，提供 ATIS、任务天气和飞行计划。

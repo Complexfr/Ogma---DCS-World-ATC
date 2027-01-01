@@ -108,7 +108,7 @@ var rewrites = []struct {
 	{regexp.MustCompile(`\b(in|on|at) (the )?(base|bays|bass|bases|bay|basis)\b`), "on base"},
 	{regexp.MustCompile(`\b(for|full) (touching|touch|touches)\b|\b(tenchengo|tenchen go|touching go|tech and go|tachengo)\b`), "for touchandgo"},
 	{regexp.MustCompile(`\bover (a|the|head) break\b`), "overhead break"},
-	{regexp.MustCompile(`\b(?:direct )?integration (?:in |to |on )?(?:the )?downwind\b`), "join downwind"}, // said by French pilots
+	{regexp.MustCompile(`\b(?:direct |(?:direct )?integration )(?:in |to |on )?(?:the )?((?:left |right )?downwind)\b`), "join $1"}, // said by French pilots
 	{regexp.MustCompile(`\boverride\b`), "overhead"},
 	{regexp.MustCompile(`\b(overhead|altitude|overhead altitude) brakes?\b`), "$1 break"},
 	{regexp.MustCompile(`\breports? (?:on|an|in) wind\b`), "report downwind"},

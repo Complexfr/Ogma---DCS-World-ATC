@@ -17,24 +17,28 @@ var reThanks = phrase.RegexpMust(`\bthank`)
 // repeated recognises a readback with nothing to correct or add, even when speech
 // recognition has garbled part of it.
 func (e *Engine) repeated(p *model.Pilot, q *nlu.Parsed) bool {
-	if p.Last == "" || q.Request && (q.Repaired == "" || strings.Contains(e.heard(p, q), "request")) {
+	if p.Last == "" || e.asks(p, q) {
 		return false
 	}
-	if p.LastKind == "land" && q.Kind != "" && q.Kind != cmpKind(p.Kind) {
+	if p.LastKind == "land" && q.Kind != "" && !sameKind(q.Kind, p.Kind) {
 		return false // "full stop" after "cleared touch and go": a change
 	}
 	if e.Now().Sub(p.LastAt) > config.Talk.Answer {
 		return e.recalled(p, q)
 	}
-	if e.wrongCode(p, q) {
-		return true
+	if e.wrongCode(p, q) || p.LastKind == "takeoff" && q.Intent == "takeoff" || e.wordForWord(p, q) {
+		return true // "cleared for takeoff" may be garbled by the recognition
 	}
-	if p.LastKind == "takeoff" && q.Intent == "takeoff" {
-		return true // "cleared for takeoff" garbled by the recognition
-	}
-	if e.wordForWord(p, q) {
-		return true
-	}
+	return e.repeatedInPart(p, q)
+}
+
+// asks: a real request, not one guessed from misheard words.
+func (e *Engine) asks(p *model.Pilot, q *nlu.Parsed) bool {
+	return q.Request && (q.Repaired == "" || strings.Contains(e.heard(p, q), "request"))
+}
+
+// repeatedInPart: some words come from the last instruction, or from an earlier one.
+func (e *Engine) repeatedInPart(p *model.Pilot, q *nlu.Parsed) bool {
 	switch q.Intent {
 	case "negative", "sayagain", "mayday", "pan", "minfuel", "unable", "goaround", "standby", "cancel", "abortapp", "radiocheck", "hello":
 		return false

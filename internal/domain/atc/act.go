@@ -92,7 +92,7 @@ var actions = map[string]func(*Engine, *request){
 	"abortapp": (*Engine).abortApproach,
 
 	// Instrument flight
-	"ifr":       func(e *Engine, r *request) { e.Instruments.WantIFR(r.p, r.q) },
+	"ifr":       (*Engine).instruments,
 	"cancelifr": (*Engine).cancelIFR,
 	"level":     func(e *Engine, r *request) { e.Instruments.Level(r.p, r.q, r.o) },
 	"holding":   func(e *Engine, r *request) { e.Instruments.Holding(r.p, r.q, r.o) },
@@ -129,6 +129,20 @@ var actions = map[string]func(*Engine, *request){
 	"intersection": (*Engine).intersection,
 	"emdescent":    (*Engine).emergencyDescent,
 
+	// As real pilots say it
+	"altreport": (*Engine).levelReport,
+	"souls":     (*Engine).souls,
+	"assist":    (*Engine).assistance,
+	"clearedq":  (*Engine).landingCheck,
+	"vacateq": func(e *Engine, r *request) {
+		if r.o != nil && r.o.OnRunway(e.F) {
+			e.leaveRunway(r.p)
+			return
+		}
+		e.Say(r.p, "", "", "roger, vacate at your discretion, report runway vacated")
+	},
+	"fulllength": func(e *Engine, r *request) { e.Say(r.p, "", "", "full length available runway %s", e.Dep(r.p)) },
+
 	// Emergencies
 	"mayday":  (*Engine).mayday,
 	"pan":     (*Engine).panPan,
@@ -160,12 +174,10 @@ func (e *Engine) act(p *model.Pilot, q nlu.Parsed) {
 	}
 }
 
-// cmpKind: nothing said means a full stop.
-func cmpKind(k string) string {
-	if k == "" {
-		return "stop"
-	}
-	return k
+// sameKind compares two kinds of landing. Nothing said means a full stop.
+func sameKind(a, b string) bool {
+	full := func(k string) bool { return k != "tg" && k != "low" }
+	return a == b || full(a) && full(b)
 }
 
 // retain keeps what the request says besides its subject: exit point, kind of landing.
@@ -174,7 +186,7 @@ func (e *Engine) retain(r *request) {
 		r.p.Exit = r.q.Point
 	}
 	if r.q.Kind != "" && r.q.Intent != "takeoff" {
-		r.newKind = r.q.Kind != cmpKind(r.p.Kind)
+		r.newKind = !sameKind(r.q.Kind, r.p.Kind)
 		r.p.Kind = r.q.Kind
 	}
 	// On the ground, "when airborne, request to re-enter the pattern" asks for traffic patterns.

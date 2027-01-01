@@ -1,5 +1,17 @@
 # Ogma, changelog
 
+## 0.51.0 — 01/01/2027
+
+- New: Ogma understands the way real pilots speak better, from 2,800 real radio messages, from the United States, Europe and Australia: "looking for lower", "are we cleared to land", "how far is Kobuleti", "we need the fire trucks".
+- Fixed: "going down to 11000" started a distress call, and "hold short of runway 31", a mere readback, gave the line-up.
+- Fixed: losing an engine or asking about another airfield was misunderstood without the exact words.
+- Fixed: a number said digit by digit just before your callsign lost its last digit. "Runway three one, Nomad 1-1" became runway 3, and ATC corrected you for nothing.
+- Fixed: many readbacks were taken for a new request. ATC now stays silent when you read back correctly, even late, in another order or with "goodbye". A wrong transponder code is corrected.
+- Fixed: when you leave flight information or control, you keep your VFR code. ATC no longer gives another one at each goodbye.
+- Fixed: after the landing, ATC gives the exit taxiway and the ground frequency, even if a touch-and-go was planned. "Speed under control" asks for them too.
+- New: "say again squawk" gives your code again, "request pattern altitude" the circuit altitude, "request direct downwind" a direct join on downwind.
+- Fixed: "request 5 miles initial" got the break approved at once, and "full stop" after a touch-and-go clearance had no effect.
+
 ## 0.50.1 — 01/01/2027
 
 - Fixed: "Create the mission" did nothing after "Use the real current weather" with a clear sky. A hidden setting out of range no longer blocks the button, and a visible one is reported beside it.

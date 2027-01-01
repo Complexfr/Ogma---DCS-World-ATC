@@ -144,6 +144,7 @@ func TestArrivalRequests(t *testing.T) {
 		"Request five nautical miles initial point, Colt one one.":          "overhead approach approved runway 13, 1600 feet, report 5 mile initial",
 		"Colt one one requests a direct integration downwind for one three": "downwind runway 13, 1600 feet, report downwind",
 		"Colt one one, you confirm direct integration downwind.":            "downwind runway 13, 1600 feet, report downwind",
+		"Colt 1-1, request direct downwind":                                 "downwind runway 13, 1600 feet, report downwind",
 		"Colt one one request pattern altitude.":                            "circuit altitude 1600 feet",
 		"Colt one one requests altitude pattern.":                           "circuit altitude 1600 feet",
 		"Colt one one request override altitude brake.":                     "circuit altitude 1600 feet",

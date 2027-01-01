@@ -2566,6 +2566,18 @@ Hora de la misión
 Nuevo: treinta peticiones más al ATC, tomadas de la documentación de IVAO Francia: aproximaciones TACAN, VOR, NDB o RNAV, circuito a la vista, ruta directa, rumbo, desvío por meteorología, VFR especial, salidas en formación, alpha scramble, trabajo en una zona. La lista está en la guía.
 Nuevo: el color del aeródromo, de azul a rojo, según la visibilidad y el techo. «Say airfield colour».
 Corregido: un ejercicio de fallo de motor se tomaba por una emergencia real, y a un fallo de transpondedor se le daba un código nuevo.
+Dicho como un piloto real
+Ogma se probó con 2800 mensajes de radio reales: transcripciones publicadas por la FAA y grabaciones de Europa y Australia. Estas expresiones corrientes funcionan, en inglés y en francés.
+Informe de altitud
+Pedir descender
+Rumbo y distancia a otro aeródromo
+Comprobar tu autorización de aterrizaje
+Se trata como emergencia, incluso sin «mayday»
+Pedir los servicios de emergencia a la llegada
+Personas a bordo y combustible restante
+Nuevo: Ogma entiende mejor la forma de hablar de los pilotos reales, a partir de 2800 mensajes de radio reales, de Estados Unidos, Europa y Australia: «looking for lower», «are we cleared to land», «how far is Kobuleti», «we need the fire trucks».
+Corregido: «going down to 11000» activaba una emergencia, y «hold short of runway 31», una simple colación, daba la entrada en pista.
+Corregido: perder un motor o preguntar por otro aeródromo se entendía mal sin las palabras exactas.
 🟣 <b>Eres invisible</b>: El ATC ve los demás aviones, pero no a ti (violeta). Responde según lo que anuncias y no puede separarte de ellos.
 Mejorado: el indicador del servidor tiene un color, un dibujo y un veredicto distintos para cada caso. Tres casillas muestran a quién ve el ATC: a ti, a tus amigos, a los demás aviones.
 Separación total
@@ -2588,3 +2600,13 @@ Mis zonas
 Corregido: en la autoinformación militar, Ogma respondía que no había ningún portaaviones visible. Había dado esa frecuencia al portaaviones porque estaba en los presets de la misión.
 Nuevo: «Zonas de todo el mapa», debajo de las frecuencias del aeródromo y en el teléfono: controles civiles y militares, información de vuelo y autoinformación de cada país, con sus frecuencias.
 Jugadores conectados
+Corregido: un número dicho cifra a cifra justo antes de tu indicativo perdía la última cifra. «Runway three one, Nomad 1-1» pasaba a ser pista 3 y el ATC te corregía sin motivo.
+Corregido: muchas colaciones se tomaban por una nueva petición. El ATC ahora calla cuando colacionas bien, aunque sea tarde, en otro orden o con «goodbye». Un código de transpondedor mal repetido se corrige.
+Corregido: al dejar la información de vuelo o el control, conservas tu código VFR. El ATC ya no da otro en cada despedida.
+Corregido: tras el aterrizaje, el ATC da la calle de salida y la frecuencia de rodadura, aunque estuviera previsto un touch and go. «Speed under control» también las pide.
+Nuevo: «say again squawk» repite tu código, «request pattern altitude» da la altitud del circuito y «request direct downwind» la incorporación directa a viento en cola.
+Corregido: «request 5 miles initial» hacía aprobar el break de inmediato, y «full stop» tras una autorización de touch and go no tenía efecto.
+Velocidad controlada: pedir la salida
+Repetir el código del transpondedor
+Incorporación directa a viento en cola
+Altitud del circuito
