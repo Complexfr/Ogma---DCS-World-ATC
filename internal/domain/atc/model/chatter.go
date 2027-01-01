@@ -5,7 +5,6 @@ import (
 
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/station"
-	"ogma/internal/domain/traffic"
 )
 
 // Voices best understood by a recogniser, in a test of 181 voices.
@@ -41,5 +40,3 @@ type ChatState struct {
 	Rwy    string    // runway cleared for takeoff
 	Seen   bool
 }
-
-func Helo(typ string) bool { return traffic.SpokenType(typ) == "helicopter" }

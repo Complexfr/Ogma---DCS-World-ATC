@@ -10,6 +10,7 @@ import (
 	"ogma/internal/app/core"
 	"ogma/internal/app/multi"
 	"ogma/internal/app/party"
+	"ogma/internal/config"
 	"ogma/internal/domain/atc"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
@@ -42,8 +43,6 @@ type proposal struct {
 	Svc  string
 	Text string
 }
-
-const askLife = 3 * time.Minute
 
 var HeldSvcs = []string{station.Ground, station.Tower, station.Approach, station.Civil, station.Military, station.Awacs, station.Jtac, station.Range}
 
@@ -102,7 +101,7 @@ func (a *Control) ControlTick(now time.Time) {
 		case c.delay > 0 && age > time.Duration(c.delay)*time.Second:
 			c.drop(k.Id)
 			a.utter(k.x, k.p, k.Svc, k.Text)
-		case age > askLife:
+		case age > config.Radio.AskLife:
 			c.drop(k.Id)
 		}
 	}
@@ -122,9 +121,7 @@ func (a *Control) ControlSaid(text string, l []float64) bool {
 			c.Svc = svc
 			q = &c
 		}
-		if a.E.IsHeld(svc) && slices.ContainsFunc(a.E.SvcFreqs(q), func(v float64) bool {
-			return slices.ContainsFunc(l, func(x float64) bool { return x > v-0.012 && x < v+0.012 })
-		}) {
+		if a.E.IsHeld(svc) && station.OnAny(l, a.E.SvcFreqs(q)) {
 			on = svc
 			break
 		}

@@ -6,6 +6,8 @@ import (
 	"regexp"
 	"slices"
 	"sort"
+
+	"ogma/internal/config"
 )
 
 // Instructions without an "echo" measurement, in flights from before 0.27.0.
@@ -149,10 +151,10 @@ func (c *tally) skills() {
 		c.share("station", c.first, 0)
 	}
 	if len(c.reacts) >= 2 {
-		c.skill("vitesse", 10*(1-ramp(c.r.React, reactGood, reactBad)), len(c.reacts))
+		c.skill("vitesse", 10*(1-ramp(c.r.React, config.Workload.ReactGood, config.Workload.ReactBad)), len(c.reacts))
 	}
 	if len(c.gaps) >= 3 {
-		c.skill("fluide", 10*(1-ramp(median(c.gaps), gapGood, gapBad)), len(c.gaps))
+		c.skill("fluide", 10*(1-ramp(median(c.gaps), config.Workload.GapGood, config.Workload.GapBad)), len(c.gaps))
 	}
 	l := c.r.Skills
 	sort.SliceStable(l, func(i, j int) bool { return l[i].Score > l[j].Score })

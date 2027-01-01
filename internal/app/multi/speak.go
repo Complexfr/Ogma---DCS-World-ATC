@@ -1,18 +1,19 @@
 package multi
 
 import (
-	"math"
 	"slices"
 	"time"
 
 	"ogma/internal/adapter/dcs"
 	"ogma/internal/adapter/srs"
 	"ogma/internal/adapter/voice"
+	"ogma/internal/config"
 	"ogma/internal/domain/atc"
 	"ogma/internal/domain/atc/ambiance"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
+	"ogma/internal/domain/station"
 	"ogma/internal/domain/traffic"
 )
 
@@ -61,7 +62,7 @@ func (s *Shared) airLine(k *model.Talk, peers []srs.Peer, now time.Time) {
 	x, fs := k.Lines[0], k.F.Freqs(k.Svc)
 	if s.Grp != nil {
 		k.Lines = k.Lines[1:]
-		k.Next = now.Add(time.Duration(len(x.Text))*70*time.Millisecond + time.Second)
+		k.Next = now.Add(time.Duration(len(x.Text))*70*time.Millisecond + config.Multi.Pause)
 		m := srs.GroupMsg{T: srs.SaidATC, F: fs, Text: x.Text, Who: x.Who, Svc: k.Svc, Voice: x.Voice, Mood: 1}
 		s.cast(m)
 		s.groupPlay(m, false)
@@ -75,7 +76,7 @@ func (s *Shared) airLine(k *model.Talk, peers []srs.Peer, now time.Time) {
 	for _, p := range peers {
 		for _, t := range s.tuned(p) {
 			c := call{p.Coalition, t}
-			if slices.ContainsFunc(fs, func(v float64) bool { return math.Abs(v-t.MHz()) < 0.012 }) && !slices.Contains(to, c) {
+			if station.On(fs, t.MHz()) && !slices.Contains(to, c) {
 				to = append(to, c)
 			}
 		}
@@ -85,7 +86,7 @@ func (s *Shared) airLine(k *model.Talk, peers []srs.Peer, now time.Time) {
 	}
 	k.Lines = k.Lines[1:]
 	if len(to) == 0 {
-		k.Next = now.Add(4 * time.Second) // said to nobody, without a voice
+		k.Next = now.Add(config.Multi.Silent) // said to nobody, without a voice
 		return
 	}
 	s.A.LogLine("autre", x.Text, x.Who)
@@ -94,7 +95,7 @@ func (s *Shared) airLine(k *model.Talk, peers []srs.Peer, now time.Time) {
 	for _, c := range to {
 		s.speak(c.side, c.on, x.Text, x.Voice, func() {
 			if left--; left == 0 {
-				k.Busy, k.Next = false, time.Now().Add(300*time.Millisecond)
+				k.Busy, k.Next = false, time.Now().Add(config.Multi.Next)
 			}
 		})
 	}
@@ -110,12 +111,12 @@ func (s *Shared) Say(x *Seat, p *model.Pilot, text string) {
 	if !x.Host {
 		a.LogLine("atc", text, "à "+x.Peer.Name)
 	}
-	if x.chat != "" && time.Since(x.chatAt) < 30*time.Second {
+	if x.chat != "" && time.Since(x.chatAt) < config.Chat.Fresh {
 		dcs.ChatBack(x.chat, text)
 	}
 	fs := e.SvcFreqs(p)
 	in := func(t srs.Tuning) bool {
-		return slices.ContainsFunc(fs, func(v float64) bool { return math.Abs(v-t.MHz()) < 0.012 })
+		return station.On(fs, t.MHz())
 	}
 	on, l := srs.Tuning{}, s.ears(x)
 	switch i := slices.IndexFunc(l, in); {
@@ -126,7 +127,7 @@ func (s *Shared) Say(x *Seat, p *model.Pilot, text string) {
 	case x.on.Hz > 0 && in(x.on):
 		on = x.on
 	default:
-		if now := time.Now(); x.chat == "" && now.Sub(x.missed) > 30*time.Second {
+		if now := time.Now(); x.chat == "" && now.Sub(x.missed) > config.Multi.MissedEvery {
 			x.missed = now
 			a.LogLine("info", x.Peer.Name+" n'écoute pas "+e.Station(p, p.Svc)+", "+desk.SvcFreq(e.State, p)+".", "")
 		}
@@ -181,5 +182,5 @@ func (s *Shared) atisOn(t srs.Tuning, side int, now time.Time) {
 	}
 	_, text := e.CurrentAtis()
 	r.busy = true
-	s.speak(side, t, text, e.Banter.VoiceOf(&model.Pilot{Svc: "atis"}), func() { r.busy, r.next = false, time.Now().Add(4*time.Second) })
+	s.speak(side, t, text, e.Banter.VoiceOf(&model.Pilot{Svc: "atis"}), func() { r.busy, r.next = false, time.Now().Add(config.Multi.AtisGap) })
 }

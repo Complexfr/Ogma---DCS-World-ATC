@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/traffic"
 )
@@ -19,21 +20,21 @@ type Pass struct {
 }
 
 func (s *Pass) Sample(o *traffic.Track, d, c float64, now time.Time) {
-	if o.Ground || d > 0.75*geo.Nm || d < 100 || math.Abs(c) > 0.3*d+60 {
+	if o.Ground || d > config.Carrier.PassFrom || d < 100 || math.Abs(c) > 0.3*d+60 {
 		return
 	}
-	if now.Sub(s.End) > 20*time.Second {
+	if now.Sub(s.End) > config.Carrier.PassGap {
 		*s = Pass{Start: now}
 	}
 	s.End = now
 	i := 0
-	if d < 0.45*geo.Nm {
+	if d < config.Carrier.PassMiddle {
 		i = 1
 	}
-	if d < 0.2*geo.Nm {
+	if d < config.Carrier.PassClose {
 		i = 2
 	}
-	s.Glide[i] += math.Atan2(o.AltFt*geo.Ft-20, d)/geo.Rad - 3.5
+	s.Glide[i] += math.Atan2(o.AltFt*geo.Ft-20, d)/geo.Rad - config.Carrier.Glide
 	s.line[i] += math.Atan2(c, d) / geo.Rad
 	s.N[i]++
 }

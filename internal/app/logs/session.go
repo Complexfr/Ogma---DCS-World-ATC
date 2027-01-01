@@ -12,6 +12,8 @@ import (
 
 	"ogma/internal/adapter/store"
 	"ogma/internal/app/core"
+	"ogma/internal/config"
+	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/analysis"
 	"ogma/internal/domain/atc/carrier"
 	"ogma/internal/domain/atc/model"
@@ -29,19 +31,17 @@ type Session struct {
 	Recd tape
 }
 
-const MaxFlights = 60
-
 // Flight returns the current session, or starts one.
 func (a *Session) Flight() *analysis.Flight {
 	now := time.Now()
-	if a.Fl == nil || now.Sub(a.Fl.Last) > 40*time.Minute {
+	if a.Fl == nil || now.Sub(a.Fl.Last) > config.Review.FlightGap {
 		a.SaveFlight()
 		a.Fl = &analysis.Flight{ID: now.Format(store.FlightID), Faults: map[string]int{}, Lands: []string{}, Sim: a.Cfg.Source == "sim"}
 	}
 	f := a.Fl
 	f.Last = now
 	if f.Field = a.E.F.Name; !f.Sim && a.Plane != "" {
-		f.Plane = traffic.PlaneName(a.Plane)
+		f.Plane = aircraft.Of(a.Plane).Name
 	}
 	return f
 }
@@ -59,7 +59,7 @@ func (a *Session) Note(who, text string, g *model.Grade) {
 
 func (a *Session) SaveFlight() {
 	f := a.Fl
-	if f != nil && a.Recd.Id == f.ID && a.E.Now().Sub(a.Recd.flush) > recFlush {
+	if f != nil && a.Recd.Id == f.ID && a.E.Now().Sub(a.Recd.flush) > config.Review.FlushEvery {
 		a.RecSave()
 	}
 	if f == nil || f.Said == 0 {
@@ -75,7 +75,7 @@ func (a *Session) SaveFlight() {
 	b, _ := json.Marshal(f)
 	f.Dirty = store.ReplaceFile(store.FlightPath(a.Dir, f.ID, ".json"), b) != nil // tried again later
 	l := store.FlightIDs(a.Dir, ".json")
-	if n := len(l) - MaxFlights; n > 0 {
+	if n := len(l) - config.Review.Flights; n > 0 {
 		for _, id := range store.FlightIDs(a.Dir, "") { // also those with only a recording
 			if id < l[n] && id != f.ID {
 				store.DeleteFlight(a.Dir, id)
@@ -127,7 +127,7 @@ func groundLeg(f *geo.Airfield, o *traffic.Track, phase string) string {
 // otherwise (lock held).
 func (a *Session) sideLeg() string {
 	e := a.E
-	if e.SideLast == "" || e.Now().Sub(e.SideAt) >= 90*time.Second {
+	if e.SideLast == "" || e.Now().Sub(e.SideAt) >= config.Talk.SideLife {
 		return ""
 	}
 	switch e.SideLast {
@@ -149,11 +149,11 @@ func airLeg(f *geo.Airfield, o *traffic.Track, p *model.Pilot) string {
 	leg, far := nearLeg(f, o), o.Pos.Sub(f.Center()).Len()
 	out := p.Phase == model.PhTakeoff || p.Phase == model.PhDep
 	switch {
-	case out && leg != "downwind" && leg != "base" && far < 10*geo.Nm:
+	case out && leg != "downwind" && leg != "base" && far < config.Review.CircuitWithin:
 		return "depart"
 	case leg == "final" && !out:
 		return "finale"
-	case leg != "" && !(p.Phase == model.PhDep && far > 3*geo.Nm), p.Phase == model.PhPattern || p.Phase == model.PhCleared:
+	case leg != "" && !(p.Phase == model.PhDep && far > config.Review.LeftCircuit), p.Phase == model.PhPattern || p.Phase == model.PhCleared:
 		return "tour"
 	case p.Phase == model.PhInbound || p.Svc == station.Approach && !out:
 		return "approche"
@@ -165,16 +165,12 @@ func airLeg(f *geo.Airfield, o *traffic.Track, p *model.Pilot) string {
 func nearLeg(f *geo.Airfield, o *traffic.Track) string {
 	leg, best := "", math.Inf(1)
 	for _, r := range []string{f.RwyA, f.RwyB} {
-		if l, d := o.Leg(f, r); l != "" && d < best && (l != "final" || d < 5*geo.Nm) {
+		if l, d := o.Leg(f, r); l != "" && d < best && (l != "final" || d < config.Review.FinalWithin) {
 			leg, best = l, d
 		}
 	}
 	return leg
 }
-
-const (
-	recFlush = time.Minute
-)
 
 type RecEvent struct {
 	K    string    `json:"k"` // "env", "o" you, "a" aircraft, "m" message, "r" answer, "n" reported defect
@@ -249,14 +245,6 @@ func (a *Session) RecSave() {
 
 // Replay: the trajectory of each session, kept next to its transcript.
 
-const (
-	trailEvery = 2 * time.Second
-	trailMax   = 9000 // five hours
-	mateEvery  = 5 * time.Second
-	mateMax    = 16
-	mateRange  = 40 * geo.Nm
-)
-
 func round5(v float64) float64 { return math.Round(v*1e5) / 1e5 }
 
 // Trail records the position, called every second during a session (lock held).
@@ -267,24 +255,24 @@ func (a *Session) Trail(f *analysis.Flight, o *traffic.Track) {
 		r = &analysis.Trail{Map: a.E.F.Map, T0: now.Format("15:04:05"), Start: now, Oth: map[string]*analysis.TrailMate{}}
 		f.Trail = r
 	}
-	if r.Map != a.E.F.Map || now.Sub(r.At) < trailEvery || len(r.Own) >= trailMax {
+	if r.Map != a.E.F.Map || now.Sub(r.At) < config.Review.TrailEvery || len(r.Own) >= config.Review.TrailPoints {
 		return
 	}
 	// When stopped, one point every 20 seconds is enough.
-	if o.Ground && o.GS < 2 && now.Sub(r.At) < 20*time.Second {
+	if o.Ground && o.GS < 2 && now.Sub(r.At) < config.Review.ParkedEvery {
 		return
 	}
 	r.At = now
 	s := math.Round(now.Sub(r.Start).Seconds())
 	lat, lon := a.E.F.Geo(o.Pos)
 	r.Own = append(r.Own, [6]float64{s, round5(lat), round5(lon), math.Round(o.AltFt), math.Round(o.GS), math.Round(o.Trk)})
-	if now.Sub(r.Mate) < mateEvery {
+	if now.Sub(r.Mate) < config.Review.MateEvery {
 		return
 	}
 	r.Mate = now
 	n := 0
 	for _, t := range a.E.Tr.List() {
-		if t.Pos.Sub(o.Pos).Len() > mateRange || t.Ground && t.GS < 2 || n >= mateMax {
+		if t.Pos.Sub(o.Pos).Len() > config.Review.RecordFar || t.Ground && t.GS < 2 || n >= config.Review.Mates {
 			continue
 		}
 		m := r.Oth[t.ID]
@@ -292,10 +280,10 @@ func (a *Session) Trail(f *analysis.Flight, o *traffic.Track) {
 			if len(r.Oth) >= 200 {
 				continue
 			}
-			m = &analysis.TrailMate{Type: traffic.PlaneName(t.Type)}
+			m = &analysis.TrailMate{Type: aircraft.Of(t.Type).Name}
 			r.Oth[t.ID] = m
 		}
-		if len(m.P) < trailMax/2 {
+		if len(m.P) < config.Review.TrailPoints/2 {
 			lat, lon := a.E.F.Geo(t.Pos)
 			m.P = append(m.P, [4]float64{s, round5(lat), round5(lon), math.Round(t.AltFt)})
 		}

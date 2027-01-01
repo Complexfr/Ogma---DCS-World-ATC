@@ -1,9 +1,9 @@
 package desk
 
 import (
-	"math"
 	"slices"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/phrase"
 	"ogma/internal/domain/station"
@@ -26,11 +26,9 @@ func (e *Freqs) Listeners(tuned []float64) []phrase.Heard {
 	try := func(f *geo.Airfield) {
 		for _, svc := range []string{station.Tower, station.Ground, station.Approach} {
 			for _, x := range f.Freqs(svc) {
-				for _, t := range tuned {
-					if math.Abs(x-t) < 0.012 {
-						l = append(l, phrase.Heard{F: f, Svc: svc, Zone: nil})
-						goto next
-					}
+				if station.On(tuned, x) {
+					l = append(l, phrase.Heard{F: f, Svc: svc, Zone: nil})
+					goto next
 				}
 			}
 		next:
@@ -39,7 +37,7 @@ func (e *Freqs) Listeners(tuned []float64) []phrase.Heard {
 	for _, z := range geo.Zones {
 		for _, svc := range []string{station.Civil, station.Military} {
 			if z.Map == e.F.Map && slices.ContainsFunc(e.ZoneFreqs(z, svc), func(x float64) bool {
-				return slices.ContainsFunc(tuned, func(t float64) bool { return math.Abs(x-t) < 0.012 })
+				return station.On(tuned, x)
 			}) {
 				l = append(l, phrase.Heard{F: e.F, Svc: svc, Zone: z})
 			}
@@ -52,7 +50,7 @@ func (e *Freqs) Listeners(tuned []float64) []phrase.Heard {
 	if len(l) > 0 {
 		return l
 	}
-	best, bd := []phrase.Heard(nil), 150*geo.Nm
+	best, bd := []phrase.Heard(nil), config.Radio.FieldsHeard
 	for _, f := range geo.Fields {
 		if f == e.F.Main() || f.Map != e.F.Map || !e.Called(f) {
 			continue
@@ -60,7 +58,7 @@ func (e *Freqs) Listeners(tuned []float64) []phrase.Heard {
 		d := f.Local(e.F.Lat, e.F.Lon).Len()
 		if o := e.Tr.Own; o != nil {
 			d = f.Local(e.F.Geo(o.Pos)).Len()
-			if o.Ground && d > 15*geo.Nm { // on the ground, a distant airfield is only a frequency coincidence
+			if o.Ground && d > config.Radio.GroundFar { // on the ground, a distant airfield is only a frequency coincidence
 				continue
 			}
 		}
@@ -79,7 +77,7 @@ func (e *Freqs) Listeners(tuned []float64) []phrase.Heard {
 func (e *Freqs) SideListener(tuned []float64) string {
 	for _, svc := range append(slices.Clip(station.Sides), station.Guard) {
 		for _, x := range e.StationFreqs(svc) {
-			if slices.ContainsFunc(tuned, func(t float64) bool { return math.Abs(x-t) < 0.012 }) {
+			if station.On(tuned, x) {
 				return svc
 			}
 		}

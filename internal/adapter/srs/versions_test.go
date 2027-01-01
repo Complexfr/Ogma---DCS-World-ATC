@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"ogma/internal/adapter/online"
+	"ogma/internal/config"
 )
 
 // step0341 is the election as 0.34.1 did it, copied here to check that mixed
@@ -52,13 +53,13 @@ func step0341(v *Election, me string, on, ready bool, l []Mate, old bool, now ti
 	case asked:
 		v.since = now
 	case v.Want || v.Host:
-		took = now.Sub(v.since) >= linkWait
+		took = now.Sub(v.since) >= config.Srs.LinkWait
 	case !ready || slices.ContainsFunc(l, func(m Mate) bool { return m.Role == RoleReady && m.Guid < me }):
 		// Another one comes before us. It has time to declare itself, no more.
-		if ready && now.Sub(v.since) > 3*linkWait {
+		if ready && now.Sub(v.since) > 3*config.Srs.LinkWait {
 			took = true
 		}
-	case now.Sub(v.since) >= linkWait:
+	case now.Sub(v.since) >= config.Srs.LinkWait:
 		took = true
 	}
 	if took {

@@ -3,6 +3,8 @@ package reports
 
 import (
 	"time"
+
+	"ogma/internal/config"
 )
 
 const (
@@ -32,7 +34,7 @@ type diagnosis struct {
 // Diagnose goes through every step (lock held).
 func (a *Reports) Diagnose(now time.Time) diagnosis {
 	t := a.Last
-	c := &checkup{a: a, t: t, now: now, fresh: !t.Press.IsZero() && now.Sub(t.Press) < 10*time.Minute, srs: !a.Alone(), d: diagnosis{State: diagOK, List: []finding{}}}
+	c := &checkup{a: a, t: t, now: now, fresh: !t.Press.IsZero() && now.Sub(t.Press) < config.Reports.PressFresh, srs: !a.Alone(), d: diagnosis{State: diagOK, List: []finding{}}}
 	c.voices()
 	c.microphone()
 	if !c.srs {

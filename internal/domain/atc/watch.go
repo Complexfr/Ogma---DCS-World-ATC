@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
@@ -25,7 +26,7 @@ func (e *Engine) Tick() {
 	e.Strips.ClosedTick()
 	if len(e.Zones.NoFly) > 0 {
 		p := e.Pilots["own"]
-		e.Zones.ZoneWatch(e.Tr.Own, p == nil || now.Sub(p.LastAt) > 5*time.Second)
+		e.Zones.ZoneWatch(e.Tr.Own, p == nil || now.Sub(p.LastAt) > config.Talk.Quiet)
 	}
 	for _, p := range e.Pilots {
 		if !p.Contacted || p.Phase == model.PhLeft {
@@ -38,7 +39,7 @@ func (e *Engine) Tick() {
 // pilotTick follows one pilot in contact.
 func (e *Engine) pilotTick(p *model.Pilot, now time.Time) {
 	o := e.Track(p)
-	quiet := now.Sub(p.LastAt) > 5*time.Second // let the pilot answer
+	quiet := now.Sub(p.LastAt) > config.Talk.Quiet // let the pilot answer
 	if p.Pending == "takeoff" && quiet {
 		e.pendingTakeoff(p, o, now)
 	}
@@ -60,7 +61,7 @@ func (e *Engine) pilotTick(p *model.Pilot, now time.Time) {
 	e.LowAlert(p, o)
 	e.emergencyCode(p, o, quiet)
 	e.gearWatch(p, o)
-	if !o.Ground && o.Agl(e.F) > 300 && p.Rule != "T" && (p.Phase == model.PhEnroute || o.Pos.Sub(e.F.Center()).Len() < 20*geo.Nm) {
+	if !o.Ground && o.Agl(e.F) > 300 && p.Rule != station.Tactical && (p.Phase == model.PhEnroute || o.Pos.Sub(e.F.Center()).Len() < config.Circuit.Far) {
 		e.Conflicts(p, o)
 	}
 }
@@ -144,7 +145,7 @@ func (e *Engine) watchPhase(s *sighting) {
 func (e *Engine) lateForTower(p *model.Pilot, o *traffic.Track, quiet bool) bool {
 	radar := p.IFR.App == model.AppRadar
 	if !radar && p.Svc != "" && p.Svc != station.Tower && (p.Phase == model.PhPattern || p.Phase == model.PhCleared || p.Phase == model.PhLineup) || p.Svc == station.Ground && !o.Ground {
-		if quiet && e.Once(p, "handoff", time.Minute) {
+		if quiet && e.Once(p, "handoff", config.Talk.HandoffEvery) {
 			e.Wrong(p, station.Tower)
 		}
 		return true
@@ -160,7 +161,7 @@ func (e *Engine) watchTaxi(s *sighting) {
 		p.Phase, p.Pending = model.PhDep, ""
 		return
 	}
-	if s.onRwy && o.GS > 2 && e.Once(p, "incursion", 90*time.Second) {
+	if s.onRwy && o.GS > 2 && e.Once(p, "incursion", config.Runway.IncursionEvery) {
 		p.Phase = model.PhLineup
 		if why, _ := e.Runway.TakeoffBlock(p, p.Rwy); why != "" {
 			e.Say(p, "", "", "you have entered the runway without clearance, vacate immediately, traffic %s", why)
@@ -174,7 +175,7 @@ func (e *Engine) watchTaxi(s *sighting) {
 // watchLineup catches a takeoff without clearance.
 func (e *Engine) watchLineup(s *sighting) {
 	p := s.p
-	if s.o.GS > 45 && e.Once(p, "roll", time.Minute) {
+	if s.o.GS > 45 && e.Once(p, "roll", config.Runway.RollEvery) {
 		if why, _ := e.Runway.TakeoffBlock(p, p.Rwy); why != "" {
 			e.Say(p, "", "", "stop immediately, you are not cleared for takeoff, traffic %s", why)
 		} else {
@@ -187,16 +188,16 @@ func (e *Engine) watchLineup(s *sighting) {
 // watchDeparture sends a departing aircraft to the next unit as it moves away.
 func (e *Engine) watchDeparture(s *sighting) {
 	p := s.p
-	if p.IFR.On && p.Svc == station.Tower && s.away > 3*geo.Nm && s.quiet {
-		if e.Once(p, "handoff", time.Minute) {
+	if p.IFR.On && p.Svc == station.Tower && s.away > config.Circuit.DepartureHandoff && s.quiet {
+		if e.Once(p, "handoff", config.Talk.HandoffEvery) {
 			e.Say(p, "contact", "", "%s", e.Handoff(p, station.Approach, ""))
 		}
 		return
 	}
-	if s.away > 15*geo.Nm && s.quiet && e.leaveArea(p, s.o) {
+	if s.away > config.Circuit.Area && s.quiet && e.leaveArea(p, s.o) {
 		return
 	}
-	if (p.Reg == "" || p.Svc == "") && s.away > 10*geo.Nm && s.quiet {
+	if (p.Reg == "" || p.Svc == "") && s.away > config.Circuit.Gone && s.quiet {
 		p.Phase = model.PhLeft
 		e.Say(p, "", "", "leaving %s control zone, resume own navigation, frequency change approved, good day", e.F.Name)
 	}
@@ -223,7 +224,7 @@ func (e *Engine) leaveArea(p *model.Pilot, o *traffic.Track) bool {
 // destinationFar: IFR flight to another airfield, still far from it.
 func (e *Engine) destinationFar(p *model.Pilot, o *traffic.Track) bool {
 	d := p.IFR.Dest
-	return p.IFR.On && d != nil && d != e.F.Main() && e.Regimes.ToField(d).Sub(o.Pos).Len() > 40*geo.Nm
+	return p.IFR.On && d != nil && d != e.F.Main() && e.Regimes.ToField(d).Sub(o.Pos).Len() > config.Enroute.OtherField
 }
 
 // toEnroute: far from any airfield, the en-route unit for the flight rules takes over.
@@ -232,7 +233,7 @@ func (e *Engine) toEnroute(p *model.Pilot) {
 		p.Reg = station.CAG
 	}
 	if p.Rule == "" {
-		p.Rule = "V"
+		p.Rule = station.Visual
 	}
 	svc := station.OfRegime(p.Reg)
 	p.Phase, p.Want = model.PhEnroute, &nlu.Parsed{Intent: "regime", Score: 1, Request: true, Norm: strings.ToLower(p.Reg)}
@@ -256,11 +257,11 @@ func (e *Engine) watchInbound(s *sighting) {
 		e.Vectors.Vector(p, o, "")
 		return
 	}
-	if pt := e.F.Point(p.Via); pt != nil && (o.Pos.Sub(pt.Pos).Len() < 0.8*geo.Nm || s.away < pt.Pos.Sub(e.F.Center()).Len()-0.5*geo.Nm) {
+	if pt := e.F.Point(p.Via); pt != nil && (o.Pos.Sub(pt.Pos).Len() < config.Circuit.ViaReached || s.away < pt.Pos.Sub(e.F.Center()).Len()-config.Circuit.ViaPassed) {
 		// Point passed without a report: ATC carries on by itself.
 		if p.ViaAt.IsZero() {
 			p.ViaAt = s.now
-		} else if s.quiet && s.now.Sub(p.ViaAt) > 12*time.Second {
+		} else if s.quiet && s.now.Sub(p.ViaAt) > config.Circuit.ViaEvery {
 			e.Vectors.Inbound(p, nlu.Parsed{Point: pt.Key})
 			return
 		}
@@ -287,14 +288,14 @@ func (e *Engine) watchPattern(s *sighting) {
 func (e *Engine) unsafeFinal(s *sighting) bool {
 	p, o := s.p, s.o
 	l, d := o.Leg(e.F, p.Rwy)
-	if o.Ground || l != "final" || d >= 1.3*geo.Nm || o.Agl(e.F) >= 900 || p.Touched {
+	if o.Ground || l != "final" || d >= config.Runway.LastCall || o.Agl(e.F) >= config.Runway.LastCallUnder || p.Touched {
 		return false
 	}
-	if t := e.RunwayBusy(p); t != nil && t.GS < 40 || t != nil && d < 0.5*geo.Nm {
+	if t := e.RunwayBusy(p); t != nil && t.GS < 40 || t != nil && d < config.Runway.LastBusy {
 		e.Runway.GoAround(p, "")
 		return true
 	}
-	if n, _, gap := e.Sequence(p, p.Rwy, d); n > 1 && gap > 0 && gap < 0.5*geo.Nm {
+	if n, _, gap := e.Sequence(p, p.Rwy, d); n > 1 && gap > 0 && gap < config.Spacing.Squeezed {
 		e.Runway.GoAround(p, "too close to preceding traffic, ")
 		return true
 	}

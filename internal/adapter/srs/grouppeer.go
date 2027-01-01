@@ -21,9 +21,7 @@ import (
 const (
 	GroupTag  = "Ogma-groupe"
 	GroupName = "Ogma, sans voix"
-	GroupKeep = 9 * time.Second // a message is repeated for this long
-	GroupBeat = 2 * time.Second // position in flight
-	groupMin  = 8               // code length
+	groupMin  = 8 // code length
 )
 
 // Kinds of messages.

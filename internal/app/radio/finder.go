@@ -9,6 +9,7 @@ import (
 	"ogma/internal/adapter/srs"
 	"ogma/internal/app/core"
 	"ogma/internal/app/multi"
+	"ogma/internal/config"
 )
 
 // Finder looks for the SRS server and listens to it.
@@ -22,7 +23,7 @@ type Finder struct {
 // WatchSRSState listens to SRS only when DCS does not give the radios, to leave
 // the port to other programs the rest of the time.
 func (a *Finder) WatchSRSState() {
-	for ok := true; ok; ok = a.Life.Pause(time.Second) {
+	for ok := true; ok; ok = a.Life.Pause(config.Radio.SrsEvery) {
 		a.Mu.Lock()
 		need, port := a.wantsState(), a.SrsPort
 		a.Mu.Unlock()
@@ -31,7 +32,7 @@ func (a *Finder) WatchSRSState() {
 		}
 		c, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: port})
 		if err != nil {
-			a.Life.Pause(10 * time.Second)
+			a.Life.Pause(config.Radio.SrsBusy)
 			continue
 		}
 		a.readStates(c, port)
@@ -52,7 +53,7 @@ func (a *Finder) readStates(c *net.UDPConn, port int) {
 		if !need {
 			return
 		}
-		c.SetReadDeadline(time.Now().Add(time.Second))
+		c.SetReadDeadline(time.Now().Add(config.Radio.SrsRead))
 		n, _, err := c.ReadFromUDP(b)
 		var s srs.State
 		if err != nil || json.Unmarshal(b[:n], &s) != nil {
@@ -79,13 +80,13 @@ func (a *Finder) cockpit(s srs.State) {
 
 // NeedSRS: flying in DCS, with no radio read from the cockpit (lock held).
 func (a *Finder) NeedSRS() bool {
-	return a.Cfg.Source == "dcs" && time.Since(a.LastOwn) < 5*time.Second && time.Since(a.LuaRadios) > 3*time.Second
+	return a.Cfg.Source == "dcs" && time.Since(a.LastOwn) < config.Dcs.Live && time.Since(a.LuaRadios) > config.Radio.LuaFresh
 }
 
 // needXP: ATC is waiting for a code or an ident (lock held). The port is only
 // taken during that wait, so as not to get in the way of other panels.
 func (a *Finder) needXP() bool {
-	return a.Cfg.Source == "dcs" && time.Since(a.LastOwn) < 5*time.Second && (a.E.Regimes.WantXP() || a.Follower() && time.Since(a.Sharing.Sh.Grp.WantXP) < 4*time.Second)
+	return a.Cfg.Source == "dcs" && time.Since(a.LastOwn) < config.Dcs.Live && (a.E.Regimes.WantXP() || a.Follower() && time.Since(a.Sharing.Sh.Grp.WantXP) < config.Transponder.Fresh)
 }
 
 // JoinSRS connects to the SRS server as soon as it is known (lock held). An
@@ -116,7 +117,7 @@ func (a *Finder) FollowSRS() {
 		case <-a.Life.Done():
 			return
 		case <-a.Kick:
-		case <-time.After(2 * time.Second):
+		case <-time.After(config.Radio.SrsFollow):
 		}
 	}
 }

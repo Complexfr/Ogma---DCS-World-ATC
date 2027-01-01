@@ -2,6 +2,8 @@ package analysis
 
 import (
 	"math"
+
+	"ogma/internal/config"
 )
 
 type phaseLoad struct {
@@ -30,14 +32,14 @@ func (p *phaseLoad) estimate() {
 	sum, w := 0.0, 0.0
 	add := func(v, k float64) { sum, w = sum+v*k, w+k }
 	if p.NR > 0 {
-		add(ramp(p.React, reactGood, reactBad), 40)
+		add(ramp(p.React, config.Workload.ReactGood, config.Workload.ReactBad), 40)
 	}
-	add(ramp(float64(p.Miss)/float64(p.Said+p.Mute), 0, missBad), 30)
+	add(ramp(float64(p.Miss)/float64(p.Said+p.Mute), 0, config.Workload.MissBad), 30)
 	if len(p.gaps) > 0 {
-		add(ramp(p.Gap, gapGood, gapBad), 20)
+		add(ramp(p.Gap, config.Workload.GapGood, config.Workload.GapBad), 20)
 	}
 	if p.Sec >= 30 {
-		add(ramp(p.Rate, 0, rateBad), 10)
+		add(ramp(p.Rate, 0, config.Workload.RateBad), 10)
 	}
 	p.Load = int(math.Round(sum / w * 100))
 }

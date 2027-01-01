@@ -59,7 +59,7 @@
 19 internal/domain/atc/civil Instruments.clearance
 19 internal/domain/atc/civil Regimes.Identify
 20 internal/domain/atc/civil Regimes.RouteWatch
-20 internal/domain/atc/desk Freqs.Listeners
+19 internal/domain/atc/desk Freqs.Listeners
 18 internal/domain/atc/desk Met.LowAlert
 17 internal/domain/atc/desk Met.Transition
 19 internal/domain/atc/desk Radio.FreqAsk
@@ -87,7 +87,6 @@
 17 internal/domain/geo Airfield.Runway
 22 internal/domain/geo Airfield.route
 19 internal/domain/geo Airfield.useChart
-17 internal/domain/geo NearestMap
 21 internal/domain/geo buildNet
 17 internal/domain/geo taxiNet.paths
 24 internal/domain/nlu ParseLocal

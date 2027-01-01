@@ -147,7 +147,7 @@ func TestTheatres(t *testing.T) {
 	for _, f := range geo.Fields {
 		if f.Map == "Normandie" {
 			e := atc.New(f)
-			if geo.ZoneOf[f].Civ != "" || len(e.Listeners([]float64{125.05})) != 0 {
+			if geo.ZoneOf[f].Civil != "" || len(e.Listeners([]float64{125.05})) != 0 {
 				t.Error("en-route control in Normandy")
 			}
 			break

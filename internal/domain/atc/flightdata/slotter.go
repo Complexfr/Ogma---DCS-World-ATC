@@ -6,6 +6,7 @@ import (
 	"slices"
 	"time"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/nlu"
@@ -23,11 +24,6 @@ type Slotter struct {
 // Slots: when several players use the same airfield, ground gives each one a
 // take-off time and approach an arrival time. A slot puts the aircraft in order;
 // it delays nobody when the runway is free.
-
-const (
-	slotGap  = 2 * time.Minute // between two movements
-	slotWake = 3 * time.Minute // behind a heavy aircraft
-)
 
 // slotMates iterates over the other players in contact with this airfield.
 func (e *Slotter) slotMates(f func(x *desk.State, p *model.Pilot)) {
@@ -57,9 +53,9 @@ func (e *Slotter) takeSlot(p *model.Pilot, want time.Time, arr bool) {
 	s := model.Slot{At: want, Arr: arr, Heavy: o != nil && o.Heavy(), F: e.F}
 	gap := func(first model.Slot) time.Duration {
 		if first.Heavy {
-			return slotWake
+			return config.Slots.Wake
 		}
-		return slotGap
+		return config.Slots.Gap
 	}
 	up := func(t time.Time) time.Time { // whole minute, in mission time
 		c := e.Clock(t)
@@ -100,7 +96,7 @@ func (e *Slotter) DepSlot(p *model.Pilot, need time.Duration) string {
 	}
 	want := e.Now().Add(need)
 	if e.Slotted(p) && !p.Slot.Arr {
-		if want.Sub(p.Slot.At) < 5*time.Minute {
+		if want.Sub(p.Slot.At) < config.Slots.Keep {
 			return ""
 		}
 		p.Slot = nil
@@ -147,7 +143,7 @@ func (e *Slotter) SlotAsk(p *model.Pilot, q nlu.Parsed) {
 				at = n
 			}
 			p.Slot = nil
-			e.takeSlot(p, at.Add(5*time.Minute), false)
+			e.takeSlot(p, at.Add(config.Slots.Shift), false)
 			e.Say(p, "", "", "revised slot %s, time check %s", e.slotClock(p.Slot.At), e.slotClock(e.Now()))
 			return
 		}
@@ -159,9 +155,9 @@ func (e *Slotter) SlotAsk(p *model.Pilot, q nlu.Parsed) {
 		return
 	}
 	if !air && !p.Circuits && e.company(false) {
-		need := 8 * time.Minute
+		need := config.Slots.TaxiTime
 		if p.Phase == model.PhTaxi || p.Phase == model.PhHold {
-			need = 3 * time.Minute
+			need = config.Slots.TaxiShort
 		}
 		e.takeSlot(p, e.Now().Add(need), false)
 		e.Say(p, "", "", "slot %s, time check %s", e.slotClock(p.Slot.At), e.slotClock(e.Now()))
@@ -179,7 +175,7 @@ func (e *Slotter) SlotTick(p *model.Pilot, o *traffic.Track, quiet bool) {
 	}
 	d := o.Pos.Sub(e.F.Center()).Len()
 	eta := time.Duration(d/math.Max(o.GS, 75)+120) * time.Second
-	if eta < 4*time.Minute || eta > 30*time.Minute || !e.company(true) {
+	if eta < config.Slots.ArrivalFrom || eta > config.Slots.ArrivalTo || !e.company(true) {
 		return
 	}
 	want := e.Now().Add(eta)

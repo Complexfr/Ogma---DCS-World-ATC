@@ -6,6 +6,8 @@ import (
 	"strings"
 	"time"
 
+	"ogma/internal/config"
+	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/nlu"
@@ -22,7 +24,7 @@ func (e *Vectors) Inbound(p *model.Pilot, q nlu.Parsed) {
 		return
 	}
 	e.SetArr(p, q)
-	if p.Pad = o != nil && model.Helo(o.Type) && q.Runway == "" && !q.Circuits && !p.Overhead; p.Pad {
+	if p.Pad = o != nil && aircraft.Of(o.Type).Helicopter && q.Runway == "" && !q.Circuits && !p.Overhead; p.Pad {
 		e.padInbound(p, o)
 		return
 	}
@@ -41,7 +43,7 @@ func (e *Vectors) Inbound(p *model.Pilot, q nlu.Parsed) {
 // arrivalInfo gives the wind, the pressure and, once, the transition level.
 func (e *Vectors) arrivalInfo(p *model.Pilot, o *traffic.Track) string {
 	info := e.WindText() + e.QnhText()
-	if o != nil && o.AltFt > float64(e.Ta()) && e.TlText() != "" && e.Once(p, "tldown", 3*time.Minute) {
+	if o != nil && o.AltFt > float64(e.Ta()) && e.TlText() != "" && e.Once(p, "tldown", config.Enroute.TransitionEvery) {
 		info += e.TlText() + ", "
 	}
 	return info
@@ -70,7 +72,7 @@ func (e *Vectors) joinPattern(p *model.Pilot, q nlu.Parsed, o *traffic.Track, in
 	if o != nil {
 		dist = o.Pos.Sub(e.F.Center()).Len()
 	}
-	if dist > 15*geo.Nm {
+	if dist > config.Circuit.Area {
 		hdg := ""
 		if o != nil {
 			hdg = "proceed heading " + e.Mag(e.F.Center().Sub(o.Pos).Hdg()) + ", "
@@ -83,7 +85,7 @@ func (e *Vectors) joinPattern(p *model.Pilot, q nlu.Parsed, o *traffic.Track, in
 		return
 	}
 	zone := ""
-	if dist > 4*geo.Nm {
+	if dist > config.Circuit.JoinFrom {
 		zone = fmt.Sprintf("enter the control zone %d feet or below, ", e.F.MaxFt)
 	}
 	join, rep := e.joinLeg(p, o)
@@ -99,18 +101,18 @@ func (e *Vectors) joinLeg(p *model.Pilot, o *traffic.Track) (join, report string
 	}
 	d, c := e.F.Rel(p.Rwy, o.Pos)
 	wrong := false
-	if math.Abs(c) > 0.7*geo.Nm {
+	if math.Abs(c) > config.Circuit.Abeam {
 		wrong = float64(s)*c < 0 && !e.F.CircuitBoth(p.Rwy)
 		if !wrong {
 			s = int(math.Copysign(1, c))
 		}
 	}
 	switch {
-	case d > 2*geo.Nm && math.Abs(c) < 0.6*d:
+	case d > config.Circuit.StraightIn && math.Abs(c) < 0.6*d:
 		return "straight-in approach", "report 3 mile final"
 	case wrong:
 		return "cross overhead, join " + geo.SideWord(s) + " downwind", "report downwind"
-	case d > 1*geo.Nm:
+	case d > config.Circuit.BaseJoin:
 		return "join " + geo.SideWord(s) + " base", "report base"
 	}
 	return "join " + geo.SideWord(s) + " downwind", "report downwind"

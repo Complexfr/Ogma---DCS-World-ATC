@@ -9,6 +9,7 @@ import (
 	"math"
 	"net"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -16,6 +17,7 @@ import (
 	"github.com/kazzmir/opus-go/opus"
 
 	"ogma/internal/adapter/online"
+	"ogma/internal/config"
 	"ogma/internal/domain/geo"
 )
 
@@ -100,10 +102,16 @@ func newGuid() string {
 	return base64.RawURLEncoding.EncodeToString(b) // 22 characters, like SRS
 }
 
-func NewNet(addr string, on func(Talk)) *Net {
+// withPort adds the usual port of SRS to an address without one.
+func withPort(addr string) string {
 	if _, _, err := net.SplitHostPort(addr); err != nil {
-		addr = net.JoinHostPort(strings.Trim(addr, "[]"), "5002")
+		return net.JoinHostPort(strings.Trim(addr, "[]"), strconv.Itoa(config.Ports.Srs))
 	}
+	return addr
+}
+
+func NewNet(addr string, on func(Talk)) *Net {
+	addr = withPort(addr)
 	n := &Net{addr: addr, Clients: map[string]*Peer{}, seen: map[string]time.Time{}, rx: map[string]*rxTalk{}, Stop: make(chan struct{}), onMsg: on, Queue: map[float64]chan func(){}}
 	n.Mu.Lock() // the first connection is already running
 	n.add(0)
@@ -116,9 +124,7 @@ func NewNet(addr string, on func(Talk)) *Net {
 
 // NewGroupNet only opens the link connection: no listening, no voice.
 func NewGroupNet(addr string) *Net {
-	if _, _, err := net.SplitHostPort(addr); err != nil {
-		addr = net.JoinHostPort(strings.Trim(addr, "[]"), "5002")
-	}
+	addr = withPort(addr)
 	n := &Net{addr: addr, Clients: map[string]*Peer{}, seen: map[string]time.Time{}, Stop: make(chan struct{}), Kick: make(chan struct{}, 1)}
 	n.link = &srsConn{net: n, guid: newGuid(), name: GroupName, text: GroupTag + "|1|"}
 	go n.link.run()
@@ -167,8 +173,6 @@ func (n *Net) dial(side int) *srsConn {
 	return c
 }
 
-const maxExtra = 6
-
 // sender reserves a free connection of the right side, or opens one (nil: wait).
 func (n *Net) sender(side int) *srsConn {
 	n.Mu.Lock()
@@ -187,7 +191,7 @@ func (n *Net) sender(side int) *srsConn {
 		}
 		coming = coming || !c.ready
 	}
-	if !coming && len(n.extra) < maxExtra {
+	if !coming && len(n.extra) < config.Srs.Voices {
 		n.extra = append(n.extra, n.dial(side))
 	}
 	return nil
@@ -338,7 +342,7 @@ func (n *Net) voicePacket(b []byte) {
 
 // watch returns each message once the key is released.
 func (n *Net) watch() {
-	t := time.NewTicker(40 * time.Millisecond)
+	t := time.NewTicker(config.Srs.Frame)
 	defer t.Stop()
 	for {
 		select {
@@ -349,7 +353,7 @@ func (n *Net) watch() {
 		var l []Talk
 		n.Mu.Lock()
 		for g, r := range n.rx {
-			if time.Since(r.last) > 350*time.Millisecond {
+			if time.Since(r.last) > config.Srs.VoiceEnd {
 				l = append(l, Talk{g, r.pcm, r.on, r.at})
 				r.dec.Close()
 				delete(n.rx, g)
@@ -416,12 +420,12 @@ func (n *Net) transmit(side int, on Tuning, pcm []float32) {
 	if len(pcm) == 0 {
 		return
 	}
-	for end := time.Now().Add(20 * time.Second); n.Busy(on.Hz) && time.Now().Before(end) && !n.stopped(); {
-		time.Sleep(60 * time.Millisecond)
+	for end := time.Now().Add(config.Srs.BusyMax); n.Busy(on.Hz) && time.Now().Before(end) && !n.stopped(); {
+		time.Sleep(config.Srs.BusyPoll)
 	}
 	c := n.sender(side)
-	for end := time.Now().Add(8 * time.Second); c == nil && time.Now().Before(end) && !n.stopped(); c = n.sender(side) {
-		time.Sleep(100 * time.Millisecond)
+	for end := time.Now().Add(config.Srs.SenderWait); c == nil && time.Now().Before(end) && !n.stopped(); c = n.sender(side) {
+		time.Sleep(config.Srs.SenderPoll)
 	}
 	if c == nil {
 		return
@@ -456,8 +460,8 @@ func (n *Net) transmit(side int, on Tuning, pcm []float32) {
 		udp := c.udp
 		n.Mu.Unlock()
 		udp.Write(b)
-		next = next.Add(40 * time.Millisecond)
-		if d := time.Until(next) - 60*time.Millisecond; d > 0 { // slightly ahead
+		next = next.Add(config.Srs.Frame)
+		if d := time.Until(next) - config.Srs.Ahead; d > 0 { // slightly ahead
 			time.Sleep(d)
 		}
 	}

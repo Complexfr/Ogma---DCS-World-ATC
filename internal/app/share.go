@@ -15,6 +15,7 @@ import (
 	"ogma/internal/adapter/online"
 	"ogma/internal/adapter/store"
 	"ogma/internal/app/cockpit"
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
@@ -118,7 +119,7 @@ func validAddr(addr string) bool {
 func validRaid(r *shareRaid) bool {
 	known := slices.ContainsFunc(geo.Fields, func(f *geo.Airfield) bool { return f.Map == r.Map })
 	d := time.Until(r.TOT)
-	return known && cockpit.OnGlobe(r.Lat, r.Lon) && d >= 3*time.Minute && d <= 6*time.Hour
+	return known && cockpit.OnGlobe(r.Lat, r.Lon) && d >= config.Strike.ShortestFlight && d <= config.Strike.LongestFlight
 }
 
 // shareApply applies the selected parts of a received file. Replaced files are

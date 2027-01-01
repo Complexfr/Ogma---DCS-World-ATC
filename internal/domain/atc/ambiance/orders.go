@@ -5,9 +5,10 @@ import (
 	"slices"
 	"time"
 
+	"ogma/internal/config"
+	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
-	"ogma/internal/domain/geo"
 	"ogma/internal/domain/phrase"
 	"ogma/internal/domain/station"
 	"ogma/internal/domain/traffic"
@@ -45,7 +46,7 @@ func (e *Orders) IaTraffic() {
 // arriving says whether the player comes to land and is close.
 func (e *Orders) arriving(p *model.Pilot, o *traffic.Track) bool {
 	urgent := p.Phase == model.PhInbound || p.Phase == model.PhPattern || p.Phase == model.PhCleared || p.IFR.App != ""
-	return urgent && !o.Ground && o.Pos.Sub(e.F.Center()).Len() < 12*geo.Nm
+	return urgent && !o.Ground && o.Pos.Sub(e.F.Center()).Len() < config.Ambiance.PlayerArriving
 }
 
 // releaseOne lets one aircraft on hold resume its approach, once the player has left the runway.
@@ -66,11 +67,11 @@ func (e *Orders) releaseOne(p *model.Pilot, o *traffic.Track) {
 func (e *Orders) holdOne(p *model.Pilot, o *traffic.Track, wait bool) {
 	now := e.Now()
 	for id, h := range e.IaHolds {
-		if now.Sub(h.At) > 5*time.Minute { // the mission already released it
+		if now.Sub(h.At) > config.Ambiance.HoldLife { // the mission already released it
 			delete(e.IaHolds, id)
 		}
 	}
-	if wait && now.Sub(p.LastAt) < 5*time.Second || len(e.IaHolds) >= 3 || now.Sub(e.iaAt) < 8*time.Second {
+	if wait && now.Sub(p.LastAt) < config.Talk.Quiet || len(e.IaHolds) >= 3 || now.Sub(e.iaAt) < config.Ambiance.OrderEvery {
 		return
 	}
 	for _, t := range e.Others(p) {
@@ -87,7 +88,7 @@ func (e *Orders) holdOne(p *model.Pilot, o *traffic.Track, wait bool) {
 
 // canHold says whether an aircraft takes orders and can orbit where it is.
 func (e *Orders) canHold(t *traffic.Track) bool {
-	if _, ok := e.IaHolds[t.ID]; ok || t.Ground || t.Pilot == "" || model.Helo(t.Type) || t.GS < 80 || t.Agl(e.F) < 700 {
+	if _, ok := e.IaHolds[t.ID]; ok || t.Ground || t.Pilot == "" || aircraft.Of(t.Type).Helicopter || t.GS < 80 || t.Agl(e.F) < 700 {
 		return false
 	}
 	return e.SideOf(t) != "hostile" && !e.heldBy(t) && (e.Human == nil || !e.Human(t))
@@ -97,7 +98,7 @@ func (e *Orders) canHold(t *traffic.Track) bool {
 // as the player.
 func (e *Orders) inTheWay(p *model.Pilot, o, t *traffic.Track, wait bool) bool {
 	leg, d := t.Leg(e.F, p.Rwy)
-	if leg == "" || d < 3*geo.Nm {
+	if leg == "" || d < config.Ambiance.HoldBefore {
 		return false
 	}
 	if wait {

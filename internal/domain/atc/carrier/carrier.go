@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"time"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
@@ -123,7 +124,7 @@ func (e *Carrier) recover(p *model.Pilot, ship *traffic.Track, dist float64) {
 	}
 	brc := ShipHdg(ship)
 	mother := fmt.Sprintf("mother bears %s, %s", e.Mag(ship.Pos.Sub(o.Pos).Hdg()), phrase.Miles(dist))
-	n := min(e.boatTraffic(ship, 45*geo.Nm), 6)
+	n := min(e.boatTraffic(ship, config.Carrier.ControlArea), 6)
 	if b.Case == 1 {
 		b.Phase, b.Angels = CvHold, 2+min(n, 4)
 		e.Say(p, "", "", "case one recovery, %s, expected BRC %s, %shold overhead angels %d, report see you at 10", mother, e.Mag(brc), e.QnhText(), b.Angels)
@@ -136,14 +137,14 @@ func (e *Carrier) recover(p *model.Pilot, ship *traffic.Track, dist float64) {
 	eta := time.Duration(pt.Sub(o.Pos).Len()/(280*geo.Kt)) * time.Second
 	now := e.Now()
 	c := e.Clock(now)
-	b.Push = now.Add(eta + 3*time.Minute + time.Duration(n)*time.Minute)
+	b.Push = now.Add(eta + config.Carrier.PushMargin + time.Duration(n)*time.Minute)
 	b.Push = b.Push.Add(time.Duration(60-e.Clock(b.Push).Second()) * time.Second)
 	e.Say(p, "", "", "case %s recovery, CV-1 approach, final bearing %s, %smarshal on the %s radial, %d miles, angels %d, expected approach time %02d, time now %02d, report established", map[int]string{2: "two", 3: "three"}[b.Case], e.Mag(fb), e.QnhText(), e.Mag(fb+180), dme, b.Angels, e.Clock(b.Push).Minute(), c.Minute())
 }
 
 // onCourse gives the heading that joins the final bearing.
 func onCourse(fb, d, c float64) float64 {
-	return geo.Norm360(fb - geo.Clamp(math.Atan2(c, math.Max(d, geo.Nm))/geo.Rad*3, -35, 35))
+	return geo.Norm360(fb - geo.Clamp(math.Atan2(c, math.Max(d, config.Carrier.NearestAim))/geo.Rad*3, -35, 35))
 }
 
 func lineup(d, c float64) string {
@@ -163,7 +164,7 @@ func lineup(d, c float64) string {
 
 // deckGlide compares the altitude with a 3.5 degree glide path, deck at 20 metres.
 func deckGlide(o *traffic.Track, d float64) string {
-	want := (math.Tan(3.5*geo.Rad)*d + 20) / geo.Ft
+	want := (math.Tan(config.Carrier.Glide*geo.Rad)*d + 20) / geo.Ft
 	switch x, tol := o.AltFt-want, 40+d/geo.Nm*50; {
 	case x > 2*tol:
 		return "well above glide path"

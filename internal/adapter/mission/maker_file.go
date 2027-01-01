@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"ogma/internal/domain/traffic"
+	"ogma/internal/domain/aircraft"
 )
 
 func Make(q Ask, tr func(string) string) (file []byte, brief string, notes []string, err error) {
@@ -100,7 +100,7 @@ func (k *mizMaker) sayStart() {
 	if q.Host {
 		k.say("Joueurs", strconv.Itoa(q.Seats))
 	} else {
-		k.say("Avion", fmt.Sprintf("%s, %s %d-1", traffic.PlaneName(q.Plane), mizCalls[q.Call-1], q.CallN))
+		k.say("Avion", fmt.Sprintf("%s, %s %d-1", aircraft.Of(q.Plane).Name, mizCalls[q.Call-1], q.CallN))
 	}
 	k.say("Aérodrome de départ", q.From)
 	k.say("Aérodrome d'arrivée", q.To)

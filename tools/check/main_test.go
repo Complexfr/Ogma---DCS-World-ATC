@@ -39,6 +39,7 @@ func TestMisplaced(t *testing.T) {
 		{"ogma/internal/domain", "os", false}, {adapter, "ogma/internal/app/shell", false}, {"ogma/internal/adapter", "ogma/internal/app", false},
 		{"ogma/internal/app", adapter, true}, {"ogma/internal/app", "ogma/internal/testkit/simkit", false},
 		{"ogma/internal/testkit/simkit", "ogma/internal/testkit", true}, {"ogma/assets", domain, false},
+		{domain, "ogma/internal/config", true}, {"ogma/internal/app", "ogma/internal/config", true}, {"ogma/internal/config", "ogma/assets", true}, {"ogma/internal/config", domain, false},
 	} {
 		if why := misplaced(c.from, c.to); (why == "") != c.ok {
 			t.Errorf("%s imports %s: %q", c.from, c.to, why)

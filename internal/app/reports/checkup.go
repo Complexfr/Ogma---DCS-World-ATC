@@ -6,6 +6,7 @@ import (
 
 	"ogma/internal/adapter/desktop"
 	"ogma/internal/app/core"
+	"ogma/internal/config"
 )
 
 // checkup is a diagnosis being made.
@@ -137,7 +138,7 @@ func (c *checkup) sound() {
 		c.add("son", "Son de l'ATC", diagBad, "Windows refuse la sortie audio.", "Choisis une autre sortie audio.", "mic")
 	case !c.srs && a.Cfg.Volume < 0.05:
 		c.add("son", "Son de l'ATC", diagBad, "Le volume de l'ATC est à zéro.", "Monte le volume.", "mic")
-	case c.now.Sub(a.Missed) < time.Minute && a.Missed.After(c.t.Press):
+	case c.now.Sub(a.Missed) < config.Reports.MissedFresh && a.Missed.After(c.t.Press):
 		c.add("son", "Son de l'ATC", diagWarn, "L'ATC a répondu, mais tu ne pouvais pas l'entendre.", "Reviens sur sa fréquence, ou rapproche-toi : tu es peut-être hors de portée.", "freq")
 	default:
 		c.add("son", "Son de l'ATC", diagOK, "Prêt.", "", "")

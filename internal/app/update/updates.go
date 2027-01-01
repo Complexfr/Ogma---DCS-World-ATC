@@ -4,11 +4,11 @@ package update
 import (
 	"errors"
 	"log"
-	"time"
 
 	"ogma/internal/adapter/desktop"
 	"ogma/internal/adapter/online"
 	"ogma/internal/app/core"
+	"ogma/internal/config"
 )
 
 // Updates looks for new versions and installs them.
@@ -30,13 +30,13 @@ func (a *Updates) WatchOnline() {
 		if on {
 			if err := a.LookOnline(); err != nil {
 				log.Print("update check: ", err)
-				if !a.Life.Pause(time.Hour) { // offline at startup: retry sooner
+				if !a.Life.Pause(config.Update.Retry) { // offline at startup: retry sooner
 					return
 				}
 				continue
 			}
 		}
-		if !a.Life.Pause(24 * time.Hour) {
+		if !a.Life.Pause(config.Update.Every) {
 			return
 		}
 	}

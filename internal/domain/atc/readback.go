@@ -5,9 +5,9 @@ import (
 	"strings"
 	"time"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
-	"ogma/internal/domain/geo"
 	"ogma/internal/domain/nlu"
 	"ogma/internal/domain/phrase"
 	"ogma/internal/domain/traffic"
@@ -18,7 +18,7 @@ var reportable = map[string]bool{"ready": true, "vacated": true, "airborne": tru
 
 // readback checks the readback. True if the message is fully handled.
 func (e *Engine) readback(p *model.Pilot, q *nlu.Parsed) bool {
-	fresh := e.Now().Sub(p.LastAt) < 40*time.Second && p.LastKind != ""
+	fresh := e.Now().Sub(p.LastAt) < config.Talk.Answer && p.LastKind != ""
 	if fresh && !q.Request && e.Ground.AlsoRunway(p.Last, q.Runway, p.LastRwy) {
 		q.Runway = p.LastRwy // they read back the runway to hold short of
 	}
@@ -99,7 +99,7 @@ func (e *Engine) readsBack(p *model.Pilot, q *nlu.Parsed) bool {
 	if q.Runway != "" && q.Runway == p.LastRwy && reOnlyRwy.MatchString(q.Norm) {
 		return true // runway alone, correctly read back
 	}
-	r.echo = r.age < 40*time.Second && !q.Request
+	r.echo = r.age < config.Talk.Answer && !q.Request
 	if e.atVia(r) && !desk.ReWill.MatchString(q.Norm) {
 		return false // real report, even right after the instruction
 	}
@@ -117,11 +117,11 @@ func readsDetails(p *model.Pilot, q *nlu.Parsed) bool {
 
 // atVia: the pilot names the assigned entry point, and they are close to it.
 func (e *Engine) atVia(r *reading) bool {
-	return r.q.Point != "" && r.q.Point == r.p.Via && r.o != nil && r.o.Pos.Sub(e.F.Point(r.p.Via).Pos).Len() < 3.5*geo.Nm
+	return r.q.Point != "" && r.q.Point == r.p.Via && r.o != nil && r.o.Pos.Sub(e.F.Point(r.p.Via).Pos).Len() < config.Circuit.Reached
 }
 
 func (e *Engine) readsTaxi(r *reading) bool {
-	atHold := r.o != nil && r.o.Pos.Sub(e.HoldPos(r.p, r.p.Rwy)).Len() < 120
+	atHold := r.o != nil && r.o.Pos.Sub(e.HoldPos(r.p, r.p.Rwy)).Len() < config.Taxi.AtHold
 	switch r.q.Intent {
 	case "taxi", "taxiback", "altimeter", "crossrwy":
 		return r.echo
@@ -136,7 +136,7 @@ func (e *Engine) readsTaxi(r *reading) bool {
 func (e *Engine) readsJoin(r *reading) bool {
 	switch r.q.Intent {
 	case "inbound", "landing", "overhead", "position":
-		return r.echo && r.age < 25*time.Second
+		return r.echo && r.age < config.Talk.EchoSure
 	case "downwind", "base", "final":
 		return r.echo && (r.o != nil && r.leg != r.q.Intent || desk.ReWill.MatchString(r.q.Norm))
 	case "initial":

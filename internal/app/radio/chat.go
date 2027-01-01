@@ -8,6 +8,7 @@ import (
 	"ogma/internal/adapter/desktop"
 	"ogma/internal/app/core"
 	"ogma/internal/app/multi"
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/ambiance"
 	"ogma/internal/domain/atc/model"
 )
@@ -22,7 +23,7 @@ type Chat struct {
 // player, or their own transmission, cuts them off. In Shared mode, see airTalk.
 func (a *Chat) Ambiance() {
 	var wait []*model.Talk
-	for range a.Life.Every(time.Second) {
+	for range a.Life.Every(config.Chat.Every) {
 		var l []model.Line
 		var busy func() bool
 		a.Under(func() { wait, l, busy = a.nextTalk(wait) })
@@ -43,7 +44,7 @@ func (a *Chat) nextTalk(wait []*model.Talk) (left []*model.Talk, l []model.Line,
 	busy = func() bool {
 		return a.AirBusy() || a.Epoch != epoch || a.E != e
 	}
-	quiet := time.Since(a.Own().LastAt) > 6*time.Second && time.Since(a.Own().TalkAt) > 6*time.Second
+	quiet := time.Since(a.Own().LastAt) > config.Chat.Quiet && time.Since(a.Own().TalkAt) > config.Chat.Quiet
 	if a.Syn == nil || busy() || !quiet {
 		return wait, nil, nil
 	}
@@ -85,7 +86,7 @@ func (a *Chat) playTalk(l []model.Line, busy func() bool) {
 			cut = busy()
 			return cut
 		})
-		if cut || !a.Life.Pause(500*time.Millisecond) {
+		if cut || !a.Life.Pause(config.Chat.Pause) {
 			return
 		}
 	}

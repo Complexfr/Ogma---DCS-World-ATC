@@ -10,6 +10,7 @@ import (
 	"ogma/internal/app/core"
 	"ogma/internal/app/logs"
 	"ogma/internal/app/multi"
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/station"
@@ -45,14 +46,14 @@ func (a *Radio) Emit(p *model.Pilot, text string) {
 		return
 	}
 	if !a.Reaches(p) {
-		if now := time.Now(); now.Sub(a.Missed) > 20*time.Second {
+		if now := time.Now(); now.Sub(a.Missed) > config.Talk.MissedEvery {
 			a.Missed = now
 			a.Add("info", fmt.Sprintf("%s%s émet sur %s, tu n'es pas sur cette fréquence.", a.E.Station(p, p.Svc), "", desk.SvcFreq(a.E.State, p)), "")
 		}
 		return
 	}
 	a.Add("atc", text, "")
-	if a.ChatID != "" && time.Since(a.ChatAt) < 30*time.Second {
+	if a.ChatID != "" && time.Since(a.ChatAt) < config.Chat.Fresh {
 		dcs.ChatBack(a.ChatID, text)
 	}
 	svc := p.Svc
@@ -76,7 +77,7 @@ func (a *Radio) Transmit(text string, tuned []float64, on bool) {
 	if a.Follower() {
 		if why := a.Sharing.Sh.ToLead(text, tuned, on); why != "" {
 			a.Log[len(a.Log)-1].Lost = why
-			a.Subtitle("", "Non reçu : "+why, 'r', 6*time.Second)
+			a.Subtitle("", "Non reçu : "+why, 'r', config.Subtitles.Short)
 		}
 		return
 	}
@@ -98,7 +99,7 @@ func (a *Radio) Transmit(text string, tuned []float64, on bool) {
 		if svc := a.E.Addressed(text); svc != "" {
 			if why := a.E.HearSide(svc, text); why != "" {
 				a.Log[len(a.Log)-1].Lost = why
-				a.Subtitle("", "Non reçu : "+why, 'r', 6*time.Second)
+				a.Subtitle("", "Non reçu : "+why, 'r', config.Subtitles.Short)
 			}
 			return
 		}
@@ -116,7 +117,7 @@ func (a *Radio) Transmit(text string, tuned []float64, on bool) {
 	if why != "" { // radio silence, as in real life: only the window says so
 		a.Log[len(a.Log)-1].Lost = why
 		a.HeardNote, a.HeardAt = why, time.Now()
-		a.Subtitle("", "Non reçu : "+why, 'r', 6*time.Second)
+		a.Subtitle("", "Non reçu : "+why, 'r', config.Subtitles.Short)
 		log.Print("not received: ", why)
 	}
 }

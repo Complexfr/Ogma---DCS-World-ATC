@@ -8,6 +8,7 @@ import (
 
 	"ogma/internal/app/core"
 	"ogma/internal/app/logs"
+	"ogma/internal/config"
 	"ogma/internal/domain/analysis"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/phrase"
@@ -36,7 +37,7 @@ func (a *Coach) CoachTick(o *traffic.Track, now time.Time) {
 			}
 		}
 		c.Stop = time.Time{}
-		if now.Sub(c.Air) > 2*time.Minute {
+		if now.Sub(c.Air) > config.Crew.DebriefAir {
 			c.Flew = true
 		}
 		a.watchApproach(o)
@@ -51,7 +52,7 @@ func (a *Coach) CoachTick(o *traffic.Track, now time.Time) {
 		c.Stop = now
 		return
 	}
-	if now.Sub(c.Stop) < 20*time.Second || a.Talking || len(a.Speech) > 0 {
+	if now.Sub(c.Stop) < config.Crew.DebriefStop || a.Talking || len(a.Speech) > 0 {
 		return
 	}
 	c.Flew = false
@@ -82,17 +83,17 @@ func (a *Coach) watchApproach(o *traffic.Track) {
 	c, e := &a.Reviews.Coach, a.E
 	for _, r := range []string{e.F.RwyA, e.F.RwyB} {
 		l, d := o.Leg(e.F, r)
-		if l != "final" || d > 3*geo.Nm || math.Abs(geo.AngDiff(o.Trk, e.F.RwyHdg(r))) > 20 {
+		if l != "final" || d > config.Crew.FinalFrom || math.Abs(geo.AngDiff(o.Trk, e.F.RwyHdg(r))) > 20 {
 			continue
 		}
 		p := &c.App
-		if p.N == 0 || d > 2.8*geo.Nm {
+		if p.N == 0 || d > config.Crew.FinalFull {
 			*p = analysis.Approach{Lo: o.GS, Hi: o.GS}
 		}
 		p.N++
 		p.Lo, p.Hi = math.Min(p.Lo, o.GS), math.Max(p.Hi, o.GS)
 		p.Drop = math.Min(p.Drop, o.VS)
-		if _, x := e.F.Rel(r, o.Pos); d < 2*geo.Nm {
+		if _, x := e.F.Rel(r, o.Pos); d < config.Crew.AxisFrom {
 			p.Off = math.Max(p.Off, math.Abs(x))
 		}
 	}

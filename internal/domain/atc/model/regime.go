@@ -31,11 +31,11 @@ func RegimeOf(n string) (reg, rule string) {
 	}
 	switch {
 	case reTac.MatchString(n) && reg != station.CAG:
-		reg, rule = station.CAM, "T"
+		reg, rule = station.CAM, station.Tactical
 	case reInst.MatchString(n):
-		rule = "I"
+		rule = station.Instrument
 	case reVis.MatchString(n):
-		rule = "V"
+		rule = station.Visual
 	}
 	return
 }

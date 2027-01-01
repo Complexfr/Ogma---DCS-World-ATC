@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/atc"
 	"ogma/internal/domain/geo"
 )
@@ -55,7 +56,7 @@ func TestBoards(t *testing.T) {
 		}
 	}
 	for i, f := range geo.Fields { // every name gives a recognised file
-		if !ogmaBoard.MatchString(boardName(i%BoardMax, f)) {
+		if !ogmaBoard.MatchString(boardName(i%config.Panel.BoardPages, f)) {
 			t.Error(boardName(i, f))
 		}
 	}

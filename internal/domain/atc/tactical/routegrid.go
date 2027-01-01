@@ -5,6 +5,7 @@ import (
 	"math"
 	"slices"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/geo"
 )
 
@@ -23,13 +24,13 @@ type routeGrid struct {
 }
 
 func newRouteGrid(from, to geo.Vec, l []Sam) *routeGrid {
-	pad := 40 * geo.Nm
+	pad := config.Raid.RouteMargin
 	for _, s := range l {
-		pad = math.Max(pad, math.Min(s.Reach*1.3, 160*geo.Nm))
+		pad = math.Max(pad, math.Min(s.Reach*1.3, config.Raid.RouteMarginMax))
 	}
 	lo := geo.Vec{X: math.Min(from.X, to.X) - pad, Y: math.Min(from.Y, to.Y) - pad}
 	hi := geo.Vec{X: math.Max(from.X, to.X) + pad, Y: math.Max(from.Y, to.Y) + pad}
-	step := math.Max(2*geo.Nm, math.Max(hi.X-lo.X, hi.Y-lo.Y)/110)
+	step := math.Max(config.Raid.RouteCell, math.Max(hi.X-lo.X, hi.Y-lo.Y)/110)
 	g := &routeGrid{lo: lo, step: step, w: int((hi.X-lo.X)/step) + 1, h: int((hi.Y-lo.Y)/step) + 1}
 	g.price = make([]float64, g.w*g.h)
 	for i := range g.price {

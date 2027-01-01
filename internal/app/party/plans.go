@@ -19,9 +19,10 @@ import (
 	"ogma/internal/adapter/srs"
 	"ogma/internal/adapter/store"
 	"ogma/internal/app/core"
+	"ogma/internal/config"
+	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
-	"ogma/internal/domain/traffic"
 )
 
 // Plans files the flight plans and sends them to the friends.
@@ -39,7 +40,6 @@ const (
 	PlanTag  = "Ogma, plan de vol"
 	maxPlans = 60
 	PlanSize = 6000 // maximum plan code length
-	planLife = 18 * time.Hour
 )
 
 var rePlanCode = regexp.MustCompile(model.PlanCode + `([A-Za-z0-9_-]+)`)
@@ -98,7 +98,7 @@ func (a *Plans) LoadPlans() {
 		return
 	}
 	ok := func(f *model.Filed) bool {
-		if f == nil || time.Since(f.At) > planLife {
+		if f == nil || time.Since(f.At) > config.Party.PlanLife {
 			return false
 		}
 		n, err := f.Plan.Normal()
@@ -284,7 +284,7 @@ func (a *Plans) PlanPage(app bool) []byte {
 			d.Seed.Pilot = a.Player
 		}
 		if a.Plane != "" {
-			d.Seed.Plane = traffic.PlaneName(a.Plane)
+			d.Seed.Plane = aircraft.Of(a.Plane).Name
 		}
 		if n := a.E.Plans.Plan; n.File == nil && n.Dest != nil {
 			d.Seed.Dest, d.Seed.Level, d.Seed.Rules = n.Dest.Name, n.Level, "IFR"

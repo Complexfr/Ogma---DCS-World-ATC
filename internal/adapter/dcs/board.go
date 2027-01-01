@@ -48,7 +48,7 @@ func boardRows(e *atc.Engine) []boardRow {
 	}
 	l = append(l, boardRow{'r', "ATIS", fr(f.AtisFreqs())}, boardRow{'r', "Ground", fr(f.Freqs(station.Ground))}, boardRow{'r', "Tower", fr(f.Freqs(station.Tower))}, boardRow{'r', "Approach", fr(f.Freqs(station.Approach))})
 	if z := geo.ZoneOf[f]; z != nil && !z.Old {
-		l = append(l, boardRow{'r', z.Civ, fr(z.FreqC)}, boardRow{'r', z.Mil, fr(z.FreqM)})
+		l = append(l, boardRow{'r', z.Civil, fr(z.FreqC)}, boardRow{'r', z.Military, fr(z.FreqM)})
 	}
 	if s := geo.SideFreqs[f.Map]; s != nil {
 		for _, svc := range append(slices.Clip(station.Sides), station.Guard) {
@@ -122,9 +122,6 @@ func fieldBoard(e *atc.Engine) ([]byte, error) {
 	err := png.Encode(&b, img)
 	return b.Bytes(), err
 }
-
-// BoardMax limits the number of pages written at once.
-const BoardMax = 40
 
 // ogmaBoard recognises the airfield pages written by Ogma: "Ogma.png" before
 // 0.36.0, then "Ogma-01-batumi.png". Nothing else in this folder is ours.

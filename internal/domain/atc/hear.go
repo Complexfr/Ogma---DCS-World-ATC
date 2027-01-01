@@ -3,8 +3,8 @@ package atc
 import (
 	"slices"
 	"strings"
-	"time"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/french"
@@ -90,7 +90,7 @@ func (e *Engine) Hear(p *model.Pilot, text string) nlu.Parsed {
 		}
 	}
 	e.Grade(p, g)
-	if e.Persona(p).Strict && slices.Contains(g.Keys, "mots") && e.Once(p, "strict", 4*time.Minute) {
+	if e.Persona(p).Strict && slices.Contains(g.Keys, "mots") && e.Once(p, "strict", config.Talk.StrictEvery) {
 		p.Pre = "use standard phraseology, "
 	}
 	return e.hear(p, text)
@@ -115,7 +115,7 @@ func (e *Engine) route(p *model.Pilot, q nlu.Parsed) {
 func (e *Engine) checkin(p *model.Pilot, q nlu.Parsed) nlu.Parsed {
 	w := p.Want
 	p.Want = nil
-	bare := q.Score < 0.55 && len(strings.Fields(q.Norm)) < 4 || q.Intent == "hello" || q.Intent == "ack" ||
+	bare := q.Score < config.Hearing.Heard && len(strings.Fields(q.Norm)) < 4 || q.Intent == "hello" || q.Intent == "ack" ||
 		q.Intent == "leave" && !strings.Contains(q.Norm, "leav") && !strings.Contains(q.Norm, "change")
 	if !bare && !(w != nil && w.Intent == "vectors" && (q.Intent == "inbound" || q.Intent == "landing")) {
 		return q

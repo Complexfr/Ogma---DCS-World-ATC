@@ -3,8 +3,8 @@ package carrier
 import (
 	"fmt"
 	"math"
-	"time"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/phrase"
@@ -45,7 +45,7 @@ func (r *recovery) guide(quiet bool) {
 	d, c := r.astern()
 	switch r.b.Phase {
 	case CvHold:
-		if quiet && r.p.Svc == station.Marshal && r.dist < 9*geo.Nm && r.Once(r.p, "see10", 3*time.Minute) {
+		if quiet && r.p.Svc == station.Marshal && r.dist < config.Carrier.SeeMe && r.Once(r.p, "see10", config.Carrier.SeeMeEvery) {
 			r.Say(r.p, "", "", "10 miles, %s", r.BoatOn(r.p, station.Boat))
 		}
 	case CvCharlie:
@@ -67,22 +67,22 @@ func (r *recovery) guide(quiet bool) {
 
 // askBall asks for the ball on a short visual final.
 func (r *recovery) askBall(d, c float64) {
-	if r.inGroove(d, c) && d < 0.9*geo.Nm && d > 0.25*geo.Nm && r.Once(r.p, "ball", 40*time.Second) {
+	if r.inGroove(d, c) && d < config.Carrier.BallFrom && d > config.Carrier.BallTo && r.Once(r.p, "ball", config.Carrier.BallEvery) {
 		r.Say(r.p, "", "", "Paddles, call the ball")
 	}
 }
 
 // inGroove says whether the aircraft is on the final bearing and flies along it.
 func (r *recovery) inGroove(d, c float64) bool {
-	return d > 0 && math.Abs(c) < 0.15*geo.Nm+0.1*d && math.Abs(geo.AngDiff(r.o.Trk, r.fb)) < 25
+	return d > 0 && math.Abs(c) < config.Carrier.GrooveWidth+0.1*d && math.Abs(geo.AngDiff(r.o.Trk, r.fb)) < 25
 }
 
 // backToApproach guides a Case III bolter: downwind, then a new approach.
 func (r *recovery) backToApproach(d, c float64) {
 	switch {
-	case d < -2*geo.Nm && r.Once(r.p, "crosswind", 6*time.Minute):
+	case d < config.Carrier.BolterTurn && r.Once(r.p, "crosswind", config.Carrier.BolterEvery):
 		r.Say(r.p, "", "", "turn left heading %s, 1200 feet", r.Mag(r.fb+180))
-	case d > 6*geo.Nm && r.Once(r.p, "retour", 2*time.Minute):
+	case d > config.Carrier.BolterBack && r.Once(r.p, "retour", config.Carrier.BolterBackEvery):
 		r.b.Phase, r.b.Said = CvApproach, 99
 		r.Say(r.p, "", "", "turn left heading %s", r.Mag(onCourse(r.fb, d, c)))
 	}
@@ -90,7 +90,7 @@ func (r *recovery) backToApproach(d, c float64) {
 
 // toVisual sends a Case II approach to the visual pattern at ten miles.
 func (r *recovery) toVisual(quiet bool) {
-	if quiet && r.dist < 10*geo.Nm && r.Once(r.p, "see10", 3*time.Minute) {
+	if quiet && r.dist < config.Carrier.VisualAt && r.Once(r.p, "see10", config.Carrier.SeeMeEvery) {
 		r.b.Phase = CvCharlie
 		r.Say(r.p, "", "", "10 miles, level 800 feet, %s when you have the ship in sight", r.BoatOn(r.p, station.Boat))
 	}
@@ -98,10 +98,10 @@ func (r *recovery) toVisual(quiet bool) {
 
 // talkdown guides a Case III approach mile by mile, down to three quarters of a mile.
 func (r *recovery) talkdown(d, c float64) {
-	if d <= 0 || d > 14*geo.Nm {
+	if d <= 0 || d > config.Carrier.TalkdownFrom {
 		return
 	}
-	if d < 0.9*geo.Nm {
+	if d < config.Carrier.BallFrom {
 		if r.inGroove(d, c) && r.b.Said > 0 {
 			r.b.Said = 0
 			r.Say(r.p, "", "", "three quarter mile, %s, call the ball", lineup(d, c))
@@ -109,7 +109,7 @@ func (r *recovery) talkdown(d, c float64) {
 		return
 	}
 	n := int(math.Ceil(d/geo.Nm - 0.05))
-	if n >= r.b.Said || n > 10 || r.Now().Sub(r.p.LastAt) < 6*time.Second || n == 9 || n == 7 {
+	if n >= r.b.Said || n > 10 || r.Now().Sub(r.p.LastAt) < config.Carrier.TalkdownQuiet || n == 9 || n == 7 {
 		return
 	}
 	r.b.Said = n

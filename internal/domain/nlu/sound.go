@@ -318,8 +318,6 @@ func sayingLimit(n int) float64 {
 	return 0.34
 }
 
-const SureScore = 0.72
-
 var nameCache sync.Map
 
 // namesFor returns the pilot's callsign and the names of the airfield and its points.
@@ -354,8 +352,8 @@ func namesFor(callsign string, f *geo.Airfield) []saying {
 		for _, x := range []string{"", " tower", " ground", " approach"} {
 			add(n + x)
 		}
-		add(strings.ToLower(geo.ZoneOf[f].Civ))
-		add(strings.ToLower(geo.ZoneOf[f].Mil))
+		add(strings.ToLower(geo.ZoneOf[f].Civil))
+		add(strings.ToLower(geo.ZoneOf[f].Military))
 		for _, x := range f.Points {
 			add("point " + strings.ToLower(x.Name))
 		}

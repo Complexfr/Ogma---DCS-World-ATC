@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"ogma/internal/adapter/srs"
+	"ogma/internal/config"
 	"ogma/internal/domain/atc"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
@@ -138,7 +139,7 @@ func (s *Shared) joinSeats(peers []srs.Peer, now time.Time) {
 		if x == nil {
 			continue
 		}
-		x.Talked = later(x.Talked, now.Add(-10*time.Minute))
+		x.Talked = later(x.Talked, now.Add(config.Multi.NoTalk))
 		if k == b {
 			x.Peer, x.Unit = p, planeOf(p)
 			continue

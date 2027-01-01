@@ -8,6 +8,7 @@ import (
 
 	"ogma/internal/adapter/online"
 	"ogma/internal/adapter/srs"
+	"ogma/internal/config"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/station"
 	"ogma/internal/domain/traffic"
@@ -87,7 +88,7 @@ func (s *Shared) linkTell(now time.Time) {
 	a := s.A
 	var own *traffic.Obs
 	typ, id := "", ""
-	if o := a.E.Tr.Own; o != nil && a.Cfg.Source == "dcs" && now.Sub(o.Seen) < 5*time.Second {
+	if o := a.E.Tr.Own; o != nil && a.Cfg.Source == "dcs" && now.Sub(o.Seen) < config.Dcs.Live {
 		lat, lon := a.E.F.Geo(o.Pos)
 		own, typ, id = &traffic.Obs{Lat: lat, Lon: lon, AltM: o.AltFt * geo.Ft}, o.Type, a.OwnID
 	}
@@ -111,7 +112,7 @@ func (s *Shared) linkPlanes(l []srs.Mate, now time.Time) {
 		key := "x" + m.ID
 		known := false
 		for k, w := range s.world {
-			known = known || !w.link && now.Sub(w.at) < 4*time.Second && (k == key || m.Pilot != "" && traffic.PilotKey(w.o.Pilot) == traffic.PilotKey(m.Pilot))
+			known = known || !w.link && now.Sub(w.at) < config.Multi.SamePilot && (k == key || m.Pilot != "" && traffic.PilotKey(w.o.Pilot) == traffic.PilotKey(m.Pilot))
 		}
 		if !known {
 			a.Put(traffic.Obs{ID: key, Pilot: m.Pilot, Type: m.Typ, Side: m.Side, Lat: lat, Lon: lon, AltM: m.Pos["alt"], AGLm: m.Agl}, m.Seen, false)

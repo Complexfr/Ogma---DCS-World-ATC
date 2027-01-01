@@ -1,13 +1,13 @@
 package multi
 
 import (
-	"math"
 	"slices"
 	"strings"
 	"time"
 
 	"ogma/internal/adapter/srs"
 	"ogma/internal/app/core"
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/french"
 	"ogma/internal/domain/geo"
@@ -82,7 +82,7 @@ func (s *Shared) GroupHear(from string, p *srs.GroupPeer, m srs.GroupMsg) {
 			}
 		}
 		a.HeardNote, a.HeardAt = m.Text, time.Now()
-		a.Subtitle("", "Non reçu : "+m.Text, 'r', 6*time.Second)
+		a.Subtitle("", "Non reçu : "+m.Text, 'r', config.Subtitles.Short)
 	}
 }
 
@@ -90,11 +90,9 @@ func (s *Shared) GroupHear(from string, p *srs.GroupPeer, m srs.GroupMsg) {
 func (s *Shared) groupPlay(m srs.GroupMsg, mine bool) {
 	a := s.A
 	l, on := a.Tuned()
-	hit := len(m.F) == 0 || mine && !on || on && slices.ContainsFunc(l, func(x float64) bool {
-		return slices.ContainsFunc(m.F, func(y float64) bool { return math.Abs(x-y) < 0.012 })
-	})
+	hit := len(m.F) == 0 || mine && !on || on && station.OnAny(l, m.F)
 	if !hit {
-		if now := time.Now(); mine && now.Sub(a.Missed) > 20*time.Second {
+		if now := time.Now(); mine && now.Sub(a.Missed) > config.Talk.MissedEvery {
 			a.Missed = now
 			a.Add("info", m.Who+" émet sur "+station.Mhz(m.F)+", tu n'es pas sur cette fréquence.", "")
 		}
@@ -148,7 +146,7 @@ func (s *Shared) GroupSay(x *Seat, p *model.Pilot, text string) {
 // ToLead gives a pilot message to the Ogma in control (lock held).
 func (s *Shared) ToLead(text string, l []float64, on bool) (why string) {
 	for id, p := range s.Grp.Got {
-		if p.St.Role == srs.RoleATC && time.Since(p.At) < srs.LinkDead {
+		if p.St.Role == srs.RoleATC && time.Since(p.At) < config.Srs.LinkDead {
 			s.cast(srs.GroupMsg{T: srs.SaidPilot, To: id, F: l, On: on, Text: text, Ref: s.A.N})
 			return ""
 		}
@@ -169,7 +167,7 @@ func (s *Shared) cast(m srs.GroupMsg) {
 func (s *Shared) groupSend(now time.Time, force bool) {
 	a, g := s.A, s.Grp
 	st := srs.GroupState{Ver: s.Vote.Tag(), Role: s.Vote.Role, Pilot: a.Player, Call: a.Cfg.Callsign}
-	if o := a.E.Tr.Own; o != nil && a.Cfg.Source == "dcs" && now.Sub(o.Seen) < 5*time.Second {
+	if o := a.E.Tr.Own; o != nil && a.Cfg.Source == "dcs" && now.Sub(o.Seen) < config.Dcs.Live {
 		lat, lon := a.E.F.Geo(o.Pos)
 		agl := -1.0
 		if o.Ground {
@@ -177,11 +175,11 @@ func (s *Shared) groupSend(now time.Time, force bool) {
 		}
 		st.Type, st.ID, st.Side, st.Pos = o.Type, a.OwnID, o.Side, &[4]float64{lat, lon, o.AltFt * geo.Ft, agl}
 	}
-	every := srs.LinkBeat
+	every := config.Srs.LinkBeat
 	if st.Pos != nil {
-		every = srs.GroupBeat
+		every = config.Srs.GroupBeat
 	}
-	if !force && g.Role == st.Role && now.Sub(g.SentAt) < every-200*time.Millisecond {
+	if !force && g.Role == st.Role && now.Sub(g.SentAt) < every-config.Multi.BeatMargin {
 		return
 	}
 	if l, on := a.Tuned(); on {
@@ -189,7 +187,7 @@ func (s *Shared) groupSend(now time.Time, force bool) {
 	}
 	if a.E.Regimes.XPOn() {
 		st.XP = &[2]int{a.E.Transponder.XPCode, 0}
-		if a.E.Now().Sub(a.E.Transponder.XPIdent) < 4*time.Second {
+		if a.E.Now().Sub(a.E.Transponder.XPIdent) < config.Transponder.Fresh {
 			st.XP[1] = 1
 		}
 	}
@@ -206,7 +204,7 @@ func (s *Shared) groupSend(now time.Time, force bool) {
 		}
 	}
 	st.Plans, st.Card = a.Plans.PlanCast(), a.Squads.SquadCast(now)
-	g.Out = slices.DeleteFunc(g.Out, func(m srs.GroupMsg) bool { return now.Sub(m.At) > srs.GroupKeep })
+	g.Out = slices.DeleteFunc(g.Out, func(m srs.GroupMsg) bool { return now.Sub(m.At) > config.Srs.GroupKeep })
 	st.Out = g.Out
 	if s.Net.Post(func(guid string) string { return g.Lock(guid, st) }) {
 		g.SentAt, g.Role = now, st.Role
@@ -219,7 +217,7 @@ func (s *Shared) Peers() (l []srs.Peer) {
 		return s.Net.Peers()
 	}
 	for id, p := range s.Grp.Got {
-		if time.Since(p.At) < srs.LinkDead {
+		if time.Since(p.At) < config.Srs.LinkDead {
 			l = append(l, p.Peer(id))
 		}
 	}
@@ -234,7 +232,7 @@ func (s *Shared) mates(now time.Time) (l []srs.Mate, old bool) {
 	}
 	s.groupRead()
 	for id, p := range s.Grp.Got {
-		if now.Sub(p.At) >= srs.LinkDead {
+		if now.Sub(p.At) >= config.Srs.LinkDead {
 			continue
 		}
 		m := srs.Mate{Guid: id, Role: p.St.Role, Typ: p.St.Type, Pilot: p.Name(), Side: p.St.Side, Agl: -1, Plans: p.St.Plans, Seen: p.At}
@@ -276,7 +274,7 @@ func (s *Shared) GroupTick(now time.Time) {
 			}
 			p := s.Grp.Got[x.Peer.ClientGuid]
 			if p == nil {
-				if now.Sub(x.Talked) > time.Minute { // gone, or reconnected
+				if now.Sub(x.Talked) > config.Multi.Forget { // gone, or reconnected
 					delete(s.Seats, k)
 				}
 				continue

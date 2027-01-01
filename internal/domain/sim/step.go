@@ -58,7 +58,7 @@ func (s *Sim) adjustFinal(p *model.Pilot, prev string) {
 	}
 	if p.IFR.App != "" && !p.IFR.Fix && !p.Vector && !o.Gnd && len(o.Q) > 0 { // 3 degree glide path
 		d, _ := s.F.Rel(s.R, o.Pos)
-		o.Q[0].Alt = math.Max(40, math.Min(o.Alt, d/geo.Nm*318+50))
+		o.Q[0].Alt = math.Max(40, math.Min(o.Alt, d/geo.Nm*geo.GlideFt+50))
 	}
 }
 

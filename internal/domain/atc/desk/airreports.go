@@ -4,7 +4,7 @@ package desk
 import (
 	"strings"
 
-	"ogma/internal/domain/atc/model"
+	"ogma/internal/config"
 	"ogma/internal/domain/geo"
 )
 
@@ -32,7 +32,7 @@ func (r *AirReports) Add(e *State, kind, text string) {
 
 func (r *AirReports) fresh(e *State) (l []airNote) {
 	for _, x := range r.l {
-		if x.f.Main() == e.F.Main() && e.Now().Sub(x.at) < model.AirLife {
+		if x.f.Main() == e.F.Main() && e.Now().Sub(x.at) < config.Runway.ReportLife {
 			l = append(l, x)
 		}
 	}

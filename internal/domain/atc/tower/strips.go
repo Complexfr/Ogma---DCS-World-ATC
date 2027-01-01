@@ -4,6 +4,7 @@ import (
 	"math"
 	"time"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
@@ -111,7 +112,7 @@ func (e *Strips) WrongStrip(p *model.Pilot, o *traffic.Track, quiet bool) bool {
 	if p.WrongAt.IsZero() { // it may just be crossing this centreline to join its own
 		p.WrongAt = e.Now()
 	}
-	if _, c := e.F.Rel(p.Rwy, o.Pos); math.Abs(c) < 130 || e.Now().Sub(p.WrongAt) < 9*time.Second || !e.Once(p, "strip", 40e9) {
+	if _, c := e.F.Rel(p.Rwy, o.Pos); math.Abs(c) < 130 || e.Now().Sub(p.WrongAt) < config.Runway.WrongEvery || !e.Once(p, "strip", 40e9) {
 		return false
 	}
 	e.Say(p, "", "", "you are lined up with runway %s, your runway is %s, correct or request runway %s", r, p.Rwy, r)

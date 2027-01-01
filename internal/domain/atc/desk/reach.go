@@ -2,9 +2,9 @@ package desk
 
 import (
 	"math"
-	rand "math/rand/v2"
-	"time"
+	"math/rand/v2"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/station"
@@ -13,13 +13,6 @@ import (
 // Radio range: radio horizon (4/3 earth) and terrain between the antenna and the
 // aircraft. Terrain is the highest point of 5 km cells: only a clear obstruction
 // cuts the signal.
-
-const (
-	sigWeak    = 0.7         // below: static and dropouts
-	nearRadio  = 10 * geo.Nm // always heard around the airfield
-	blockWeak  = 300.0       // feet above the line of sight
-	blockTotal = 1200.0
-)
 
 // antenna returns the location and altitude (feet) of a station's antenna. Without
 // a known location, ok is false.
@@ -71,14 +64,14 @@ func (e *Radio) Signal(svc string) float64 {
 		if svc == station.Awacs || station.EnRoute(svc) {
 			// Many relays, or a very high antenna: only flying below the nearby ridges affects
 			// the link.
-			if top, _, in := e.F.Around(o.Pos, 8*geo.Nm); in && !o.Ground && o.AltFt < top-1500 {
+			if top, _, in := e.F.Around(o.Pos, config.Radio.ReliefAround); in && !o.Ground && o.AltFt < top-1500 {
 				return 0.4
 			}
 		}
 		return 1
 	}
 	d := o.Pos.Sub(at).Len()
-	if d < nearRadio {
+	if d < config.Radio.AlwaysHeard {
 		return 1
 	}
 	q := 1.0
@@ -97,10 +90,10 @@ func (e *Radio) Signal(svc string) float64 {
 		worst = math.Max(worst, e.groundFt(o.Pos.Add(dir.Mul(s)))-line)
 	}
 	switch {
-	case worst > blockTotal:
+	case worst > config.Radio.ReliefBlocked:
 		return 0
-	case worst > blockWeak:
-		q = math.Min(q, 0.65-0.3*(worst-blockWeak)/(blockTotal-blockWeak))
+	case worst > config.Radio.ReliefWeak:
+		q = math.Min(q, 0.65-0.3*(worst-config.Radio.ReliefWeak)/(config.Radio.ReliefBlocked-config.Radio.ReliefWeak))
 	}
 	return q
 }
@@ -120,13 +113,13 @@ const TooFar = "hors de portée radio : monte ou rapproche-toi"
 
 // WeakNote warns once in a while that the link is poor.
 func (e *Radio) WeakNote(p *model.Pilot, svc string) {
-	if e.Range && e.Signal(svc) < sigWeak && e.Once(p, "weak", 5*time.Minute) {
+	if e.Range && e.Signal(svc) < config.Radio.WeakUnder && e.Once(p, "weak", config.Radio.WeakEvery) {
 		p.Pre += "you are weak and broken, "
 	}
 }
 
 func (e *Radio) Readability(p *model.Pilot) string {
-	if e.Range && e.OnAir && e.Signal(p.Svc) < sigWeak {
+	if e.Range && e.OnAir && e.Signal(p.Svc) < config.Radio.WeakUnder {
 		return "read you three by five"
 	}
 	return "read you five by five"
@@ -134,10 +127,10 @@ func (e *Radio) Readability(p *model.Pilot) string {
 
 // Weaken adds the static and dropouts of a weak link.
 func Weaken(x []float32, rate int, q, vol float64) []float32 {
-	if q >= sigWeak || rate == 0 {
+	if q >= config.Radio.WeakUnder || rate == 0 {
 		return x
 	}
-	bad := geo.Clamp((sigWeak-q)/sigWeak, 0, 1)
+	bad := geo.Clamp((config.Radio.WeakUnder-q)/config.Radio.WeakUnder, 0, 1)
 	gain, cut := 1.0, 0
 	for i := range x {
 		if cut--; cut <= 0 {

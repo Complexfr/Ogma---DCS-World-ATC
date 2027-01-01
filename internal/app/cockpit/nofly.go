@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"ogma/internal/adapter/dcs"
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/atc/tactical"
 	"ogma/internal/domain/geo"
@@ -43,7 +44,7 @@ func (a *Areas) OnArea(m dcs.ExportMsg) {
 }
 
 func (a *Areas) StaleAreas(now time.Time) {
-	if len(a.areas) > 0 && now.Sub(a.areaAt) > 15*time.Second {
+	if len(a.areas) > 0 && now.Sub(a.areaAt) > config.Dcs.MissionFresh {
 		a.areas, a.areaEnd = nil, false
 		a.SetAreas()
 	}

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/atc/tower"
@@ -38,14 +39,12 @@ type icpt struct {
 	own    bool // the pilot has the target on their radar: no more headings
 }
 
-const icptMax = 100 * geo.Nm
-
 func (e *Intercept) groupOf(id string) *model.Group {
-	for _, g := range e.Groups(150 * geo.Nm) {
+	for _, g := range e.Groups(config.Awacs.Radar) {
 		if g.Lead.ID == id {
 			return &g
 		}
-		if t := e.Tr.Others[id]; t != nil && g.Lead.Pos.Sub(t.Pos).Len() < 3*geo.Nm && g.Side == e.SideOf(t) {
+		if t := e.Tr.Others[id]; t != nil && g.Lead.Pos.Sub(t.Pos).Len() < config.Awacs.GroupWidth && g.Side == e.SideOf(t) {
 			g.Lead = t
 			g.Dist = t.Pos.Sub(e.Tr.Own.Pos).Len()
 			return &g
@@ -58,9 +57,9 @@ func (e *Intercept) groupOf(id string) *model.Group {
 // unknown that must be identified.
 func (e *Intercept) pointAt(g *model.Group) float64 {
 	o, t := e.Tr.Own, g.Lead
-	if g.Side == "bogey" && g.Dist < 15*geo.Nm {
+	if g.Side == "bogey" && g.Dist < config.Intercept.BogeyStern {
 		x := *t
-		x.Pos = t.Pos.Add(geo.DirVec(t.Trk).Mul(-1.5 * geo.Nm))
+		x.Pos = t.Pos.Add(geo.DirVec(t.Trk).Mul(config.Intercept.SternAim))
 		return tower.Cutoff(o, &x)
 	}
 	return tower.Cutoff(o, t)
@@ -69,7 +68,7 @@ func (e *Intercept) pointAt(g *model.Group) float64 {
 func (e *Intercept) commit(p *model.Pilot, skip string) {
 	o := e.Tr.Own
 	var best *model.Group
-	for _, g := range e.Groups(icptMax) {
+	for _, g := range e.Groups(config.Intercept.Max) {
 		if g.Lead.ID == skip || g.Side != "hostile" && g.Side != "bogey" {
 			continue
 		}
@@ -167,7 +166,7 @@ func (e *Intercept) icptWatch(p *model.Pilot, quiet bool) bool {
 	p.Told["group"+i.id] = now // no duplicate alert
 	asp := aspectWord(g.Lead, o.Pos)
 	switch {
-	case g.Dist < 3*geo.Nm:
+	case g.Dist < config.Intercept.Merged:
 		if !i.merged.IsZero() {
 			return false
 		}
@@ -175,7 +174,7 @@ func (e *Intercept) icptWatch(p *model.Pilot, quiet bool) bool {
 		e.Say(p, "", "", "merged")
 		return true
 	case !i.merged.IsZero():
-		if quiet && g.Dist > 5*geo.Nm && now.Sub(i.at) > 15*time.Second {
+		if quiet && g.Dist > config.Intercept.Separated && now.Sub(i.at) > config.Intercept.SeparatedAfter {
 			i.merged, i.at, i.own, i.asp = time.Time{}, now, false, asp
 			e.Say(p, "", "", "target group %s", e.Braa(*g))
 			return true
@@ -198,16 +197,16 @@ func (e *Intercept) targetLost(p *model.Pilot, quiet bool) bool {
 	if i.lost.IsZero() {
 		i.lost = now
 	}
-	if !quiet || now.Sub(i.lost) < 14*time.Second {
+	if !quiet || now.Sub(i.lost) < config.Intercept.LostAfter {
 		return false
 	}
 	e.Icpt = nil
 	d := i.last.Sub(e.Tr.Own.Pos)
-	if d.Len() >= 40*geo.Nm {
+	if d.Len() >= config.Intercept.FadedFar {
 		e.Say(p, "", "", "target group faded, last position %s, %s, %s, resume", e.Mag(d.Hdg()), phrase.Miles(d.Len()), model.Thousands(i.alt))
 		return true
 	}
-	if l := e.Foes(icptMax); len(l) > 0 {
+	if l := e.Foes(config.Intercept.Max); len(l) > 0 {
 		e.Say(p, "", "", "target group vanished, next group %s, say commit or skip it", e.Braa(l[0]))
 		p.Told["group"+l[0].Lead.ID] = now
 		return true
@@ -219,7 +218,7 @@ func (e *Intercept) targetLost(p *model.Pilot, quiet bool) bool {
 // targetTurned reports a target that now flies another way, with a new heading if needed.
 func (e *Intercept) targetTurned(p *model.Pilot, g *model.Group, asp string) bool {
 	i, o, now := e.Icpt, e.Tr.Own, e.Now()
-	if asp == i.asp || now.Sub(i.at) <= 6*time.Second {
+	if asp == i.asp || now.Sub(i.at) <= config.Intercept.TurnedEvery {
 		return false
 	}
 	i.asp, i.at = asp, now
@@ -236,12 +235,12 @@ func (e *Intercept) targetTurned(p *model.Pilot, g *model.Group, asp string) boo
 // steer gives the heading or the position of the target, more often as it gets closer.
 func (e *Intercept) steer(p *model.Pilot, g *model.Group) bool {
 	i, o, now := e.Icpt, e.Tr.Own, e.Now()
-	every := 45 * time.Second
-	if g.Dist < 40*geo.Nm {
-		every = 25 * time.Second
+	every := config.Intercept.EveryFar
+	if g.Dist < config.Intercept.Mid {
+		every = config.Intercept.EveryMid
 	}
-	if g.Dist < 15*geo.Nm {
-		every = 14 * time.Second
+	if g.Dist < config.Intercept.Near {
+		every = config.Intercept.EveryNear
 	}
 	since := now.Sub(i.at)
 	h := e.pointAt(g)
@@ -252,7 +251,7 @@ func (e *Intercept) steer(p *model.Pilot, g *model.Group) bool {
 		return true
 	case since > every:
 		i.Hdg, i.at = h, now
-		if i.bogey && g.Dist < 8*geo.Nm {
+		if i.bogey && g.Dist < config.Intercept.Identify {
 			e.Say(p, "", "", "target group %s, %s, %s, report identified", phrase.Clock(g.Lead.Pos.Sub(o.Pos).Hdg(), o.Trk), phrase.Miles(g.Dist), model.Thousands(g.Lead.AltFt))
 			return true
 		}
@@ -266,7 +265,7 @@ func (e *Intercept) steer(p *model.Pilot, g *model.Group) bool {
 func (e *Intercept) splashed(p *model.Pilot) {
 	s := "copy splash"
 	if e.Icpt != nil {
-		if e.groupOf(e.Icpt.id) == nil || e.Icpt.last.Sub(e.Tr.Own.Pos).Len() > 25*geo.Nm {
+		if e.groupOf(e.Icpt.id) == nil || e.Icpt.last.Sub(e.Tr.Own.Pos).Len() > config.Intercept.Resume {
 			e.Icpt = nil
 		} else if g := e.groupOf(e.Icpt.id); g.N > 1 {
 			s += fmt.Sprintf(", %d contacts remaining, %s", g.N-1, "group "+e.Braa(*g))

@@ -3,8 +3,8 @@ package app
 import (
 	"time"
 
-	"ogma/internal/app/core"
 	"ogma/internal/app/radio"
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/model"
 )
 
@@ -19,16 +19,16 @@ func (a *App) teach(now time.Time) {
 	}
 	a.hint = h
 	// In the game: once per step, after the ATC message.
-	if h.Say != "" && !a.hintAt.IsZero() && now.Sub(a.hintAt) > time.Second && a.RxSvc == "" && len(a.Speech) == 0 && !a.Talking {
+	if h.Say != "" && !a.hintAt.IsZero() && now.Sub(a.hintAt) > config.Coach.HintAfter && a.RxSvc == "" && len(a.Speech) == 0 && !a.Talking {
 		a.hintAt = time.Time{}
-		a.Subtitle("", a.SubTr("À dire : "+h.Say), 'g', 9*time.Second)
+		a.Subtitle("", a.SubTr("À dire : "+h.Say), 'g', config.Subtitles.Hint)
 	}
 }
 
 // ticks keeps the program running, four times a second.
 func (a *App) ticks() {
 	last, sec := time.Now(), time.Time{}
-	for now := range a.Life.Every(250 * time.Millisecond) {
+	for now := range a.Life.Every(config.Window.Tick) {
 		a.Mu.Lock()
 		dt := min(now.Sub(last).Seconds(), 1)
 		last = now
@@ -52,7 +52,7 @@ func (a *App) moveWorld(dt float64, now time.Time) {
 		a.Sim.Step(dt, a.E.Pilots["own"])
 		a.Sim.Feed(a.E, now)
 	} else {
-		a.E.Tr.SeesOthers = a.WorldOK && now.Sub(a.LastWorld) < 5*time.Second || now.Sub(a.LastTac) < 5*time.Second || a.Sharing.Sh != nil && a.Sharing.Sh.Shared > 0
+		a.E.Tr.SeesOthers = a.WorldOK && now.Sub(a.LastWorld) < config.Dcs.Live || now.Sub(a.LastTac) < config.Dcs.Live || a.Sharing.Sh != nil && a.Sharing.Sh.Shared > 0
 	}
 }
 
@@ -94,13 +94,13 @@ func (a *App) everySecond(now time.Time) {
 
 // watchLinks notices that DCS or Tacview no longer sends anything (lock held).
 func (a *App) watchLinks(now time.Time) {
-	if a.DcsLive && now.Sub(a.Link.LastDCS) > core.DcsTimeout {
+	if a.DcsLive && now.Sub(a.Link.LastDCS) > config.Dcs.Live {
 		a.DcsLive = false
 		if a.Paused = a.DcsRunning && a.Cfg.Source == "dcs"; !a.Paused {
 			a.Add("info", "DCS déconnecté. Ogma se reconnectera tout seul.", "")
 		}
 	}
-	if a.TacLive && now.Sub(a.Link.LastTacSeen) > core.DcsTimeout {
+	if a.TacLive && now.Sub(a.Link.LastTacSeen) > config.Dcs.Live {
 		a.TacLive = false
 		if !a.DcsLive {
 			a.Add("info", "DCS déconnecté. Ogma se reconnectera tout seul.", "")

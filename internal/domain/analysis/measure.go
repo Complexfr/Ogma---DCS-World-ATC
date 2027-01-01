@@ -8,6 +8,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"ogma/internal/config"
 )
 
 // Radio review: measurements taken on each message, skills, strengths and
@@ -21,8 +23,6 @@ type VoiceMeta struct {
 	Gap  float64   // share of silence between words, 0 to 1
 	Over bool      // key pressed while ATC was talking
 }
-
-const minPause = 0.25 // seconds: below this, it is articulation
 
 // MeasureVoice finds the start of the voice and the pauses. press is the moment
 // recording starts.
@@ -56,7 +56,7 @@ func MeasureVoice(pcm []float32, rate int, press time.Time) VoiceMeta {
 		}
 		if first < 0 {
 			first = i
-		} else if float64(run)*0.02 >= minPause {
+		} else if float64(run)*0.02 >= config.Workload.Pause {
 			pause += run
 		}
 		last, run = i, 0
@@ -73,8 +73,6 @@ type Waiting struct {
 	F  *Flight
 	N  int // line of the instruction
 }
-
-const AnswerIn = 30 * time.Second
 
 // Legs are the phases of the review, in flight order.
 var Legs = []struct{ Key, name, In, At string }{
@@ -125,16 +123,6 @@ func median(l []float64) float64 {
 	}
 	return l[len(l)/2]
 }
-
-// Reference points of the calculation, repeated on the page. An airline pilot's
-// reply comes about 3 s after the instruction (Cardosi, cited by a 2025 DLR
-// study); the other bounds are Ogma's own choices.
-const (
-	reactGood, reactBad = 3.0, 12.0
-	gapGood, gapBad     = 0.10, 0.50
-	missBad             = 0.50
-	rateBad             = 6.0
-)
 
 func ramp(v, lo, hi float64) float64 { return math.Max(0, math.Min(1, (v-lo)/(hi-lo))) }
 

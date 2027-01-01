@@ -2,9 +2,10 @@ package traffic
 
 import (
 	"math"
-	"strings"
 	"time"
 
+	"ogma/internal/config"
+	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/geo"
 )
 
@@ -34,7 +35,7 @@ type Track struct {
 
 func (t *Track) update(a *geo.Airfield, o Obs, now time.Time) {
 	p := a.Local(o.Lat, o.Lon)
-	if n := len(t.Hist); n > 0 && now.Sub(t.Hist[n-1].t) < 200*time.Millisecond {
+	if n := len(t.Hist); n > 0 && now.Sub(t.Hist[n-1].t) < config.Tracks.Every {
 		return
 	}
 	if o.Pilot != "" {
@@ -55,7 +56,7 @@ func (t *Track) update(a *geo.Airfield, o Obs, now time.Time) {
 	t.Hdg, t.Land = o.Hdg, o.Land
 	t.Pos, t.AltFt, t.Seen = p, o.AltM/geo.Ft, now
 	t.Hist = append(t.Hist, sample{now, p, t.AltFt})
-	for len(t.Hist) > 2 && now.Sub(t.Hist[0].t) > 2500*time.Millisecond {
+	for len(t.Hist) > 2 && now.Sub(t.Hist[0].t) > config.Tracks.History {
 		t.Hist = t.Hist[1:]
 	}
 	if h := t.Hist[0]; now.Sub(h.t) > 0 {
@@ -79,7 +80,7 @@ func (t *Track) update(a *geo.Airfield, o Obs, now time.Time) {
 		}
 	}
 	// The origin of an aircraft on the ground is a few metres up.
-	if t.Ground = agl < 18; !t.Ground {
+	if t.Ground = agl < config.Tracks.GroundUnder; !t.Ground {
 		t.airAt = now
 	} else {
 		t.GndAt = now
@@ -89,7 +90,7 @@ func (t *Track) update(a *geo.Airfield, o Obs, now time.Time) {
 // Touching: above the runway without having landed, or landed just short of the threshold.
 func (t *Track) Touching(a *geo.Airfield, rwy string) bool {
 	d, c := a.Rel(rwy, t.Pos)
-	if math.Abs(c) > 200 || math.Abs(geo.AngDiff(t.Trk, a.RwyHdg(rwy))) > 30 {
+	if math.Abs(c) > config.Tracks.TouchAside || math.Abs(geo.AngDiff(t.Trk, a.RwyHdg(rwy))) > config.Tracks.TouchTrack {
 		return false
 	}
 	if t.Ground {
@@ -100,10 +101,10 @@ func (t *Track) Touching(a *geo.Airfield, rwy string) bool {
 
 // Moving describes an aircraft rolling fast on the runway.
 func (t *Track) Moving() string {
-	if t.Ground && t.Seen.Sub(t.airAt) < time.Minute {
-		return SpokenType(t.Type) + " landing"
+	if t.Ground && t.Seen.Sub(t.airAt) < config.Tracks.JustLanded {
+		return aircraft.Of(t.Type).Spoken + " landing"
 	}
-	return SpokenType(t.Type) + " departing"
+	return aircraft.Of(t.Type).Spoken + " departing"
 }
 
 func (t *Track) OnRunway(a *geo.Airfield) bool {
@@ -126,40 +127,34 @@ func (t *Track) Agl(a *geo.Airfield) float64 { return t.AltFt - a.ElevFt }
 // Leg places an aircraft in flight in a runway's traffic pattern. dist is the
 // distance left to fly to the threshold, in metres.
 func (t *Track) Leg(a *geo.Airfield, rwy string) (leg string, dist float64) {
-	if t.Ground || t.Agl(a) > 4500 {
+	if t.Ground || t.Agl(a) > config.Tracks.PatternTop {
 		return "", 0
 	}
 	d, c := a.Rel(rwy, t.Pos)
 	off := math.Abs(geo.AngDiff(t.Trk, a.RwyHdg(rwy)))
 	ac := math.Abs(c)
 	switch {
-	case d > -200 && d < 12*geo.Nm && ac < 500+0.18*math.Max(d, 0) && off < 40:
+	case d > -config.Tracks.FinalPast && d < config.Tracks.Final && ac < config.Tracks.FinalBase+config.Tracks.FinalSlope*math.Max(d, 0) && off < config.Tracks.FinalTrack:
 		return "final", math.Max(d, 0)
-	case d > 0 && d < 5*geo.Nm && ac < 3.5*geo.Nm && off >= 40 && off < 140 && geo.AngDiff(t.Trk, a.RwyHdg(rwy))*c < 0:
+	case d > 0 && d < config.Tracks.BaseAhead && ac < config.Tracks.BaseAside && off >= config.Tracks.FinalTrack && off < config.Tracks.DownwindTrack && geo.AngDiff(t.Trk, a.RwyHdg(rwy))*c < 0:
 		return "base", ac + d
-	case d > -a.Length-2*geo.Nm && d < 4*geo.Nm && ac > 700 && ac < 4*geo.Nm && off >= 140:
-		turn := math.Max(1.5*geo.Nm, d)
+	case d > -a.Length-config.Tracks.DownwindPast && d < config.Tracks.DownwindAhead && ac > config.Tracks.DownwindMin && ac < config.Tracks.DownwindAside && off >= config.Tracks.DownwindTrack:
+		turn := math.Max(config.Tracks.TurnMin, d)
 		return "downwind", (turn - d) + ac + turn
 	}
 	return "", 0
 }
 
-func (t *Track) Eta(dist float64) float64 { return dist / (math.Max(t.GS, 60) * geo.Kt) }
+func (t *Track) Eta(dist float64) float64 {
+	return dist / (math.Max(t.GS, config.Tracks.EtaSpeed) * geo.Kt)
+}
 
 // frozen: went straight from flying speed to a dead stop, and not a centimetre
 // since. DCS can leave the aircraft of a departed player like this; a real
 // aircraft slows down first.
 func (t *Track) frozen() bool {
-	return t.step > 60 && t.Seen.Sub(t.rawAt) > 15*time.Second
+	return t.step > 60 && t.Seen.Sub(t.rawAt) > config.Tracks.Frozen
 }
 
 // Heavy: aircraft whose wake turbulence bothers a fighter.
-func (t *Track) Heavy() bool {
-	u := strings.ToUpper(t.Type)
-	for _, h := range heavyTypes {
-		if strings.HasPrefix(u, h) && !strings.HasPrefix(u, "TU-22") {
-			return true
-		}
-	}
-	return false
-}
+func (t *Track) Heavy() bool { return aircraft.Of(t.Type).Heavy }

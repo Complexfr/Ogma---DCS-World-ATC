@@ -193,6 +193,7 @@ land or hover overhead below # feet to pick up the survivor | posez-vous ou rest
 find the position and orbit for # minutes below # feet | trouvez la position et orbitez # minutes sous # pieds
 reconnaissance point bears # | point de reconnaissance au #
 overfly within 1 mile below # feet | survolez à moins de 1 mille sous # pieds
+overfly within # miles below # feet | survolez à moins de # milles sous # pieds
 passenger transport | transport de passager
 pick up at @ | prise en charge à @
 destination @ | destination @

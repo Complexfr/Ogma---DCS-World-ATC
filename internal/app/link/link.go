@@ -17,6 +17,8 @@ import (
 	"ogma/internal/app/radio"
 	"ogma/internal/app/voices"
 	"ogma/internal/app/web"
+	"ogma/internal/config"
+	"ogma/internal/domain/geo"
 	"ogma/internal/domain/traffic"
 )
 
@@ -126,7 +128,7 @@ func (a *Link) instruments(m dcs.ExportMsg, now time.Time) {
 	if m.WN != nil && m.WE != nil && !a.GroundWind && (m.AGL < 150 || !a.E.WindOK) {
 		a.Sky.SetWind(*m.WN, *m.WE)
 	}
-	if q := m.MmHg * 1.33322; q > 900 && q < 1085 {
+	if q := m.MmHg * geo.HpaMmHg; q > 900 && q < 1085 {
 		a.E.QNH = q
 	}
 	if m.Bank != nil {
@@ -147,7 +149,7 @@ func (a *Link) world(m dcs.ExportMsg, now time.Time) {
 	for _, o := range ships {
 		a.Sharing.Put(o, now, true)
 	}
-	if now.Sub(a.LastTac) < 5*time.Second {
+	if now.Sub(a.LastTac) < config.Dcs.Live {
 		return // Tacview takes priority: avoids duplicates
 	}
 	for _, o := range l {
@@ -184,13 +186,13 @@ func (a *Link) StartTacview() {
 			if !auto || len(l) > 1 {
 				a.LastTac = now
 			}
-			if now.Sub(a.LastWorld) > 5*time.Second {
+			if now.Sub(a.LastWorld) > config.Dcs.Live {
 				for _, o := range ships {
 					a.Sharing.Put(o, now, true)
 				}
 			}
 			for _, o := range l {
-				if now.Sub(a.LastOwn) > 5*time.Second && o.Pilot != "" && strings.EqualFold(o.Pilot, a.E.Tr.OwnPilot) {
+				if now.Sub(a.LastOwn) > config.Dcs.Live && o.Pilot != "" && strings.EqualFold(o.Pilot, a.E.Tr.OwnPilot) {
 					a.E.Tr.SetOwn(o, now)
 					if a.Sharing.Sh != nil {
 						a.Sharing.Sh.Put(o, now, false)
@@ -244,7 +246,7 @@ func (a *Link) LocalTac(l []traffic.Obs, author string) bool {
 
 // WatchDCS checks whether the game is running and the link is installed.
 func (a *Link) WatchDCS() {
-	for ok := true; ok; ok = a.Life.Pause(3 * time.Second) {
+	for ok := true; ok; ok = a.Life.Pause(config.Dcs.LinkEvery) {
 		run, hook := desktop.DcsRunning(), false
 		for _, d := range dcs.DcsProfiles() {
 			hook = hook || dcs.HookInstalled(d)

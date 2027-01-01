@@ -7,6 +7,7 @@ import (
 	"sort"
 
 	"ogma/assets"
+	"ogma/internal/config"
 	"ogma/internal/domain/geo"
 )
 
@@ -120,7 +121,7 @@ func (k *mizMaker) foes() {
 		for j := range n {
 			at = append(at, [3]float64{x - float64(j)*600, y + float64(j)*600, alt})
 		}
-		k.fly(mizFlight{name: q.named(fmt.Sprintf("Hostile %d", i+1)), side: side, task: task, skill: q.Skill, p: p, call: 1 + i%8, num: 9, calls: mizCalls, n: n, fuel: 100, arms: arms, gun: gun, mhz: p.Mhz,
+		k.fly(mizFlight{name: q.named(fmt.Sprint(FoeName, i+1)), side: side, task: task, skill: q.Skill, p: p, call: 1 + i%8, num: 9, calls: mizCalls, n: n, fuel: 100, arms: arms, gun: gun, mhz: p.Mhz,
 			at: at, hdg: hdgTo(x, y, x2, y2), pts: tl{mizPoint("Turning Point", "Turning Point", x, y, alt, v, t1), mizPoint("Turning Point", "Turning Point", x2, y2, alt, v, t2)}})
 	}
 	how := "attendent dans leur secteur"
@@ -160,7 +161,9 @@ func (k *mizMaker) areas() {
 						}
 					}
 				}
-				near := slices.ContainsFunc(geo.Fields, func(f *geo.Airfield) bool { return f.Map == q.Map && f.Local(la, lo).Len() < 5*geo.Nm })
+				near := slices.ContainsFunc(geo.Fields, func(f *geo.Airfield) bool {
+					return f.Map == q.Map && f.Local(la, lo).Len() < config.Mission.FarFromField
+				})
 				if lo1 > 0 && !near && hi1-lo1+math.Abs(d-q.RangeDist)*20 < best {
 					best, bl, bo, bd = hi1-lo1+math.Abs(d-q.RangeDist)*20, la, lo, az
 				}
@@ -183,8 +186,8 @@ func (k *mizMaker) areas() {
 				pt := mizPoint("Turning Point", "Off Road", x, y, 0, 0, tl{wrapped(1, "Option", tb{"name": 0, "value": 4})})
 				pt["ETA_locked"] = true
 				k.cars[side] = append(k.cars[side], tb{"visible": true, "tasks": tb{}, "uncontrollable": false, "task": "Ground Nothing", "taskSelected": true, "route": tb{"spans": tb{}, "points": tl{pt}},
-					"groupId": g, "hidden": false, "x": x, "y": y, "name": q.named(fmt.Sprintf("Target %d", i+1)), "start_time": 0,
-					"units": tl{tb{"skill": "Average", "coldAtStart": false, "type": typ, "unitId": u, "x": x, "y": y, "name": q.named(fmt.Sprintf("Target %d", i+1)) + "-1", "heading": 0, "playerCanDrive": false}}})
+					"groupId": g, "hidden": false, "x": x, "y": y, "name": q.named(fmt.Sprint(TargetName, i+1)), "start_time": 0,
+					"units": tl{tb{"skill": "Average", "coldAtStart": false, "type": typ, "unitId": u, "x": x, "y": y, "name": q.named(fmt.Sprint(TargetName, i+1)) + "-1", "heading": 0, "playerCanDrive": false}}})
 			}
 			label, wp := "Champ de tir", "RANGE"
 			if q.Strike != nil {
@@ -244,7 +247,7 @@ func (k *mizMaker) traffic() {
 	var goals []goal
 	for n, g := range k.m.Air {
 		f := geo.FieldNamed(q.Map, n)
-		if d := math.Hypot(g.X-k.g.X, g.Y-k.g.Y); f != nil && d > 25*geo.Nm && len(g.P) >= 6 {
+		if d := math.Hypot(g.X-k.g.X, g.Y-k.g.Y); f != nil && d > config.Mission.TrafficField && len(g.P) >= 6 {
 			goals = append(goals, goal{g, f, d})
 		}
 	}

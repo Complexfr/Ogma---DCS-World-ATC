@@ -10,6 +10,7 @@ import (
 	"ogma/internal/adapter/dcs"
 	"ogma/internal/app/core"
 	"ogma/internal/app/logs"
+	"ogma/internal/config"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/nlu"
 	"ogma/internal/domain/phrase"
@@ -53,7 +54,7 @@ func IaSend(verb string, args ...string) {
 }
 
 func (a *Wingmates) iaLive() bool {
-	return a.Cfg.AIOrders && a.Cfg.Source == "dcs" && a.Ia.State == "ok" && time.Since(a.Ia.At) < 15*time.Second
+	return a.Cfg.AIOrders && a.Cfg.Source == "dcs" && a.Ia.State == "ok" && time.Since(a.Ia.At) < config.Dcs.MissionFresh
 }
 
 // IaMay: never with friends, the game belongs to someone else.
@@ -67,7 +68,7 @@ func (a *Wingmates) IaText() string {
 		return "Coupé entre amis : sur le serveur d'un autre, les avions IA n'obéissent pas."
 	case a.Cfg.Source != "dcs" || !a.OverlayLive():
 		return "En attente de DCS."
-	case time.Since(a.Ia.At) > 15*time.Second:
+	case time.Since(a.Ia.At) > config.Dcs.MissionFresh:
 		return "DCS ne répond pas encore. Relance-le une fois si l'option vient d'être cochée."
 	case a.Ia.State == "client":
 		return "Tu es sur le serveur d'un autre : impossible d'y commander les avions."
@@ -82,7 +83,7 @@ func (a *Wingmates) IaText() string {
 
 // IaTick keeps in touch with the mission (lock held, once per second).
 func (a *Wingmates) IaTick(now time.Time) {
-	if a.Cfg.AIOrders && a.Cfg.Source == "dcs" && now.Sub(a.Ia.asked) > 5*time.Second {
+	if a.Cfg.AIOrders && a.Cfg.Source == "dcs" && now.Sub(a.Ia.asked) > config.Wingmates.AskEvery {
 		a.Ia.asked = now
 		IaSend("ping")
 	}
@@ -97,7 +98,7 @@ func (a *Wingmates) IaTick(now time.Time) {
 	}
 	// The trainer setting is resent regularly: a new mission starts from scratch.
 	want := map[bool]string{true: "1", false: "0"}[a.Cfg.Trainer]
-	if want != a.Ia.trained || want == "1" && now.Sub(a.Ia.sentAt) > 20*time.Second {
+	if want != a.Ia.trained || want == "1" && now.Sub(a.Ia.sentAt) > config.Wingmates.SendEvery {
 		a.Ia.trained, a.Ia.sentAt = want, now
 		IaSend("train", want, a.E.Tr.OwnPilot)
 	}
@@ -235,11 +236,11 @@ func (a *Wingmates) followMissile(id string, r []any, me geo.Vec, now time.Time)
 func (a *Wingmates) warnMissile(t *threat, v, me geo.Vec) {
 	to, d := me.Sub(t.pos), t.dist
 	aim := to.Len() < 500 || math.Abs(geo.AngDiff(v.Hdg(), to.Hdg())) < 25 // pointing at you, lead included
-	if !t.said && aim && d < 25*geo.Nm && d > 800 {
+	if !t.said && aim && d < config.Wingmates.MissileFrom && d > 800 {
 		t.said, t.clock = true, phrase.Clock(t.pos.Sub(me).Hdg(), a.E.Tr.Own.Trk)
 		hour, _, _ := strings.Cut(t.clock, " ")
 		a.Bord(byTrainer, fmt.Sprintf("Missile, %s, %s.", t.clock, phrase.Miles(d)), fmt.Sprintf("Missile, %s heures, %s.", hour, strings.Replace(phrase.Miles(d), "mile", "mille", 1)))
-	} else if t.said && !t.near && aim && d < 2.5*geo.Nm {
+	} else if t.said && !t.near && aim && d < config.Wingmates.MissileBreak {
 		t.near = true
 		a.Bord(byTrainer, "Break now.", "Break maintenant.")
 	}
@@ -251,7 +252,7 @@ func (a *Wingmates) judgeMissile(id string, t *threat, gone bool, now time.Time)
 	if !gone && !past {
 		return
 	}
-	if gone && now.Sub(t.at) < 300*time.Millisecond {
+	if gone && now.Sub(t.at) < config.Wingmates.MissileGone {
 		return // one-frame gap
 	}
 	delete(a.threats, id)

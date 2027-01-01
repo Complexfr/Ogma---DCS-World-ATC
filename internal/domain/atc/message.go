@@ -3,8 +3,8 @@ package atc
 import (
 	"fmt"
 	"strings"
-	"time"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/nlu"
@@ -101,7 +101,7 @@ func (e *Engine) confirmed(m *message) bool {
 	c := *p.Confirm
 	p.Confirm = nil
 	yes := q.Intent == "affirm" || q.Intent == "ack" || q.Intent == c.Intent || len(strings.Fields(q.Norm)) < 5 && reYes.MatchString(q.Norm)
-	if q.Intent == "sayagain" || !yes && q.Score < 0.55 && !q.Request && p.Misses < 2 && phrase.RequestText[c.Intent] != "" {
+	if q.Intent == "sayagain" || !yes && q.Score < config.Hearing.Heard && !q.Request && p.Misses < 2 && phrase.RequestText[c.Intent] != "" {
 		p.Misses++
 		p.Confirm = &c // question still pending
 		e.Say(p, "", "", "confirm %s", phrase.RequestText[c.Intent])
@@ -113,7 +113,7 @@ func (e *Engine) confirmed(m *message) bool {
 	}
 	if q.Intent == "negative" {
 		if !c.Guess {
-			e.Learn(p, c.Norm, c.Intent, -nlu.LessonSure)
+			e.Learn(p, c.Norm, c.Intent, -config.Hearing.LessonSure)
 		}
 		e.Say(p, "", "", "roger, say your request")
 		return true
@@ -123,7 +123,7 @@ func (e *Engine) confirmed(m *message) bool {
 
 // agreed learns from a yes, and returns the request it confirms.
 func (e *Engine) agreed(p *model.Pilot, c nlu.Parsed, answer string) nlu.Parsed {
-	w := nlu.LessonSure
+	w := config.Hearing.LessonSure
 	if answer == "ack" || c.Guess {
 		w = 1 // vague answer, or question asked based on the phase
 	}
@@ -140,7 +140,7 @@ func (e *Engine) agreed(p *model.Pilot, c nlu.Parsed, answer string) nlu.Parsed 
 // just a correction.
 func (e *Engine) readBackOnly(m *message) bool {
 	p := m.p
-	if p.LastKind == "clearance" && e.Now().Sub(p.LastAt) < time.Minute && e.Instruments.ClearanceReadback(p, &m.q) {
+	if p.LastKind == "clearance" && e.Now().Sub(p.LastAt) < config.Talk.ClearanceReadback && e.Instruments.ClearanceReadback(p, &m.q) {
 		return true
 	}
 	if e.Strips.Waits(p, m.q) {
@@ -161,16 +161,16 @@ func (e *Engine) staysSilent(m *message) bool {
 		fmt.Sscan(m[1]+m[2], &p.Flight)
 		p.Split = false
 	}
-	if q.Score < 0.55 && reOnlyRwy.MatchString(q.Norm) && p.LastRwy != "" && e.Now().Sub(p.LastAt) < 40*time.Second {
+	if q.Score < config.Hearing.Heard && reOnlyRwy.MatchString(q.Norm) && p.LastRwy != "" && e.Now().Sub(p.LastAt) < config.Talk.Answer {
 		q.Intent, q.Score = "ack", 1
 	}
-	if p.LastKind == "contact" && e.Now().Sub(p.LastAt) < 25*time.Second && !q.Request && (q.Score < 0.55 || oneOf(q.Intent, "leave", "ack", "position")) {
+	if p.LastKind == "contact" && e.Now().Sub(p.LastAt) < config.Talk.EchoSure && !q.Request && (q.Score < config.Hearing.Heard || oneOf(q.Intent, "leave", "ack", "position")) {
 		return true // readback of the frequency change
 	}
-	if q.Score >= 0.55 {
+	if q.Score >= config.Hearing.Heard {
 		return false
 	}
-	if !q.Request && e.Now().Sub(p.LastAt) < 30*time.Second && echoes(q.Norm, p.Last) {
+	if !q.Request && e.Now().Sub(p.LastAt) < config.Talk.Echo && echoes(q.Norm, p.Last) {
 		return true // readback reduced to the numbers: heading, altitude, runway
 	}
 	return p.IFR.Talk // vectoring in progress: do not cut it off
@@ -179,11 +179,11 @@ func (e *Engine) staysSilent(m *message) bool {
 // asksAgain questions the pilot when the request is not clear enough to be carried out.
 func (e *Engine) asksAgain(m *message) bool {
 	p, q := m.p, m.q
-	if q.Score < 0.55 {
+	if q.Score < config.Hearing.Heard {
 		e.unclear(m)
 		return true
 	}
-	if q.Score < nlu.SureScore && phrase.RequestText[q.Intent] != "" {
+	if q.Score < config.Hearing.Sure && phrase.RequestText[q.Intent] != "" {
 		e.Miss(p, m.text, q.Norm)
 		p.Confirm = &q
 		e.Say(p, "", "", "confirm %s", phrase.RequestText[q.Intent])
@@ -200,9 +200,9 @@ func (e *Engine) unclear(m *message) {
 	e.NotGot(p, q.Norm)
 	ask, guess := e.question(p, *q)
 	switch {
-	case p.XP.Wait && e.Now().Sub(p.LastAt) < 30*time.Second:
+	case p.XP.Wait && e.Now().Sub(p.LastAt) < config.Talk.Echo:
 		e.Say(p, "squawk", "", "say again, squawk %s ident", p.Code)
-	case p.LastKind != "" && e.Now().Sub(p.LastAt) < 20*time.Second && q.Norm == "":
+	case p.LastKind != "" && e.Now().Sub(p.LastAt) < config.Talk.Silent && q.Norm == "":
 		// callsign alone after a clearance: acknowledgement
 	case ask != "" && p.Misses < 3:
 		if guess != "" {
@@ -259,5 +259,5 @@ func arriving(p *model.Pilot, intent string) bool {
 // announcesRules: the message only gives the flight rules, civil or military, VFR or IFR.
 func announcesRules(q *nlu.Parsed) bool {
 	_, rule := model.RegimeOf(q.Norm)
-	return rule != "" && (q.Intent == "hello" || q.Intent == "ifr" && rule == "V" || q.Intent == "")
+	return rule != "" && (q.Intent == "hello" || q.Intent == "ifr" && rule == station.Visual || q.Intent == "")
 }

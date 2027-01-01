@@ -2,8 +2,8 @@ package atc
 
 import (
 	"strings"
-	"time"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/nlu"
@@ -15,7 +15,7 @@ var reThanks = phrase.RegexpMust(`\bthank`)
 // repeated recognises a readback with nothing to correct or add, even when speech
 // recognition has garbled part of it.
 func (e *Engine) repeated(p *model.Pilot, q *nlu.Parsed) bool {
-	if p.Last == "" || q.Request || e.Now().Sub(p.LastAt) > 40*time.Second {
+	if p.Last == "" || q.Request || e.Now().Sub(p.LastAt) > config.Talk.Answer {
 		return false
 	}
 	if e.wrongCode(p, q) {
@@ -43,7 +43,7 @@ func (e *Engine) wrongCode(p *model.Pilot, q *nlu.Parsed) bool {
 	if m == nil || p.Code == "" || m[1] == p.Code || !strings.Contains(p.Last, "squawk "+p.Code) {
 		return false
 	}
-	if e.Once(p, "code"+p.Code, time.Hour) { // one correction is enough
+	if e.Once(p, "code"+p.Code, config.Transponder.CorrectEvery) { // one correction is enough
 		e.Say(p, "squawk", p.LastRwy, "negative, squawk %s", p.Code)
 	}
 	return true
@@ -100,9 +100,9 @@ func mostlyEchoed(q *nlu.Parsed, n echo) bool {
 	switch {
 	case n.words == 0 || q.Intent == "freqq" || q.Intent == "transq":
 		return false
-	case q.Score < 0.55:
+	case q.Score < config.Hearing.Heard:
 		return n.same >= 3 || n.same == n.words && n.words > 1
-	case q.Score < nlu.SureScore:
+	case q.Score < config.Hearing.Sure:
 		return n.same >= 2 && most
 	case q.Intent == "opsdone" || reportable[q.Intent]:
 		return n.other >= 1 && most // they also repeat the rest of the instruction

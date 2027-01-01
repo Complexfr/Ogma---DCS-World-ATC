@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"ogma/assets"
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/french"
 	"ogma/internal/domain/nlu"
@@ -174,7 +175,7 @@ func checkLine(i checkItem, fr bool) string {
 // checkReply moves on in the list when the answer matches the item read.
 func (a *Crew) checkReply(t string) bool {
 	r := a.Duty.run
-	if r == nil || time.Since(a.Duty.runAt) > 3*time.Minute || len(strings.Fields(t)) > 6 {
+	if r == nil || time.Since(a.Duty.runAt) > config.Crew.ChecklistLife || len(strings.Fields(t)) > 6 {
 		return false
 	}
 	i := r.l.Items[r.at]

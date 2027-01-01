@@ -17,6 +17,7 @@ import (
 	"unicode"
 
 	"ogma/internal/adapter/store"
+	"ogma/internal/config"
 	"ogma/internal/domain/analysis"
 )
 
@@ -25,10 +26,8 @@ import (
 // friends, if each one has chosen so.
 
 const (
-	CardTag  = "OGMA-FICHE:"
-	cardMax  = 4000 // characters
-	squadMax = 60
-	cardLast = 6 // latest attempts shown
+	CardTag = "OGMA-FICHE:"
+	cardMax = 4000 // characters
 )
 
 type CardQual struct {
@@ -117,7 +116,7 @@ func ReadCard(t string, now time.Time) (c squadCard, err error) {
 	if id, err := hex.DecodeString(c.ID); err != nil || len(id) != 8 || c.Name == "" {
 		return c, bad
 	}
-	day := now.Add(24 * time.Hour).Unix()
+	day := now.Add(config.Party.DayAhead).Unix()
 	mark := func(x float64) float64 {
 		if x >= 0 && x <= 10 {
 			return x
@@ -131,13 +130,13 @@ func ReadCard(t string, now time.Time) (c squadCard, err error) {
 	for _, q := range analysis.Qualifs {
 		x := CardQual{Kind: q.Kind}
 		if i := slices.IndexFunc(got, func(y CardQual) bool { return y.Kind == q.Kind }); i >= 0 {
-			x.Done, x.Got, x.Stale = max(0, min(got[i].Done, analysis.LbMax)), at(got[i].Got), got[i].Stale
+			x.Done, x.Got, x.Stale = max(0, min(got[i].Done, config.Logbook.Entries)), at(got[i].Got), got[i].Stale
 		}
 		c.Quals = append(c.Quals, x)
 	}
 	last := c.Last
 	c.Last = []CardTry{}
-	for _, x := range last[:min(len(last), cardLast)] {
+	for _, x := range last[:min(len(last), config.Party.Attempts)] {
 		if slices.ContainsFunc(analysis.Qualifs, func(q analysis.Qualif) bool { return q.Kind == x.Kind }) {
 			c.Last = append(c.Last, CardTry{at(x.At), x.Kind, cardText(x.Field, 40), cardText(x.Plane, 40), mark(x.Score)})
 		}
@@ -155,7 +154,7 @@ func (s *Squad) put(c squadCard) error {
 			return errors.New("Tu as déjà une fiche plus récente de ce pilote.")
 		}
 		s.Members[i] = c
-	} else if len(s.Members) >= squadMax {
+	} else if len(s.Members) >= config.Party.Members {
 		return errors.New("L'escadrille est complète : soixante pilotes au plus.")
 	} else {
 		s.Members = append(s.Members, c)

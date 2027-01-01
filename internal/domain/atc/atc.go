@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
@@ -41,9 +42,9 @@ func (e *Engine) Words() []string {
 			add(HotName, w[0])
 		}
 	}
-	add(HotName, e.F.Name+" Tower", e.F.Name+" Ground", e.F.Name+" Approach", e.F.Name, geo.ZoneOf[e.F].Civ, geo.ZoneOf[e.F].Mil, e.SideName(station.Awacs), "bogey dope", "picture", "declare", "Marshal", "Hornet ball")
+	add(HotName, e.F.Name+" Tower", e.F.Name+" Ground", e.F.Name+" Approach", e.F.Name, geo.ZoneOf[e.F].Civil, geo.ZoneOf[e.F].Military, e.SideName(station.Awacs), "bogey dope", "picture", "declare", "Marshal", "Hornet ball")
 	for _, f := range geo.Fields {
-		if f.Map == e.F.Map && f != e.F.Main() && f.Local(e.F.Lat, e.F.Lon).Len() < 150*geo.Nm && len(l) < 40 {
+		if f.Map == e.F.Map && f != e.F.Main() && f.Local(e.F.Lat, e.F.Lon).Len() < config.Radio.FieldsHeard && len(l) < 40 {
 			add(HotName, f.Name)
 		}
 	}

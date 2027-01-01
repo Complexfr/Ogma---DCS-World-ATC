@@ -7,6 +7,8 @@ import (
 	"strings"
 	"time"
 
+	"ogma/internal/config"
+	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/atc/civil"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/flightdata"
@@ -30,12 +32,6 @@ type Ranges struct {
 // Range scoring: bombs and rockets followed down to the ground, when DCS or the
 // server lets objects be read. The distance is to the nearest vehicle or ground
 // object, otherwise to the centre of the range.
-
-const (
-	scoreFar  = 500.0  // beyond this, the impact was not aimed at this target
-	scoreZone = 1500.0 // maximum distance from the centre of the range
-	shackM    = 5.0    // direct hit
-)
 
 type impact struct {
 	Pos  geo.Vec
@@ -84,18 +80,18 @@ func (e *Ranges) Spot(l []impact, targets []traffic.Obs, f *geo.Airfield) (model
 		c = c.Add(i.Pos)
 	}
 	c = c.Mul(1 / float64(len(hits)))
-	at, name, best := geo.Vec{}, "", scoreFar
+	at, name, best := geo.Vec{}, "", config.Strike.ScoreFar
 	try := func(p geo.Vec, n string) {
 		if d := p.Sub(c).Len(); d < best {
 			at, name, best = p, n, d
 		}
 	}
 	for _, t := range targets {
-		try(f.Local(t.Lat, t.Lon), traffic.PlaneName(t.Type))
+		try(f.Local(t.Lat, t.Lon), aircraft.Of(t.Type).Name)
 	}
 	if name == "" {
 		for _, z := range e.Zones.NoFly {
-			if p := f.Local(z.Lat, z.Lon); z.Range && z.Map == f.Map && p.Sub(c).Len() < scoreZone {
+			if p := f.Local(z.Lat, z.Lon); z.Range && z.Map == f.Map && p.Sub(c).Len() < config.Strike.ScoreZone {
 				at, name = p, "centre du champ "+z.Name
 			}
 		}
@@ -129,7 +125,7 @@ func (e *Ranges) CallSpot(s *model.Score) {
 		e.Say(p, "", "", "no spot, unable to score")
 	case s.N > 1:
 		e.Say(p, "", "", "%d impacts, best %d meters, %d o'clock, average %d meters", s.N, int(math.Round(s.M)), s.Clock, int(math.Round(s.Mean)))
-	case s.M <= shackM:
+	case s.M <= config.Strike.Shack:
 		e.Say(p, "", "", "shack, %d meters", int(math.Round(s.M)))
 	default:
 		e.Say(p, "", "", "%d meters, %d o'clock", int(math.Round(s.M)), s.Clock)

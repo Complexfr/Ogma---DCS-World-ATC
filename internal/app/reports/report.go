@@ -17,14 +17,12 @@ import (
 	"ogma/internal/adapter/store"
 	"ogma/internal/adapter/voice"
 	"ogma/internal/app/logs"
+	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/phrase"
-	"ogma/internal/domain/traffic"
 )
 
 // Report: a single file to send, with the reported defects and what is needed to
 // understand them. It contains no name, address, code or sound.
-
-const reportFlights = 5
 
 var (
 	rePath  = regexp.MustCompile(`(?i)[a-z]:[\\/][^"\n,;]*|\\\\[^\s"]+|/(?:home|users)/[^\s"]+`)
@@ -99,7 +97,7 @@ func (a *Reports) makeReport() report {
 	r := &draft{dir: a.Dir, s: a.newScrubber(known), files: map[string][]byte{}, recs: recs, want: map[string]bool{}}
 	list := slices.Clone(a.Defects.List)
 	set := a.reportSettings()
-	plane, link := traffic.PlaneName(a.Plane), a.LinkV
+	plane, link := aircraft.Of(a.Plane).Name, a.LinkV
 	_, dcs, _ := a.Rights.DcsState()
 	field, m := a.E.F.Name, a.E.F.Map
 	a.Mu.Unlock()

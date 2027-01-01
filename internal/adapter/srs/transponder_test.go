@@ -1,9 +1,9 @@
 package srs
 
 import (
-	"strings"
 	"testing"
 
+	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/atc/model"
 )
 
@@ -15,11 +15,7 @@ func TestPlaneModes(t *testing.T) {
 		}
 	}
 	for typ := range PlaneRadios { // each known aircraft has its line
-		u, ok := strings.ToUpper(typ), false
-		for _, x := range model.PlaneModes {
-			ok = ok || strings.HasPrefix(u, x.Key)
-		}
-		if !ok {
+		if !aircraft.Known(typ) {
 			t.Error("unknown transponder:", typ)
 		}
 	}

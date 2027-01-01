@@ -11,6 +11,7 @@ import (
 
 	"ogma/internal/adapter/dcs"
 	"ogma/internal/app/core"
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/geo"
 )
@@ -46,7 +47,7 @@ func (a *Boards) SetAwacs() {
 }
 
 func (a *Boards) StaleAwacs(now time.Time) {
-	if a.awacs != "" && now.Sub(a.awacsAt) > 15*time.Second {
+	if a.awacs != "" && now.Sub(a.awacsAt) > config.Dcs.MissionFresh {
 		a.awacs = ""
 		a.SetAwacs()
 	}
@@ -71,8 +72,8 @@ func (a *Boards) boardFields(arg string) ([]*geo.Airfield, error) {
 	if len(l) == 0 {
 		return nil, errors.New("choisis au moins un terrain")
 	}
-	if len(l) > dcs.BoardMax {
-		return nil, fmt.Errorf("%d planches au plus en une fois", dcs.BoardMax)
+	if len(l) > config.Panel.BoardPages {
+		return nil, fmt.Errorf("%d planches au plus en une fois", config.Panel.BoardPages)
 	}
 	return l, nil
 }

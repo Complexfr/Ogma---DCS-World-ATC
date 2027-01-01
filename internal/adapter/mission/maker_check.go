@@ -35,8 +35,8 @@ func (k *mizMaker) check() error {
 // checkPlace finds the map and the two airfields.
 func (k *mizMaker) checkPlace() error {
 	q := &k.q
-	if q.Map == "Irak" {
-		return k.bad("Irak : les numéros de parking de cette carte ne sont publiés nulle part, la mission serait fausse.")
+	if l := geo.LandOf(q.Map); l.Dcs != "" && !l.Parking {
+		return k.bad(q.Map + " : les numéros de parking de cette carte ne sont publiés nulle part, la mission serait fausse.")
 	}
 	if k.m = k.t.Maps[q.Map]; k.m == nil {
 		return k.bad("Carte inconnue.")

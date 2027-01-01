@@ -5,6 +5,7 @@ import (
 	"math"
 	"time"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/phrase"
@@ -31,7 +32,7 @@ func (e *Ground) TaxiRoute(p *model.Pilot) string {
 	if len(r.Via) > 0 {
 		s += ", via " + geo.List(r.Via)
 	}
-	if r.Lost > geo.Backtrack {
+	if r.Lost > config.Taxi.Backtrack {
 		s += ", expect backtrack"
 	}
 	return s + e.crossText(p, append([]geo.Vec{o.Pos}, r.Path...))
@@ -149,7 +150,7 @@ func (e *Ground) stepText(o *traffic.Track, r *geo.TaxiRoute, goal string) strin
 
 // Strayed warns a pilot who is moving away from the route given.
 func (e *Ground) Strayed(p *model.Pilot, o *traffic.Track) {
-	if p.Hold == nil || p.Hold.Loose || p.Phase != model.PhTaxi || !o.Ground || o.GS < 8 || o.OnRunway(e.F) || e.Now().Sub(p.LastAt) < 20*time.Second {
+	if p.Hold == nil || p.Hold.Loose || p.Phase != model.PhTaxi || !o.Ground || o.GS < 8 || o.OnRunway(e.F) || e.Now().Sub(p.LastAt) < config.Taxi.AfterTalk {
 		return
 	}
 	off := math.Inf(1)
@@ -164,7 +165,7 @@ func (e *Ground) Strayed(p *model.Pilot, o *traffic.Track) {
 	if p.StrayAt.IsZero() {
 		p.StrayAt = e.Now()
 	}
-	if e.Now().Sub(p.StrayAt) < 8*time.Second || !e.Once(p, "stray", 90*time.Second) {
+	if e.Now().Sub(p.StrayAt) < config.Taxi.StrayAfter || !e.Once(p, "stray", config.Taxi.StrayEvery) {
 		return
 	}
 	if r := e.F.Route(o.Pos, p.Rwy); r != nil && !r.Loose {

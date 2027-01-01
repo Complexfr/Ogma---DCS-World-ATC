@@ -2,6 +2,8 @@ package dcs
 
 import (
 	"time"
+
+	"ogma/internal/config"
 )
 
 // What the server allows to be exported. DCS says so itself: the functions
@@ -21,5 +23,5 @@ func (f *right) set(v *bool, now time.Time) {
 
 // Get: second value true if the value is recent.
 func (f right) Get(now time.Time) (v, known bool) {
-	return f.v, !f.at.IsZero() && now.Sub(f.at) < 10*time.Second
+	return f.v, !f.at.IsZero() && now.Sub(f.at) < config.Dcs.RightFresh
 }

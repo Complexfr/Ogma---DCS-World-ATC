@@ -8,9 +8,10 @@ import (
 
 	"ogma/internal/adapter/desktop"
 	"ogma/internal/adapter/srs"
+	"ogma/internal/config"
+	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/station"
-	"ogma/internal/domain/traffic"
 )
 
 // Radios reads the radios of the aircraft.
@@ -34,7 +35,7 @@ type Radios struct {
 
 // Cockpit tells whether the aircraft's radios can be read right now.
 func (a *Radios) Cockpit() bool {
-	return a.Cfg.Source == "dcs" && len(a.Sets) > 0 && time.Since(a.RadiosAt) < 5*time.Second
+	return a.Cfg.Source == "dcs" && len(a.Sets) > 0 && time.Since(a.RadiosAt) < config.Dcs.Live
 }
 
 // Tuned returns the frequencies you transmit on. on is false when frequency
@@ -64,7 +65,7 @@ func (a *Radios) LogRadios() {
 		}
 		s += fmt.Sprintf(" ; reçu %v", a.Raw)
 	}
-	if s != a.radioLog && time.Since(a.radioLogAt) > 5*time.Second {
+	if s != a.radioLog && time.Since(a.radioLogAt) > config.Radio.LogEvery {
 		a.radioLog, a.radioLogAt = s, time.Now()
 		log.Print("radios: ", s)
 	}
@@ -86,7 +87,7 @@ func (a *Radios) SrsProfile() *srs.Profile {
 func (a *Radios) WatchSRS() {
 	var seen time.Time
 	was := ""
-	for ok := true; ok; ok = a.Life.Pause(3 * time.Second) {
+	for ok := true; ok; ok = a.Life.Pause(config.Radio.CheckEvery) {
 		for _, d := range desktop.SrsDirs() {
 			t := srs.Stamp(d)
 			if t.IsZero() {
@@ -134,7 +135,7 @@ func (a *Radios) RadioView() map[string]any {
 		}
 	}
 	note := a.HeardNote
-	if time.Since(a.HeardAt) > 12*time.Second {
+	if time.Since(a.HeardAt) > config.Radio.HeardFor {
 		note = ""
 	}
 	name := ""
@@ -196,7 +197,7 @@ func (a *Radios) RadioView() map[string]any {
 			}
 		}
 	}
-	return map[string]any{"tx": a.TxRadio, "planeName": traffic.PlaneName(plane), "src": src, "why": why, "age": age, "link": a.LinkV, "raw": raw, "on": on, "cockpit": a.Cockpit(), "tuned": station.Mhz(tuned), "heardBy": svcs, "note": note, "player": name, "plane": plane, "radios": list, "presets": a.E.ChannelList(), "presetSrc": a.Presets.Src, "srs": len(a.srs) > 0, "profile": prof, "keys": keys}
+	return map[string]any{"tx": a.TxRadio, "planeName": aircraft.Of(plane).Name, "src": src, "why": why, "age": age, "link": a.LinkV, "raw": raw, "on": on, "cockpit": a.Cockpit(), "tuned": station.Mhz(tuned), "heardBy": svcs, "note": note, "player": name, "plane": plane, "radios": list, "presets": a.E.ChannelList(), "presetSrc": a.Presets.Src, "srs": len(a.srs) > 0, "profile": prof, "keys": keys}
 }
 
 // RadioState tells where the radios come from, or why they are missing (lock held).
@@ -208,7 +209,7 @@ func (a *Radios) RadioState() (source, why string) {
 		return "SRS", ""
 	case a.Cockpit():
 		return "cockpit de DCS", ""
-	case time.Since(a.LastOwn) > 5*time.Second:
+	case time.Since(a.LastOwn) > config.Dcs.Live:
 		return "", "DCS n'envoie pas ton avion. Entre dans l'avion et enlève la pause."
 	case a.LinkV == 0:
 		return "", "La mission a été lancée avant la mise à jour d'Ogma. Relance la mission une fois pour lire tes radios."

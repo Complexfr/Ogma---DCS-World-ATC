@@ -6,6 +6,8 @@ import (
 	"strings"
 	"time"
 
+	"ogma/internal/config"
+	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
@@ -35,13 +37,13 @@ func (e *Vectors) Arrival(p *model.Pilot, q nlu.Parsed) {
 		p.Kind = q.Kind
 	}
 	d, _ := e.F.Rel(p.Rwy, o.Pos)
-	if l, _ := o.Leg(e.F, p.Rwy); l == "final" && d < 5*geo.Nm {
+	if l, _ := o.Leg(e.F, p.Rwy); l == "final" && d < config.Vectors.AlreadyFinal {
 		e.Runway.Landing(p, false)
 		return
 	}
-	n, a, _ := e.Sequence(p, p.Rwy, math.Max(d, geo.Nm))
+	n, a, _ := e.Sequence(p, p.Rwy, math.Max(d, config.Vectors.NearestTurn))
 	rep := 5
-	if d < 6.5*geo.Nm {
+	if d < config.Vectors.CallAt3 {
 		rep = 3
 	}
 	e.Say(p, "join", p.Rwy, "continue visual approach runway %s, %s%s, report %d mile final", p.Rwy, e.WindText(), e.FollowText(n, a, p.Rwy), rep)
@@ -69,7 +71,7 @@ func (e *Vectors) LegReport(p *model.Pilot, q nlu.Parsed) {
 	if q.Intent == "final" {
 		if o != nil {
 			d, _ := e.F.Rel(p.Rwy, o.Pos)
-			if d > 7*geo.Nm {
+			if d > config.Vectors.LongCall {
 				e.Say(p, "join", p.Rwy, "roger, continue approach runway %s, report 3 mile final", p.Rwy)
 				return
 			}
@@ -85,7 +87,7 @@ func (e *Vectors) LegReport(p *model.Pilot, q nlu.Parsed) {
 	if o != nil {
 		_, dist := o.Leg(e.F, p.Rwy)
 		if dist == 0 {
-			dist = 6 * geo.Nm
+			dist = config.Vectors.BaseLength
 		}
 		n, a, _ := e.Sequence(p, p.Rwy, dist)
 		seq = e.FollowText(n, a, p.Rwy)
@@ -153,11 +155,11 @@ func (e *Vectors) Vector(p *model.Pilot, o *traffic.Track, pre string) {
 		side = -1
 	}
 	ac := math.Abs(c)
-	lead := math.Max(1.2*geo.Nm, o.GS*geo.Kt*22) // turn anticipation
-	if d > 5*geo.Nm && ac < lead && d < 25*geo.Nm {
+	lead := math.Max(config.Vectors.TurnLead, o.GS*geo.Kt*22) // turn anticipation
+	if d > config.Vectors.InterceptFrom && ac < lead && d < config.Vectors.InterceptTo {
 		p.Vector, p.Phase = false, model.PhPattern
 		h := crs
-		if ac > 0.25*geo.Nm {
+		if ac > config.Vectors.OnCourse {
 			h = geo.Norm360(crs - side*30)
 		}
 		if p.IFR.App != "" {
@@ -170,19 +172,19 @@ func (e *Vectors) Vector(p *model.Pilot, o *traffic.Track, pre string) {
 	}
 	var h float64
 	alt := e.VecFt(3000)
-	if d >= 7.5*geo.Nm || p.VecStage == 1 && d > 6*geo.Nm {
+	if d >= config.Vectors.DownwindLong || p.VecStage == 1 && d > config.Vectors.DownwindShort {
 		p.VecStage = 1
 		h = crs - side*90
-		if d > 14*geo.Nm { // far away: direct heading to the centreline at 9 miles
-			h = e.F.From(p.Rwy, 9*geo.Nm, 0).Sub(o.Pos).Hdg()
+		if d > config.Vectors.FarAway { // far away: direct heading to the centreline at 9 miles
+			h = e.F.From(p.Rwy, config.Vectors.LongFinal, 0).Sub(o.Pos).Hdg()
 		}
 	} else {
 		p.VecStage = 0
-		h = e.F.From(p.Rwy, 9*geo.Nm, side*math.Max(4*geo.Nm, math.Min(ac, 6*geo.Nm))).Sub(o.Pos).Hdg()
+		h = e.F.From(p.Rwy, config.Vectors.LongFinal, side*math.Max(config.Vectors.OffsetMin, math.Min(ac, config.Vectors.OffsetMax))).Sub(o.Pos).Hdg()
 	}
 	h = geo.Norm360(h) // a negative heading would be taken for "no heading given"
 	now := e.Now()
-	if p.VecHdg >= 0 && (math.Abs(geo.AngDiff(h, p.VecHdg)) < 12 || now.Sub(p.VecAt) < 15*time.Second) {
+	if p.VecHdg >= 0 && (math.Abs(geo.AngDiff(h, p.VecHdg)) < 12 || now.Sub(p.VecAt) < config.Vectors.HeadingEvery) {
 		return
 	}
 	alt = e.Mva(o, h, alt)
@@ -213,20 +215,20 @@ func (e *Vectors) AutoFinal(p *model.Pilot, o *traffic.Track, quiet bool) {
 		e.finalToTower(p, d, quiet)
 		return
 	}
-	if e.blockedShort(p, o, d) || e.Now().Sub(p.GaAt) < 25*time.Second || e.catchingUp(p, o, d, quiet) {
+	if e.blockedShort(p, o, d) || e.Now().Sub(p.GaAt) < config.Runway.AfterGoAround || e.catchingUp(p, o, d, quiet) {
 		return
 	}
 	if p.Overhead && o.Agl(e.F) > 1100 {
 		return // overhead pass before the break
 	}
-	if quiet && (p.Pending == "landing" || d < 2.2*geo.Nm && o.Agl(e.F) < 2000) {
+	if quiet && (p.Pending == "landing" || d < config.Circuit.LandingCall && o.Agl(e.F) < 2000) {
 		e.Runway.Landing(p, true)
 	}
 }
 
 // finalToTower sends a pilot on final to the tower.
 func (e *Vectors) finalToTower(p *model.Pilot, d float64, quiet bool) {
-	if quiet && d < 8*geo.Nm && e.Once(p, "handoff", time.Minute) {
+	if quiet && d < config.Circuit.ToTower && e.Once(p, "handoff", config.Talk.HandoffEvery) {
 		e.Wrong(p, station.Tower)
 	}
 }
@@ -235,10 +237,10 @@ func (e *Vectors) finalToTower(p *model.Pilot, d float64, quiet bool) {
 // True if it is: nothing else to do.
 func (e *Vectors) blockedShort(p *model.Pilot, o *traffic.Track, d float64) bool {
 	busy := e.RunwayBusy(p)
-	if d >= 0.6*geo.Nm || o.Agl(e.F) >= 700 || busy == nil && e.HeadOn(p) == nil {
+	if d >= config.Runway.LastMoment || o.Agl(e.F) >= config.Runway.LastMomentUnder || busy == nil && e.HeadOn(p) == nil {
 		return false
 	}
-	if p.GaAt.IsZero() || e.Now().Sub(p.GaAt) > 25*time.Second { // allow time to climb back
+	if p.GaAt.IsZero() || e.Now().Sub(p.GaAt) > config.Runway.AfterGoAround { // allow time to climb back
 		e.Runway.GoAround(p, "")
 	}
 	return true
@@ -248,14 +250,14 @@ func (e *Vectors) blockedShort(p *model.Pilot, o *traffic.Track, d float64) bool
 // it is too close. True if a message has been said.
 func (e *Vectors) catchingUp(p *model.Pilot, o *traffic.Track, d float64, quiet bool) bool {
 	_, a, gap := e.Sequence(p, p.Rwy, d)
-	if a == nil || gap >= 1.2*geo.Nm || a.GS >= o.GS-15 || !quiet || !e.Once(p, "slow", 40*time.Second) {
+	if a == nil || gap >= config.Spacing.CatchingUp || a.GS >= o.GS-15 || !quiet || !e.Once(p, "slow", config.Spacing.SlowEvery) {
 		return false
 	}
-	if gap < 0.6*geo.Nm {
+	if gap < config.Spacing.TooClose {
 		e.Runway.GoAround(p, "too close to preceding traffic, ")
 		return true
 	}
-	e.Say(p, "", "", "reduce to minimum approach speed, preceding %s %d knots slower", traffic.SpokenType(a.Type), phrase.Round(o.GS-a.GS, 10))
+	e.Say(p, "", "", "reduce to minimum approach speed, preceding %s %d knots slower", aircraft.Of(a.Type).Spoken, phrase.Round(o.GS-a.GS, 10))
 	return true
 }
 
@@ -271,7 +273,7 @@ func (e *Vectors) Follow() bool {
 		e.SetField(f) // wrong map: every frequency would be wrong
 		return true
 	}
-	if e.Busy() || f == e.F.Main() || d > 80*geo.Nm || o.Pos.Sub(e.F.Center()).Len()-d < 2*geo.Nm {
+	if e.Busy() || f == e.F.Main() || d > config.Circuit.OtherField || o.Pos.Sub(e.F.Center()).Len()-d < config.Circuit.OtherCloser {
 		return false
 	}
 	e.SetField(f)
@@ -283,12 +285,12 @@ func (e *Vectors) entry(rwy, asked string, o *traffic.Track) *geo.Point {
 	c := e.F.Center()
 	d := o.Pos.Sub(c).Len()
 	if pt := e.F.Point(asked); pt != nil && e.F.Allowed(*pt, rwy) {
-		if o.Pos.Sub(pt.Pos).Len() < 2.5*geo.Nm || d < pt.Pos.Sub(c).Len() {
+		if o.Pos.Sub(pt.Pos).Len() < config.Circuit.OverPoint || d < pt.Pos.Sub(c).Len() {
 			return nil
 		}
 		return pt
 	}
-	if d < 4*geo.Nm {
+	if d < config.Circuit.CloseIn {
 		return nil
 	}
 	var best *geo.Point
@@ -302,7 +304,7 @@ func (e *Vectors) entry(rwy, asked string, o *traffic.Track) *geo.Point {
 			best, bd = pt, x
 		}
 	}
-	if best == nil || bd > 1.35*d+geo.Nm || o.Pos.Sub(best.Pos).Len() < 2*geo.Nm || d < best.Pos.Sub(c).Len() {
+	if best == nil || bd > 1.35*d+config.Circuit.DetourMargin || o.Pos.Sub(best.Pos).Len() < config.Circuit.PointReached || d < best.Pos.Sub(c).Len() {
 		return nil
 	}
 	return best
@@ -346,7 +348,7 @@ func (e *Vectors) padInbound(p *model.Pilot, o *traffic.Track) {
 }
 
 func (e *Vectors) PadLand(p *model.Pilot) {
-	if d := e.F.Parking.Sub(e.Track(p).Pos).Len(); d > 3*geo.Nm {
+	if d := e.F.Parking.Sub(e.Track(p).Pos).Len(); d > config.Circuit.ParkingFar {
 		e.Say(p, "", "", "continue to the apron, %s, report short final", phrase.Miles(d))
 		return
 	}

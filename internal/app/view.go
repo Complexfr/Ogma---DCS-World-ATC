@@ -9,6 +9,7 @@ import (
 	"ogma/internal/adapter/online"
 	"ogma/internal/adapter/voice"
 	"ogma/internal/app/core"
+	"ogma/internal/config"
 	"ogma/internal/domain/atc"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
@@ -66,7 +67,7 @@ func (a *App) pathView() map[string]any {
 			}
 		case !o.Ground && p.Vector && p.VecHdg >= 0:
 			at(o.Pos)
-			at(o.Pos.Add(geo.DirVec(p.VecHdg).Mul(10 * geo.Nm)))
+			at(o.Pos.Add(geo.DirVec(p.VecHdg).Mul(config.Window.HeadingLine)))
 		case !o.Ground && e.F.Point(p.Via) != nil:
 			at(o.Pos)
 			at(e.F.Point(p.Via).Pos)
@@ -75,7 +76,7 @@ func (a *App) pathView() map[string]any {
 	near := []map[string]any{}
 	for _, f := range geo.Fields {
 		if f.Map == e.F.Map && f != e.F.Main() {
-			if v := e.FieldPos(f); v.Len() < 200*geo.Nm {
+			if v := e.FieldPos(f); v.Len() < config.Maps.Edge {
 				near = append(near, map[string]any{"name": f.Name, "x": v.X / geo.Nm, "y": v.Y / geo.Nm})
 			}
 		}

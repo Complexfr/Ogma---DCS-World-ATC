@@ -10,6 +10,7 @@ import (
 	"ogma/internal/adapter/store"
 	"ogma/internal/adapter/voice"
 	"ogma/internal/app/core"
+	"ogma/internal/config"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/nlu"
 )
@@ -27,8 +28,6 @@ type Calibration struct {
 // Tuning to your voice: the phrases read in "Test my voice" are listened to again
 // with several settings. The best one is kept if it gains at least two phrases,
 // otherwise nothing changes.
-
-const tuneMin = 15 // phrases read before tuning
 
 type TuneCase struct {
 	P    CalibPhrase
@@ -126,8 +125,8 @@ func (a *Calibration) TuneVoice() error {
 		return errors.New("la reconnaissance n'est pas prête")
 	case a.FrenchOn():
 		return errors.New("ces phrases sont en anglais : passe l'ATC en anglais pour régler")
-	case len(l) < tuneMin:
-		return fmt.Errorf("lis au moins %d phrases, %d pour l'instant", tuneMin, len(l))
+	case len(l) < config.Voice.TuneFrom:
+		return fmt.Errorf("lis au moins %d phrases, %d pour l'instant", config.Voice.TuneFrom, len(l))
 	}
 	model, words := a.RecName, a.Rec.Expected()
 	dir, threads, call, f := voice.Packs[model].Path(a.Dir), a.Cfg.Threads, a.Cfg.Callsign, a.E.F

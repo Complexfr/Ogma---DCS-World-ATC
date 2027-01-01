@@ -2,8 +2,8 @@ package atc
 
 import (
 	"log"
-	"math"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/station"
 )
@@ -19,15 +19,13 @@ func (e *Engine) Elsewhere(tuned []float64) *geo.Airfield {
 		}
 		seen[g.Map] = true
 		f, d := geo.NearestMap(lat, lon, g.Map, "")
-		if f.Map != g.Map || d > 80*geo.Nm {
+		if f.Map != g.Map || d > config.Radio.OtherMap {
 			continue
 		}
 		for _, svc := range []string{station.Tower, station.Ground, station.Approach} {
 			for _, x := range f.Freqs(svc) {
-				for _, t := range tuned {
-					if math.Abs(x-t) < 0.012 {
-						return f
-					}
+				if station.On(tuned, x) {
+					return f
 				}
 			}
 		}

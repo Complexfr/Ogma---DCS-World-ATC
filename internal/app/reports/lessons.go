@@ -10,12 +10,12 @@ import (
 	"net/url"
 	"os"
 	"strings"
-	"time"
 
 	"ogma/internal/adapter/online"
 	"ogma/internal/adapter/store"
 	"ogma/internal/app/core"
 	"ogma/internal/app/radio"
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/nlu"
 	"ogma/internal/domain/phrase"
@@ -27,10 +27,6 @@ type Lessons struct {
 	Crew    *radio.Crew
 	Reports *Reports
 }
-
-const (
-	sendMax = 40
-)
 
 var commonURL = online.UpdateRaw + "/" + online.UpdateRepo + "/main/assets/phrases.json"
 
@@ -80,12 +76,12 @@ func (a *Lessons) WatchCommon() {
 		a.Mu.Lock()
 		on := a.Cfg.Common
 		a.Mu.Unlock()
-		wait := 24 * time.Hour
+		wait := config.Reports.CommonEvery
 		if !on {
-			wait = 10 * time.Minute
+			wait = config.Reports.CommonOff
 		} else if err := a.fetchCommon(); err != nil {
 			log.Print("shared phrases: ", err)
-			wait = time.Hour
+			wait = config.Reports.CommonRetry
 		}
 		if !a.Life.Pause(wait) {
 			return
@@ -94,7 +90,7 @@ func (a *Lessons) WatchCommon() {
 }
 
 func (a *Lessons) fetchCommon() error {
-	ctx, stop := context.WithTimeout(context.Background(), 20*time.Second)
+	ctx, stop := context.WithTimeout(context.Background(), config.Online.Request)
 	defer stop()
 	r, err := online.Get(ctx, commonURL)
 	if err != nil {
@@ -131,9 +127,9 @@ func (a *Lessons) LessonsView() lessonsView {
 		if in == "" {
 			continue
 		}
-		y := nlu.LessonView{Key: x.Key, Text: x.Text, In: nlu.IntentName(in), Sure: n >= nlu.LessonSure, Sent: x.Sent}
+		y := nlu.LessonView{Key: x.Key, Text: x.Text, In: nlu.IntentName(in), Sure: n >= config.Hearing.LessonSure, Sent: x.Sent}
 		// A name recognised in the phrase: it stays here.
-		if y.Sure && !x.Sent && len(lines) < sendMax && s.clean(x.Text) == x.Text && s.clean(x.Key) == x.Key && !nlu.ReRude.MatchString(x.Text) {
+		if y.Sure && !x.Sent && len(lines) < config.Reports.Phrases && s.clean(x.Text) == x.Text && s.clean(x.Key) == x.Key && !nlu.ReRude.MatchString(x.Text) {
 			y.Send = true
 			lines = append(lines, fmt.Sprintf("%s => %s ; %s ; x%d ; %s", x.Key, in, x.Text, n, phrase.Or(x.Lang, "en")))
 		}

@@ -4,24 +4,30 @@ import (
 	"fmt"
 	"math"
 	"math/rand"
+	"ogma/internal/config"
 	"slices"
+	"strings"
 
 	"ogma/internal/domain/station"
 )
 
-// Zone is a country of a theatre: its en-route agencies and its practices.
+// Zone is a country of a map: its en-route agencies and its practices. The names of the
+// fields are those of assets/config/theatres.ini.
 type Zone struct {
-	Map, Name string
-	Civ, Mil  string // radio callsigns of the civil and military controls
-	OAT       bool   // the country uses the terms OAT and GAT
-	VFRMax    int    // visual flight ceiling, in feet
-	Codes     string // transponder usage: "", "us", "georgia", "germany"
-	Old       bool   // era without en-route control or transponder
-	Fields    []string
-	East      float64 // airfields east of this longitude, in addition to Fields
-	TA, TL    int     // published altitude (feet) and transition level, 0 otherwise
-	FreqC     []float64
-	FreqM     []float64
+	Map                string   `ini:"-"`
+	Name               string   `ini:"-"`
+	Old                bool     `ini:"-"` // era without en-route control or transponder
+	Civil, Military    string   // radio callsigns of its controls
+	Oat                bool     // the country uses the terms OAT and GAT
+	VfrMax             int      `unit:"ft"` // visual flight ceiling
+	VfrCodes           []string // transponder in visual flight; the second one is for high altitude
+	American           bool     // phraseology and units of the United States
+	Fields             []string
+	East               float64 // airfields east of this longitude, in addition to Fields
+	TransitionAltitude int     `unit:"ft"` // published, 0 otherwise
+	TransitionLevel    int
+	FreqC              []float64 `ini:"-"`
+	FreqM              []float64 `ini:"-"`
 }
 
 var takenFreqs = func() map[string][]float64 {
@@ -44,62 +50,6 @@ func pickFreq(m string, from float64) float64 {
 		}
 	}
 }
-
-// Civil callsigns: the countries' aeronautical publications. Military: Nellis
-// Control and Kingpin are real; elsewhere, nothing is published and the name is
-// neutral. The last zone of a theatre takes the airfields the others do not have.
-var Zones = func() []*Zone {
-	l := []*Zone{
-		{Map: "Caucase", Name: "Georgia", TA: 7000, TL: 90, Civ: "Tbilisi Radar", Codes: "georgia", Fields: []string{"Batumi", "Kobuleti", "Kutaisi", "Senaki", "Soganlug", "Tbilisi", "Vaziani", "Sukhumi", "Gudauta"}},
-		{Map: "Caucase", Name: "Russia", Civ: "Rostov Control"},
-		{Map: "Allemagne", Name: "East Germany", Civ: "East Germany Control", Fields: []string{"Haina", "Bindersleben", "Hasselfelde"}, East: 11.25},
-		{Map: "Allemagne", Name: "Germany", TA: 5000, Civ: "Rhein Radar", OAT: true, Codes: "germany"},
-		{Map: "Kola", Name: "Norway", TA: 7000, Civ: "Polaris Control", OAT: true, Fields: []string{"Andoya", "Bardufoss", "Banak", "Kirkenes"}},
-		{Map: "Kola", Name: "Sweden", Civ: "Sweden Control", OAT: true, Fields: []string{"Kalixfors", "Jokkmokk", "Kallax", "Kiruna", "Vidsel"}},
-		{Map: "Kola", Name: "Finland", TA: 5000, Civ: "Helsinki Control", Fields: []string{"Enontekio", "Hosio", "Ivalo", "Kemi Tornio", "Kittila", "Kuusamo", "Rovaniemi", "Sodankyla", "Vuojarvi"}},
-		{Map: "Kola", Name: "Russia", Civ: "Murmansk Control"},
-		{Map: "Golfe Persique", Name: "Iran", Civ: "Tehran Control", Fields: []string{"Bandar Abbas", "Kish", "Shiraz", "Bandar Lengeh", "Bandar e Jask", "Havadarya", "Jiroft", "Kerman", "Lar", "Lavan Island", "Qeshm Island", "Tunb Island", "Tunb Kochak"}},
-		{Map: "Golfe Persique", Name: "Oman", TA: 13000, TL: 150, Civ: "Muscat Control", Fields: []string{"Khasab"}},
-		{Map: "Golfe Persique", Name: "Emirates", TA: 13000, TL: 150, Civ: "Emirates Control"},
-		{Map: "Afghanistan", Name: "Afghanistan", Civ: "Kabul Control"},
-		{Map: "Irak", Name: "Iraq", Civ: "Baghdad Control", Mil: "Kingpin"},
-		{Map: "Syrie", Name: "Turkey", Civ: "Ankara Control", Fields: []string{"Adana Sakirpasa", "Gaziantep", "Gazipasa", "Incirlik", "Sanliurfa"}},
-		{Map: "Syrie", Name: "Cyprus", Civ: "Nicosia Control", Fields: []string{"Akrotiri", "Gecitkale", "Kingsfield", "Lakatamia", "Larnaca", "Paphos", "Pinarbashi"}},
-		{Map: "Syrie", Name: "Israel", Civ: "Tel Aviv Control", OAT: true, Fields: []string{"Ben Gurion", "Hatzor", "Ramat David", "Rosh Pina", "Tel Nof", "Eyn Shemer", "Haifa", "Herzliya", "Megiddo"}},
-		{Map: "Syrie", Name: "Jordan", Civ: "Amman Control", Fields: []string{"Muwaffaq Salti", "King Abdullah II", "King Hussein Air College", "Marka", "Prince Hassan", "Ruwayshid"}},
-		{Map: "Syrie", Name: "Lebanon", Civ: "Beirut Control", Fields: []string{"Beirut Rafic Hariri", "Rayak", "Wujah Al Hajar"}},
-		{Map: "Syrie", Name: "Iraq", Civ: "Baghdad Control", Mil: "Kingpin", Fields: []string{"H3 Northwest", "H3 Southwest"}},
-		{Map: "Syrie", Name: "Syria", Civ: "Damascus Control"},
-		{Map: "Sinaï", Name: "Israel", Civ: "Tel Aviv Control", OAT: true, Fields: []string{"Hatzerim", "Hatzor", "Nevatim", "Ovda", "Ramat David", "Ramon", "Tel Nof", "Ein Shamer", "Kedem", "Megiddo"}},
-		{Map: "Sinaï", Name: "Jordan", Civ: "Amman Control", Fields: []string{"King Feisal"}},
-		{Map: "Sinaï", Name: "Syria", Civ: "Damascus Control", Fields: []string{"Damascus", "Khalkhalah", "Mezzeh"}},
-		{Map: "Sinaï", Name: "Lebanon", Civ: "Beirut Control", Fields: []string{"Rafic Hariri"}},
-		{Map: "Sinaï", Name: "Saudi Arabia", Civ: "Jeddah Control", Fields: []string{"Tabuk"}},
-		{Map: "Sinaï", Name: "Egypt", Civ: "Cairo Control"},
-		{Map: "Atlantique Sud", Name: "Falklands", Civ: "Island Radar", OAT: true, Fields: []string{"Mount Pleasant", "Goose Green", "Port Stanley", "San Carlos FOB"}},
-		{Map: "Atlantique Sud", Name: "Chile", Civ: "Punta Arenas Control", Fields: []string{"Punta Arenas", "Almirante Schroeders", "O'Higgins", "Pampa Guanaco", "Puerto Natales", "Puerto Williams"}},
-		{Map: "Atlantique Sud", Name: "Argentina", Civ: "Comodoro Control"},
-		{Map: "Nevada", Name: "Nevada", TA: 18000, Civ: "Los Angeles Center", Mil: "Nellis Control", Codes: "us", VFRMax: 17500},
-		{Map: "Normandie", Name: "Normandy", Old: true},
-		{Map: "La Manche", Name: "Channel", Old: true},
-	}
-	for _, z := range l {
-		if z.Mil == "" {
-			z.Mil = z.Name + " Military"
-		}
-		if z.VFRMax == 0 {
-			z.VFRMax = 20000 // ICAO ceiling
-			if z.OAT || z.Name == "Finland" || z.Name == "Cyprus" {
-				z.VFRMax = 19500
-			}
-		}
-		if !z.Old {
-			z.FreqC = []float64{pickFreq(z.Map, 125.05), pickFreq(z.Map, 275.05)}
-			z.FreqM = []float64{pickFreq(z.Map, 139.05), pickFreq(z.Map, 341.05)}
-		}
-	}
-	return l
-}()
 
 var ZoneOf = func() map[*Airfield]*Zone {
 	m := map[*Airfield]*Zone{}
@@ -130,22 +80,22 @@ func (z *Zone) Freqs(svc string) []float64 {
 
 func (z *Zone) Station(svc string) string {
 	if svc == station.Military {
-		return z.Mil
+		return z.Military
 	}
-	return z.Civ
+	return z.Civil
 }
 
 // RegimeText says the flight rules the way the country says them.
 func (z *Zone) RegimeText(reg, rule string) string {
-	n := map[string]string{"V": "V F R", "I": "I F R", "T": "tactical"}[rule]
+	n := map[string]string{station.Visual: "V F R", station.Instrument: "I F R", station.Tactical: "tactical"}[rule]
 	switch {
-	case z.Codes == "us" && rule == "T":
+	case z.American && rule == station.Tactical:
 		return "cleared to operate in the range, military assumes responsibility for separation"
-	case z.Codes == "us":
+	case z.American:
 		return n
-	case z.OAT && reg == station.CAM:
+	case z.Oat && reg == station.CAM:
 		return "operational air traffic " + n
-	case z.OAT:
+	case z.Oat:
 		return "general air traffic " + n
 	case reg == station.CAM:
 		return "military " + n
@@ -153,20 +103,24 @@ func (z *Zone) RegimeText(reg, rule string) string {
 	return "civil " + n
 }
 
-// VfrCode is the common code for visual flight.
+// VfrCode is the common code for visual flight. "0060-0077" is one of these codes at random,
+// each digit between the two.
 func (z *Zone) VfrCode(altFt float64) string {
-	switch z.Codes {
-	case "us":
-		return "1200"
-	case "georgia":
-		return fmt.Sprintf("00%d%d", 6+rand.Intn(2), rand.Intn(8))
-	case "germany": // in force until 2007
-		if altFt < 5000 {
-			return "0021"
-		}
-		return "0022"
+	c := z.VfrCodes[0]
+	if len(z.VfrCodes) > 1 && altFt >= config.Transponder.VfrHigh {
+		c = z.VfrCodes[1]
 	}
-	return "7000"
+	from, to, ok := strings.Cut(c, "-")
+	if !ok {
+		return c
+	}
+	b := []byte(from)
+	for i := range b {
+		if to[i] > from[i] {
+			b[i] += byte(rand.Intn(int(to[i]-from[i]) + 1))
+		}
+	}
+	return string(b)
 }
 
 func RouteInfo(f *Airfield) string {
@@ -174,5 +128,5 @@ func RouteInfo(f *Airfield) string {
 	if z.Old {
 		return ""
 	}
-	return fmt.Sprintf(" En route : %s %s, %s %s.", z.Civ, station.Mhz(z.FreqC[:1]), z.Mil, station.Mhz(z.FreqM[:1]))
+	return fmt.Sprintf(" En route : %s %s, %s %s.", z.Civil, station.Mhz(z.FreqC[:1]), z.Military, station.Mhz(z.FreqM[:1]))
 }

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"ogma/internal/adapter/dcs"
+	"ogma/internal/config"
 )
 
 // start opens the links with the outside and runs everything that works in the
@@ -37,7 +38,7 @@ func (a *App) start(l net.Listener) {
 		a.Link.StartTacview()
 	})
 	// Some answers are slow: a search for a new version waits for GitHub.
-	a.window = &http.Server{Handler: a.routes(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 2 * time.Minute, IdleTimeout: 2 * time.Minute, MaxHeaderBytes: 1 << 16}
+	a.window = &http.Server{Handler: a.routes(), ReadHeaderTimeout: config.Window.ReadHeader, ReadTimeout: config.Window.Read, WriteTimeout: config.Window.Write, IdleTimeout: config.Window.Idle, MaxHeaderBytes: 1 << 16}
 	a.door = l
 	a.Life.Go(func() { a.window.Serve(doorway{l}) })
 }
@@ -46,7 +47,7 @@ func (a *App) start(l net.Listener) {
 func (a *App) leave() {
 	a.leaving.Do(func() {
 		if f := a.farewell.Load(); f != nil {
-			within(time.Second, *f)
+			within(config.Closing.Step, *f)
 		}
 	})
 	a.close()
@@ -64,7 +65,7 @@ func (a *App) close() {
 		if a.export != nil {
 			a.export.Close()
 		}
-		within(time.Second, func() {
+		within(config.Closing.Step, func() {
 			a.Under(func() {
 				a.Sharing.Leave()
 				a.Link.StopTacview()
@@ -72,17 +73,17 @@ func (a *App) close() {
 			})
 		})
 		if a.window != nil {
-			ctx, stop := context.WithTimeout(context.Background(), time.Second)
+			ctx, stop := context.WithTimeout(context.Background(), config.Closing.Step)
 			defer stop()
 			if a.window.Shutdown(ctx) != nil {
 				a.window.Close()
 			}
 		}
-		if !a.Life.End(2 * time.Second) {
+		if !a.Life.End(config.Closing.Work) {
 			log.Print("closing: a part of Ogma did not stop in time")
 		}
-		a.Recorder.LastSave(3 * time.Second)
-		within(time.Second, func() {
+		a.Recorder.LastSave(config.Closing.Save)
+		within(config.Closing.Step, func() {
 			var m interface{ Close() }
 			a.Under(func() {
 				if a.Mic != nil {

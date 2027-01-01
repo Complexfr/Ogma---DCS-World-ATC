@@ -12,6 +12,8 @@ import (
 	"ogma/internal/adapter/dcs"
 	"ogma/internal/adapter/mission"
 	"ogma/internal/app/core"
+	"ogma/internal/config"
+	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/atc"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
@@ -37,7 +39,7 @@ func (a *Campaigns) CampTick(now time.Time) {
 	if len(w.seen) == 0 {
 		return // another mission
 	}
-	live := now.Sub(last) < 4*time.Second && (here > 0 || a.E.Tr.Own != nil)
+	live := now.Sub(last) < config.Campaign.Live && (here > 0 || a.E.Tr.Own != nil)
 	was := m.Seen
 	a.campFlight(w, m, live, now)
 	if live && m.Seen.Flown {
@@ -80,7 +82,7 @@ func (a *Campaigns) campUnits(w *campWatch, m *campMission, tag string) (last ti
 func (a *Campaigns) campFlight(w *campWatch, m *campMission, live bool, now time.Time) {
 	o := a.E.Tr.Own
 	if o == nil {
-		if live && w.air && m.Seen.Flown && now.Sub(w.ownAt) > 12*time.Second {
+		if live && w.air && m.Seen.Flown && now.Sub(w.ownAt) > config.Campaign.LostAfter {
 			m.Seen.Lost, w.air = true, false
 		}
 		return
@@ -91,7 +93,7 @@ func (a *Campaigns) campFlight(w *campWatch, m *campMission, live bool, now time
 			w.upAt = now
 		}
 		w.gndAt = time.Time{}
-		if now.Sub(w.upAt) > 20*time.Second {
+		if now.Sub(w.upAt) > config.Campaign.UpFor {
 			m.Seen.Flown, m.Seen.Lost, m.Seen.Landed = true, false, ""
 		}
 	} else if m.Seen.Flown && o.GS < 30 {
@@ -106,9 +108,9 @@ func (a *Campaigns) campLanding(w *campWatch, m *campMission, now time.Time) {
 	if w.gndAt.IsZero() {
 		w.gndAt = now
 	}
-	if now.Sub(w.gndAt) > 5*time.Second && m.Seen.Landed == "" {
+	if now.Sub(w.gndAt) > config.Campaign.Landed && m.Seen.Landed == "" {
 		lat, lon := a.E.F.Geo(a.E.Tr.Own.Pos)
-		if f, d := geo.NearestMap(lat, lon, a.E.Theatre.Map, a.E.F.Map); f != nil && d < 3*geo.Nm {
+		if f, d := geo.NearestMap(lat, lon, a.E.Theatre.Map, a.E.F.Map); f != nil && d < config.Campaign.AtField {
 			m.Seen.Landed = f.Name
 		}
 	}
@@ -160,7 +162,7 @@ func (a *Campaigns) campRadio(m *campMission, w *campWatch, now time.Time) {
 		if q.Svc != station.Ground && q.Svc != station.Approach {
 			q.Svc = station.Tower
 		}
-		e.Banter.Talks = append(e.Banter.Talks, &model.Talk{F: e.F, Svc: q.Svc, At: now.Add(15 * time.Second), Lines: []model.Line{e.Banter.LineOf(q.Svc, e.F.Name+" "+station.Names[q.Svc], p.Callsign, p.Callsign+", message from operations, "+say+", welcome back", false, e.SeatVoice(&q))}})
+		e.Banter.Talks = append(e.Banter.Talks, &model.Talk{F: e.F, Svc: q.Svc, At: now.Add(config.Campaign.Briefing), Lines: []model.Line{e.Banter.LineOf(q.Svc, e.F.Name+" "+station.Names[q.Svc], p.Callsign, p.Callsign+", message from operations, "+say+", welcome back", false, e.SeatVoice(&q))}})
 		return
 	}
 	done := m.Kind == CpStrike && m.Seen.Targets >= 6 || m.Kind != CpFerry && m.Kind != CpStrike && m.Seen.Kills >= m.Foes
@@ -183,7 +185,7 @@ func (a *Campaigns) CampView() map[string]any {
 		return v
 	}
 	v["c"], v["guess"], v["voice"] = c, c.Next.Guess(), a.VoiceOK
-	v["plane"] = traffic.PlaneName(c.Ask.Plane)
+	v["plane"] = aircraft.Of(c.Ask.Plane).Name
 	if c.On() && c.Next.Made {
 		v["speak"] = a.campSpoken(&c.Next)
 	}

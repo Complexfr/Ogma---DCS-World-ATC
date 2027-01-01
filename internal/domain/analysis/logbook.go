@@ -6,6 +6,7 @@ import (
 	"slices"
 	"time"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/port"
 )
 
@@ -17,10 +18,6 @@ const (
 	LbIFR    = "ifr"
 	LbBoat   = "bateau"
 	LbTanker = "ravitaillement"
-
-	LbPass = 7.0 // grade from which an attempt counts
-	LbMax  = 3000
-	lbDays = 90 // beyond this, the qualification needs refreshing
 )
 
 type LogEntry struct {
@@ -46,8 +43,8 @@ func LoadLogbook(f port.Storage) *Logbook {
 }
 
 func (b *Logbook) Add(x LogEntry) {
-	if b.L = append(b.L, x); len(b.L) > LbMax {
-		b.L = b.L[len(b.L)-LbMax:]
+	if b.L = append(b.L, x); len(b.L) > config.Logbook.Entries {
+		b.L = b.L[len(b.L)-config.Logbook.Entries:]
 	}
 	b.Save()
 }
@@ -89,7 +86,7 @@ func (b *Logbook) State(q Qualif, now time.Time) QState {
 	where := map[string]bool{}
 	var last time.Time
 	for _, x := range b.L {
-		if x.Kind != q.Kind || x.Score < LbPass {
+		if x.Kind != q.Kind || x.Score < config.Logbook.Pass {
 			continue
 		}
 		s.Done, last = s.Done+1, x.At
@@ -100,7 +97,7 @@ func (b *Logbook) State(q Qualif, now time.Time) QState {
 		}
 	}
 	s.Places = max(0, q.Places-len(where))
-	s.Stale = s.Got != nil && now.Sub(last) > lbDays*24*time.Hour
+	s.Stale = s.Got != nil && now.Sub(last) > time.Duration(config.Logbook.Days)*24*time.Hour
 	return s
 }
 
@@ -119,10 +116,3 @@ func (b *Logbook) View(now time.Time) any {
 	}
 	return map[string]any{"quals": q, "last": l, "n": len(b.L)}
 }
-
-// Position held behind a tanker. DCS does not say whether fuel is flowing: Ogma
-// measures position keeping, not contact.
-const (
-	TankHold = 60.0 // seconds for an attempt to count
-	TankGone = 45 * time.Second
-)

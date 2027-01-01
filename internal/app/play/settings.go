@@ -17,6 +17,7 @@ import (
 	"ogma/internal/app/logs"
 	"ogma/internal/app/party"
 	"ogma/internal/app/radio"
+	"ogma/internal/config"
 	"ogma/internal/domain/analysis"
 	"ogma/internal/domain/atc"
 	"ogma/internal/domain/atc/ambiance"
@@ -104,7 +105,7 @@ func (a *Settings) checkRadio() {
 		a.Cfg.SubsSize = "moyen"
 	}
 	if a.Cfg.SrsAddr = strings.TrimSpace(a.Cfg.SrsAddr); a.Cfg.SrsAddr == "" {
-		a.Cfg.SrsAddr = "127.0.0.1:5002"
+		a.Cfg.SrsAddr = config.Local(config.Ports.Srs)
 	}
 	a.Cfg.GroupCode, a.Cfg.GroupAddr = srs.GroupCode(a.Cfg.GroupCode), strings.TrimSpace(a.Cfg.GroupAddr)
 	a.Cfg.Volume, a.Cfg.Speed = geo.Clamp(a.Cfg.Volume, 0, 1.5), geo.Clamp(a.Cfg.Speed, 0.7, 1.6)

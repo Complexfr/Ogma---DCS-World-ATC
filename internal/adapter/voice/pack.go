@@ -18,10 +18,10 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
-	"time"
 
 	"ogma/internal/adapter/online"
 	"ogma/internal/adapter/store"
+	"ogma/internal/config"
 	"ogma/internal/domain/geo"
 )
 
@@ -111,7 +111,7 @@ func (p pack) Current(k string) pack {
 	if k == "lib" && runtime.GOOS != "windows" {
 		return p
 	}
-	ctx, stop := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, stop := context.WithTimeout(context.Background(), config.Online.PackList)
 	defer stop()
 	r, err := online.Get(ctx, packsURL)
 	if err != nil {
@@ -140,7 +140,7 @@ func (p pack) Fetch(root string, progress func(done int64, step string)) error {
 	}
 	tmp := p.Path(root) + ".download"
 	defer os.Remove(tmp)
-	cl := &http.Client{Transport: &http.Transport{Proxy: http.ProxyFromEnvironment, ResponseHeaderTimeout: 30 * time.Second}}
+	cl := &http.Client{Transport: &http.Transport{Proxy: http.ProxyFromEnvironment, ResponseHeaderTimeout: config.Online.Answer}}
 	r, err := cl.Get(p.URL)
 	if err != nil {
 		return errors.New("téléchargement impossible, vérifie ta connexion")

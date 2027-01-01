@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/geo"
 )
 
@@ -43,7 +44,7 @@ func New(f *geo.Airfield) *Traffic {
 }
 
 func (tr *Traffic) SetOwn(o Obs, now time.Time) {
-	if tr.Own == nil || now.Sub(tr.Own.Seen) > 10*time.Second || tr.F.Local(o.Lat, o.Lon).Sub(tr.Own.Pos).Len() > 3000 {
+	if tr.Own == nil || now.Sub(tr.Own.Seen) > config.Tracks.OwnLost || tr.F.Local(o.Lat, o.Lon).Sub(tr.Own.Pos).Len() > 3000 {
 		tr.Own = &Track{ID: o.ID}
 	}
 	tr.Own.update(tr.F, o, now)
@@ -69,16 +70,16 @@ func (tr *Traffic) PutShip(o Obs, now time.Time) {
 }
 
 func (tr *Traffic) Prune(now time.Time) {
-	if tr.Own != nil && now.Sub(tr.Own.Seen) > 8*time.Second {
+	if tr.Own != nil && now.Sub(tr.Own.Seen) > config.Tracks.OwnForget {
 		tr.Own = nil
 	}
 	for id, t := range tr.Ships {
-		if now.Sub(t.Seen) > 30*time.Second {
+		if now.Sub(t.Seen) > config.Tracks.ShipForget {
 			delete(tr.Ships, id)
 		}
 	}
 	for id, t := range tr.Others {
-		if now.Sub(t.Seen) > 12*time.Second {
+		if now.Sub(t.Seen) > config.Tracks.Forget {
 			delete(tr.Others, id)
 		}
 	}
@@ -126,34 +127,4 @@ func (tr *Traffic) List() []*Track {
 	return l
 }
 
-var typeNames = []struct{ key, name string }{
-	{"FA-18", "Hornet"}, {"F/A-18", "Hornet"}, {"F-16", "F-16"}, {"F-15", "F-15"}, {"F-14", "Tomcat"}, {"A-10", "A-10"}, {"AV8", "Harrier"}, {"AV-8", "Harrier"},
-	{"M-2000", "Mirage"}, {"MIRAGE", "Mirage"}, {"JF-17", "JF-17"}, {"AJS37", "Viggen"}, {"F-86", "Sabre"}, {"F-5", "F-5"}, {"F-4", "Phantom"}, {"MIG", "MiG"},
-	{"SU-", "Sukhoi"}, {"C-130", "Hercules"}, {"C130", "Hercules"}, {"KC", "tanker"}, {"IL-", "heavy transport"}, {"C-17", "heavy transport"}, {"L-39", "L-39"}, {"C-101", "C-101"},
-	{"UH-1", "helicopter"}, {"MI-", "helicopter"}, {"AH-64", "helicopter"}, {"KA-", "helicopter"}, {"SA342", "helicopter"}, {"OH", "helicopter"}, {"CH-47", "helicopter"},
-	{"YAK", "Yak"}, {"TF-51", "Mustang"}, {"P-51", "Mustang"}, {"SPIT", "Spitfire"},
-}
-
-func SpokenType(t string) string {
-	u := strings.ToUpper(t)
-	for _, x := range typeNames {
-		if strings.HasPrefix(u, x.key) {
-			return x.name
-		}
-	}
-	return "aircraft"
-}
-
 func PilotKey(name string) string { return strings.ToLower(strings.TrimSpace(name)) }
-
-// PlaneName writes the aircraft type the way it is read.
-func PlaneName(t string) string {
-	n, ok := map[string]string{"FA-18C_hornet": "F/A-18C Hornet", "M-2000C": "Mirage 2000C", "F-16C_50": "F-16C Viper", "F-15ESE": "F-15E Strike Eagle", "AV8BNA": "AV-8B Harrier", "A-10C_2": "A-10C II",
-		"F-14B": "F-14B Tomcat", "F-4E-45MC": "F-4E Phantom II", "AH-64D_BLK_II": "AH-64D Apache", "CH-47Fbl1": "CH-47F Chinook", "Mi-24P": "Mi-24P Hind", "MiG-21Bis": "MiG-21bis", "AJS37": "AJS 37 Viggen", "OH58D": "OH-58D Kiowa"}[t]
-	if !ok {
-		return strings.ReplaceAll(t, "_", " ")
-	}
-	return n
-}
-
-var heavyTypes = []string{"C-17", "IL-76", "IL-78", "A-50", "E-3", "KC-", "KC1", "B-52", "B-1B", "TU-", "AN-30", "YAK-40", "C-5", "C-135"}

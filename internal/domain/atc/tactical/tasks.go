@@ -5,6 +5,8 @@ import (
 	"math"
 	"time"
 
+	"ogma/internal/config"
+	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
@@ -29,7 +31,7 @@ func (e *Tasks) rnd(n int) int {
 // fieldsWithin returns the usable airfields within this distance.
 func (e *Tasks) fieldsWithin(from geo.Vec, lo, hi float64, helo bool) (l []*geo.Airfield) {
 	for _, f := range geo.Fields {
-		if f.Map != e.F.Map || !helo && f.Length < 1800 {
+		if f.Map != e.F.Map || !helo && f.Length < config.Runway.Long {
 			continue
 		}
 		if d := e.FieldPos(f).Sub(from).Len(); d > lo && d < hi {
@@ -41,7 +43,7 @@ func (e *Tasks) fieldsWithin(from geo.Vec, lo, hi float64, helo bool) (l []*geo.
 
 func (e *Tasks) newMission(kind string) *Mission {
 	o := e.Tr.Own
-	h := model.Helo(o.Type)
+	h := aircraft.Of(o.Type).Helicopter
 	if kind == "" {
 		kind = []string{MisRescue, MisFerry, MisVIP, MisRecon}[e.rnd(4)]
 	}
@@ -52,13 +54,13 @@ func (e *Tasks) newMission(kind string) *Mission {
 	m := &Mission{Kind: kind, base: e.F, since: e.Now()}
 	switch kind {
 	case MisFerry, MisVIP:
-		l := e.fieldsWithin(o.Pos, 20*geo.Nm*k, 150*geo.Nm*k, h)
+		l := e.fieldsWithin(o.Pos, config.Tasks.FerryFrom*k, config.Tasks.FerryTo*k, h)
 		if len(l) == 0 {
 			return e.newMission(MisRecon)
 		}
 		m.Dest = l[e.rnd(len(l))]
 		if kind == MisVIP {
-			if near := e.fieldsWithin(o.Pos, 0, 60*geo.Nm*k, h); len(near) > 0 {
+			if near := e.fieldsWithin(o.Pos, 0, config.Tasks.RescueTo*k, h); len(near) > 0 {
 				m.From = near[0]
 				for _, f := range near {
 					if f != m.Dest && e.FieldPos(f).Sub(o.Pos).Len() < e.FieldPos(m.From).Sub(o.Pos).Len() || m.From == m.Dest {
@@ -73,7 +75,7 @@ func (e *Tasks) newMission(kind string) *Mission {
 	default:
 		// Around a nearby airfield: avoids ending up far out at sea.
 		at := e.F.Center()
-		if l := e.fieldsWithin(o.Pos, 12*geo.Nm*k, 70*geo.Nm*k, true); len(l) > 0 {
+		if l := e.fieldsWithin(o.Pos, config.Tasks.VipFrom*k, config.Tasks.VipTo*k, true); len(l) > 0 {
 			at = e.FieldPos(l[e.rnd(len(l))])
 		}
 		m.At = at.Add(geo.DirVec(float64(e.rnd(360))).Mul((4 + float64(e.rnd(6))) * geo.Nm))
@@ -91,12 +93,12 @@ func (e *Tasks) missionBrief(m *Mission) string {
 	switch m.Kind {
 	case MisRescue:
 		s := "a pilot is down, position " + e.Bears(m.Pos(e.State)) + ", "
-		if model.Helo(o.Type) {
+		if aircraft.Of(o.Type).Helicopter {
 			return s + "land or hover overhead below 200 feet to pick up the survivor"
 		}
 		return s + "find the position and orbit for 2 minutes below 5000 feet"
 	case MisRecon:
-		return "reconnaissance point " + e.Bears(m.Pos(e.State)) + ", overfly within 1 mile below 5000 feet"
+		return fmt.Sprintf("reconnaissance point %s, overfly within %s below %.0f feet", e.Bears(m.Pos(e.State)), phrase.Miles(config.Tasks.Overfly), config.Tasks.OverflyUnder)
 	case MisVIP:
 		return fmt.Sprintf("passenger transport, pick up at %s, %s, destination %s", m.From.Name, e.Bears(e.FieldPos(m.From)), m.Dest.Name)
 	}
@@ -138,7 +140,7 @@ func (e *Tasks) missionAsk(p *model.Pilot, in, norm string) bool {
 		if m.Kind == MisVIP {
 			d := e.FieldPos(m.Dest).Sub(e.FieldPos(m.From)).Len() + e.FieldPos(m.From).Sub(e.Tr.Own.Pos).Len()
 			v := 300.0
-			if model.Helo(e.Tr.Own.Type) {
+			if aircraft.Of(e.Tr.Own.Type).Helicopter {
 				v = 90
 			}
 			t := time.Duration(d/geo.Nm/v*60+25) * time.Minute
@@ -180,7 +182,7 @@ func (e *Tasks) MissionTick(p *model.Pilot, quiet bool) {
 	case m == nil:
 		e.offerMission(p, quiet)
 	case m.Step == 0:
-		if e.Now().Sub(m.since) > 3*time.Minute {
+		if e.Now().Sub(m.since) > config.Tasks.OfferLife {
 			e.Mission = nil
 		}
 	case quiet:
@@ -192,10 +194,10 @@ func (e *Tasks) MissionTick(p *model.Pilot, quiet bool) {
 func (e *Tasks) offerMission(p *model.Pilot, quiet bool) {
 	now := e.Now()
 	if e.offerAt.IsZero() {
-		e.offerAt = now.Add(8 * time.Minute)
+		e.offerAt = now.Add(config.Tasks.FirstOffer)
 	}
-	if quiet && !e.Tr.Own.Ground && now.After(e.offerAt) && now.Sub(p.TalkAt) > 3*time.Minute && len(e.Foes(60*geo.Nm)) == 0 {
-		e.offerAt = now.Add(25 * time.Minute)
+	if quiet && !e.Tr.Own.Ground && now.After(e.offerAt) && now.Sub(p.TalkAt) > config.Tasks.AfterTalk && len(e.Foes(config.Tasks.NoFoe)) == 0 {
+		e.offerAt = now.Add(config.Tasks.OfferEvery)
 		e.Mission = e.newMission("")
 		e.Say(p, "", "", "new tasking if available, %s, say if you accept", e.missionBrief(e.Mission))
 	}
@@ -205,11 +207,11 @@ func (e *Tasks) offerMission(p *model.Pilot, quiet bool) {
 func (e *Tasks) judge(p *model.Pilot, m *Mission) {
 	switch m.Kind {
 	case MisRecon:
-		if e.toMission(m) < geo.Nm && e.Tr.Own.Agl(e.F) < 5000 {
+		if e.toMission(m) < config.Tasks.Overfly && e.Tr.Own.Agl(e.F) < config.Tasks.OverflyUnder {
 			e.complete(p, "good pictures received")
 		}
 	case MisRescue:
-		if model.Helo(e.Tr.Own.Type) {
+		if aircraft.Of(e.Tr.Own.Type).Helicopter {
 			e.pickUp(p, m)
 		} else {
 			e.orbit(p, m)
@@ -224,7 +226,7 @@ func (e *Tasks) judge(p *model.Pilot, m *Mission) {
 }
 
 func (e *Tasks) complete(p *model.Pilot, result string) {
-	e.Mission, e.offerAt = nil, e.Now().Add(20*time.Minute)
+	e.Mission, e.offerAt = nil, e.Now().Add(config.Tasks.NextOffer)
 	e.Say(p, "", "", "%s, tasking complete, well done", result)
 }
 
@@ -241,7 +243,7 @@ func (e *Tasks) pickUp(p *model.Pilot, m *Mission) {
 	if m.near.IsZero() {
 		m.near = now
 	}
-	if now.Sub(m.near) > 15*time.Second {
+	if now.Sub(m.near) > config.Tasks.Boarding {
 		e.complete(p, "survivor on board")
 	}
 }
@@ -249,15 +251,15 @@ func (e *Tasks) pickUp(p *model.Pilot, m *Mission) {
 // orbit waits for the aircraft to circle long enough above the survivor.
 func (e *Tasks) orbit(p *model.Pilot, m *Mission) {
 	d, now := e.toMission(m), e.Now()
-	if d < 3*geo.Nm && e.Tr.Own.Agl(e.F) < 6000 {
+	if d < config.Tasks.OrbitNear && e.Tr.Own.Agl(e.F) < config.Tasks.OrbitUnder {
 		if m.near.IsZero() {
 			m.near = now
 			e.Say(p, "", "", "you are overhead the position, keep orbiting")
 		}
-		if now.Sub(m.near) > 2*time.Minute {
+		if now.Sub(m.near) > config.Tasks.OrbitTime {
 			e.complete(p, "position confirmed, rescue helicopter on the way")
 		}
-	} else if d > 6*geo.Nm {
+	} else if d > config.Tasks.OrbitLost {
 		m.near = time.Time{}
 	}
 }

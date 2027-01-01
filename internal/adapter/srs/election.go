@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"ogma/internal/adapter/online"
+	"ogma/internal/config"
 )
 
 // Link between several Ogmas: they find each other on the SRS server, with no
@@ -26,9 +27,6 @@ const (
 	roleHost  = "hote"   // the game runs here: this Ogma can command the AI aircraft
 	RoleBusy  = "attend" // voices or speech recognition not loaded yet
 
-	LinkBeat = 5 * time.Second  // a sign of life, even without an aircraft
-	LinkDead = 22 * time.Second // beyond this, the other Ogma no longer responds
-	linkWait = 3 * time.Second  // let the others make themselves known
 )
 
 func LinkText(ver, role, typ, pilot, id string) string {
@@ -204,11 +202,11 @@ func (v *Election) ourTurn(me string, ready bool, l []Mate, now time.Time) bool 
 	wait := now.Sub(v.since)
 	switch {
 	case v.Want || v.Claim || v.Host:
-		return wait >= linkWait
+		return wait >= config.Srs.LinkWait
 	case !ready:
 		return false
 	case slices.ContainsFunc(l, func(m Mate) bool { return m.Role == RoleReady && m.Guid < me }):
-		return wait > 3*linkWait // Another one comes before us. It has time to declare itself, no more.
+		return wait > 3*config.Srs.LinkWait // Another one comes before us. It has time to declare itself, no more.
 	}
-	return wait >= linkWait
+	return wait >= config.Srs.LinkWait
 }

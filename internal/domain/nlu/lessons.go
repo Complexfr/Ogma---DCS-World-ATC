@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"ogma/assets"
+	"ogma/internal/config"
 	"ogma/internal/domain/phrase"
 	"ogma/internal/domain/station"
 )
@@ -25,13 +26,6 @@ import (
 //
 // The shared list (assets/phrases.json) is read again online every day. Ogma sends
 // nothing: pilots publish their phrases on GitHub themselves.
-
-const (
-	LessonSure  = 2   // weight from which the phrase is understood directly
-	lessonMax   = 400 // phrases kept
-	LessonDelay = 45 * time.Second
-	commonMax   = 5000
-)
 
 type CommonList struct {
 	Version int               `json:"version"`
@@ -118,7 +112,7 @@ func (l *Lessons) Find(svc, norm string) (in string, sure bool) {
 	defer l.Mu.Unlock()
 	if x := l.Mine[k]; x != nil && l.Own {
 		if in, n := x.Best(); in != "" && lessonFits(k, in) {
-			return in, n >= LessonSure
+			return in, n >= config.Hearing.LessonSure
 		}
 		return "", false // the pilot's own refusal comes before the shared list
 	}
@@ -147,7 +141,7 @@ func (l *Lessons) Teach(svc, norm, in, phase, lang string, w int) bool {
 		delete(x.Votes, in)
 	}
 	x.Text, x.Phase, x.Lang, x.At = maskText(norm), phase, lang, time.Now().Format("2006-01-02 15:04:05")
-	if len(l.Mine) > lessonMax {
+	if len(l.Mine) > config.Hearing.Lessons {
 		old := ""
 		for y, z := range l.Mine {
 			if old == "" || z.At < l.Mine[old].At {
@@ -165,7 +159,7 @@ func maskText(s string) string { return phrase.Clip(reDigitRun.ReplaceAllString(
 
 func (l *Lessons) SetCommon(b []byte) error {
 	var j CommonList
-	if json.Unmarshal(b, &j) != nil || j.Version <= 0 || len(j.Phrases) > commonMax {
+	if json.Unmarshal(b, &j) != nil || j.Version <= 0 || len(j.Phrases) > config.Hearing.Common {
 		return errors.New("liste illisible")
 	}
 	m := map[string]string{}

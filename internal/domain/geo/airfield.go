@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"ogma/assets"
+	"ogma/internal/config"
 	"ogma/internal/domain/station"
 )
 
@@ -17,6 +18,12 @@ const (
 	Ft  = 0.3048
 	Kt  = 1852.0 / 3600
 	Rad = math.Pi / 180
+
+	StdHpa  = 1013.25 // standard pressure
+	FtHpa   = 27.3    // height of 1 hPa near the ground, in feet
+	HpaInHg = 33.8639 // 1 inch of mercury, in hPa
+	HpaMmHg = 1.33322 // 1 millimetre of mercury, in hPa
+	GlideFt = 318.0   // height of a 3 degree slope for each nautical mile, in feet
 )
 
 func DirVec(h float64) Vec { return Vec{math.Sin(h * Rad), math.Cos(h * Rad)} }
@@ -63,6 +70,7 @@ type Airfield struct {
 	net          *taxiNet
 	stops        []Stop // holding points marked in DCS
 	Ils, Nav     map[string]string
+	Transition   [2]int      // published transition altitude (feet) and level, if not those of the country
 	Strips       []*Airfield // the airfield's runways, main one first
 	Locals       []LocalProc // named visual departures and recoveries
 	TailMax      float64     // allowed tailwind, local rule
@@ -170,6 +178,7 @@ type listed struct {
 	K                      []float64         // DCS parking
 	St                     [][]any           // other runways: two thresholds, two names
 	Il                     map[string]string // ILS per runway
+	Ta                     [2]int            // published transition altitude and level, if not those of the country
 	Na                     map[string]string // t: TACAN, v: VOR, n: NDB; ti, vi, ni: identifiers
 	Mu                     int               // 1: thresholds not from charts, less accurate; 2: approximate position
 }
@@ -192,7 +201,7 @@ var Fields = func() []*Airfield {
 			a.VecA, a.VecB = a.clearFinal(a.RwyA), a.clearFinal(a.RwyB)
 			a.Flat = a.VecA && a.VecB
 		}
-		a.Ils, a.Nav = r.Il, r.Na
+		a.Ils, a.Nav, a.Transition = r.Il, r.Na, r.Ta
 		a.readStrips(r)
 		l = append(l, a)
 	}
@@ -425,41 +434,27 @@ func SideWord(s int) string {
 	return "right"
 }
 
-// Airfield ATIS: tower + 0.6 MHz, Ogma's choice.
-const atisShift = 0.6
-
 func (a *Airfield) AtisFreqs() []float64 {
 	var l []float64
 	for _, f := range a.Tower {
-		f += atisShift
-		if math.Abs(f-121.5) < 0.05 || math.Abs(f-243) < 0.05 {
-			f += 0.1
+		f += config.Radio.AtisShift
+		if station.NearGuard(f, config.Radio.GuardNear) {
+			f += config.Radio.GuardShift
 		}
 		l = append(l, math.Round(f*1000)/1000)
 	}
 	return l
 }
 
-var guardFreqs = []float64{121.5, 243}
-
 func init() {
 	for _, m := range SideFreqs {
-		m[station.Guard] = guardFreqs
+		m[station.Guard] = station.GuardFreqs
 	}
 }
 
-// ils gives the ILS frequency by runway in the Caucasus. Elsewhere, it comes from
-// the DCS beacons, stored with the airfields.
-var ils = map[string]string{
-	"Batumi 13": "110.3", "Kobuleti 07": "111.5", "Senaki 09": "108.9", "Kutaisi 07": "109.75", "Vaziani 13": "108.75", "Vaziani 31": "108.75",
-	"Tbilisi 13R": "110.3", "Tbilisi 31L": "108.9", "Mineralnye Vody 12": "111.7", "Mineralnye Vody 30": "109.3", "Nalchik 24": "110.5", "Beslan 10": "110.5", "Sochi 06": "111.1",
-}
-
+// ILS is the frequency of a runway, or "".
 func (a *Airfield) ILS(rwy string) string {
-	if f := a.Ils[rwy]; f != "" || a.Map != "Caucase" {
-		return f
-	}
-	return ils[a.Name+" "+rwy]
+	return a.Ils[rwy]
 }
 
 type LocalProc struct {
@@ -511,8 +506,8 @@ func (a *Airfield) Freqs(svc string) []float64 {
 	var l []float64
 	for _, f := range a.Tower {
 		f += station.Shift[svc]
-		if math.Abs(f-121.5) < 0.05 || math.Abs(f-243) < 0.05 {
-			f += 0.1 // never on a guard frequency
+		if station.NearGuard(f, config.Radio.GuardNear) {
+			f += config.Radio.GuardShift // never on a guard frequency
 		}
 		l = append(l, math.Round(f*1000)/1000)
 	}
@@ -561,7 +556,7 @@ func (a *Airfield) RunwayNames() (l []string) {
 // above the terrain within 12 miles, rounded up to the next thousand.
 func (f *Airfield) CalcTA() int {
 	v := math.Max(5000, f.ElevFt+3000)
-	if top, _, ok := f.Around(f.Center(), 12*Nm); ok {
+	if top, _, ok := f.Around(f.Center(), config.Terrain.TransitionRadius); ok {
 		v = math.Max(v, top+2000)
 	}
 	return min(18000, int(math.Ceil(v/1000))*1000)

@@ -41,7 +41,7 @@ func (e *Transponder) CodeFor(p *model.Pilot) {
 	case e.NoXP(p):
 		p.Code = ""
 	case station.EnRoute(p.Svc) && p.CodeBy == e.Org(p) && p.Code != "" && !p.CodeV: // given on first contact
-	case p.Rule == "V":
+	case p.Rule == station.Visual:
 		if !p.CodeV {
 			p.Code, p.CodeV, p.CodeBy = z.VfrCode(e.Alt(p)), true, e.Org(p)
 		}

@@ -8,6 +8,7 @@ import (
 	"math"
 
 	"ogma/assets"
+	"ogma/internal/config"
 )
 
 const ReliefStep, reliefUnit = 0.05, 40.0
@@ -89,14 +90,14 @@ func (f *Airfield) Around(p Vec, radius float64) (top float64, at Vec, ok bool) 
 func (f *Airfield) clearFinal(rwy string) bool {
 	hdg := Norm360(f.RwyHdg(rwy) + 180)
 	thr := f.From(rwy, 0, 0)
-	if top, _, ok := f.High(thr, hdg, -2*Nm, 14*Nm, 10*Nm); !ok || top+1000 > f.ElevFt+5000 {
+	if top, _, ok := f.High(thr, hdg, config.Terrain.VectorBehind, config.Terrain.VectorAhead, config.Terrain.VectorAside); !ok || top+config.Terrain.Margin > f.ElevFt+config.Terrain.VectorHeight {
 		return false
 	}
-	if top, _, _ := f.High(thr, hdg, 6*Nm, 11*Nm, 2*Nm); top+1000 > f.ElevFt+2000 {
+	if top, _, _ := f.High(thr, hdg, config.Terrain.InterceptFrom, config.Terrain.InterceptTo, config.Terrain.InterceptAside); top+config.Terrain.Margin > f.ElevFt+config.Terrain.InterceptHeight {
 		return false
 	}
 	for d := 3.0; d < 7; d++ {
-		if top, _, _ := f.High(thr, hdg, d*Nm, (d+1)*Nm, 0.5*Nm); top+300 > f.ElevFt+d*318+50 {
+		if top, _, _ := f.High(thr, hdg, d*Nm, (d+1)*Nm, config.Terrain.GlideAside); top+config.Terrain.GlideMargin > f.ElevFt+d*GlideFt+50 {
 			return false
 		}
 	}

@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/traffic"
 )
 
@@ -43,7 +44,7 @@ func (n *Net) Mates(now time.Time) (l []Mate, old bool) {
 			continue
 		}
 		old = old || p.old()
-		if m, ok := parseMate(p); ok && now.Sub(n.seen[g]) < LinkDead {
+		if m, ok := parseMate(p); ok && now.Sub(n.seen[g]) < config.Srs.LinkDead {
 			m.Seen = n.seen[g]
 			l = append(l, m)
 		}
@@ -70,7 +71,7 @@ func (n *Net) Tell(text string, own *traffic.Obs, now time.Time) {
 	case text != c.text:
 		c.text, c.pos = text, pos
 		c.send(msgRadio)
-	case moved || now.Sub(c.beatAt) > LinkBeat:
+	case moved || now.Sub(c.beatAt) > config.Srs.LinkBeat:
 		c.pos = pos
 		c.beat = (c.beat + 1) % 10 // always changes: the server only relays what changes
 		c.send(msgUpdate)

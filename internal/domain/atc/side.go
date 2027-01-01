@@ -2,8 +2,8 @@ package atc
 
 import (
 	"strings"
-	"time"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/atc/tactical"
@@ -56,7 +56,7 @@ func (e *Engine) Addressed(text string) string {
 			t = x
 		}
 	}
-	if e.SideLast != "" && e.Now().Sub(e.SideAt) < 90*time.Second && nlu.PickOrder(nlu.OrdersOf(e.SideLast), t, 0) != "" {
+	if e.SideLast != "" && e.Now().Sub(e.SideAt) < config.Talk.SideLife && nlu.PickOrder(nlu.OrdersOf(e.SideLast), t, 0) != "" {
 		return e.SideLast
 	}
 	return ""
@@ -163,10 +163,10 @@ func (e *Engine) sideInfo(c *sideCall) bool {
 	if c.order != "" && !(station.OwnStation(c.svc) && nlu.ReInfoAsk.MatchString(r.Norm)) {
 		return false
 	}
-	if c.svc == station.Guard || !nlu.InfoAsk[r.Intent] || r.Score < nlu.SureScore || !r.Request && len(strings.Fields(r.Norm)) >= 12 {
+	if c.svc == station.Guard || !nlu.InfoAsk[r.Intent] || r.Score < config.Hearing.Sure || !r.Request && len(strings.Fields(r.Norm)) >= 12 {
 		return false
 	}
-	if e.Now().Sub(p.LastAt) < 40*time.Second && reDigits.MatchString(r.Norm) {
+	if e.Now().Sub(p.LastAt) < config.Talk.Answer && reDigits.MatchString(r.Norm) {
 		return false // readback of the numbers
 	}
 	p.Misses = 0
@@ -177,7 +177,7 @@ func (e *Engine) sideInfo(c *sideCall) bool {
 // gradeSide has the message graded, unless it is a mere acknowledgement.
 func (e *Engine) gradeSide(c *sideCall) {
 	p := c.p
-	if c.q.Score = 1; c.order == "" && !(e.Now().Sub(p.LastAt) < 20*time.Second && p.Last != "") {
+	if c.q.Score = 1; c.order == "" && !(e.Now().Sub(p.LastAt) < config.Talk.Silent && p.Last != "") {
 		c.q.Score = 0
 	}
 	p.TalkAt, p.Said = e.Now(), c.raw
@@ -192,7 +192,7 @@ func (e *Engine) sideUnclear(c *sideCall) {
 	p.Misses++
 	e.Miss(p, c.text, c.q.Norm)
 	e.NotGot(p, c.q.Norm)
-	if e.Now().Sub(p.LastAt) < 20*time.Second && p.Last != "" && p.Misses < 2 {
+	if e.Now().Sub(p.LastAt) < config.Talk.Silent && p.Last != "" && p.Misses < 2 {
 		return // readback
 	}
 	switch c.svc {
@@ -259,7 +259,7 @@ func (e *Engine) sideTick() {
 		if !p.Contacted {
 			continue
 		}
-		quiet := e.Now().Sub(p.LastAt) > 5*time.Second
+		quiet := e.Now().Sub(p.LastAt) > config.Talk.Quiet
 		switch p.ID {
 		case station.Awacs:
 			e.Ranges.AlertWatch(p, quiet)

@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/nlu"
 	"ogma/internal/testkit/simkit"
@@ -54,7 +55,7 @@ func TestRealFlight2(t *testing.T) {
 		"Colt one one, negative mode four":                                              "noxp",
 		"Colt one one, only mode three":                                                 "noxp",
 	} {
-		if q := nlu.Parse(s, "Colt 1-1", nil, geo.Batumi); q.Intent != want || q.Score < nlu.SureScore {
+		if q := nlu.Parse(s, "Colt 1-1", nil, geo.Batumi); q.Intent != want || q.Score < config.Hearing.Sure {
 			t.Errorf("%q: %s %.2f instead of %s (%s)", s, q.Intent, q.Score, want, q.Norm)
 		}
 	}

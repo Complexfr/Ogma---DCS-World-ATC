@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/nlu"
@@ -34,9 +35,6 @@ type PresetBook struct {
 	dealt  string // situation at the last allocation
 	Logged string
 }
-
-// NoPresets: aircraft whose cockpit numbering is not confirmed.
-var NoPresets = map[string]bool{"MiG-21Bis": true} // selector from 0 to 19, mission from 1 to 20
 
 func GoodPresets(l [][]float64) bool {
 	return slices.ContainsFunc(l, func(r []float64) bool { return slices.ContainsFunc(r, func(f float64) bool { return f > 0 }) })
@@ -95,13 +93,11 @@ func (e *Freqs) Channels() [][]float64 {
 	return b.Types[o.Type]
 }
 
-func sameFreq(a, b float64) bool { return math.Abs(a-b) < 0.012 }
-
 // channelOf looks for a channel set to one of the frequencies.
 func channelOf(pre [][]float64, freqs []float64, bad map[float64]bool) (radio, ch int, f float64) {
 	for r, l := range pre {
 		for i, x := range l {
-			if x > 0 && !bad[x] && slices.ContainsFunc(freqs, func(v float64) bool { return sameFreq(v, x) }) {
+			if x > 0 && !bad[x] && station.On(freqs, x) {
 				return r + 1, i + 1, x
 			}
 		}
@@ -159,10 +155,10 @@ func (e *Freqs) freeChannels(pre [][]float64) []freeChannel {
 	var l []freeChannel
 	for _, r := range pre {
 		for _, x := range r {
-			if !stationFreq(x) || nearFreq(e.Presets.Busy, x) || slices.ContainsFunc(l, func(v freeChannel) bool { return sameFreq(v.f, x) }) {
+			if !stationFreq(x) || station.Near(e.Presets.Busy, x, config.Radio.Apart) || slices.ContainsFunc(l, func(v freeChannel) bool { return station.On([]float64{v.f}, x) }) {
 				continue
 			}
-			if d := e.towerUsing(x); d > 60*geo.Nm {
+			if d := e.towerUsing(x); d > config.Radio.NearTower {
 				l = append(l, freeChannel{x, d})
 			}
 		}
@@ -182,11 +178,7 @@ func (e *Freqs) freeChannels(pre [][]float64) []freeChannel {
 // stationFreq says whether a frequency can be given to a station: AM, aviation VHF or UHF;
 // never guard.
 func stationFreq(x float64) bool {
-	return !(x < 118 || x > 156 && x < 225 || x > 400 || math.Abs(x-121.5) < 0.1 || math.Abs(x-243) < 0.1)
-}
-
-func nearFreq(l []float64, x float64) bool {
-	return slices.ContainsFunc(l, func(v float64) bool { return math.Abs(v-x) < 0.05 })
+	return !(x < 118 || x > 156 && x < 225 || x > 400 || station.NearGuard(x, config.Radio.GuardClear))
 }
 
 // towerUsing returns the distance to the nearest airfield that uses a frequency, infinite
@@ -198,7 +190,7 @@ func (e *Freqs) towerUsing(x float64) float64 {
 			continue
 		}
 		for _, svc := range []string{station.Tower, station.Ground, station.Approach} {
-			if nearFreq(f.Freqs(svc), x) {
+			if station.Near(f.Freqs(svc), x, config.Radio.Apart) {
 				d = min(d, f.Local(e.F.Geo(e.Tr.Own.Pos)).Len())
 			}
 		}

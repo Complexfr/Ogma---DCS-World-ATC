@@ -2,10 +2,10 @@ package radio
 
 import (
 	"math"
-	"time"
 
 	"ogma/internal/adapter/desktop"
 	"ogma/internal/app/core"
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/model"
 )
 
@@ -39,9 +39,9 @@ func (a *Recorded) onAtis(l []float64) bool {
 
 // AtisLoop plays the ATIS in a loop. ATC and the pilot come first.
 func (a *Recorded) AtisLoop() {
-	for range a.Life.Every(500 * time.Millisecond) {
+	for range a.Life.Every(config.Radio.ClipsPoll) {
 		if a.playAtis() {
-			a.Life.Pause(3 * time.Second)
+			a.Life.Pause(config.Radio.ClipsWait)
 		}
 	}
 }

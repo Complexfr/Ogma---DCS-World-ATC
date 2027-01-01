@@ -5,8 +5,8 @@ import (
 	"math"
 	"regexp"
 	"strings"
-	"time"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
@@ -54,7 +54,7 @@ func (e *Ranges) Jtac(p *model.Pilot, in string) {
 		c := e.Target()
 		if c == nil {
 			e.Cas = nil
-			e.Say(p, "", "", "no target within 40 miles, remain on station")
+			e.Say(p, "", "", "no target within %s, remain on station", phrase.Miles(config.Awacs.TargetWithin))
 			return
 		}
 		v := c.Pos.Sub(o.Pos)
@@ -80,9 +80,9 @@ func (e *Ranges) Jtac(p *model.Pilot, in string) {
 		switch {
 		case d < 500:
 			e.Say(p, "", "", "abort, abort, abort, %s, danger close", fr)
-		case v.Len() > 15*geo.Nm:
+		case v.Len() > config.Strike.FarTarget:
 			e.Say(p, "", "", "continue, target %s, call in when closer", phrase.Miles(v.Len()))
-		case v.Len() > 1.5*geo.Nm && math.Abs(geo.AngDiff(v.Hdg(), o.Trk)) > 40:
+		case v.Len() > config.Strike.AimedTarget && math.Abs(geo.AngDiff(v.Hdg(), o.Trk)) > 40:
 			e.Say(p, "", "", "abort, abort, abort, you are not pointing at the target, target bears %s, %s", e.Mag(v.Hdg()), phrase.Miles(v.Len()))
 		default:
 			e.Cas.Hot = true
@@ -178,7 +178,7 @@ func (e *Ranges) RangeCtl(p *model.Pilot, in string) {
 	case "score":
 		e.sayScore(p)
 	case "off":
-		if e.Now().Sub(p.SpotAt) < 8*time.Second {
+		if e.Now().Sub(p.SpotAt) < config.Strike.SpotEvery {
 			return // impact already called
 		}
 		e.Say(p, "", "", "roger, next pass at your discretion, call in, or report complete")
@@ -199,7 +199,7 @@ func (e *Ranges) RangeCtl(p *model.Pilot, in string) {
 // RangeWatch warns if someone enters during your pass.
 func (e *Ranges) RangeWatch(p *model.Pilot, quiet bool) {
 	if z := e.rangeZone(); p.Ranged && z != nil && quiet {
-		if n := e.intruders(z); n > 0 && e.Once(p, "intruder", time.Minute) {
+		if n := e.intruders(z); n > 0 && e.Once(p, "intruder", config.Strike.IntruderEvery) {
 			e.Say(p, "", "", "cease fire, cease fire, %d aircraft entering the range, stay dry", n)
 		}
 	}
@@ -222,7 +222,7 @@ func (e *Ranges) AlertWatch(p *model.Pilot, quiet bool) {
 	if !p.Alert || !quiet || !e.Tr.SeesOthers {
 		return
 	}
-	for _, g := range e.Foes(100 * geo.Nm) {
+	for _, g := range e.Foes(config.Intercept.Max) {
 		if !strings.HasPrefix(desk.Aspect(g.Lead, e.Tr.Own.Pos), "drag") {
 			e.scramble(p, g)
 			return
@@ -234,7 +234,7 @@ func (e *Ranges) ops(p *model.Pilot, in, norm string) bool {
 	o := e.Tr.Own
 	switch in {
 	case "alert":
-		if l := e.Foes(100 * geo.Nm); len(l) > 0 && e.Tr.SeesOthers {
+		if l := e.Foes(config.Intercept.Max); len(l) > 0 && e.Tr.SeesOthers {
 			e.scramble(p, l[0])
 		} else if !e.Tr.SeesOthers {
 			e.Say(p, "", "", "no picture available, unable to call a scramble")
@@ -250,7 +250,7 @@ func (e *Ranges) ops(p *model.Pilot, in, norm string) bool {
 		}
 		v := pos.Sub(o.Pos)
 		s := fmt.Sprintf("return approved, safe corridor direct %s, heading %s, %s, 15 thousand or below, 350 knots maximum, master arm safe, %s", name, e.Mag(v.Hdg()), phrase.Miles(v.Len()), e.parrot())
-		for _, g := range e.Foes(30 * geo.Nm) {
+		for _, g := range e.Foes(config.Strike.RtbThreat) {
 			if desk.Aspect(g.Lead, o.Pos) == "hot" {
 				s += ", caution, group trailing you, " + e.Braa(g)
 				break
@@ -274,7 +274,7 @@ func (e *Ranges) ops(p *model.Pilot, in, norm string) bool {
 			return true
 		}
 		v := d.Sub(o.Pos)
-		if v.Len() < 1*geo.Nm {
+		if v.Len() < config.Strike.OverSurvivor {
 			e.Say(p, "", "", "you are over the survivor position, report survivor on board")
 			return true
 		}

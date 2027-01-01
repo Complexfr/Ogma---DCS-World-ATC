@@ -4,8 +4,9 @@ import (
 	"fmt"
 	"math"
 
+	"ogma/internal/config"
+	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/atc/desk"
-	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/phrase"
 	"ogma/internal/domain/station"
@@ -24,7 +25,7 @@ func (e *Diverts) Divert(o *traffic.Track, not *geo.Airfield) (*geo.Airfield, fl
 	bd := math.Inf(1)
 	for _, long := range []bool{true, false} {
 		for _, f := range geo.Fields {
-			if f.Map != e.F.Map || f == not || long && f.Length < 1800 && !model.Helo(o.Type) {
+			if f.Map != e.F.Map || f == not || long && f.Length < config.Runway.Long && !aircraft.Of(o.Type).Helicopter {
 				continue
 			}
 			if d := e.FieldPos(f).Sub(o.Pos).Len(); d < bd {

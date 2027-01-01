@@ -5,8 +5,8 @@ import (
 	"math"
 	"strings"
 
+	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/geo"
-	"ogma/internal/domain/traffic"
 )
 
 // crew is one flight of players: up to four aircraft of the same type.
@@ -29,9 +29,9 @@ func (k *mizMaker) players() error {
 			n++
 		}
 		c := crew{rank: g, start: q.Start}
-		if c.start == "bateau" && i > 0 && !reDeck.MatchString(pl.ID) {
+		if c.start == "bateau" && i > 0 && !aircraft.Of(pl.ID).Deck {
 			c.start = "froid"
-			k.note("%s ne se pose pas sur un porte-avions : il part du parking de %s.", traffic.PlaneName(pl.ID), k.f.Name)
+			k.note("%s ne se pose pas sur un porte-avions : il part du parking de %s.", aircraft.Of(pl.ID).Name, k.f.Name)
 		}
 		i += n
 		radio, w := k.radios(pl, ch)
@@ -79,9 +79,9 @@ func (k *mizMaker) enlist(c *crew, pl *mizPlane, n int, radio tb) {
 		n: n, fuel: q.Fuel, gun: 100, mhz: pl.Mhz, radio: radio}
 	c.f.name = fmt.Sprintf("%s %d", mizCalls[q.Call-1], c.f.num)
 	if n == 1 {
-		k.who = append(k.who, fmt.Sprintf("%s-1 (%s)", c.f.name, traffic.PlaneName(pl.ID)))
+		k.who = append(k.who, fmt.Sprintf("%s-1 (%s)", c.f.name, aircraft.Of(pl.ID).Name))
 	} else {
-		k.who = append(k.who, fmt.Sprintf("%s-1 … %d (%s)", c.f.name, n, traffic.PlaneName(pl.ID)))
+		k.who = append(k.who, fmt.Sprintf("%s-1 … %d (%s)", c.f.name, n, aircraft.Of(pl.ID).Name))
 	}
 }
 

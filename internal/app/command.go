@@ -11,6 +11,7 @@ import (
 	"ogma/internal/adapter/desktop"
 	"ogma/internal/adapter/voice"
 	"ogma/internal/app/core"
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/atc/tactical"
 	"ogma/internal/domain/sim"
@@ -149,7 +150,7 @@ var commands = map[string]handler{
 	"mettre-a-jour": func(a *App, c request) error { return a.Updates.Upgrade() },
 	"show":          always(func(a *App, c request) { go showUI(a.Dir) }),
 	"radios":        always(func(a *App, c request) { go showRadios(a.Dir) }),
-	"quit":          always(func(a *App, c request) { go func() { time.Sleep(200 * time.Millisecond); core.Exit() }() }),
+	"quit":          always(func(a *App, c request) { go func() { time.Sleep(config.Window.QuitWait); core.Exit() }() }),
 }
 
 // command runs an order of the window.
@@ -218,10 +219,10 @@ func (a *App) captureButton(c request) {
 
 // captured keeps the button pressed within ten seconds; kind is "key" or "joy".
 func (a *App) captured(kind string) {
-	a.Life.Pause(300 * time.Millisecond)
-	end := time.Now().Add(10 * time.Second)
+	a.Life.Pause(config.Window.KeyWait)
+	end := time.Now().Add(config.Window.KeyMax)
 	p, ok := a.Voices.Scan(kind, func() bool { return time.Now().Before(end) && !a.Life.Over() })
-	for ok && a.Voices.Pressed(p) && a.Life.Pause(15*time.Millisecond) {
+	for ok && a.Voices.Pressed(p) && a.Life.Pause(config.Window.KeyPoll) {
 	}
 	a.Mu.Lock()
 	defer a.Mu.Unlock()
@@ -313,7 +314,7 @@ func (a *App) showSubtitle(request) error {
 	if !a.OverlayLive() {
 		return fmt.Errorf("les sous-titres ne sont pas actifs dans DCS")
 	}
-	a.Subtitle(a.E.F.Name+" Tower", "Colt 1-1, wind calm, runway 13, cleared for take-off.", 'a', 6*time.Second)
+	a.Subtitle(a.E.F.Name+" Tower", "Colt 1-1, wind calm, runway 13, cleared for take-off.", 'a', config.Subtitles.Short)
 	return nil
 }
 

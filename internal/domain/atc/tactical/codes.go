@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/station"
@@ -19,13 +20,6 @@ type Codes struct {
 	Auth      model.Auth // military authentication
 	AuthState model.AuthState
 }
-
-const (
-	authWait  = 30 * time.Second
-	authGood  = time.Hour
-	authMute  = 3 * time.Minute
-	authTries = 3
-)
 
 var (
 	reAuthNo = regexp.MustCompile(`\b(unable|negative|impossible|negatif|no table|no codes?|pas de table)\b`)
@@ -117,7 +111,7 @@ func (e *Codes) AuthHear(p *model.Pilot, svc, raw, intent string, again func()) 
 		e.authFail(p, "negative, ")
 		return true, ""
 	}
-	if at, ok := s.Ok[key]; ok && now.Sub(at) < authGood {
+	if at, ok := s.Ok[key]; ok && now.Sub(at) < config.Codes.Good {
 		return false, ""
 	}
 	switch intent {
@@ -136,8 +130,8 @@ func (e *Codes) authAsk(p *model.Pilot, key, pre string, tries int, again func()
 
 func (e *Codes) authFail(p *model.Pilot, pre string) {
 	w := e.AuthState.Wait
-	if w.Tries++; w.Tries >= authTries {
-		e.AuthState.Wait, e.AuthState.Mute[w.Key] = nil, e.Now().Add(authMute)
+	if w.Tries++; w.Tries >= config.Codes.Tries {
+		e.AuthState.Wait, e.AuthState.Mute[w.Key] = nil, e.Now().Add(config.Codes.Mute)
 		e.Say(p, "", "", "authentication failed, remain clear, out")
 		return
 	}
@@ -151,7 +145,7 @@ func (e *Codes) AuthTick() {
 	case w == nil:
 	case !e.Auth.On || w.P.Svc != w.Key:
 		e.AuthState.Wait = nil
-	case e.Now().Sub(w.P.LastAt) > authWait:
+	case e.Now().Sub(w.P.LastAt) > config.Codes.Wait:
 		e.authFail(w.P, "no reply, ")
 	}
 }

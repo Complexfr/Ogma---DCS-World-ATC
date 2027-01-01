@@ -11,6 +11,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf16"
@@ -18,6 +19,7 @@ import (
 	"ogma/assets"
 	"ogma/internal/adapter/desktop"
 	"ogma/internal/adapter/store"
+	"ogma/internal/config"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/traffic"
 )
@@ -162,7 +164,7 @@ func UninstallHook(profile string) error {
 }
 
 func ListenExport(handle func(ExportMsg)) (io.Closer, error) {
-	c, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: 47811})
+	c, err := net.ListenUDP("udp4", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: config.Ports.FromDcs})
 	if err != nil {
 		return nil, err
 	}
@@ -174,7 +176,7 @@ func ListenExport(handle func(ExportMsg)) (io.Closer, error) {
 				return
 			}
 			if err != nil {
-				time.Sleep(200 * time.Millisecond)
+				time.Sleep(config.Dcs.ReadAgain)
 				continue
 			}
 			var m ExportMsg
@@ -215,7 +217,7 @@ func tacviewHash(pw string) string {
 }
 
 // LocalTacview: the Tacview installed in this PC's DCS, tried automatically.
-const LocalTacview = "127.0.0.1:42674"
+var LocalTacview = config.Local(config.Ports.Tacview)
 
 var (
 	errTacOffline = errors.New("serveur injoignable")
@@ -225,9 +227,9 @@ var (
 // RunTacview stays connected until stop is closed.
 func RunTacview(addr, pw string, stop <-chan struct{}, emit func(l, ships []traffic.Obs, author string), status func(string)) {
 	if _, _, err := net.SplitHostPort(addr); err != nil {
-		addr = net.JoinHostPort(addr, "42674")
+		addr = net.JoinHostPort(addr, strconv.Itoa(config.Ports.Tacview))
 	}
-	wait := 3 * time.Second
+	wait := config.Tacview.Retry
 	for {
 		t0 := time.Now()
 		err := tacviewSession(addr, pw, stop, emit, status)
@@ -237,23 +239,23 @@ func RunTacview(addr, pw string, stop <-chan struct{}, emit func(l, ships []traf
 		default:
 		}
 		status("déconnecté : " + err.Error())
-		if time.Since(t0) > time.Minute {
-			wait = 3 * time.Second
+		if time.Since(t0) > config.Tacview.Stable {
+			wait = config.Tacview.Retry
 		}
 		select {
 		case <-stop:
 			return
 		case <-time.After(wait):
 		}
-		if wait = min(wait*2, time.Minute); addr == LocalTacview && err == errTacOffline {
-			wait = 3 * time.Second // DCS not in a mission yet
+		if wait = min(wait*2, config.Tacview.RetryMax); addr == LocalTacview && err == errTacOffline {
+			wait = config.Tacview.Retry // DCS not in a mission yet
 		}
 	}
 }
 
 func tacviewSession(addr, pw string, stop <-chan struct{}, emit func(l, ships []traffic.Obs, author string), status func(string)) error {
 	status("connexion…")
-	c, err := net.DialTimeout("tcp", addr, 8*time.Second)
+	c, err := net.DialTimeout("tcp", addr, config.Tacview.Connect)
 	if err != nil {
 		return errTacOffline
 	}
@@ -267,7 +269,7 @@ func tacviewSession(addr, pw string, stop <-chan struct{}, emit func(l, ships []
 		case <-done:
 		}
 	}()
-	c.SetDeadline(time.Now().Add(10 * time.Second))
+	c.SetDeadline(time.Now().Add(config.Tacview.Hello))
 	r := bufio.NewReaderSize(c, 1<<16)
 	hello, err := r.ReadString(0)
 	if err != nil || !strings.HasPrefix(hello, "XtraLib.Stream.0\nTacview.RealTimeTelemetry.0") {
@@ -280,7 +282,7 @@ func tacviewSession(addr, pw string, stop <-chan struct{}, emit func(l, ships []
 	last, first := time.Now(), true
 	cont := ""
 	for {
-		c.SetReadDeadline(time.Now().Add(30 * time.Second))
+		c.SetReadDeadline(time.Now().Add(config.Tacview.Silence))
 		s, err := r.ReadString('\n')
 		if err != nil {
 			if first {
@@ -302,7 +304,7 @@ func tacviewSession(addr, pw string, stop <-chan struct{}, emit func(l, ships []
 		if a.Delay > 0 {
 			return errTacDelay
 		}
-		if time.Since(last) > 900*time.Millisecond {
+		if time.Since(last) > config.Tacview.Every {
 			last = time.Now()
 			l, ships := a.Objects()
 			emit(l, ships, a.Author)

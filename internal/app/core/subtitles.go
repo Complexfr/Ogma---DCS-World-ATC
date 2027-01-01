@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"ogma/internal/adapter/dcs"
+	"ogma/internal/config"
 )
 
 // Subtitles shows messages in the game.
@@ -54,14 +55,14 @@ func (a *Subtitles) Subtitle(who, text string, kind byte, d time.Duration) {
 }
 
 func (a *Subtitles) OverlayLive() bool {
-	return a.OverlayOK && time.Since(a.OverlayAt) < 10*time.Second
+	return a.OverlayOK && time.Since(a.OverlayAt) < config.Subtitles.OverlayFresh
 }
 
 func (a *Subtitles) OverlayText() string {
 	switch {
 	case a.OverlayLive():
 		return "Actifs dans DCS."
-	case time.Since(a.OverlayAt) < 10*time.Second:
+	case time.Since(a.OverlayAt) < config.Subtitles.OverlayFresh:
 		return "DCS n'a pas pu ouvrir la fenêtre. Le détail est dans dcs.log."
 	case !a.Hooked:
 		return "Installe d'abord la liaison DCS."

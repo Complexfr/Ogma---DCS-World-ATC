@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/phrase"
 )
@@ -42,11 +43,11 @@ type Parsed struct {
 // sound, using radio expressions.
 func Parse(text, callsign string, prior map[string]float64, f *geo.Airfield) Parsed {
 	q := ParseText(text, callsign, prior, f)
-	if q.Score >= SureScore {
+	if q.Score >= config.Hearing.Sure {
 		return q
 	}
 	if in, sure := Learned.Find("", q.Norm); in != "" && prior["~"+in] > -1 {
-		s := SureScore - 0.02
+		s := config.Hearing.Sure - 0.02
 		if sure && prior["~"+in] >= 0 {
 			s = 0.9 // learned and expected in this phase
 		}
@@ -66,7 +67,7 @@ func Parse(text, callsign string, prior map[string]float64, f *geo.Airfield) Par
 		return q
 	}
 	if gap > 0.1 && prior["~"+r.Intent] <= 0 || gap > 0.22 {
-		r.Score = math.Min(r.Score, SureScore-0.01) // plausible: needs confirming
+		r.Score = math.Min(r.Score, config.Hearing.Sure-0.01) // plausible: needs confirming
 	}
 	r.Repaired = fixed
 	return r

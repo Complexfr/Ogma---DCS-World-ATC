@@ -15,6 +15,7 @@ import (
 	"ogma/internal/adapter/srs"
 	"ogma/internal/adapter/store"
 	"ogma/internal/adapter/voice"
+	"ogma/internal/config"
 	"ogma/internal/domain/atc"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
@@ -102,7 +103,7 @@ func (a *State) AirBusy() bool {
 	return a.Life.Over() || a.RxSvc != "" || len(a.Speech) > 0 || a.Talking || a.CalibRec > 0
 }
 
-const UiAddr = "127.0.0.1:47810"
+var UiAddr = config.Local(config.Ports.Window)
 
 // Config is saved in Ogma's data folder.
 type Config struct {
@@ -198,7 +199,7 @@ type Speech struct {
 }
 
 func Defaults() Config {
-	return Config{Callsign: "Colt 1-1", RealFreq: true, SrsKeys: true, Source: "sim", PTT: desktop.PTT{Key: 0x13}, Volume: 0.8, Radio: true, Chatter: true, Often: 20, Moods: true, Range: true, Coach: true, Slips: true, Transit: true, Relief: true, Slots: true, Panel: "Ctrl+Shift+o", Missions: true, Presets: true, Areas: true, Learn: true, Common: true, Updates: true, Model: "precis", UI: "en", Speed: 1.1, Subs: "haut", SrsAddr: "127.0.0.1:5002", SubsSize: "moyen", SubsMe: true, Threads: min(4, max(2, runtime.NumCPU()/3))}
+	return Config{Callsign: "Colt 1-1", RealFreq: true, SrsKeys: true, Source: "sim", PTT: desktop.PTT{Key: 0x13}, Volume: 0.8, Radio: true, Chatter: true, Often: 20, Moods: true, Range: true, Coach: true, Slips: true, Transit: true, Relief: true, Slots: true, Panel: "Ctrl+Shift+o", Missions: true, Presets: true, Areas: true, Learn: true, Common: true, Updates: true, Model: "precis", UI: "en", Speed: 1.1, Subs: "haut", SrsAddr: config.Local(config.Ports.Srs), SubsSize: "moyen", SubsMe: true, Threads: min(4, max(2, runtime.NumCPU()/3))}
 }
 
 func (a *State) Save() {
@@ -232,10 +233,8 @@ func (a *State) Own() *model.Pilot {
 
 // ReadTime is the time it takes to read a message.
 func ReadTime(s string) time.Duration {
-	return 3*time.Second + time.Duration(len(s))*70*time.Millisecond
+	return config.Subtitles.Extra + time.Duration(len(s))*70*time.Millisecond
 }
-
-const DcsTimeout = 5 * time.Second
 
 // FrenchOn: French waits for its voice, except when Ogma only writes (lock held).
 func (a *State) FrenchOn() bool {
@@ -280,7 +279,7 @@ func FieldView(e *atc.Engine, f *geo.Airfield, p *model.Pilot) map[string]any {
 	}
 	freqs := []map[string]any{{"svc": station.Ground, "l": f.Freqs(station.Ground)}, {"svc": station.Tower, "l": f.Freqs(station.Tower)}, {"svc": station.Approach, "l": f.Freqs(station.Approach)}, {"svc": "atis", "l": f.AtisFreqs()}}
 	if z := geo.ZoneOf[f]; !z.Old {
-		freqs = append(freqs, map[string]any{"svc": station.Civil, "l": z.FreqC, "n": z.Civ}, map[string]any{"svc": station.Military, "l": e.ZoneFreqs(z, station.Military), "n": z.Mil})
+		freqs = append(freqs, map[string]any{"svc": station.Civil, "l": z.FreqC, "n": z.Civil}, map[string]any{"svc": station.Military, "l": e.ZoneFreqs(z, station.Military), "n": z.Military})
 	}
 	if s := geo.SideFreqs[f.Map]; s != nil {
 		for _, svc := range append(slices.Clip(station.Sides), station.Guard) {
@@ -289,8 +288,6 @@ func FieldView(e *atc.Engine, f *geo.Airfield, p *model.Pilot) map[string]any {
 	}
 	return map[string]any{"map": f.Map, "name": f.Name, "nav": f.NavText(), "freqs": freqs, "elev": f.ElevFt, "rwys": f.RunwayNames(), "rwy": [2]float64{end.X, end.Y}, "ils": arr, "points": pts}
 }
-
-const VoicesKept = 60
 
 // Under runs f under the lock, and releases it even if f panics: net/http recovers
 // from a page's panics, and a lock never released would freeze all of Ogma.

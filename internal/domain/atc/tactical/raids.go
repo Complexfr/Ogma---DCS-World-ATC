@@ -4,8 +4,8 @@ import (
 	"math"
 	"sort"
 	"strings"
-	"time"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
@@ -69,14 +69,14 @@ next:
 // samWatch warns before entry into a firing zone, then gives the way out.
 func (e *Raids) samWatch(p *model.Pilot, quiet bool) bool {
 	o := e.Tr.Own
-	if !quiet || o == nil || o.Ground || o.GS < 60 || !e.Tr.SeesOthers {
+	if !quiet || o == nil || o.Ground || o.GS < config.Tracks.Flying || !e.Tr.SeesOthers {
 		return false
 	}
 	l := e.Sams()
 	for _, s := range l {
 		v := s.Pos.Sub(o.Pos)
 		if v.Len() < s.Reach {
-			if e.Once(p, "samin"+s.id, 3*time.Minute) {
+			if e.Once(p, "samin"+s.id, config.Raid.InsideEvery) {
 				p.Told["sam"+s.id] = e.Now()
 				e.Say(p, "", "", "you are inside %s threat range, %s, exit heading %s", s.Name, "site bears "+e.Mag(v.Hdg())+", "+phrase.Miles(v.Len()), e.Mag(geo.Norm360(v.Hdg()+180)))
 				return true
@@ -86,7 +86,7 @@ func (e *Raids) samWatch(p *model.Pilot, quiet bool) bool {
 		// Entry expected within 90 seconds on the current track.
 		vel := geo.DirVec(o.Trk).Mul(o.GS * geo.Kt)
 		tm := geo.Clamp(v.Dot(vel)/math.Max(1, vel.Dot(vel)), 0, 90)
-		if v.Sub(vel.Mul(tm)).Len() < s.Reach*1.05 && e.Once(p, "sam"+s.id, 4*time.Minute) {
+		if v.Sub(vel.Mul(tm)).Len() < s.Reach*1.05 && e.Once(p, "sam"+s.id, config.Raid.AheadEvery) {
 			half := math.Asin(math.Min(1, s.Reach*1.15/math.Max(v.Len(), 1))) / geo.Rad
 			h, best := v.Hdg()+half, 400.0
 			for _, x := range []float64{v.Hdg() + half, v.Hdg() - half} {
@@ -217,7 +217,7 @@ func (e *Raids) routeTurn(p *model.Pilot, quiet bool) bool {
 		return false
 	}
 	at := func(i int) geo.Vec { return e.F.Local(e.Route[i].Lat, e.Route[i].Lon) }
-	if o.Pos.Sub(at(1)).Len() > math.Max(1.5*geo.Nm, o.GS*geo.Kt*12) || !quiet {
+	if o.Pos.Sub(at(1)).Len() > math.Max(config.Raid.Passed, o.GS*geo.Kt*12) || !quiet {
 		return false
 	}
 	e.Route = e.Route[1:]
