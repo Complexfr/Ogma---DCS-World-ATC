@@ -65,6 +65,10 @@ var (
 
 // lifeLike corrects the scores of wordings that look like something else.
 func lifeLike(score map[string]float64, n string, request bool) {
+	if score["mayday"] > 0 { // the emergency goes before the other questions of the same message
+		delete(score, "assist")
+		delete(score, "clearedq")
+	}
 	if reShort.MatchString(n) && !reReady.MatchString(n) {
 		delete(score, "ready")
 		score["ack"] = 1
