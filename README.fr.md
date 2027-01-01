@@ -29,7 +29,7 @@ Version 0.51.0 · Windows 10 ou 11, 64 bits · [Nouveautés](CHANGELOG.fr.md)
 - Carte de la mission reconnue, même quand un terrain existe sur deux cartes (Syrie et Sinaï, Normandie et La Manche).
 - Piste choisie selon le vent, ATIS, météo de la mission, plan de vol.
 - Séparation avec les avions que le serveur laisse voir. S'il les cache, Ogma te guide comme si tu étais seul.
-- Un témoin dit ce que l'ATC voit sur un serveur multijoueur : tous les avions, toi seul, toi et tes amis, ou personne.
+- Un témoin dit ce que l'ATC voit sur un serveur multijoueur : tous les avions, toi seul, toi et tes amis, ou personne. Une couleur et un verdict par cas.
 - Fréquences lues dans le cockpit : chaque position n'entend que la sienne. Changements de fréquence et de code transpondeur en route.
 - Contrôle civil et militaire selon le théâtre. Les militaires peuvent donner un canal de tes presets (« push channel 5 »).
 - Changement de zone annoncé avant la sortie, avec la station suivante et sa fréquence.

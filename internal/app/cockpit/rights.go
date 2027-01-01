@@ -44,6 +44,7 @@ func (a *Rights) DcsState() (color, text, help string) {
 // Sight is what ATC sees of the sky on a server.
 type Sight struct {
 	Level string // "none", "others" (not the player), "own", "friends" (and the player), "all"
+	Brief string // what ATC can do, in a few words
 	Title string
 	Note  string
 }
@@ -65,7 +66,15 @@ func (a *Rights) Sight(now time.Time) (s Sight, v map[string]any) {
 	if tac && !(own && obj) {
 		s.Note = "Tacview fournit les positions que le serveur n'exporte pas."
 	}
-	return s, map[string]any{"who": who, "own": own, "obj": obj, "level": s.Level, "title": s.Title, "note": s.Note}
+	return s, map[string]any{"who": who, "own": own, "obj": obj, "level": s.Level, "brief": s.Brief, "title": s.Title, "note": s.Note, "pals": a.pals()}
+}
+
+// pals names the other players whose position Ogma can receive: the friends, or the linked players.
+func (a *Rights) pals() string {
+	if names, group := a.Located(); len(names) > 0 && !group {
+		return "Joueurs reliés"
+	}
+	return "Tes amis"
 }
 
 // server names the game, empty in single player when everything is allowed.
@@ -91,19 +100,19 @@ func (a *Rights) sight(own, obj bool) Sight {
 	names, group := a.Located()
 	switch {
 	case own && obj:
-		return Sight{"all", "L'ATC voit tous les avions", "Il peut te séparer de tout le trafic."}
+		return Sight{"all", "Séparation totale", "L'ATC voit tous les avions", "Il peut te séparer de tout le trafic."}
 	case obj:
-		return Sight{"others", "L'ATC voit les autres avions, mais pas toi", "Il répond d'après ce que tu annonces et ne peut pas te séparer d'eux."}
+		return Sight{"others", "Tu es invisible", "L'ATC voit les autres avions, mais pas toi", "Il répond d'après ce que tu annonces et ne peut pas te séparer d'eux."}
 	case !own:
-		return Sight{"none", "L'ATC ne voit aucun avion", "Il répond d'après ce que tu annonces et ne sépare personne. Regarde dehors."}
+		return Sight{"none", "Aucune position", "L'ATC ne voit aucun avion", "Il répond d'après ce que tu annonces et ne sépare personne. Regarde dehors."}
 	case len(names) > 0:
-		title := "L'ATC ne voit que toi et les joueurs reliés"
+		brief, title := "Séparation entre joueurs reliés", "L'ATC ne voit que toi et les joueurs reliés"
 		if group {
-			title = "L'ATC ne voit que toi et tes amis"
+			brief, title = "Séparation entre amis", "L'ATC ne voit que toi et tes amis"
 		}
-		return Sight{"friends", title, "Il vous sépare entre vous : " + strings.Join(names, ", ") + ". D'autres avions peuvent voler sans qu'il les voie."}
+		return Sight{"friends", brief, title, "Il vous sépare entre vous : " + strings.Join(names, ", ") + ". D'autres avions peuvent voler sans qu'il les voie."}
 	case group:
-		return Sight{"own", "L'ATC ne voit que toi", "D'autres avions peuvent voler sans qu'il les voie. Aucun ami n'envoie encore sa position."}
+		return Sight{"own", "Guidage sans séparation", "L'ATC ne voit que toi", "D'autres avions peuvent voler sans qu'il les voie. Aucun ami n'envoie encore sa position."}
 	}
-	return Sight{"own", "L'ATC ne voit que toi", "D'autres avions peuvent voler sans qu'il les voie. En mode Entre amis, il verrait aussi tes amis."}
+	return Sight{"own", "Guidage sans séparation", "L'ATC ne voit que toi", "D'autres avions peuvent voler sans qu'il les voie. En mode Entre amis, il verrait aussi tes amis."}
 }

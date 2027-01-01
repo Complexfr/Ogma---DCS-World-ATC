@@ -29,7 +29,7 @@ Version 0.51.0 · Windows 10 oder 11, 64 Bit · [Änderungen (auf Englisch)](CHA
 - Karte der Mission wird erkannt, auch wenn ein Platz auf zwei Karten vorkommt (Syrien und Sinai, Normandie und Ärmelkanal).
 - Piste nach dem Wind, ATIS, Wetter der Mission, Flugplan.
 - Staffelung zu den Flugzeugen, die der Server zeigt. Verbirgt er sie, führt dich Ogma, als wärst du allein.
-- Eine Anzeige sagt, was die Flugsicherung auf einem Mehrspielerserver sieht: alle Flugzeuge, nur dich, dich und deine Freunde oder niemanden.
+- Eine Anzeige sagt, was die Flugsicherung auf einem Mehrspielerserver sieht: alle Flugzeuge, nur dich, dich und deine Freunde oder niemanden. Jeder Fall hat seine Farbe und sein Urteil.
 - Frequenzen aus dem Cockpit gelesen: Jede Position hört nur ihre eigene. Wechsel von Frequenz und Transpondercode unterwegs.
 - Zivile und militärische Kontrolle je nach Karte. Militärlotsen können einen Kanal deiner Presets nennen („push channel 5“).
 - Zonenwechsel vor dem Verlassen angekündigt, mit der nächsten Station und ihrer Frequenz.
