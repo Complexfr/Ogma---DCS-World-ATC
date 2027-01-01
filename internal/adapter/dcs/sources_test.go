@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"ogma/internal/adapter/store"
+	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/traffic"
 	"ogma/internal/testkit"
 )
@@ -75,11 +76,11 @@ func TestExportLua(t *testing.T) {
 		src := `
 LoIsOwnshipExportAllowed=function() return ` + allow + ` end LoIsObjectExportAllowed=LoIsOwnshipExportAllowed
 LoGetPlayerPlaneId=function() return 7 end LoGetPilotName=function() return 'Cl"em' end
-LoGetSelfData=function() return {Name="FA-18C_hornet",LatLongAlt={Lat=41.6,Long=41.6,Alt=12}} end
+LoGetSelfData=function() return {Name="Own mod",Type={level1=1,level2=2},LatLongAlt={Lat=41.6,Long=41.6,Alt=12}} end
 LoGetAltitudeAboveGroundLevel=function() return 2 end LoGetBasicAtmospherePressure=function() return 760 end
 LoGetVectorWindVelocity=function() return {x=0,y=0,z=5} end
 LoGetWorldObjects=function() return {[7]={Name="FA-18C_hornet",Type={level1=1},LatLongAlt={Lat=1,Long=1,Alt=1}},
- [8]={Name="Su-27",UnitName="Bob",Type={level1=1},LatLongAlt={Lat=41.7,Long=41.5,Alt=900}},[9]={Name="T-72",Type={level1=2},LatLongAlt={Lat=1,Long=1,Alt=1}},[10]={Name="T-90",Coalition="Enemies",Type={level1=2},LatLongAlt={Lat=41.8,Long=41.5,Alt=20}}} end
+ [8]={Name="Other mod",UnitName="Bob",Type={level1=1,level2=2},LatLongAlt={Lat=41.7,Long=41.5,Alt=900}},[9]={Name="T-72",Type={level1=2},LatLongAlt={Lat=1,Long=1,Alt=1}},[10]={Name="T-90",Coalition="Enemies",Type={level1=2},LatLongAlt={Lat=41.8,Long=41.5,Alt=20}}} end
 local hits=0 LuaExportAfterNextFrame=function() hits=hits+1 end
 dofile("` + testkit.Path("assets/OgmaExport.lua") + `") LuaExportAfterNextFrame() assert(hits==1)`
 		if b, err := exec.Command("lua5.1", "-e", src).CombinedOutput(); err != nil {
@@ -97,12 +98,15 @@ dofile("` + testkit.Path("assets/OgmaExport.lua") + `") LuaExportAfterNextFrame(
 	}
 	run("true")
 	o, w := next(), next()
-	if o.K != "o" || o.Lat != 41.6 || o.AGL != 2 || o.WE == nil || *o.WE != 5 || o.Pilot != "Cl em" {
+	if o.K != "o" || o.Lat != 41.6 || o.AGL != 2 || o.WE == nil || *o.WE != 5 || o.Pilot != "Cl em" || !o.Heli {
 		t.Fatalf("%+v", o)
 	}
 	// Only the tank less than 60 miles away is sent.
 	if l, g := w.Objects(); !*w.OK || len(g) != 1 || !g[0].Land || g[0].Side != "Enemies" || len(l) != 1 || l[0].Pilot != "Bob" || l[0].AltM != 900 {
 		t.Fatalf("%+v", w)
+	}
+	if !aircraft.Of("Other mod").Helicopter {
+		t.Error("the helicopter of a mod is taken for an aeroplane")
 	}
 	if e := next(); e.K != "e" || !*e.Own || !*e.Obj || e.MP != nil {
 		t.Fatalf("%+v", e)

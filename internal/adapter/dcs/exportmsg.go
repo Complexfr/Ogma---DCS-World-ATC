@@ -1,6 +1,7 @@
 package dcs
 
 import (
+	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/traffic"
 )
 
@@ -22,6 +23,7 @@ type ExportMsg struct {
 	R                  *[][]float64 // cockpit radios: device, frequency in Hz, on or off
 	V                  int          // link version
 	RN                 int          // radio devices without a usable frequency
+	Heli               bool         // the player's aircraft is a helicopter
 
 	// Mission weather (OgmaHook.lua).
 	Dyn               bool     // dynamic weather: clouds, visibility and surface wind unknown
@@ -57,6 +59,9 @@ func (m ExportMsg) Objects() (l, ships []traffic.Obs) {
 			if o.Land = f(7) == 2; o.Land || f(7) == 3 {
 				ships = append(ships, o)
 				continue
+			}
+			if len(r) > 9 && f(7) == 1 && f(9) == 2 { // not sent by an older script
+				aircraft.Rotor(o.Type)
 			}
 		}
 		l = append(l, o)

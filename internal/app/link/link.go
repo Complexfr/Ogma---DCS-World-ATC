@@ -18,6 +18,7 @@ import (
 	"ogma/internal/app/voices"
 	"ogma/internal/app/web"
 	"ogma/internal/config"
+	"ogma/internal/domain/aircraft"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/traffic"
 )
@@ -95,6 +96,9 @@ func (a *Link) takeOver() {
 // ownAircraft receives the state of the player's aircraft (lock held).
 func (a *Link) ownAircraft(m dcs.ExportMsg, now time.Time) {
 	a.OwnDenied, a.LastOwn = false, now
+	if m.Heli {
+		aircraft.Rotor(m.Type)
+	}
 	if a.Cfg.Pilot == "" && m.Pilot != "" {
 		a.E.Tr.OwnPilot = m.Pilot
 	}

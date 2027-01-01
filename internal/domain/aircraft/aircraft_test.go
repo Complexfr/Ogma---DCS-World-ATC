@@ -9,6 +9,7 @@ import (
 func TestOf(t *testing.T) {
 	for typ, want := range map[string]Type{
 		"FA-18C_hornet": {Name: "F/A-18C Hornet", Spoken: "Hornet", Pressure: "inhg", Hook: true, Deck: true, Transponder: "1234", Srs: true, Channels: true},
+		"C-130J-30":     {Name: "C-130J-30", Spoken: "Hercules", Heavy: true, Pressure: "inhg", Ils: true, Transponder: "1234", Channels: true},
 		"MiG-29A":       {Name: "MiG-29A", Spoken: "MiG", Pressure: "mmhg", Channels: true},
 		"MiG-29G":       {Name: "MiG-29G", Spoken: "MiG", Pressure: "hpa", Transponder: "3", Channels: true},
 		"MiG-21Bis":     {Name: "MiG-21bis", Spoken: "MiG", Pressure: "mmhg"},
@@ -66,7 +67,7 @@ func TestCockpits(t *testing.T) {
 			t.Errorf("%s: got %v, want %v", typ, got, want)
 		}
 	}
-	for _, typ := range []string{"KJ-2000", "An-26B", "An-30M", "A-50"} {
+	for _, typ := range []string{"KJ-2000", "An-26B", "An-30M", "A-50", "C-130", "C-130J-30"} {
 		if !Of(typ).Heavy {
 			t.Error(typ, "is not heavy")
 		}
@@ -90,6 +91,28 @@ func TestHelicopters(t *testing.T) {
 		if x := Of(typ); !x.Helicopter || x.Spoken != "helicopter" || x.Hook || !x.Deck {
 			t.Errorf("%s: %+v", typ, x)
 		}
+	}
+}
+
+// A new mod is not in the file: DCS says whether it is a helicopter. What the file says wins.
+func TestRotor(t *testing.T) {
+	if x := Of("New mod"); x.Helicopter || !x.Hook {
+		t.Errorf("before: %+v", x)
+	}
+	for _, typ := range []string{"New mod", "Su-27", ""} {
+		Rotor(typ)
+	}
+	if x, want := Of("New mod"), (Type{Name: "New mod", Spoken: "helicopter", Helicopter: true, Deck: true, Transponder: "3", Channels: true}); x != want {
+		t.Errorf("\n got %+v\nwant %+v", x, want)
+	}
+	if Of("Su-27").Helicopter || Of("").Helicopter || Of("New").Helicopter {
+		t.Error("another type became a helicopter")
+	}
+	for i := range 5000 { // the names may come from the network
+		Rotor(strings.Repeat("y", i))
+	}
+	if len(rotors) > 1000 {
+		t.Error(len(rotors), "types kept")
 	}
 }
 

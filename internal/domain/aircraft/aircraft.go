@@ -57,9 +57,24 @@ func read(text string) (l []prefix, err error) {
 }
 
 var (
-	mu    sync.Mutex
-	known = map[string]Type{}
+	mu     sync.Mutex
+	known  = map[string]Type{}
+	rotors = map[string]bool{} // types that the file does not have, helicopters according to DCS
 )
+
+// Rotor says that DCS gives this type as a helicopter. It only matters for a type that the file
+// does not have, a new mod for example: it gets the lines of [helicopter].
+func Rotor(typ string) {
+	if typ == "" || Known(typ) {
+		return
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if !rotors[typ] && len(rotors) < 1000 {
+		rotors[typ] = true
+		delete(known, typ)
+	}
+}
 
 // Of describes the type given by DCS, even one that the file does not have.
 func Of(typ string) Type {
@@ -76,9 +91,13 @@ func Of(typ string) Type {
 	return t
 }
 
+// find reads the file (mu held).
 func find(typ string) Type {
 	t := Type{Name: strings.ReplaceAll(typ, "_", " "), Spoken: "aircraft", Ils: true, Hook: true, Transponder: "3", Channels: true}
 	u := strings.ToUpper(typ)
+	if rotors[typ] {
+		u = "HELICOPTER"
+	}
 	for _, x := range prefixes {
 		if strings.HasPrefix(u, x.text) {
 			config.Fill(x.of, &t) // checked when the file was read
