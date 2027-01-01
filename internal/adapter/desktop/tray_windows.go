@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -134,19 +135,25 @@ func UpdateFile() string { _, upd := updatePath(); return upd }
 func UpdateReady() string {
 	cur, upd := updatePath()
 	st, err := os.Stat(upd)
-	if err != nil || st.Size() < 1<<20 || time.Since(st.ModTime()) < config.Update.Settled || strings.EqualFold(cur, upd) {
-		return ""
-	}
-	f, err := os.Open(upd) // refused while the copy is in progress
-	if err != nil {
-		return ""
-	}
-	defer f.Close()
-	b := make([]byte, 2)
-	if _, err = io.ReadFull(f, b); err != nil || string(b) != "MZ" {
+	if err != nil || time.Since(st.ModTime()) < config.Update.Settled || strings.EqualFold(cur, upd) || !isProgram(upd) {
 		return ""
 	}
 	return upd
+}
+
+// isProgram tells whether a file looks like a whole Ogma.
+func isProgram(file string) bool {
+	f, err := os.Open(file) // refused while the copy is in progress
+	if err != nil {
+		return false
+	}
+	defer f.Close()
+	if st, err := f.Stat(); err != nil || st.Size() < 1<<20 {
+		return false
+	}
+	b := make([]byte, 2)
+	_, err = io.ReadFull(f, b)
+	return err == nil && string(b) == "MZ"
 }
 
 // oldExe is only ever written by the update: a copy kept by the player under another name,
@@ -163,23 +170,23 @@ func ApplyUpdate(upd string, sure func(string) bool) error {
 }
 
 // swap puts upd in the place of cur, kept as old: Windows allows renaming a running program.
-// upd first takes a name that nothing else writes, so that what sure checks is what is
-// installed. After a failure the files go back; what cannot is said, and put back by
-// RestoreUpdate at the next start.
+// upd first takes a name that only Ogma uses, so that a file arriving under its former name
+// during the check is not installed. After a failure the files go back; what cannot is said,
+// and RestoreUpdate tries again at the next start.
 func swap(cur, old, upd string, sure func(string) bool) error {
-	next := freeName(cur + staged)
-	if err := os.Rename(upd, next); err != nil {
+	next, err := stage(cur, upd)
+	if err != nil {
 		return err
 	}
 	if !sure(next) {
-		return errors.Join(errors.New("fichier non conforme, rien n'a été installé"), putBack(next, upd))
+		return errors.Join(errors.New("fichier non conforme, rien n'a été installé"), move(next, upd))
 	}
 	os.Remove(old)
 	if err := os.Rename(cur, old); err != nil {
-		return errors.Join(err, putBack(next, upd))
+		return errors.Join(err, move(next, upd))
 	}
-	if err := os.Rename(next, cur); err != nil {
-		return errors.Join(err, putBack(old, cur), putBack(next, upd))
+	if err := move(next, cur); err != nil {
+		return errors.Join(err, move(old, cur), move(next, upd))
 	}
 	return nil
 }
@@ -187,42 +194,62 @@ func swap(cur, old, upd string, sure func(string) bool) error {
 // staged ends the name of an update being installed, before a number.
 const staged = ".ogma-next"
 
-// freeName adds the first number that gives a name not in use.
-func freeName(f string) string {
+// stage gives upd the first free name of an update being installed.
+func stage(cur, upd string) (string, error) {
 	for i := 1; ; i++ {
-		if n := f + strconv.Itoa(i); !store.Exists(n) {
-			return n
+		next := cur + staged + strconv.Itoa(i)
+		if err := move(upd, next); !errors.Is(err, os.ErrExist) {
+			return next, err
 		}
 	}
 }
 
-// putBack renames a file without ever replacing another one.
-func putBack(from, to string) error {
-	if store.Exists(to) {
-		return &os.LinkError{Op: "rename", Old: from, New: to, Err: os.ErrExist}
+// move renames a file but, unlike os.Rename, never replaces another one.
+func move(from, to string) error {
+	a, err := windows.UTF16PtrFromString(from)
+	if err != nil {
+		return err
 	}
-	return os.Rename(from, to)
+	b, err := windows.UTF16PtrFromString(to)
+	if err != nil {
+		return err
+	}
+	if err := windows.MoveFileEx(a, b, 0); err != nil {
+		return &os.LinkError{Op: "rename", Old: from, New: to, Err: err}
+	}
+	return nil
 }
 
 // RestoreUpdate gives its name back to an update whose installation was cut short, by a power
-// cut or an antivirus. If another update is there, it waits for its turn.
-func RestoreUpdate() {
-	if err := restore(updatePath()); err != nil {
+// cut or an antivirus: the one that first accepts, or else any. If another update is there, it
+// waits for its turn. Only the Ogma that holds the port may call it: the update of another one
+// may be in progress.
+func RestoreUpdate(first func(string) bool) {
+	cur, upd := updatePath()
+	if err := restore(cur, upd, first); err != nil && !errors.Is(err, os.ErrExist) {
 		log.Print("update: ", err)
 	}
 }
 
-func restore(cur, upd string) error {
-	l, err := os.ReadDir(filepath.Dir(cur))
-	if err != nil {
-		return err
+func restore(cur, upd string, first func(string) bool) error {
+	l := stranded(cur)
+	if len(l) == 0 {
+		return nil
 	}
+	return move(l[max(0, slices.IndexFunc(l, first))], upd)
+}
+
+// stranded lists the programs that stage renamed and that are still there.
+func stranded(cur string) (files []string) {
+	l, _ := os.ReadDir(filepath.Dir(cur))
 	for _, e := range l {
-		if strings.HasPrefix(e.Name(), filepath.Base(cur)+staged) && !store.Exists(upd) {
-			return putBack(filepath.Join(filepath.Dir(cur), e.Name()), upd)
+		n, ok := strings.CutPrefix(e.Name(), filepath.Base(cur)+staged)
+		i, err := strconv.Atoi(n)
+		if f := filepath.Join(filepath.Dir(cur), e.Name()); ok && err == nil && strconv.Itoa(i) == n && i > 0 && e.Type().IsRegular() && isProgram(f) {
+			files = append(files, f)
 		}
 	}
-	return nil
+	return files
 }
 
 // CleanUpdate deletes the old version after an update.

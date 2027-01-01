@@ -31,7 +31,7 @@ func ControllerModel(string) string   { return "" }
 func SysLang() string { return os.Getenv("OGMA_LANG") } // tests
 
 func DcsRunning() bool                            { return false }
-func RestoreUpdate()                              {}
+func RestoreUpdate(func(string) bool)             {}
 func CleanUpdate()                                {}
 func UpdateReady() string                         { return "" }
 func ApplyUpdate(string, func(string) bool) error { return nil }

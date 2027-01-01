@@ -11,7 +11,7 @@
 16 internal/app App.pathView
 23 internal/app App.setConfig
 19 internal/app App.shareApply
-19 internal/app Main
+18 internal/app Main
 19 internal/app/cockpit Areas.SetAreas
 21 internal/app/cockpit Channels.OnPresets
 21 internal/app/cockpit Rights.RightsView

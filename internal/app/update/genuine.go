@@ -67,6 +67,11 @@ func Genuine(dir, file string) bool {
 	return json.Unmarshal(b, &p) == nil && online.Newer(p.Version, online.Version) && same(file, p)
 }
 
+// Restore puts back an update whose installation was cut short, the one Ogma downloaded first.
+func Restore(dir string) {
+	desktop.RestoreUpdate(func(f string) bool { return Genuine(dir, f) })
+}
+
 // Waiting gives the update downloaded earlier that can be installed without asking, because
 // the player already clicked for it, or "".
 func Waiting(dir string) string {

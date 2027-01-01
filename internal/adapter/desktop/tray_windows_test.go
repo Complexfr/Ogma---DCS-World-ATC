@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"ogma/internal/adapter/store"
@@ -64,18 +65,28 @@ type swapDir struct {
 
 func (d swapDir) at(n string) string { return filepath.Join(d.dir, n) }
 
+// write makes a program: two letters, then s, then zeros up to the size of a real one.
 func (d swapDir) write(n, s string) {
-	if err := os.WriteFile(d.at(n), []byte(s), 0o644); err != nil {
+	if err := os.WriteFile(d.at(n), append([]byte("MZ"+s), make([]byte, 1<<20)...), 0o644); err != nil {
 		d.Fatal(err)
 	}
 }
 
+// read gives back s, or "" if the file is not a program.
+func (d swapDir) read(f string) string {
+	b, _ := os.ReadFile(f)
+	s, _ := strings.CutPrefix(strings.TrimRight(string(b), "\x00"), "MZ")
+	return s
+}
+
+// back restores the update, the one that says first if there is one.
+func (d swapDir) back(first string) error {
+	return restore(d.at("Ogma.exe"), d.at(newExe), func(f string) bool { return d.read(f) == first })
+}
+
 // swap installs Ogma-update.exe; during the check, sure receives what would be installed.
 func (d swapDir) swap(sure func(string) bool) error {
-	return swap(d.at("Ogma.exe"), d.at("old"), d.at(newExe), func(f string) bool {
-		b, err := os.ReadFile(f)
-		return err == nil && sure(string(b))
-	})
+	return swap(d.at("Ogma.exe"), d.at("old"), d.at(newExe), func(f string) bool { return sure(d.read(f)) })
 }
 
 // has checks the whole content of the folder: name, then content.
@@ -87,8 +98,7 @@ func (d swapDir) has(want ...string) {
 	}
 	var got []string
 	for _, e := range l {
-		b, _ := os.ReadFile(d.at(e.Name()))
-		got = append(got, e.Name(), string(b))
+		got = append(got, e.Name(), d.read(d.at(e.Name())))
 	}
 	if !slices.Equal(got, want) {
 		d.Errorf("%q instead of %q", got, want)
@@ -119,27 +129,53 @@ func TestSwap(t *testing.T) {
 // at a later start, once the name is free.
 func TestSwapCutShort(t *testing.T) {
 	d := swapDir{t, t.TempDir()}
-	back := func() {
-		t.Helper()
-		if err := restore(d.at("Ogma.exe"), d.at(newExe)); err != nil {
-			t.Error(err)
-		}
-	}
 	d.write("Ogma.exe", "running")
 	d.write(newExe, "first")
 	err := d.swap(func(string) bool { d.write(newExe, "second"); return false })
 	if !errors.Is(err, os.ErrExist) {
 		t.Error("the update left aside is not reported:", err)
 	}
-	back()
+	if err := d.back(""); !errors.Is(err, os.ErrExist) {
+		t.Error("put back in the place of another one:", err)
+	}
 	d.has(newExe, "second", "Ogma.exe", "running", "Ogma.exe.ogma-next1", "first")
 	if err := d.swap(func(s string) bool { return s == "second" }); err != nil {
 		t.Error(err)
 	}
 	d.has("Ogma.exe", "second", "Ogma.exe.ogma-next1", "first", "old", "running")
-	back()
-	back()
+	if err := d.back(""); err != nil {
+		t.Error(err)
+	}
 	d.has(newExe, "first", "Ogma.exe", "second", "old", "running")
+}
+
+// Only what Ogma set aside takes the name of the update, the one it downloaded first.
+func TestRestoreOnlyOurs(t *testing.T) {
+	d := swapDir{t, t.TempDir()}
+	for _, n := range []string{".bak", "1.bak", "1.part", "", "0", "01", "-1", "+1"} {
+		d.write("Ogma.exe.ogma-next"+n, "other")
+	}
+	if err := os.Mkdir(d.at("Ogma.exe.ogma-next1"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(d.at("Ogma.exe.ogma-next2"), []byte("MZ small"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.back(""); err != nil || store.Exists(d.at(newExe)) {
+		t.Error("a file that is not an update took its name:", err)
+	}
+	d.write(newExe, "unknown")
+	if d.swap(func(string) bool { os.Mkdir(d.at(newExe), 0o755); return false }) == nil || d.read(d.at("Ogma.exe.ogma-next3")) != "unknown" {
+		t.Error("the names in use are not skipped")
+	}
+	os.Remove(d.at(newExe))
+	d.write("Ogma.exe.ogma-next4", "downloaded")
+	for _, want := range []string{"downloaded", "unknown"} {
+		if err := d.back("downloaded"); err != nil || d.read(d.at(newExe)) != want {
+			t.Errorf("%q restored instead of %q: %v", d.read(d.at(newExe)), want, err)
+		}
+		os.Remove(d.at(newExe))
+	}
 }
 
 // The running program cannot be set aside: everything stays in its place.

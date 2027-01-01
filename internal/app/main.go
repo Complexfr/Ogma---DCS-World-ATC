@@ -52,14 +52,10 @@ func Main(version, news string) {
 		desktop.FatalBox("Le port local 47810 est déjà utilisé par un autre programme.")
 		return
 	}
-	desktop.RestoreUpdate()
+	update.Restore(*dir)
 	// Update downloaded, then Ogma closed before installing it.
 	if file := update.Waiting(*dir); file != "" && !*after {
-		l.Close()
-		if update.Install(*dir, file, true) == nil {
-			return
-		}
-		if l, err = net.Listen("tcp4", core.UiAddr); err != nil {
+		if resume(l, func() error { return update.Install(*dir, file, true) }) {
 			return
 		}
 	}
@@ -86,4 +82,15 @@ func Main(version, news string) {
 		log.Print("icon: ", err)
 	}
 	select {}
+}
+
+// resume installs an update, then frees the port for the new version, which waits for it. Not
+// before: another Ogma started meanwhile would touch the same files.
+func resume(l net.Listener, install func() error) bool {
+	if err := install(); err != nil {
+		log.Print("update: ", err)
+		return false
+	}
+	l.Close()
+	return true
 }
