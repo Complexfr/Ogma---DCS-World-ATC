@@ -279,7 +279,12 @@ func FieldView(e *atc.Engine, f *geo.Airfield, p *model.Pilot) map[string]any {
 	}
 	freqs := []map[string]any{{"svc": station.Ground, "l": f.Freqs(station.Ground)}, {"svc": station.Tower, "l": f.Freqs(station.Tower)}, {"svc": station.Approach, "l": f.Freqs(station.Approach)}, {"svc": "atis", "l": f.AtisFreqs()}}
 	if z := geo.ZoneOf[f]; !z.Old {
-		freqs = append(freqs, map[string]any{"svc": station.Civil, "l": z.FreqC, "n": z.Civil}, map[string]any{"svc": station.Military, "l": e.ZoneFreqs(z, station.Military), "n": z.Military})
+		freqs = append(freqs, map[string]any{"svc": station.Civil, "l": z.FreqC, "n": z.Civil}, map[string]any{"svc": station.Military, "l": e.ZoneFreqs(z, station.Military), "n": z.Military}, map[string]any{"svc": station.Info, "l": z.FreqI, "n": z.Info})
+	}
+	for _, s := range geo.Sectors() {
+		if s.Map == f.Map && s.Zone != nil {
+			freqs = append(freqs, map[string]any{"svc": s.Kind, "l": s.Freqs, "n": s.Zone.Station(s.Kind)})
+		}
 	}
 	if s := geo.SideFreqs[f.Map]; s != nil {
 		for _, svc := range append(slices.Clip(station.Sides), station.Guard) {

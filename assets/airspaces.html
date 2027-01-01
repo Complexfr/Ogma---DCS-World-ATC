@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Zones de contrôle, Ogma</title><link rel="icon" href="/logo.svg" type="image/svg+xml">
+<style>
+:root{--bg:#0f1518;--p:#172024;--l:#2a373d;--t:#e3ebec;--m:#92a4a9;--a:#f0b24a;--g:#69c29a;--r:#e8796b;color-scheme:dark}
+*{box-sizing:border-box}html,body{height:100%}body{margin:0;background:var(--bg);color:var(--t);font:15px/1.45 "Segoe UI",system-ui,sans-serif;display:grid;grid-template-columns:minmax(0,1fr) 370px}
+#w{position:relative;min-height:0;overflow:hidden;background:#101c24}canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}canvas.draw{cursor:crosshair}canvas.pick{cursor:pointer}canvas.move{cursor:move}
+#tip{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#0f1518e6;border:1px solid var(--a);border-radius:6px;padding:8px 14px;max-width:calc(100% - 28px)}#pos{position:absolute;left:10px;bottom:8px;color:var(--m);font-size:13px;background:#0f1518c0;padding:2px 8px;border-radius:4px;pointer-events:none}
+.zm{position:absolute;right:12px;bottom:12px;display:grid;gap:6px}.zm button{width:38px;height:38px;padding:0;font-size:20px;line-height:1}
+aside{border-left:1px solid var(--l);overflow:auto;padding:20px 20px 40px}h1{font-size:21px;margin:0 0 6px;font-weight:600}h2{font-size:16px;margin:24px 0 8px;font-weight:600}p{color:var(--m);margin:0 0 10px}
+label{display:grid;gap:4px;color:var(--m);font-size:13px;margin:0 0 11px;align-content:start}input,select{font:inherit;font-size:15px;color:var(--t);background:var(--p);border:1px solid var(--l);border-radius:5px;padding:8px 10px;width:100%;min-width:0}.two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+button{font:inherit;color:var(--t);background:var(--p);border:1px solid var(--l);border-radius:5px;padding:8px 14px;cursor:pointer}button:hover{border-color:var(--m)}button:disabled{opacity:.45;cursor:default}.go{border-color:var(--a);color:var(--a)}.no{color:var(--r)}.b{display:flex;flex-wrap:wrap;gap:8px}
+#list button{display:grid;grid-template-columns:12px minmax(0,1fr);gap:1px 10px;text-align:left;width:100%;border:0;border-top:1px solid var(--l);border-radius:0;background:none;padding:10px 2px}#list button:hover b{color:var(--a)}#list i{width:12px;height:12px;border-radius:3px;margin-top:5px}#list b{font-weight:600;overflow-wrap:anywhere}#list small{grid-column:2;color:var(--m);font-size:13px}
+#msg{min-height:1.4em;margin:12px 0 0;color:var(--g)}#msg.bad{color:var(--r)}#say{color:var(--t)}:focus-visible{outline:2px solid var(--a);outline-offset:2px}[hidden]{display:none!important}
+@media(max-width:820px){html,body{height:auto}body{display:block}#w{height:58vh}aside{border-left:0;border-top:1px solid var(--l)}}
+</style></head><body>
+<div id="w"><canvas id="c" aria-label="Carte du terrain, avec les aérodromes et les zones"></canvas><div id="tip" role="status" hidden></div><div id="pos"></div><div class="zm"><button type="button" id="in" aria-label="Agrandir">+</button><button type="button" id="out" aria-label="Réduire">−</button></div></div>
+<aside><div id="home"><h1>Zones de contrôle</h1><p>Dessine une zone, donne-lui une fréquence et des altitudes. Son contrôleur te prend en charge quand tu y entres et te rend quand tu en sors.</p>
+<div class="two"><label>Carte<select id="map" data-raw></select></label><label>Aller à<select id="goto"></select></label></div>
+<div class="b"><button type="button" class="go" id="poly">Tracer un contour</button><button type="button" class="go" id="circ">Tracer un cercle</button></div>
+<h2>Tes zones</h2><div id="list"></div></div>
+<form id="f" hidden><h1 id="ft">Nouvelle zone</h1><p>Sur la carte : tire un point pour le déplacer, clique sur un côté pour ajouter un point, clic droit sur un point pour l'enlever.</p>
+<label>Nom, dit à la radio<input id="name" maxlength="24" autocomplete="off" required placeholder="Marville"></label>
+<label>Type de contrôle<select id="kind"><option value="control">Contrôle civil</option><option value="military">Contrôle militaire</option><option value="info">Information de vol (SIV)</option><option value="prohibited">Zone interdite</option></select></label>
+<p id="what"></p>
+<div class="two" id="fq"><label>Fréquence, en MHz<input id="f1" inputmode="decimal" autocomplete="off" placeholder="127.500"></label><label>Deuxième fréquence<input id="f2" inputmode="decimal" autocomplete="off" placeholder="facultative"></label></div>
+<div class="two"><label>Plancher, en pieds<input id="lo" type="number" min="0" max="99000" step="100" placeholder="depuis le sol"></label><label>Plafond, en pieds<input id="hi" type="number" min="0" max="99000" step="100" placeholder="illimité"></label></div>
+<label id="rl">Rayon, en milles nautiques<input id="rad" type="number" min="0.5" max="200" step="0.1"></label>
+<p id="callp">Tu appelleras : <b id="say" data-raw></b></p>
+<div class="b"><button class="go" id="save">Enregistrer</button><button type="button" id="undo">Annuler</button><button type="button" class="no" id="drop">Supprimer la zone</button></div></form><p id="msg" role="status"></p></aside>
+<script>
+const $=i=>document.getElementById(i),C=$('c'),g=C.getContext('2d'),RAD=Math.PI/180;
+const col={control:'#6aaae8',military:'#b294ee',info:'#69c29a',prohibited:'#e8695a'},word={control:'Control',military:'Military',info:'Information'},kindFr={control:'Contrôle civil',military:'Contrôle militaire',info:'Information de vol (SIV)',prohibited:'Zone interdite'};
+const what={control:'Suivi radar, VFR et IFR, guidage vers les aérodromes.',military:'Le même service pour les vols militaires, avec les phases tactiques.',info:"Pas d'autorisation ni de guidage. Un autre avion n'est annoncé que s'il te gêne, ou si tu le demandes.",prohibited:"L'ATC te prévient avant l'entrée, puis t'ordonne de sortir. Pas de fréquence."};
+let D={zones:[],maps:[]},M='',B=null,paths={},shade=null,W=0,H=0,k=60,cx=0,cy=0,cs=1,Z=null,at=-1,draw='',hot=-1,drag=null,mouse=null,sure=0;
+// Places are drawn on a plane: longitudes are narrowed as at the middle of the map.
+const X=lon=>W/2+(lon*cs-cx)*k,Y=lat=>H/2-(lat-cy)*k,lonAt=x=>((x-W/2)/k+cx)/cs,latAt=y=>cy-(y-H/2)/k;
+const nm=(a,b)=>Math.hypot(a[0]-b[0],(a[1]-b[1])*Math.cos((a[0]+b[0])/2*RAD))*60;
+const ring=z=>{if(z.pts.length!==1||!z.radius)return z.pts;const[a,o]=z.pts[0],l=[];for(let i=0;i<72;i++){const t=i*5*RAD,la=a+z.radius/60*Math.cos(t);l.push([la,o+z.radius/60*Math.sin(t)/Math.cos((a+la)/2*RAD)])}return l};
+const inside=(l,a,o)=>{let r=false;for(let i=0,j=l.length-1;i<l.length;j=i++)if((l[i][0]>a)!==(l[j][0]>a)&&o<(l[j][1]-l[i][1])*(a-l[i][0])/(l[j][0]-l[i][0])+l[i][1])r=!r;return r};
+const say=(t,bad)=>{$('msg').textContent=t;$('msg').className=bad?'bad':''};
+function unpack(ls,close){const p=new Path2D;for(const l of ls||[]){let a=0,o=0;for(let i=0;i<l.length;i+=2){a+=l[i];o+=l[i+1];p[i?'lineTo':'moveTo'](o/1000*cs,-a/1000)}if(close)p.closePath()}return p}
+// Relief as a picture: one point per cell, darker on the slopes that face away from the light.
+function hills(r){const b=atob(r.cells),c=document.createElement('canvas');c.width=r.w;c.height=r.h;const x=c.getContext('2d'),im=x.createImageData(r.w,r.h),h=(i,j)=>b.charCodeAt(Math.max(0,Math.min(r.h-1,i))*r.w+Math.max(0,Math.min(r.w-1,j)))*r.unit;
+ const S=[[0,[43,62,56]],[1500,[56,76,62]],[4000,[88,92,70]],[8000,[112,98,76]],[13000,[138,128,116]],[20000,[190,190,190]]];
+ for(let i=0;i<r.h;i++)for(let j=0;j<r.w;j++){const v=h(i,j);let n=1;while(n<S.length-1&&v>S[n][0])n++;const[p,q]=[S[n-1],S[n]],t=Math.max(0,Math.min(1,(v-p[0])/(q[0]-p[0]))),s=1+Math.max(-.28,Math.min(.28,(h(i,j)-h(i+1,j-1))/9000)),o=((r.h-1-i)*r.w+j)*4;for(let m=0;m<3;m++)im.data[o+m]=(p[1][m]+(q[1][m]-p[1][m])*t)*s;im.data[o+3]=255}
+ x.putImageData(im,0,0);return c}
+function heightAt(a,o){const r=B&&B.relief;if(!r)return null;const i=Math.floor((a-r.lat)/r.step),j=Math.floor((o-r.lon)/r.step);return i<0||j<0||i>=r.h||j>=r.w?null:r.raw.charCodeAt(i*r.w+j)*r.unit}
+async function open(m,keep){const r=await fetch('/api/zones/fond?map='+encodeURIComponent(m));if(!r.ok)return;M=m;B=await r.json();const b=B.base.box;cs=Math.cos((b[0]+b[2])/2*RAD);for(const n of['land','lakes'])paths[n]=unpack(B.base[n],1);for(const n of['rivers','borders','roads'])paths[n]=unpack(B.base[n]);
+ shade=null;if(B.relief){B.relief.raw=atob(B.relief.cells);shade=hills(B.relief)}B.fields.sort((p,q)=>p[0].localeCompare(q[0]));
+ const s=$('goto');s.replaceChildren(new Option('un aérodrome…',''),...B.fields.map((f,i)=>{const o=new Option(f[0],i);o.dataset.raw='';return o}));$('map').value=m;
+ if(!keep){const l=B.fields,lo=l.map(f=>f[2]),la=l.map(f=>f[1]);fit([[Math.min(...la),Math.min(...lo)],[Math.max(...la),Math.max(...lo)]]);if(D.own&&m===D.map)centre(D.own[0],D.own[1],Math.max(k,130))}list();paint()}
+const centre=(a,o,z)=>{cx=o*cs;cy=a;k=z||k};
+function fit(l){const a=l.map(p=>p[0]),o=l.map(p=>p[1]*cs),h=Math.max(...a)-Math.min(...a),w=Math.max(...o)-Math.min(...o);cy=(Math.max(...a)+Math.min(...a))/2;cx=(Math.max(...o)+Math.min(...o))/2;k=Math.max(12,Math.min(2500,.86*Math.min(W/(w||.1),H/(h||.1))))}
+function size(){const r=devicePixelRatio||1,b=$('w').getBoundingClientRect();W=b.width;H=b.height;C.width=W*r;C.height=H*r;paint()}
+let due=0;const paint=()=>{if(!due)due=requestAnimationFrame(()=>{due=0;frame()})};
+function frame(){const r=devicePixelRatio||1,world=()=>g.setTransform(r*k,0,0,r*k,r*(W/2-cx*k),r*(H/2+cy*k)),flat=()=>g.setTransform(r,0,0,r,0,0);flat();g.fillStyle='#0f1518';g.fillRect(0,0,W,H);if(!B)return;
+ const line=(p,c,w,d)=>{g.strokeStyle=c;g.lineWidth=w/k;g.setLineDash((d||[]).map(v=>v/k));g.stroke(p);g.setLineDash([])};
+ const e=B.base.box,bx=X(e[1]),by=Y(e[2]),bw=X(e[3])-bx,bh=Y(e[0])-by;g.fillStyle='#13242e';g.fillRect(bx,by,bw,bh);g.save();g.beginPath();g.rect(bx+1.5,by+1.5,bw-3,bh-3);g.clip();
+ world();g.lineJoin='round';g.fillStyle='#2b3e38';g.fill(paths.land,'evenodd');if(shade){const q=B.relief;g.save();g.clip(paths.land,'evenodd');g.imageSmoothingEnabled=true;g.drawImage(shade,q.lon*cs,-(q.lat+q.h*q.step),q.w*q.step*cs,q.h*q.step);g.restore()}
+ g.fillStyle='#13242e';g.fill(paths.lakes,'evenodd');line(paths.rivers,'#31586c',1);line(paths.land,'#5d7f8c',1);if(k>35)line(paths.roads,'#c9b98a66',k>150?1.6:1);line(paths.borders,'#e3ebec88',1.2,[7,4,1,4]);g.restore();flat();
+ g.font='12px "Segoe UI",system-ui,sans-serif';g.textBaseline='middle';const used=[],free=(x,y,w)=>{if(used.some(u=>Math.abs(u[1]-y)<14&&x<u[0]+u[2]+4&&u[0]<x+w+4))return false;used.push([x,y,w]);return true},on=(x,y)=>x>-60&&y>-20&&x<W+20&&y<H+20;
+ const text=(t,x,y,c)=>{g.lineWidth=3;g.strokeStyle='#0f1518c8';g.strokeText(t,x,y);g.fillStyle=c;g.fillText(t,x,y)};
+ for(const f of B.fields){const x=X(f[2]),y=Y(f[1]);if(!on(x,y))continue;g.strokeStyle='#e3ebec';g.lineWidth=1.5;g.beginPath();g.arc(x,y,4,0,7);g.moveTo(x-7,y);g.lineTo(x+7,y);g.stroke();if(k>22&&free(x+9,y,g.measureText(f[0]).width))text(f[0],x+9,y,'#e3ebec')}
+ for(const t of B.base.towns){const x=X(t[2]),y=Y(t[1]);if(!on(x,y)||k<[0,20,55,110][t[3]])continue;if(free(x+5,y,g.measureText(t[0]).width)){g.fillStyle='#b9a98a';g.fillRect(x-1.5,y-1.5,3,3);text(t[0],x+5,y,'#b9a98a')}}
+ D.zones.forEach((z,i)=>{if(z.map===M&&!(Z&&i===at))shape(z,text,0)});if(Z)shape(Z,text,1);
+ if(D.own&&D.map===M){const x=X(D.own[1]),y=Y(D.own[0]);g.save();g.translate(x,y);g.rotate(D.own[2]*RAD);g.fillStyle='#f0b24a';g.beginPath();g.moveTo(0,-10);g.lineTo(6,8);g.lineTo(0,4);g.lineTo(-6,8);g.fill();g.restore()}
+ const nmPx=k/60;let s=1;for(const v of[1,2,5,10,20,50,100,200])if(v*nmPx<130)s=v;g.strokeStyle=g.fillStyle='#e3ebec';g.lineWidth=1.5;const y=H-38;g.beginPath();g.moveTo(14,y-4);g.lineTo(14,y);g.lineTo(14+s*nmPx,y);g.lineTo(14+s*nmPx,y-4);g.stroke();text(s+' NM',20+s*nmPx,y-2,'#e3ebec')}
+const alts=z=>(z.floor?z.floor+' ft':'0')+' → '+(z.ceiling?z.ceiling+' ft':'∞');
+function shape(z,text,sel){const c=col[z.kind],open_=draw==='poly'&&sel,l=ring(z).map(p=>[X(p[1]),Y(p[0])]);if(!l.length)return;g.strokeStyle=sel?'#f0b24a':c;g.lineWidth=sel?2.5:2;g.setLineDash(z.kind==='prohibited'?[7,5]:[]);g.beginPath();l.forEach((p,i)=>g[i?'lineTo':'moveTo'](...p));if(open_&&mouse)g.lineTo(...mouse);if(!open_)g.closePath();g.fillStyle=c+(sel?'3a':'26');g.fill();g.stroke();g.setLineDash([]);
+ if(sel)z.pts.forEach((p,i)=>{g.fillStyle=i===hot?'#fff':'#f0b24a';g.beginPath();g.arc(X(p[1]),Y(p[0]),i===hot?7:5,0,7);g.fill()});
+ if(l.length>2){const t=[z.name?z.name+(word[z.kind]?' '+word[z.kind]:''):'',alts(z)],x=l.reduce((a,p)=>a+p[0],0)/l.length,y=l.reduce((a,p)=>a+p[1],0)/l.length;g.textAlign='center';t.filter(Boolean).forEach((s,i)=>text(s,x,y+(i*16-8),'#fff'));g.textAlign='left'}}
+function list(){const l=D.zones.map((z,i)=>[z,i]).filter(x=>x[0].map===M),L=$('list');if(!l.length){const p=document.createElement('p');p.textContent='Aucune zone sur cette carte.';L.replaceChildren(p);return}
+ L.replaceChildren(...l.map(([z,i])=>{const b=document.createElement('button'),c=document.createElement('i'),n=document.createElement('b'),s=document.createElement('small'),t=document.createElement('span'),u=document.createElement('span');b.type='button';c.style.background=col[z.kind];n.textContent=z.name;n.dataset.raw='';t.textContent=kindFr[z.kind];u.textContent=' · '+(z.freqs||[]).map(f=>f.toFixed(3)+' · ').join('')+alts(z);u.dataset.raw='';s.append(t,u);b.append(c,n,s);b.onclick=()=>edit(i,1);return b}))}
+const tip=t=>{$('tip').hidden=!t;$('tip').textContent=t};
+function edit(i,go){at=i;Z=structuredClone(D.zones[i]);draw='';show();if(go)fit(ring(Z).concat(ring(Z).map(p=>[p[0]+.02,p[1]])));if(go)k*=.7;paint()}
+function start(how){at=-1;Z={map:M,name:'',kind:'control',pts:[],radius:0,floor:0,ceiling:0,freqs:[]};draw=how;show();tip(how==='poly'?'Clique pour poser les points. Clique sur le premier, ou appuie sur Entrée, pour fermer la zone. Échap annule.':'Clique au centre, puis clique pour donner le rayon. Échap annule.');paint()}
+function show(){const e=!!Z;$('home').hidden=e;$('f').hidden=!e;C.className=draw?'draw':'';say('');sure=0;$('drop').textContent='Supprimer la zone';if(!e)return;$('ft').textContent=at<0?'Nouvelle zone':'Modifier la zone';$('drop').hidden=at<0;$('name').value=Z.name;$('kind').value=Z.kind;const f=(Z.freqs||[]).map(v=>v.toFixed(3));$('f1').value=f[0]||'';$('f2').value=f[1]||'';$('lo').value=Z.floor||'';$('hi').value=Z.ceiling||'';kind()}
+function kind(){$('fq').hidden=$('callp').hidden=Z.kind==='prohibited';$('what').textContent=what[Z.kind];$('rl').hidden=Z.pts.length!==1;$('rad').value=Z.radius?Math.round(Z.radius*10)/10:'';$('say').textContent=(Z.name||'Marville')+' '+(word[Z.kind]||'');$('save').disabled=!!draw||Z.pts.length<1}
+const num=v=>parseFloat(String(v).replace(',','.')),read=()=>{if(!Z)return;Z.name=$('name').value.trim();Z.kind=$('kind').value;Z.freqs=Z.kind==='prohibited'?[]:[$('f1').value,$('f2').value].map(num).filter(v=>v>0);Z.floor=Math.round(num($('lo').value)||0);Z.ceiling=Math.round(num($('hi').value)||0)};
+$('f').oninput=e=>{read();if(e.target.id==='rad'&&num($('rad').value)>0){Z.radius=num($('rad').value)}else kind();sure=0;paint()};
+const shut=()=>{Z=null;draw='';hot=-1;tip('');show();list();paint()};
+function done(){draw='';mouse=null;tip('');C.className='';kind();$('name').focus();paint()}
+async function send(b){try{const r=await(await fetch('/api/zones',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})).json();if(r.error){say(r.error,1);return false}D=r;return true}catch(e){say('Ogma ne répond plus.',1);return false}}
+$('f').onsubmit=async e=>{e.preventDefault();read();if(draw||!Z)return;if(await send({do:'put',i:at,zone:Z})){shut();say('Zone enregistrée. L\'ATC en tient compte tout de suite.')}};
+$('undo').onclick=shut;$('drop').onclick=async()=>{if(!sure){sure=1;$('drop').textContent='Confirmer la suppression';return}if(await send({do:'drop',i:at})){shut();say('Zone supprimée.')}};
+$('poly').onclick=()=>start('poly');$('circ').onclick=()=>start('circle');$('map').onchange=e=>open(e.target.value);$('goto').onchange=e=>{const f=B.fields[e.target.value];if(f){centre(f[1],f[2],Math.max(k,260));paint()}e.target.value=''};
+const zoom=(f,x=W/2,y=H/2)=>{const a=latAt(y),o=lonAt(x);k=Math.max(12,Math.min(6000,k*f));cx+=(o-lonAt(x))*cs;cy+=a-latAt(y);paint()};$('in').onclick=()=>zoom(1.5);$('out').onclick=()=>zoom(1/1.5);
+C.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY/(e.deltaMode?12:500)),e.offsetX,e.offsetY)},{passive:false});
+const near=(x,y,r=11)=>Z?Z.pts.findIndex(p=>Math.hypot(X(p[1])-x,Y(p[0])-y)<r):-1;
+function side(x,y){if(!Z||Z.pts.length<3)return-1;let b=-1,d=8;Z.pts.forEach((p,i)=>{const q=Z.pts[(i+1)%Z.pts.length],ax=X(p[1]),ay=Y(p[0]),ux=X(q[1])-ax,uy=Y(q[0])-ay,t=Math.max(0,Math.min(1,((x-ax)*ux+(y-ay)*uy)/(ux*ux+uy*uy||1))),n=Math.hypot(ax+t*ux-x,ay+t*uy-y);if(n<d){d=n;b=i}});return b}
+const hit=(x,y)=>{let b=-1,s=1/0;D.zones.forEach((z,i)=>{if(z.map!==M)return;const l=ring(z),a=Math.max(...l.map(p=>p[0]))-Math.min(...l.map(p=>p[0]));if(a<s&&inside(l,latAt(y),lonAt(x))){s=a;b=i}});return b};
+const fingers=new Map;
+C.onpointerdown=e=>{if(e.button)return;const x=e.offsetX,y=e.offsetY;try{C.setPointerCapture(e.pointerId)}catch(_){}fingers.set(e.pointerId,[x,y]);if(fingers.size>1){drag=null;return}
+ const v=draw?-1:near(x,y,e.pointerType==='touch'?20:11),ed=draw||!Z?-1:v<0?side(x,y):-1;
+ if(ed>=0&&Z.pts.length<60){Z.pts.splice(ed+1,0,[latAt(y),lonAt(x)]);drag={v:ed+1,x,y,moved:1};kind();paint();return}
+ drag={v,x,y,cx,cy,whole:!draw&&v<0&&Z&&inside(ring(Z),latAt(y),lonAt(x)),pts:Z&&structuredClone(Z.pts),moved:0}};
+C.onpointermove=e=>{if(!B)return;const x=e.offsetX,y=e.offsetY,a=latAt(y),o=lonAt(x),h=heightAt(a,o);mouse=[x,y];$('pos').textContent=Math.abs(a).toFixed(3)+'° '+(a<0?'S':'N')+'  '+Math.abs(o).toFixed(3)+'° '+(o<0?'W':'E')+(h==null?'':'  ·  '+Math.round(h/100)*100+' ft');
+ if(fingers.size>1){const old=[...fingers.values()],d=Math.hypot(old[0][0]-old[1][0],old[0][1]-old[1][1]);fingers.set(e.pointerId,[x,y]);const l=[...fingers.values()];zoom(Math.hypot(l[0][0]-l[1][0],l[0][1]-l[1][1])/(d||1),(l[0][0]+l[1][0])/2,(l[0][1]+l[1][1])/2);return}
+ if(drag&&!drag.moved&&Math.hypot(x-drag.x,y-drag.y)<4)return;
+ if(drag){drag.moved=1;if(drag.v>=0)Z.pts[drag.v]=[a,o];else if(drag.whole){const da=-(y-drag.y)/k,dO=(x-drag.x)/k/cs;Z.pts=drag.pts.map(p=>[p[0]+da,p[1]+dO])}else{cx=drag.cx-(x-drag.x)/k;cy=drag.cy+(y-drag.y)/k}paint();return}
+ if(draw==='circle'&&Z.pts.length){Z.radius=Math.max(.5,Math.min(200,nm(Z.pts[0],[a,o])));$('rl').hidden=false;$('rad').value=Math.round(Z.radius*10)/10}
+ hot=near(x,y);if(!draw)C.className=hot>=0||Z&&inside(ring(Z),a,o)?'move':side(x,y)>=0||!Z&&hit(x,y)>=0?'pick':'';if(draw||Z)paint()};
+C.onpointerup=C.onpointercancel=e=>{fingers.delete(e.pointerId);const d=drag;drag=null;if(!d||d.moved||e.type!=='pointerup')return;const x=e.offsetX,y=e.offsetY,p=[latAt(y),lonAt(x)];
+ if(draw==='poly'){if(Z.pts.length>2&&near(x,y,14)===0)return done();if(Z.pts.length<60&&near(x,y,4)<0)Z.pts.push(p);paint()}
+ else if(draw==='circle'){if(!Z.pts.length)Z.pts=[p];else{Z.radius=Math.max(.5,Math.min(200,nm(Z.pts[0],p)));done()}paint()}
+ else if(!Z){const i=hit(x,y);if(i>=0)edit(i)}};
+C.ondblclick=()=>{if(draw==='poly'&&Z.pts.length>2)done()};
+C.oncontextmenu=e=>{e.preventDefault();if(!Z)return;if(draw==='poly'){Z.pts.pop();return paint()}const i=near(e.offsetX,e.offsetY);if(i>=0&&Z.pts.length>3){Z.pts.splice(i,1);hot=-1;paint()}};
+onkeydown=e=>{if(e.key==='Escape'&&Z)shut();else if(draw==='poly'&&e.key==='Enter'&&Z.pts.length>2){e.preventDefault();done()}else if(draw==='poly'&&e.key==='Backspace'&&e.target.tagName!=='INPUT'){e.preventDefault();Z.pts.pop();paint()}};
+new ResizeObserver(size).observe($('w'));
+(async()=>{D=await(await fetch('/api/zones')).json();$('map').replaceChildren(...D.maps.map(m=>new Option(window.OG&&OG.T?OG.T(m):m,m)));size();await open(D.map)})();
+setInterval(async()=>{if(Z||document.hidden)return;try{const r=await(await fetch('/api/zones')).json();D.own=r.own;D.map=r.map;paint()}catch(e){}},5000);
+</script></body></html>

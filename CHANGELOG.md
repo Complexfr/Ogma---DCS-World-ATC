@@ -1,5 +1,17 @@
 # Ogma, changelog
 
+## 0.48.0 — 01/01/2027
+
+- Fixed: since 0.41.0, ATC no longer saw the other aircraft, vehicles and weapons received through the DCS link. It sees them again.
+- New: the controller announces the change of zone about two minutes before you leave theirs, with the next station and its frequency. For countries, drawn zones and their altitude limits.
+- Fixed: this change was announced after the border, and sometimes on the next controller's frequency, so it was never heard.
+- New: the flight information service (FIS), to fly visually without being controlled. It announces another aircraft only if there is a conflict, or gives positions when you ask. "Request flight information service".
+- New: an editor to draw your own zones on a map, with a name, frequencies, floor, ceiling and type of control: civil, military, flight information or no-fly zone. In "Airfield, runway and zones".
+- Your zones can be given to a friend with "Share settings".
+- Fixed: several freezes and crashes, mostly with SRS and among friends. Ogma saves the flight before closing.
+- Improved: aircraft, helicopters and airfields checked against the DCS files. Pressure units, ILS, beacons, missing runways and runway crossings corrected.
+- Ogma is now free software, under the GPL-3.0 licence or later.
+
 ## 0.47.1 — 28/12/2026
 
 - Changed: the in-game Ogma window stays closed when DCS starts, even if it was open last time. Your shortcut opens it, Ctrl + Shift + O by default.

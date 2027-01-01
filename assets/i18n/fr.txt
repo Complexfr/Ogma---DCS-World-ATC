@@ -2381,3 +2381,97 @@ contenu incomplet
 la version %s existe, mais son programme manque sur GitHub
 sortie audio indisponible (code %d)
 aucun porte-avions visible dans cette mission
+Changement de zone
+Environ deux minutes avant que tu quittes sa zone, le contrôleur t'annonce la sortie et te donne la station suivante avec sa fréquence. Il parle encore sur sa propre fréquence : collationne, change, puis appelle.
+Avant la limite
+Premier appel au suivant
+Sans appel de ta part, il te le rappelle une fois la limite passée. Cela vaut pour les pays et pour tes propres zones, limites d'altitude comprises.
+Service d'information de vol (SIV)
+Pour voler à vue sans contrôle. Chaque pays a le sien, avec sa fréquence, affichée dans la fenêtre d'Ogma : Tbilisi Information, Langen Information, Reno Radio…
+Demander le service à un autre contrôleur : il donne la fréquence
+Ou appeler directement
+Réponse
+Position des avions à moins de 15 milles et 5000 pieds d'écart, trois au plus
+Quitter le service
+Sans demande de ta part, un autre avion n'est annoncé que si vos routes sont en conflit.
+Le SIV ne donne ni autorisation, ni cap, ni altitude : l'évitement reste à ta charge.
+Si tu demandes un vol IFR, un régime militaire ou un atterrissage, il te passe au contrôleur concerné.
+Comme ailleurs, si le serveur cache les autres avions, il te dit que l'information de trafic n'est pas disponible.
+Dessiner ses zones de contrôle
+La page <a href="/zones">Zones de contrôle</a> s'ouvre aussi depuis le menu « Terrain, piste et zones ». Tu dessines sur une carte avec le relief, les côtes, les routes, les villes et les aérodromes.
+Choisis la carte, puis <b>Tracer un contour</b> ou <b>Tracer un cercle</b>.
+Donne un nom, le type de contrôle, une ou deux fréquences, le plancher et le plafond.
+<b>Enregistrer</b> : l'ATC en tient compte tout de suite, sans redémarrer.
+Quatre types :
+<b>Contrôle civil</b> : suivi radar, VFR et IFR.
+<b>Contrôle militaire</b> : le même service, avec les phases tactiques.
+<b>Information de vol (SIV)</b> : voir <a href="#siv">Service d'information de vol</a>.
+<b>Zone interdite</b> : l'ATC te prévient avant l'entrée, puis t'ordonne de sortir. Pas de fréquence.
+Avant l'entrée dans ta zone
+Ta zone passe avant celle du pays. Si deux de tes zones se recouvrent, la plus petite l'emporte. En sortant, le contrôleur te rend au pays.
+Pour modifier une zone, clique dessus : tire un point, clique sur un côté pour en ajouter un, clic droit pour l'enlever. Une fréquence déjà prise par une autre station est refusée.
+Tes zones restent sur ton PC. Pour les donner à un ami, coche « Zones de contrôle » dans <a href="/partage">Partager les réglages</a>. En Partagé, celles de l'Ogma qui contrôle valent pour tous les joueurs. Le fond de carte vient de Natural Earth : il peut différer un peu du terrain de DCS.
+Zones de contrôle
+Dessine une zone, donne-lui une fréquence et des altitudes. Son contrôleur te prend en charge quand tu y entres et te rend quand tu en sors.
+Aller à
+Tracer un contour
+Tracer un cercle
+Tes zones
+Nouvelle zone
+Sur la carte : tire un point pour le déplacer, clique sur un côté pour ajouter un point, clic droit sur un point pour l'enlever.
+Nom, dit à la radio
+Type de contrôle
+Information de vol (SIV)
+Fréquence, en MHz
+Deuxième fréquence
+Plancher, en pieds
+Plafond, en pieds
+Rayon, en milles nautiques
+Tu appelleras :
+Supprimer la zone
+Carte du terrain, avec les aérodromes et les zones
+facultative
+illimité
+Suivi radar, VFR et IFR, guidage vers les aérodromes.
+Le même service pour les vols militaires, avec les phases tactiques.
+un aérodrome…
+Aucune zone sur cette carte.
+Clique pour poser les points. Clique sur le premier, ou appuie sur Entrée, pour fermer la zone. Échap annule.
+Clique au centre, puis clique pour donner le rayon. Échap annule.
+Modifier la zone
+Zone enregistrée. L'ATC en tient compte tout de suite.
+Confirmer la suppression
+Zone supprimée.
+Pas d'autorisation ni de guidage. Un autre avion n'est annoncé que s'il te gêne, ou si tu le demandes.
+L'ATC te prévient avant l'entrée, puis t'ordonne de sortir. Pas de fréquence.
+Altitude impossible.
+Le plafond doit être plus haut que le plancher.
+Type de contrôle inconnu.
+Le nom ne peut avoir que des lettres et des chiffres.
+Donne un nom court, facile à dire à la radio.
+Trace la zone sur la carte : trois points au moins, ou un cercle.
+Cette zone a trop de points.
+Rayon impossible.
+Cette zone n'est pas sur la carte.
+Donne une fréquence, par exemple 127.5.
+Cette zone a trop de fréquences.
+Fréquence impossible pour une radio.
+Cette fréquence est réservée à la détresse.
+Une autre zone porte déjà ce nom sur cette carte.
+Cette fréquence est déjà celle de %s.
+Tu as atteint le nombre maximum de zones.
+Cette zone n'existe plus.
+Impossible d'enregistrer les zones : %s
+Dessine les tiennes sur une carte : fréquence, altitudes, type de contrôle.
+Ouvrir l'éditeur de zones
+Information de vol
+depuis le sol
+Corrigé : depuis la 0.41.0, l'ATC ne voyait plus les autres avions, véhicules et armes reçus par la liaison DCS. Il les voit de nouveau.
+Nouveau : le contrôleur annonce le changement de zone environ deux minutes avant que tu quittes la sienne, avec la station suivante et sa fréquence. Pays, zones dessinées, et leurs limites d'altitude.
+Corrigé : ce changement était annoncé après la frontière, et parfois sur la fréquence du contrôleur suivant, donc jamais entendu.
+Nouveau : le service d'information de vol (SIV), pour voler à vue sans contrôle. Il annonce un autre avion seulement en cas de conflit, ou donne les positions quand tu les demandes. « Request flight information service ».
+Nouveau : un éditeur pour dessiner tes zones sur une carte, avec nom, fréquences, plancher, plafond et type de contrôle : civil, militaire, information de vol ou zone interdite. Dans « Terrain, piste et zones ».
+Tes zones peuvent être données à un ami avec « Partager les réglages ».
+Corrigé : plusieurs blocages et plantages, surtout avec SRS et entre amis. Ogma enregistre le vol avant de se fermer.
+Amélioré : avions, hélicoptères et aérodromes vérifiés avec les fichiers de DCS. Unités de pression, ILS, balises, pistes manquantes et traversées de piste corrigés.
+Ogma est maintenant un logiciel libre, sous licence GPL-3.0 ou ultérieure.

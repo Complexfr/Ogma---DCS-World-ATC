@@ -2,9 +2,11 @@ package nlu
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 
 	"ogma/internal/domain/geo"
+	"ogma/internal/domain/phrase"
 	"ogma/internal/domain/station"
 )
 
@@ -223,11 +225,8 @@ var (
 // RouteStation recognises "Rostov Control", "Kingpin" or "Military" at the start.
 func RouteStation(t []string, f *geo.Airfield) ([]string, string) {
 	best, svc, used := 0.42, "", 0
-	for _, z := range geo.Zones {
-		if z.Map != f.Map || z.Old {
-			continue
-		}
-		for _, v := range []string{station.Civil, station.Military} {
+	for _, z := range geo.ZonesOn(f.Map) {
+		for _, v := range z.Services() {
 			w := strings.Fields(strings.ToLower(z.Station(v)))
 			for n := 1; n <= 4 && n <= len(t); n++ {
 				if g, ok := stationGap(t, n, w); ok && g < best {
@@ -254,13 +253,19 @@ func stationGap(t []string, n int, w []string) (gap float64, ok bool) {
 	if end == "centre" {
 		end = "center"
 	}
-	if n < 2 || end != last && !(end == "control" && (last == "radar" || last == "center")) || n < len(t) && t[n] == "zone" {
+	if n < 2 || end != last && !(end == "control" && (last == "radar" || last == "center")) || n < len(t) && t[n] == "zone" || end == "information" && n < len(t) && isLetter(t[n]) {
 		return 0, false
 	}
 	return nameGap(strings.Join(t[:n-1], ""), strings.Join(w[:len(w)-1], "")), true
 }
 
-// plainStation recognises "Military", "Military Control" and "Civil Control".
+// isLetter says whether a word is one of the phonetic alphabet: "Batumi information Bravo" is the
+// recorded information of an airfield, not a station.
+func isLetter(w string) bool {
+	return slices.Contains(phrase.Alphabet, w) || w == "alpha" || w == "juliet"
+}
+
+// plainStation recognises "Military", "Military Control", "Flight Information" and "Civil Control".
 func plainStation(t []string) ([]string, string) {
 	if len(t) < 2 {
 		return t, ""
@@ -270,6 +275,8 @@ func plainStation(t []string) ([]string, string) {
 		return t[2:], station.Military
 	case t[0] == "military" && t[1] != "zone":
 		return t[1:], station.Military
+	case t[0] == "flight" && t[1] == "information" && (len(t) < 3 || t[2] != "service"):
+		return t[2:], station.Info
 	case t[0] == "civil" && (t[1] == "control" || t[1] == "radar"):
 		return t[2:], station.Civil
 	}

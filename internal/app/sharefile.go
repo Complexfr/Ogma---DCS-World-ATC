@@ -3,6 +3,7 @@ package app
 import (
 	"strings"
 
+	"ogma/internal/app/cockpit"
 	"ogma/internal/app/radio"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
@@ -18,6 +19,7 @@ type shareFile struct {
 	Real      map[string]bool `json:"realisme,omitempty"`
 	Auth      *model.Auth     `json:"codes,omitempty"`
 	Raid      *shareRaid      `json:"raid,omitempty"`
+	Zones     []*geo.Sector   `json:"espaces,omitempty"`
 	Checks    string          `json:"checklists,omitempty"`
 	Procedure string          `json:"procedures,omitempty"`
 }
@@ -42,6 +44,9 @@ func (s shareFile) keep(parts map[string]bool) shareFile {
 	}
 	if parts["raid"] {
 		o.Raid = s.Raid
+	}
+	if parts["espaces"] {
+		o.Zones = s.Zones
 	}
 	if parts["checklists"] {
 		o.Checks = s.Checks
@@ -72,6 +77,7 @@ func (s *shareFile) clean() {
 			s.Raid = nil
 		}
 	}
+	s.Zones = cockpit.ValidSectors(s.Zones)
 	s.dropTexts()
 }
 
@@ -145,6 +151,13 @@ func (s shareFile) parts() []sharePart {
 	}
 	if s.Raid != nil {
 		add("raid", "Raid", "", strings.TrimPrefix(s.Raid.Name+", ", ", ")+s.Raid.Map+", heure sur objectif "+s.Raid.TOT.Local().Format("15h04"))
+	}
+	if len(s.Zones) > 0 {
+		var i []string
+		for _, z := range s.Zones {
+			i = append(i, z.Name+", "+z.Map)
+		}
+		add("espaces", "Zones de contrôle", "", i...)
 	}
 	if s.Checks != "" {
 		var i []string

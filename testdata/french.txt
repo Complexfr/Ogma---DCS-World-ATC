@@ -121,3 +121,6 @@ inbound|level|||Colt 1-1, on aimerait descendre à trois mille pieds.
 taxi|cancel|||Colt 1-1, j'interromps le décollage.
 pattern|circuits|||Colt 1-1, on va faire quelques tours de piste.
 taxi|progressive|||Colt 1-1, je ne sais pas par où tourner.
+inbound|fis|||Batoumi Approche, Colt 1-1, demande service d'information de vol.
+inbound|fis|||Colt 1-1, je voudrais passer avec le SIV.
+inbound|trafficq|||Colt 1-1, du trafic dans le coin ?

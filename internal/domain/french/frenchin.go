@@ -155,6 +155,7 @@ var frIn = []frRewrite{
 	frRe(`(altitude|niveau) (minimale?|minimum|mini)( de securite)?|relief|point culminant`, "minimum safe altitude"),
 	frRe(`(ou (est|se trouve)|cap (vers|pour)|direction (de|du|vers)|position (de|du)|je suis perdu|suis perdu|perdu|quel cap( pour)?|ou suis je)( (le|la|l'|du|au|terrain|aeroport|base))*`, "heading to the field "),
 	frRe(`(tacan|vor|ndb|balise|balises|moyens? radio|radionavigation)`, "tacan frequency"),
+	frRe(`(le )?(service d'information( de vol)?|information de vol|siv|s i v)`, "flight information service"),
 	frRe(`(service|suivi)( d'information)?( radar| de vol| any traffic)|flight following`, "flight following"),
 	frRe(`separ\w+ (de )?(la |ma )?formation|formation separee|atterrissages? separes?|landing separes?`, "split the flight"),
 	frRe(`(train)( (est|sorti|verrouille|bloque sorti|et))+|train (rentre )?ok|trois vertes?|3 vertes?`, "gear down"),

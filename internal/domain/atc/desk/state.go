@@ -203,6 +203,7 @@ func (e *State) SetField(f *geo.Airfield) {
 		n.Reg, n.Rule, n.Code, n.XP, n.Told = p.Reg, p.Rule, p.Code, p.XP, p.Told
 		n.CodeBy, n.M1, n.M4, n.NoMode = p.CodeBy, p.M1, p.M4, p.NoMode
 		n.Zone, n.CodeV, n.NewZone = p.Zone, p.CodeV, p.NewZone
+		n.Next, n.Home, n.Served, n.Aside, n.Border, n.ZoneAt, n.Entered = p.Next, p.Home, p.Served, p.Aside, p.Border, p.ZoneAt, p.Entered
 		if station.EnRoute(p.Svc) { // en route, changing the reference airfield interrupts nothing
 			n.Phase, n.Greeted, n.Contacted, n.Sent, n.Want, n.Last, n.LastKind, n.LastAt, n.Confirm = p.Phase, p.Greeted, p.Contacted, p.Sent, p.Want, p.Last, p.LastKind, p.LastAt, p.Confirm
 		}
@@ -450,6 +451,18 @@ func (e *State) Zone(p *model.Pilot) *geo.Zone {
 		return p.Zone
 	}
 	return geo.ZoneOf[e.F]
+}
+
+// NextStation names the position the pilot was handed off to, with its main frequency.
+func (e *State) NextStation(p *model.Pilot) (name, freq string) {
+	z := e.Zone(p)
+	if p.Next != nil && p.Next.Map == e.F.Map {
+		z = p.Next
+	}
+	if station.EnRoute(p.Sent) && len(z.Freqs(p.Sent)) > 0 {
+		return z.Station(p.Sent), station.Mhz(z.Freqs(p.Sent)[:1])
+	}
+	return e.Station(p, p.Sent), e.F.FreqText(p.Sent)
 }
 
 // Station names the position talking to the pilot.

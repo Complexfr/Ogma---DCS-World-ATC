@@ -1,5 +1,17 @@
 # Ogma, journal des modifications
 
+## 0.48.0 — 01/01/2027
+
+- Corrigé : depuis la 0.41.0, l'ATC ne voyait plus les autres avions, véhicules et armes reçus par la liaison DCS. Il les voit de nouveau.
+- Nouveau : le contrôleur annonce le changement de zone environ deux minutes avant que tu quittes la sienne, avec la station suivante et sa fréquence. Pays, zones dessinées, et leurs limites d'altitude.
+- Corrigé : ce changement était annoncé après la frontière, et parfois sur la fréquence du contrôleur suivant, donc jamais entendu.
+- Nouveau : le service d'information de vol (SIV), pour voler à vue sans contrôle. Il annonce un autre avion seulement en cas de conflit, ou donne les positions quand tu les demandes. « Request flight information service ».
+- Nouveau : un éditeur pour dessiner tes zones sur une carte, avec nom, fréquences, plancher, plafond et type de contrôle : civil, militaire, information de vol ou zone interdite. Dans « Terrain, piste et zones ».
+- Tes zones peuvent être données à un ami avec « Partager les réglages ».
+- Corrigé : plusieurs blocages et plantages, surtout avec SRS et entre amis. Ogma enregistre le vol avant de se fermer.
+- Amélioré : avions, hélicoptères et aérodromes vérifiés avec les fichiers de DCS. Unités de pression, ILS, balises, pistes manquantes et traversées de piste corrigés.
+- Ogma est maintenant un logiciel libre, sous licence GPL-3.0 ou ultérieure.
+
 ## 0.47.1 — 28/12/2026
 
 - Changé : la fenêtre d'Ogma en jeu reste fermée au lancement de DCS, même si elle était ouverte la dernière fois. Ton raccourci l'ouvre, Ctrl + Maj + O par défaut.

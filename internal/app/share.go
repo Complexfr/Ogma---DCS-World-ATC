@@ -87,6 +87,7 @@ func (a *App) shareAll() shareFile {
 		}
 		return string(b)
 	}
+	s.Zones = geo.Sectors()
 	s.Checks, s.Procedure = read("checklists.txt"), read("procedures.txt")
 	return s
 }
@@ -151,10 +152,7 @@ func (a *App) shareApply(s shareFile) (notes []string, err error) {
 		}
 		return store.ReplaceFile(filepath.Join(a.Dir, n), []byte(text))
 	}
-	if err := write("checklists.txt", s.Checks); err != nil {
-		return nil, err
-	}
-	if err := write("procedures.txt", s.Procedure); err != nil {
+	if err := errors.Join(write("checklists.txt", s.Checks), write("procedures.txt", s.Procedure), a.Airspaces.Receive(s.Zones)); err != nil {
 		return nil, err
 	}
 	if s.Checks != "" {

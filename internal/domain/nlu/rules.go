@@ -55,6 +55,7 @@ var rules = []rule{
 	rl("holding", 1.12, `\brequest (to )?(hold|holding|enter (the )?hold)\b|\b(holding pattern|like to hold|enter the hold)\b`),
 	rl("orbit", 1.05, `\b(request|make|making|like) (an? |to |1 |left |right )*(orbit|360)\b`),
 	rl("follow", 1.08, `\b(flight following|traffic service|basic service|radar service|deconfliction service)\b`),
+	rl("fis", 1.2, `\b(flight information|information service|fis|siv)\b`),
 	rl("sfo", 1.16, `\bsfo\b|\b(practice|simulated) (forced landing|flame ?out|engine)\b`),
 	rl("highkey", 1.1, `\bhigh key\b`),
 	rl("lowkey", 1.1, `\blow key\b`),

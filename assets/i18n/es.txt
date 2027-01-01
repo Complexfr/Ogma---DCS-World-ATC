@@ -2381,3 +2381,97 @@ contenido incompleto
 la versión %s existe, pero falta su programa en GitHub
 salida de audio no disponible (código %d)
 ningún portaaviones visible en esta misión
+Cambio de zona
+Unos dos minutos antes de que salgas de su zona, el controlador lo anuncia y te da la siguiente estación con su frecuencia. Todavía habla en su propia frecuencia: colaciona, cambia y luego llama.
+Antes del límite
+Primera llamada al siguiente
+Si no llamas, te lo recuerda una vez cruzado el límite. Vale para los países y para tus propias zonas, incluidos los límites de altitud.
+Servicio de información de vuelo (FIS)
+Para volar en visual sin control. Cada país tiene el suyo, con su frecuencia, que se muestra en la ventana de Ogma: Tbilisi Information, Langen Information, Reno Radio…
+Pedir el servicio a otro controlador: te da la frecuencia
+O llamar directamente
+Respuesta
+Posición de los aviones a menos de 15 millas y 5000 pies de diferencia, tres como máximo
+Dejar el servicio
+Si no lo pides, otro avión solo se anuncia si vuestras trayectorias entran en conflicto.
+El servicio no da autorizaciones, rumbos ni altitudes: evitar a los demás sigue siendo cosa tuya.
+Si pides un vuelo IFR, control militar o un aterrizaje, te pasa al controlador correspondiente.
+Como en el resto, si el servidor oculta los demás aviones, te dice que la información de tráfico no está disponible.
+Dibujar tus zonas de control
+La página <a href="/zones">Zonas de control</a> también se abre desde el menú «Aeródromo, pista y zonas». Dibujas sobre un mapa con el relieve, las costas, las carreteras, las ciudades y los aeródromos.
+Elige el mapa y luego <b>Trazar un contorno</b> o <b>Trazar un círculo</b>.
+Indica un nombre, el tipo de control, una o dos frecuencias, el suelo y el techo.
+<b>Guardar</b>: el ATC la tiene en cuenta al momento, sin reiniciar.
+Cuatro tipos:
+<b>Control civil</b>: seguimiento radar, VFR e IFR.
+<b>Control militar</b>: el mismo servicio, con las fases tácticas.
+<b>Información de vuelo (FIS)</b>: consulta <a href="#siv">Servicio de información de vuelo</a>.
+<b>Zona prohibida</b>: el ATC te avisa antes de entrar y luego te ordena salir. Sin frecuencia.
+Antes de entrar en tu zona
+Tu zona tiene prioridad sobre la del país. Si dos de tus zonas se solapan, gana la más pequeña. Al salir, el controlador te devuelve al país.
+Para modificar una zona, haz clic en ella: arrastra un punto, haz clic en un lado para añadir uno, clic derecho para quitarlo. Se rechaza una frecuencia que ya usa otra estación.
+Tus zonas se quedan en tu PC. Para dárselas a un amigo, marca «Zonas de control» en <a href="/partage">Compartir los ajustes</a>. En Compartido, las del Ogma que controla valen para todos los jugadores. El fondo del mapa procede de Natural Earth: puede diferir un poco del terreno de DCS.
+Zonas de control
+Dibuja una zona y dale una frecuencia y unas altitudes. Su controlador se hace cargo de ti al entrar y te devuelve al salir.
+Ir a
+Trazar un contorno
+Trazar un círculo
+Tus zonas
+Zona nueva
+En el mapa: arrastra un punto para moverlo, haz clic en un lado para añadir un punto, clic derecho en un punto para quitarlo.
+Nombre, dicho por radio
+Tipo de control
+Información de vuelo (FIS)
+Frecuencia, en MHz
+Segunda frecuencia
+Suelo, en pies
+Techo, en pies
+Radio, en millas náuticas
+Llamarás a:
+Eliminar la zona
+Mapa del terreno, con los aeródromos y las zonas
+opcional
+ilimitado
+Seguimiento radar, VFR e IFR, guiado hacia los aeródromos.
+El mismo servicio para los vuelos militares, con las fases tácticas.
+un aeródromo…
+Ninguna zona en este mapa.
+Haz clic para colocar los puntos. Haz clic en el primero, o pulsa Intro, para cerrar la zona. Escape cancela.
+Haz clic en el centro y luego para fijar el radio. Escape cancela.
+Modificar la zona
+Zona guardada. El ATC la tiene en cuenta al momento.
+Confirmar la eliminación
+Zona eliminada.
+Sin autorización ni guiado. Otro avión solo se anuncia si te estorba, o si lo pides.
+El ATC te avisa antes de entrar y luego te ordena salir. Sin frecuencia.
+Altitud imposible.
+El techo debe estar por encima del suelo.
+Tipo de control desconocido.
+El nombre solo puede tener letras y cifras.
+Da un nombre corto, fácil de decir por radio.
+Traza la zona en el mapa: al menos tres puntos, o un círculo.
+Esta zona tiene demasiados puntos.
+Radio imposible.
+Esta zona no está en el mapa.
+Da una frecuencia, por ejemplo 127.5.
+Esta zona tiene demasiadas frecuencias.
+Frecuencia imposible para una radio.
+Esta frecuencia está reservada para emergencias.
+Otra zona ya tiene este nombre en este mapa.
+Esta frecuencia ya es la de %s.
+Has alcanzado el número máximo de zonas.
+Esta zona ya no existe.
+No se pueden guardar las zonas: %s
+Dibuja las tuyas en un mapa: frecuencia, altitudes, tipo de control.
+Abrir el editor de zonas
+Información de vuelo
+desde el suelo
+Corregido: desde la 0.41.0, el ATC ya no veía los demás aviones, vehículos y armas recibidos por la conexión con DCS. Vuelve a verlos.
+Nuevo: el controlador anuncia el cambio de zona unos dos minutos antes de que salgas de la suya, con la siguiente estación y su frecuencia. Para países, zonas dibujadas y sus límites de altitud.
+Corregido: este cambio se anunciaba después de la frontera, y a veces en la frecuencia del controlador siguiente, por lo que nunca se oía.
+Nuevo: el servicio de información de vuelo (FIS), para volar en visual sin control. Solo anuncia otro avión si hay conflicto, o da las posiciones cuando las pides. «Request flight information service».
+Nuevo: un editor para dibujar tus zonas en un mapa, con nombre, frecuencias, suelo, techo y tipo de control: civil, militar, información de vuelo o zona prohibida. En «Aeródromo, pista y zonas».
+Puedes dar tus zonas a un amigo con «Compartir los ajustes».
+Corregido: varios bloqueos y cierres inesperados, sobre todo con SRS y entre amigos. Ogma guarda el vuelo antes de cerrarse.
+Mejorado: aviones, helicópteros y aeródromos comprobados con los archivos de DCS. Corregidas unidades de presión, ILS, balizas, pistas que faltaban y cruces de pista.
+Ogma es ahora software libre, con licencia GPL-3.0 o posterior.

@@ -27,6 +27,7 @@ type Engine struct {
 	Wing        *tower.Wing
 	Instruments *civil.Instruments
 	Regimes     *civil.Regimes
+	Information *civil.Information
 	Banter      *ambiance.Banter
 	Orders      *ambiance.Orders
 	Zones       *tactical.Zones
@@ -64,6 +65,7 @@ func wire(s *desk.State) *Engine {
 	e.Wing = &tower.Wing{Desk: d}
 	e.Instruments = &civil.Instruments{Desk: d, Transponder: e.Transponder, Plans: e.Plans, Runway: e.Runway, Vectors: e.Vectors}
 	e.Regimes = &civil.Regimes{Desk: d, Transponder: e.Transponder, Instruments: e.Instruments}
+	e.Information = &civil.Information{Desk: d, Transponder: e.Transponder, Regimes: e.Regimes}
 	e.Banter = &ambiance.Banter{Desk: d}
 	e.Orders = &ambiance.Orders{Desk: d, Banter: e.Banter}
 	e.Zones = &tactical.Zones{Desk: d}

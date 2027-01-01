@@ -255,11 +255,7 @@ func (a *Crew) askTune(p *model.Pilot) {
 	if !a.E.Once(p, "copfreq", config.Crew.FreqEvery) {
 		return
 	}
-	f := a.E.F.FreqText(p.Sent)
-	if station.EnRoute(p.Sent) {
-		f = station.Mhz(a.E.Zone(p).Freqs(p.Sent)[:1])
-	}
-	st := a.E.Station(p, p.Sent)
+	st, f := a.E.NextStation(p)
 	en, fr := "Dial "+f, "Affiche "+f
 	if c := &a.E.Push; c.Ch > 0 && c.Name == st {
 		en, fr = "Select "+c.Channel(), fmt.Sprintf("Mets le canal %d", c.Ch)

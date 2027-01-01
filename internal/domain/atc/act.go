@@ -61,6 +61,7 @@ var actions = map[string]func(*Engine, *request){
 	"position": (*Engine).position,
 	"leave":    (*Engine).leave,
 	"follow":   (*Engine).trafficService,
+	"fis":      func(e *Engine, r *request) { e.Information.Ask(r.p, r.q) },
 	"orbit":    (*Engine).orbit,
 	"regime":   func(e *Engine, r *request) { e.Regimes.Regime(r.p, r.q) },
 	"divert":   func(e *Engine, r *request) { e.Vectors.WantDivert(r.p, r.q, r.o) },

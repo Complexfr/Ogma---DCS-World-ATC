@@ -415,6 +415,9 @@ report leaving the zone | rappelez sortie de zone
 report leaving the frequency | rappelez en quittant la fréquence
 remain on this frequency if unable to change | restez sur cette fréquence si vous ne pouvez pas changer
 radar service terminated | fin du service radar
+flight information service only | service d'information de vol seulement
+flight information service terminated | fin du service d'information de vol
+flight information service | service d'information de vol
 traffic service | information de trafic
 standing by | j'écoute
 enter the control zone via point $ heading # | entrez dans la zone de contrôle par le point $ cap #
@@ -614,6 +617,15 @@ v f r | VFR
 i f r | IFR
 tactical | tactique
 military assumes responsibility for separation | les militaires assurent la séparation
+no flight information service in this area | pas de service d'information de vol dans cette zone
+at your discretion | à votre initiative
+avoid at your discretion | évitez à votre initiative
+leaving $ airspace in # miles | vous quittez l'espace de $ dans # milles
+leaving $ airspace in # mile | vous quittez l'espace de $ dans # mille
+leaving $ airspace | vous quittez l'espace de $
+entering $ airspace in # miles | vous entrez dans l'espace de $ dans # milles
+entering $ airspace in # mile | vous entrez dans l'espace de $ dans # mille
+entering $ airspace | vous entrez dans l'espace de $
 no civil or military radar control in this area | pas de contrôle radar civil ou militaire dans cette zone
 negative transponder in this area | pas de transpondeur dans cette zone
 mode # code # | mode # code #
@@ -676,6 +688,7 @@ confirm level change | confirmez un changement de niveau
 confirm holding | confirmez l'attente
 confirm orbit | confirmez une orbite
 confirm simulated flameout | confirmez une panne moteur simulée
+confirm flight information service | confirmez que vous demandez le service d'information de vol
 confirm traffic service | confirmez que vous demandez un suivi radar
 confirm traffic in sight | confirmez trafic en vue
 confirm negative contact | confirmez que vous ne voyez pas le trafic

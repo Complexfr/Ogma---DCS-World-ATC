@@ -18,6 +18,7 @@ type Zone struct {
 	Name               string   `ini:"-"`
 	Old                bool     `ini:"-"` // era without en-route control or transponder
 	Civil, Military    string   // radio callsigns of its controls
+	Info               string   // and of its flight information service
 	Oat                bool     // the country uses the terms OAT and GAT
 	VfrMax             int      `unit:"ft"` // visual flight ceiling
 	VfrCodes           []string // transponder in visual flight; the second one is for high altitude
@@ -28,6 +29,8 @@ type Zone struct {
 	TransitionLevel    int
 	FreqC              []float64 `ini:"-"`
 	FreqM              []float64 `ini:"-"`
+	FreqI              []float64 `ini:"-"`
+	Drawn              bool      `ini:"-"` // a sector of the player, not a country
 }
 
 var takenFreqs = func() map[string][]float64 {
@@ -72,17 +75,36 @@ var ZoneOf = func() map[*Airfield]*Zone {
 }()
 
 func (z *Zone) Freqs(svc string) []float64 {
-	if svc == station.Military {
+	switch svc {
+	case station.Military:
 		return z.FreqM
+	case station.Info:
+		return z.FreqI
 	}
 	return z.FreqC
 }
 
 func (z *Zone) Station(svc string) string {
-	if svc == station.Military {
+	switch svc {
+	case station.Military:
 		return z.Military
+	case station.Info:
+		return z.Info
 	}
 	return z.Civil
+}
+
+// Services are the positions the zone has of its own: three for a country, one for a sector.
+func (z *Zone) Services() []string {
+	if !z.Drawn {
+		return station.Routes
+	}
+	for _, s := range Sectors() {
+		if s.Zone == z {
+			return []string{s.Kind}
+		}
+	}
+	return nil
 }
 
 // RegimeText says the flight rules the way the country says them.
@@ -128,5 +150,5 @@ func RouteInfo(f *Airfield) string {
 	if z.Old {
 		return ""
 	}
-	return fmt.Sprintf(" En route : %s %s, %s %s.", z.Civil, station.Mhz(z.FreqC[:1]), z.Military, station.Mhz(z.FreqM[:1]))
+	return fmt.Sprintf(" En route : %s %s, %s %s, %s %s.", z.Civil, station.Mhz(z.FreqC[:1]), z.Military, station.Mhz(z.FreqM[:1]), z.Info, station.Mhz(z.FreqI[:1]))
 }

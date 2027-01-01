@@ -10,7 +10,7 @@
 23 internal/adapter/voice pack.Fetch
 16 internal/app App.pathView
 23 internal/app App.setConfig
-20 internal/app App.shareApply
+19 internal/app App.shareApply
 19 internal/app Main
 19 internal/app/cockpit Areas.SetAreas
 21 internal/app/cockpit Channels.OnPresets
@@ -57,12 +57,10 @@
 18 internal/domain/atc/civil Instruments.IfrWatch
 24 internal/domain/atc/civil Instruments.WantIFR
 19 internal/domain/atc/civil Instruments.clearance
-19 internal/domain/atc/civil Regimes.Identify
-20 internal/domain/atc/civil Regimes.RouteWatch
-19 internal/domain/atc/desk Freqs.Listeners
+18 internal/domain/atc/civil Regimes.Identify
+18 internal/domain/atc/desk Freqs.Listeners
 18 internal/domain/atc/desk Met.LowAlert
 17 internal/domain/atc/desk Met.Transition
-19 internal/domain/atc/desk Radio.FreqAsk
 17 internal/domain/atc/desk Radio.SlipAs
 23 internal/domain/atc/desk Spacing.Conflicts
 18 internal/domain/atc/flightdata Plans.PlanTick

@@ -48,7 +48,7 @@ func boardRows(e *atc.Engine) []boardRow {
 	}
 	l = append(l, boardRow{'r', "ATIS", fr(f.AtisFreqs())}, boardRow{'r', "Ground", fr(f.Freqs(station.Ground))}, boardRow{'r', "Tower", fr(f.Freqs(station.Tower))}, boardRow{'r', "Approach", fr(f.Freqs(station.Approach))})
 	if z := geo.ZoneOf[f]; z != nil && !z.Old {
-		l = append(l, boardRow{'r', z.Civil, fr(z.FreqC)}, boardRow{'r', z.Military, fr(z.FreqM)})
+		l = append(l, boardRow{'r', z.Civil, fr(z.FreqC)}, boardRow{'r', z.Military, fr(z.FreqM)}, boardRow{'r', z.Info, fr(z.FreqI)})
 	}
 	if s := geo.SideFreqs[f.Map]; s != nil {
 		for _, svc := range append(slices.Clip(station.Sides), station.Guard) {

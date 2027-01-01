@@ -218,8 +218,8 @@ func AtcFreq(e *atc.Engine, mhz float64) bool {
 	near := func(l []float64) bool {
 		return station.On(l, mhz)
 	}
-	for _, z := range geo.Zones {
-		if z.Map == m && (near(z.FreqC) || near(e.ZoneFreqs(z, station.Military))) {
+	for _, z := range geo.ZonesOn(m) {
+		if near(z.FreqC) || near(z.FreqI) || near(e.ZoneFreqs(z, station.Military)) {
 			return true
 		}
 	}

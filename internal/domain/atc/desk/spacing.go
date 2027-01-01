@@ -10,6 +10,7 @@ import (
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/nlu"
 	"ogma/internal/domain/phrase"
+	"ogma/internal/domain/station"
 	"ogma/internal/domain/traffic"
 )
 
@@ -269,7 +270,7 @@ func (e *Spacing) Conflicts(p *model.Pilot, o *traffic.Track) {
 		}
 		if tm < config.Spacing.AlertTime && h < config.Spacing.AlertMiss && v < config.Spacing.AlertAltitude && tm > 0 && now.Sub(p.Told["!"+t.ID]) > config.Spacing.AlertEvery {
 			p.Told["!"+t.ID], p.Told[t.ID], p.Adv = now, now, t.ID
-			e.Radio.Say(p, "", "", "traffic alert, %s, %s", e.TrafficText(o, t), e.escape(p, o, t))
+			e.Radio.Say(p, "", "", "traffic alert, %s, %s", e.TrafficText(o, t), e.avoid(p, o, t))
 			continue
 		}
 		if tm < config.Spacing.AdvisoryTime && h < config.Spacing.AdvisoryMiss && v < config.Spacing.AdvisoryAltitude && tm > 0 && now.Sub(p.Told[t.ID]) > config.Spacing.AdvisoryEvery {
@@ -277,6 +278,14 @@ func (e *Spacing) Conflicts(p *model.Pilot, o *traffic.Track) {
 			e.Radio.Say(p, "", "", "%s, %s, report in sight", e.TrafficText(o, t), t.Kind().Spoken)
 		}
 	}
+}
+
+// avoid says what to do about a dangerous traffic. Flight information gives no orders.
+func (e *Spacing) avoid(p *model.Pilot, o, t *traffic.Track) string {
+	if p.Svc == station.Info {
+		return "avoid at your discretion"
+	}
+	return e.escape(p, o, t)
 }
 
 // escape picks the manoeuvre that moves furthest away from all nearby traffic.

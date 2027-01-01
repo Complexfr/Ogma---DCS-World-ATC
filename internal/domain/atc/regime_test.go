@@ -16,7 +16,7 @@ func TestZones(t *testing.T) {
 		if z.Old {
 			continue
 		}
-		for _, svc := range []string{station.Civil, station.Military} {
+		for _, svc := range station.Routes {
 			var a *geo.Airfield
 			for f, x := range geo.ZoneOf {
 				if x == z {

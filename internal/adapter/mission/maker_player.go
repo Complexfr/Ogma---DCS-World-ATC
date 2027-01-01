@@ -65,6 +65,9 @@ func (k *mizMaker) channels() []mizChan {
 		n = k.to.Name
 		l = append(l, mizChan{n + " Approach", k.to.Freqs(station.Approach)}, mizChan{n + " Tower", k.to.Freqs(station.Tower)}, mizChan{n + " Ground", k.to.Freqs(station.Ground)})
 	}
+	if z != nil && !z.Old && z.Info != "" {
+		l = append(l, mizChan{z.Info, z.FreqI})
+	}
 	return l
 }
 

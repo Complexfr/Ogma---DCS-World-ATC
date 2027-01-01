@@ -2381,3 +2381,97 @@ incomplete content
 version %s exists, but its program is missing on GitHub
 audio output unavailable (code %d)
 no carrier visible in this mission
+Change of zone
+About two minutes before you leave their zone, the controller announces it and gives you the next station with its frequency. They still talk on their own frequency: read back, change, then call.
+Before the boundary
+First call to the next one
+If you do not call, they remind you once you have crossed the boundary. This applies to countries and to your own zones, altitude limits included.
+Flight information service (FIS)
+To fly visually without being controlled. Each country has its own, with its frequency, shown in the Ogma window: Tbilisi Information, Langen Information, Reno Radio…
+Ask another controller for the service: they give you the frequency
+Or call directly
+Answer
+Position of the aircraft within 15 miles and 5000 feet of you, three at most
+Leave the service
+Unless you ask, another aircraft is announced only if your paths conflict.
+The service gives no clearance, heading or altitude: avoiding others remains up to you.
+If you ask for an IFR flight, military control or a landing, it passes you to the right controller.
+As elsewhere, if the server hides the other aircraft, it tells you that traffic information is not available.
+Draw your own control zones
+The <a href="/zones">Control zones</a> page also opens from the “Airfield, runway and zones” menu. You draw on a map with the relief, coasts, roads, towns and airfields.
+Choose the map, then <b>Draw an outline</b> or <b>Draw a circle</b>.
+Give a name, the type of control, one or two frequencies, the floor and the ceiling.
+<b>Save</b>: ATC takes it into account at once, without a restart.
+Four types:
+<b>Civil control</b>: radar service, VFR and IFR.
+<b>Military control</b>: the same service, with the tactical phases.
+<b>Flight information (FIS)</b>: see <a href="#siv">Flight information service</a>.
+<b>No-fly zone</b>: ATC warns you before you enter, then orders you to leave. No frequency.
+Before you enter your zone
+Your zone comes before that of the country. If two of your zones overlap, the smaller one wins. When you leave, the controller hands you back to the country.
+To change a zone, click it: drag a point, click a side to add one, right-click to remove it. A frequency already used by another station is refused.
+Your zones stay on your PC. To give them to a friend, tick “Control zones” in <a href="/partage">Share settings</a>. In Shared mode, those of the Ogma in control apply to every player. The map background comes from Natural Earth: it may differ a little from the DCS terrain.
+Control zones
+Draw a zone, give it a frequency and altitudes. Its controller takes you over when you enter and hands you back when you leave.
+Go to
+Draw an outline
+Draw a circle
+Your zones
+New zone
+On the map: drag a point to move it, click a side to add a point, right-click a point to remove it.
+Name, said on the radio
+Type of control
+Flight information (FIS)
+Frequency, in MHz
+Second frequency
+Floor, in feet
+Ceiling, in feet
+Radius, in nautical miles
+You will call:
+Delete the zone
+Terrain map, with the airfields and zones
+optional
+unlimited
+Radar service, VFR and IFR, guidance to the airfields.
+The same service for military flights, with the tactical phases.
+an airfield…
+No zone on this map.
+Click to place the points. Click the first one, or press Enter, to close the zone. Escape cancels.
+Click the centre, then click to set the radius. Escape cancels.
+Change the zone
+Zone saved. ATC takes it into account at once.
+Confirm deletion
+Zone deleted.
+No clearance or guidance. Another aircraft is announced only if it is in your way, or if you ask.
+ATC warns you before you enter, then orders you to leave. No frequency.
+Impossible altitude.
+The ceiling must be higher than the floor.
+Unknown type of control.
+The name can only have letters and digits.
+Give a short name, easy to say on the radio.
+Draw the zone on the map: at least three points, or a circle.
+This zone has too many points.
+Impossible radius.
+This zone is not on the map.
+Give a frequency, for example 127.5.
+This zone has too many frequencies.
+Impossible frequency for a radio.
+This frequency is reserved for distress.
+Another zone already has this name on this map.
+This frequency is already used by %s.
+You have reached the maximum number of zones.
+This zone no longer exists.
+The zones cannot be saved: %s
+Draw your own on a map: frequency, altitudes, type of control.
+Open the zone editor
+Flight information
+from the ground
+Fixed: since 0.41.0, ATC no longer saw the other aircraft, vehicles and weapons received through the DCS link. It sees them again.
+New: the controller announces the change of zone about two minutes before you leave theirs, with the next station and its frequency. For countries, drawn zones and their altitude limits.
+Fixed: this change was announced after the border, and sometimes on the next controller's frequency, so it was never heard.
+New: the flight information service (FIS), to fly visually without being controlled. It announces another aircraft only if there is a conflict, or gives positions when you ask. “Request flight information service”.
+New: an editor to draw your own zones on a map, with a name, frequencies, floor, ceiling and type of control: civil, military, flight information or no-fly zone. In “Airfield, runway and zones”.
+Your zones can be given to a friend with “Share settings”.
+Fixed: several freezes and crashes, mostly with SRS and among friends. Ogma saves the flight before closing.
+Improved: aircraft, helicopters and airfields checked against the DCS files. Pressure units, ILS, beacons, missing runways and runway crossings corrected.
+Ogma is now free software, under the GPL-3.0 licence or later.

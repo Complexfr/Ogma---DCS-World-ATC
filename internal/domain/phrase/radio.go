@@ -44,5 +44,6 @@ var plain = map[rune]rune{'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e', 'à': 'a',
 var (
 	ReAskMil  = RegexpMust(`\b(?:military|tactical|oat|cam)\b`)
 	ReAskCiv  = RegexpMust(`\b(?:civil|civilian|control|radar|center|gat|cag)\b`)
+	ReAskInfo = RegexpMust(`\b(?:flight information|information service|fis|siv)\b`)
 	ReAskSide = RegexpMust(`\b(?:awacs|magic|overlord|darkstar|wizard|focus|picture)\b`)
 )

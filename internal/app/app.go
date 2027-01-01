@@ -50,6 +50,7 @@ type App struct {
 	Areas       *cockpit.Areas
 	Sky         *cockpit.Sky
 	Rights      *cockpit.Rights
+	Airspaces   *cockpit.Airspaces
 	Channels    *cockpit.Channels
 	Field       *cockpit.Field
 	Wingmates   *cockpit.Wingmates
@@ -102,6 +103,7 @@ func wire(s *core.State) *App {
 	e.Areas = &cockpit.Areas{Base: d}
 	e.Sky = &cockpit.Sky{Base: d}
 	e.Rights = &cockpit.Rights{Base: d}
+	e.Airspaces = &cockpit.Airspaces{Base: d}
 	e.Channels = &cockpit.Channels{Base: d}
 	e.Field = &cockpit.Field{Base: d}
 	e.Wingmates = &cockpit.Wingmates{Base: d, Session: e.Session}
@@ -213,6 +215,7 @@ func newApp(dir string) *App {
 	}
 	a.E.Teach = a.Lessons.TaughtBy
 	a.Lessons.StartLessons()
+	a.Airspaces.Load()
 	a.Defects.List = logs.ReadDefects(a.Defects.DefectFile())
 	a.Plans.LoadPlans()
 	a.LoadSeen()

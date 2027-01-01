@@ -128,6 +128,8 @@ main.go ──> internal/app ──> internal/adapter/* ──> internal/domain/
 | Understanding the pilot | `domain/nlu`: `rules.go` (phrases), `nlu.go`, `side.go`, `lessons.go`; `domain/french/frenchin.go` |
 | What ATC says, in French | `domain/french`, `assets/french*.txt`; spoken by `adapter/voice/frenchvoice.go` |
 | IFR, en-route, flight plans | `domain/atc/civil`, `domain/atc/flightdata` |
+| Who is in charge of an aircraft in flight, change of zone; flight information | `domain/atc/desk/airspace.go`; `civil/information.go` |
+| Zones drawn by the player | `domain/geo/sector.go`, `app/cockpit/airspaces.go`, `assets/airspaces.html`; map background: `tools/basemap` |
 | Weather, ATIS, frequencies, radio range | `domain/atc/desk` |
 | Airfields, taxiways, terrain | `assets/airfields.json`, `assets/taxiways*.json.gz`, `domain/geo`; checked by `tools/airfields` |
 | Military: AWACS, range, strike; carrier | `domain/atc/tactical`; `domain/atc/carrier` |

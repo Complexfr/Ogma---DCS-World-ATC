@@ -24,7 +24,7 @@ func (e *Engine) Tick() {
 	e.Strips.PickStrip()
 	e.Surprises.SurpriseTick()
 	e.Strips.ClosedTick()
-	if len(e.Zones.NoFly) > 0 {
+	if len(e.Zones.All()) > 0 {
 		p := e.Pilots["own"]
 		e.Zones.ZoneWatch(e.Tr.Own, p == nil || now.Sub(p.LastAt) > config.Talk.Quiet)
 	}
@@ -209,7 +209,7 @@ func (e *Engine) leaveArea(p *model.Pilot, o *traffic.Track) bool {
 	d := p.IFR.Dest
 	switch {
 	case p.Svc != "" && (p.Reg != "" || e.destinationFar(p, o)):
-		e.toEnroute(p)
+		e.toEnroute(p, o)
 	case p.IFR.On && d == e.F.Main():
 		p.Phase = model.PhInbound
 	case p.IFR.On && d != nil:
@@ -228,23 +228,22 @@ func (e *Engine) destinationFar(p *model.Pilot, o *traffic.Track) bool {
 }
 
 // toEnroute: far from any airfield, the en-route unit for the flight rules takes over.
-func (e *Engine) toEnroute(p *model.Pilot) {
+func (e *Engine) toEnroute(p *model.Pilot, o *traffic.Track) {
 	if p.Reg == "" {
 		p.Reg = station.CAG
 	}
 	if p.Rule == "" {
 		p.Rule = station.Visual
 	}
-	svc := station.OfRegime(p.Reg)
+	to := e.ChargeAt(p, o.Pos, o.AltFt)
 	p.Phase, p.Want = model.PhEnroute, &nlu.Parsed{Intent: "regime", Score: 1, Request: true, Norm: strings.ToLower(p.Reg)}
-	p.Zone = geo.ZoneOf[e.F]
-	if p.Zone.Old {
+	if to.Zone.Old {
 		p.Phase = model.PhLeft
 		e.Say(p, "", "", "resume own navigation, frequency change approved, good day")
 		return
 	}
-	e.Transfer(p, svc)
-	e.Say(p, "contact", "", "%s, good day", e.Contact(p, p.Zone.Station(svc), e.ZoneFreqs(p.Zone, svc)))
+	e.Pass(p, to)
+	e.Say(p, "contact", "", "%s, good day", e.Contact(p, to.Zone.Station(to.Svc), e.ZoneFreqs(to.Zone, to.Svc)))
 }
 
 // watchInbound guides an arrival, even if the pilot forgets to report the entry point.

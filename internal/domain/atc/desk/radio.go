@@ -356,7 +356,7 @@ func (e *Radio) Wrong(p *model.Pilot, svc string) bool {
 
 // Transfer notes who the pilot is leaving for; the reminder waits one minute.
 func (e *Radio) Transfer(p *model.Pilot, svc string) {
-	p.Sent, p.Told["handoff"] = svc, e.Now()
+	p.Sent, p.Next, p.Told["handoff"] = svc, nil, e.Now()
 }
 
 // On tells the pilot to contact a position.
@@ -394,13 +394,13 @@ func (e *Radio) FreqAsk(p *model.Pilot, q nlu.Parsed) {
 		svc = station.Ground
 	case strings.Contains(n, "approach") || strings.Contains(n, "departure"):
 		svc = station.Approach
+	case enrouteAsked(z, n, svc) == station.Info:
+		svc = station.Info
 	case strings.Contains(n, "atis") || strings.Contains(n, "information"):
 		e.Say(p, "", "", "%s information frequency %s", f.Name, model.FreqWords(f.AtisFreqs()[0]))
 		return
-	case z != nil && !z.Old && phrase.ReAskMil.MatchString(n):
-		svc = station.Military
-	case z != nil && !z.Old && phrase.ReAskCiv.MatchString(n):
-		svc = station.Civil
+	case enrouteAsked(z, n, svc) != "":
+		svc = enrouteAsked(z, n, svc)
 	case f != e.F:
 		svc = station.Tower
 	default:
@@ -412,6 +412,21 @@ func (e *Radio) FreqAsk(p *model.Pilot, q nlu.Parsed) {
 		return
 	}
 	e.Say(p, "", "", "%s %s frequency %s", f.Name, station.Names[svc], model.FreqWords(f.Freqs(svc)[0]))
+}
+
+// enrouteAsked says which position of an en-route zone a pilot wants the frequency of.
+func enrouteAsked(z *geo.Zone, n, svc string) string {
+	switch {
+	case z == nil || z.Old:
+		return ""
+	case svc == station.Info || phrase.ReAskInfo.MatchString(n):
+		return station.Info
+	case phrase.ReAskMil.MatchString(n):
+		return station.Military
+	case phrase.ReAskCiv.MatchString(n):
+		return station.Civil
+	}
+	return ""
 }
 
 var dcsCallsigns = strings.Fields("enfield springfield uzi colt dodge ford chevy pontiac hawg boar pig tusk viper venom lobo cowboy python rattler panther wolf weasel wild ninja jedi hornet squid ragin roman sting jury joker ram hawk devil check snake dude thud gunny trek sniper sled best jazz rage tahoe bone dark vader buff dump kenworth heavy trash cargo ascot texaco arco shell overlord magic wizard focus darkstar axeman darknight warrior pointer eyeball moonbeam whiplash finger pinpoint ferret shaba playboy hammer jaguar deathstar anvil firefly mantis badger apache crow sioux gatling gunslinger hammerhead bootleg palehorse carnivor saber mirage rafale cobra ghost raven falcon eagle bandit maverick iceman")

@@ -8,6 +8,7 @@ type NoFly struct {
 	Lat    float64
 	Lon    float64
 	Radius float64 // NM; with an outline, distance to the farthest point
+	Floor  int     // feet
 	Top    int     // feet, 0: no ceiling
 	Range  bool    // range, not a restricted zone
 	Pts    [][2]float64
