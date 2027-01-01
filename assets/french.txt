@@ -1,5 +1,7 @@
 // ATC messages, English | French. #: number or runway; $: text, translated in turn; @: name, kept as is.
 confirm a frequency | confirmez une fréquence
+confirm your squawk | confirmez que vous voulez votre code transpondeur
+confirm speed under control | confirmez vitesse contrôlée
 confirm the transition level | confirmez le niveau de transition
 // The first matching line wins.
 request again when airborne | redemandez une fois en vol

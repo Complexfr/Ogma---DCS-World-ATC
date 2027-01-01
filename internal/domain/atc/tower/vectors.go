@@ -60,6 +60,9 @@ func (e *Vectors) TaxiBack(p *model.Pilot) {
 
 func (e *Vectors) LegReport(p *model.Pilot, q nlu.Parsed) {
 	e.SetArr(p, q)
+	if q.Request && q.Intent == "downwind" && e.toDownwind(p, q) {
+		return
+	}
 	p.Vector, p.Overhead, p.Via = false, false, ""
 	o := e.Track(p)
 	if q.Intent == "final" && p.Phase == model.PhCleared {
@@ -100,6 +103,23 @@ func (e *Vectors) LegReport(p *model.Pilot, q nlu.Parsed) {
 		}
 	}
 	e.Say(p, "join", p.Rwy, "runway %s, %s, %s", p.Rwy, seq, next)
+}
+
+// toDownwind answers a request to join downwind directly. False if the aircraft is already there.
+func (e *Vectors) toDownwind(p *model.Pilot, q nlu.Parsed) bool {
+	o := e.Track(p)
+	if o != nil {
+		if l, _ := o.Leg(e.F, p.Rwy); l == "downwind" {
+			return false
+		}
+		if o.Pos.Sub(e.F.Center()).Len() > config.Circuit.Area {
+			e.Inbound(p, q)
+			return true
+		}
+	}
+	p.Phase, p.Via, p.Overhead, p.Vector, p.Pending = model.PhInbound, "", false, false, ""
+	e.Say(p, "join", p.Rwy, "roger, %s runway %s, %d feet, report downwind", e.joinDownwind(p, o), p.Rwy, e.F.CircuitFt)
+	return true
 }
 
 // ---- Radar vectors to a visual final ----------------------------------

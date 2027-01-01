@@ -38,6 +38,9 @@ func (e *Radio) Say(p *model.Pilot, kind, rwy, f string, a ...any) {
 		t = phrase.UsStyle(t)
 	}
 	p.Last, p.LastKind, p.LastRwy, p.LastAt = t, kind, rwy, e.Now()
+	if n := len(p.Recent); n == 0 || p.Recent[n-1].Text != t {
+		p.Recent = append(p.Recent[max(0, n-config.Talk.Recalled+1):], model.Told{Text: t, At: p.LastAt})
+	}
 	head := p.Callsign + ", "
 	if !p.Greeted {
 		p.Greeted = true

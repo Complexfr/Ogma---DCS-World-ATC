@@ -166,7 +166,7 @@ func intentScores(p *Parsed, n string) map[string]float64 {
 			score[r.intent] = math.Max(score[r.intent], r.w)
 		}
 	}
-	for _, in := range []string{"altimeter", "wind", "info", "transq", "freqq"} {
+	for _, in := range []string{"altimeter", "wind", "info", "transq", "freqq", "codeq"} {
 		if score[in] > 0 {
 			delete(score, "sayagain") // "say again the QNH": one item, not the whole message
 		}

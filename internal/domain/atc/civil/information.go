@@ -80,6 +80,9 @@ func (e *Information) Heard(p *model.Pilot, q nlu.Parsed) bool {
 	case "cancelifr":
 		e.Say(p, "", "", "roger")
 	case "leave":
+		if p.Phase == model.PhLeft && !q.Request {
+			return true // final goodbye
+		}
 		p.Reg, p.Rule, p.Home = "", "", ""
 		p.Phase = model.PhLeft
 		p.StopIFR(false)

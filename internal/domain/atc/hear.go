@@ -1,6 +1,7 @@
 package atc
 
 import (
+	"regexp"
 	"slices"
 	"strings"
 
@@ -173,20 +174,20 @@ var reLaterAsk = phrase.RegexpMust(`\b(?:report|call|contact|push|say when)\b`)
 
 var reFiller = phrase.RegexpMust(`\b(?:roger|wilco|copy|copied|will|to|and|the|a|on|at|for|of|is|you|i|we|uh|um|okay|ok|be|in|with|when|then|tower|ground|approach|control|radar|center|military|runway|point)\b`)
 
-// echoed counts the pilot's useful words and those that come from the last
+// echoed counts the pilot's useful words and those that come from an
 // instruction; other counts those that come from a part other than "report ...".
-func (e *Engine) echoed(p *model.Pilot, said string) (words, same, other int) {
+func (e *Engine) echoed(p *model.Pilot, told, said string) (words, same, other int) {
 	var q nlu.Parsed
-	last := " " + nlu.Normalize(p.Last, "", e.F, &q) + " "
+	last := " " + plainest(nlu.Normalize(told, "", e.F, &q)) + " "
 	rest := ""
-	for _, x := range strings.Split(p.Last, ", ") {
+	for _, x := range strings.Split(told, ", ") {
 		if !desk.ReTold.MatchString(x) {
 			var r nlu.Parsed
-			rest += " " + nlu.Normalize(x, "", e.F, &r) + " "
+			rest += " " + plainest(nlu.Normalize(x, "", e.F, &r)) + " "
 		}
 	}
-	name := " " + nlu.Joined(e.F.Name) + " " + nlu.PlainText(p.Callsign) + " "
-	for _, w := range strings.Fields(reFiller.ReplaceAllString(said, " ")) {
+	name := " " + nlu.Joined(e.F.Name) + " " + nlu.PlainText(p.Callsign) + " " + reNotDigit.ReplaceAllString(p.Callsign, "") + " "
+	for _, w := range strings.Fields(reFiller.ReplaceAllString(plainest(said), " ")) {
 		if strings.Contains(name, " "+w+" ") || w == p.Rwy || w == p.LastRwy {
 			continue // said in every message
 		}
@@ -199,6 +200,26 @@ func (e *Engine) echoed(p *model.Pilot, said string) (words, same, other int) {
 		}
 	}
 	return
+}
+
+var (
+	reNotDigit  = regexp.MustCompile(`\D+`)
+	reThousands = regexp.MustCompile(`\b(\d{1,2}) thousand(?: (\d) hundred)?\b`)
+	reDecimal   = regexp.MustCompile(`\b(\d{3}) decimal (\d{1,3})\b`)
+	reVerbing   = regexp.MustCompile(`\b(climb|descend|maintain|proceed|hold|report|contact|depart|turn|join|follow|continu)ing\b`)
+)
+
+// plainest writes the same instruction in the same way: "descending 3 thousand" and "descend 3000".
+func plainest(s string) string {
+	s = reVerbing.ReplaceAllString(strings.ReplaceAll(s, "switching", "contact"), "$1")
+	s = reDecimal.ReplaceAllString(s, "$1.$2")
+	return reThousands.ReplaceAllStringFunc(s, func(x string) string {
+		m := reThousands.FindStringSubmatch(x)
+		if m[2] == "" {
+			return m[1] + "000"
+		}
+		return m[1] + m[2] + "00"
+	})
 }
 
 var reNowReady = phrase.RegexpMust(`\b(?:ready|lined up|takeoff)\b`)

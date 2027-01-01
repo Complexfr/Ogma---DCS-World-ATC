@@ -12,6 +12,7 @@ type request struct {
 	q           nlu.Parsed
 	o           *traffic.Track // nil without radar contact
 	ground, air bool           // both false without radar contact
+	newKind     bool           // not the kind of landing expected until now
 }
 
 // replaces: the requests that give up a circling approach.
@@ -26,6 +27,7 @@ var actions = map[string]func(*Engine, *request){
 	"transq":     func(e *Engine, r *request) { e.SaysTL(r.p) },
 	"slotq":      func(e *Engine, r *request) { e.Slotter.SlotAsk(r.p, r.q) },
 	"freqq":      func(e *Engine, r *request) { e.FreqAsk(r.p, r.q) },
+	"codeq":      (*Engine).tellCode,
 	"radiocheck": func(e *Engine, r *request) { e.Say(r.p, "", "", "%s", e.Readability(r.p)) },
 	"hello":      (*Engine).greet,
 	"sayagain":   (*Engine).sayAgain,
@@ -55,6 +57,7 @@ var actions = map[string]func(*Engine, *request){
 	"cancel":      (*Engine).cancelTakeoff,
 	"shutdown":    (*Engine).shutdown,
 	"crossrwy":    (*Engine).crossRunway,
+	"slowed":      (*Engine).slowed,
 	"vacated":     (*Engine).vacated,
 	"progressive": func(e *Engine, r *request) { e.Ground.Direct(r.p) },
 
@@ -157,12 +160,21 @@ func (e *Engine) act(p *model.Pilot, q nlu.Parsed) {
 	}
 }
 
+// cmpKind: nothing said means a full stop.
+func cmpKind(k string) string {
+	if k == "" {
+		return "stop"
+	}
+	return k
+}
+
 // retain keeps what the request says besides its subject: exit point, kind of landing.
 func (e *Engine) retain(r *request) {
 	if r.ground && e.F.Point(r.q.Point) != nil {
 		r.p.Exit = r.q.Point
 	}
 	if r.q.Kind != "" && r.q.Intent != "takeoff" {
+		r.newKind = r.q.Kind != cmpKind(r.p.Kind)
 		r.p.Kind = r.q.Kind
 	}
 	// On the ground, "when airborne, request to re-enter the pattern" asks for traffic patterns.

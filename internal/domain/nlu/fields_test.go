@@ -1,6 +1,7 @@
 package nlu
 
 import (
+	"strings"
 	"testing"
 
 	"ogma/internal/domain/geo"
@@ -81,6 +82,27 @@ func TestPlaces(t *testing.T) {
 		for _, x := range f.Points {
 			if p := Parse("Colt 1-1, over point "+x.Name, "Colt 1-1", nil, f); p.Point != x.Key {
 				t.Errorf("%s, point %s understood as %q (%q)", f.Name, x.Name, p.Point, p.Norm)
+			}
+		}
+	}
+}
+
+// A number read digit by digit just before or after the callsign keeps all its digits, and a runway
+// takes two at most.
+func TestDigitsBesideCallsign(t *testing.T) {
+	for _, cs := range []string{"Colt 1-1", "Nomad 1-1", "Viper 2-1"} {
+		for say, want := range map[string]string{
+			"cleared to land runway three one, %":    "cleared to land runway 31",
+			"squawk zero zero six one, %":            "squawk 0061",
+			"heading three one zero, %":              "heading 310",
+			"one zero one one, %":                    "1011",
+			"one one eight decimal five, %":          "118 decimal 5",
+			"%, squawk 0061":                         "squawk 0061",
+			"runway one two two thousand feet, %":    "runway 12 2 thousand feet",
+			"runway two seven one zero one three, %": "runway 27 1013",
+		} {
+			if q := ParseText(strings.Replace(say, "%", cs, 1), cs, nil, geo.Batumi); q.Norm != want || q.Callsign != cs {
+				t.Errorf("%s, %s: %q", cs, say, q.Norm)
 			}
 		}
 	}

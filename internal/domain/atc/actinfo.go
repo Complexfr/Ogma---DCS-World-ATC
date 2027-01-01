@@ -1,6 +1,7 @@
 package atc
 
 import (
+	"fmt"
 	"strings"
 
 	"ogma/internal/config"
@@ -49,7 +50,11 @@ func (e *Engine) tellAltitudes(r *request) {
 		e.Say(r.p, "", "", "point %s, %d feet or below", pt.Name, e.F.MaxFt)
 		return
 	}
-	e.Say(r.p, "", "", "control zone %d feet or below, circuit altitude %d feet", e.F.MaxFt, e.F.CircuitFt)
+	e.Say(r.p, "", "", "control zone %d feet or below, %s", e.F.MaxFt, e.circuitHeight())
+}
+
+func (e *Engine) circuitHeight() string {
+	return fmt.Sprintf("circuit altitude %d feet", e.F.CircuitFt)
 }
 
 func (e *Engine) tellWind(r *request) {

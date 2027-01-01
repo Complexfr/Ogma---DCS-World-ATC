@@ -51,7 +51,7 @@
 20 internal/domain/atc Engine.procs
 18 internal/domain/atc Engine.question
 22 internal/domain/atc Engine.relieve
-22 internal/domain/atc Engine.squawking
+19 internal/domain/atc Engine.squawking
 18 internal/domain/atc/civil Instruments.ClearanceReadback
 18 internal/domain/atc/civil Instruments.IfrWatch
 24 internal/domain/atc/civil Instruments.WantIFR

@@ -95,25 +95,45 @@ func (e *Vectors) joinPattern(p *model.Pilot, q nlu.Parsed, o *traffic.Track, in
 // joinLeg picks the leg of the pattern to join from where the aircraft is, and the next
 // report.
 func (e *Vectors) joinLeg(p *model.Pilot, o *traffic.Track) (join, report string) {
-	s := e.F.PatternSide(p.Rwy)
+	down := e.joinDownwind(p, o)
 	if o == nil {
-		return "join " + geo.SideWord(s) + " downwind", "report downwind"
+		return down, "report downwind"
 	}
 	d, c := e.F.Rel(p.Rwy, o.Pos)
-	wrong := false
-	if math.Abs(c) > config.Circuit.Abeam {
-		wrong = float64(s)*c < 0 && !e.F.CircuitBoth(p.Rwy)
-		if !wrong {
-			s = int(math.Copysign(1, c))
-		}
-	}
+	s, wrong := e.sideFrom(p, c)
 	switch {
 	case d > config.Circuit.StraightIn && math.Abs(c) < 0.6*d:
 		return "straight-in approach", "report 3 mile final"
 	case wrong:
-		return "cross overhead, join " + geo.SideWord(s) + " downwind", "report downwind"
+		return down, "report downwind"
 	case d > config.Circuit.BaseJoin:
 		return "join " + geo.SideWord(s) + " base", "report base"
 	}
-	return "join " + geo.SideWord(s) + " downwind", "report downwind"
+	return down, "report downwind"
+}
+
+// joinDownwind tells how to join downwind, on the side of the circuit.
+func (e *Vectors) joinDownwind(p *model.Pilot, o *traffic.Track) string {
+	c := 0.0
+	if o != nil {
+		_, c = e.F.Rel(p.Rwy, o.Pos)
+	}
+	s, wrong := e.sideFrom(p, c)
+	if wrong {
+		return "cross overhead, join " + geo.SideWord(s) + " downwind"
+	}
+	return "join " + geo.SideWord(s) + " downwind"
+}
+
+// sideFrom gives the side of the circuit for an aircraft beside the runway, and whether it comes
+// from the wrong one.
+func (e *Vectors) sideFrom(p *model.Pilot, c float64) (side int, wrong bool) {
+	side = e.F.PatternSide(p.Rwy)
+	if math.Abs(c) <= config.Circuit.Abeam {
+		return side, false
+	}
+	if float64(side)*c < 0 && !e.F.CircuitBoth(p.Rwy) {
+		return side, true
+	}
+	return int(math.Copysign(1, c)), false
 }

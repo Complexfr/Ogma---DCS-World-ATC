@@ -156,7 +156,8 @@ func (e *Engine) lowKey(r *request) {
 	e.Runway.Landing(r.p, false)
 }
 
-// initial answers "initial": the break is approved, with the place in the sequence.
+// initial answers "initial": the break is approved, with the place in the sequence. Far from the
+// airfield, or on request, it is still to come.
 func (e *Engine) initial(r *request) {
 	p := r.p
 	if r.ground {
@@ -164,6 +165,11 @@ func (e *Engine) initial(r *request) {
 		return
 	}
 	e.SetArr(p, r.q)
+	if r.q.Request || !p.Overhead && r.o != nil && r.o.Pos.Sub(e.F.Center()).Len() > config.Circuit.InitialFar {
+		p.Overhead, p.Phase, p.Via = true, model.PhInbound, ""
+		e.Say(p, "join", p.Rwy, "overhead approach approved runway %s, %d feet, report 5 mile initial", p.Rwy, e.F.CircuitFt)
+		return
+	}
 	p.Overhead, p.Phase = true, model.PhPattern
 	seq := "number 1"
 	if n, a, _ := e.Sequence(p, p.Rwy, 1e9); a != nil {
@@ -215,7 +221,7 @@ func (e *Engine) wantLanding(r *request) {
 		return
 	}
 	switch {
-	case p.Phase == model.PhCleared && !r.q.Request:
+	case p.Phase == model.PhCleared && !r.q.Request && !r.newKind:
 	case p.Phase == model.PhPattern || p.Phase == model.PhCleared:
 		e.Runway.Landing(p, false)
 	default:

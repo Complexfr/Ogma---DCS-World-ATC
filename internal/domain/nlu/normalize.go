@@ -29,7 +29,10 @@ var rewrites = []struct {
 	{regexp.MustCompile(`\b(aboard|a board|abroad) (the )?(approach|takeoff|landing)\b`), "abort $3"},
 	{regexp.MustCompile(`\bre port`), "report"},
 	{regexp.MustCompile(`\b(sw[ao]lking|squawking)(\d)`), "squawk $2"},
-	{regexp.MustCompile(`\b(squawks?|swalking|swalk|squak|squack|squalk|squaw|squad|squat|skwawk|scwawk|squark|squarking|squalking|squacking|squawking)\b`), "squawk"},
+	// "say again squawk", as recognition wrote it in flight.
+	{regexp.MustCompile(`\b(?:say|see) (?:you )?(?:gains?|against)\b`), "say again"},
+	{regexp.MustCompile(`\b(?:say again|series) (?:(?:the|my|your) )?(?:cook|croke|croak|crook|quark|quack|squeak|squash|score|walk)\b`), "say again squawk"},
+	{regexp.MustCompile(`\b(squawks?|swalking|swalk|squak|squack|squalk|squaw|squad|squat|skwawk|scwawk|squark|squarking|squalking|squacking|squawking|squook|sqook|squok|squock)\b`), "squawk"},
 	{regexp.MustCompile(`\b(i dent|idents|identing|identify|identity|identical|indent|eye dent|iden)\b`), "ident"},
 	{regexp.MustCompile(`\b(o a t|oh a t|o 80|oh eighty)\b`), "oat"},
 	{regexp.MustCompile(`\b(g a t|gee a t|g 80)\b`), "gat"},
@@ -105,6 +108,10 @@ var rewrites = []struct {
 	{regexp.MustCompile(`\b(in|on|at) (the )?(base|bays|bass|bases|bay|basis)\b`), "on base"},
 	{regexp.MustCompile(`\b(for|full) (touching|touch|touches)\b|\b(tenchengo|tenchen go|touching go|tech and go|tachengo)\b`), "for touchandgo"},
 	{regexp.MustCompile(`\bover (a|the|head) break\b`), "overhead break"},
+	{regexp.MustCompile(`\b(?:direct )?integration (?:in |to |on )?(?:the )?downwind\b`), "join downwind"}, // said by French pilots
+	{regexp.MustCompile(`\boverride\b`), "overhead"},
+	{regexp.MustCompile(`\b(overhead|altitude|overhead altitude) brakes?\b`), "$1 break"},
+	{regexp.MustCompile(`\breports? (?:on|an|in) wind\b`), "report downwind"},
 	{regexp.MustCompile(`\b(cancel|cancels|console|council|counsel|disregard) (my |the )?(last|previous) (request|message|transmission)\b`), "abort approach"},
 	{regexp.MustCompile(`^ ?(.* )?an? (bird|bot|birth|board|bort) $`), " ${1}abort "},
 	{regexp.MustCompile(`\bturning (left|right) runway\b`), "turning $1 to runway"},
@@ -282,13 +289,14 @@ func stationAfter(t []string, f *geo.Airfield, p *Parsed) []string {
 }
 
 // joinDigits groups spelled digits: "1 3" -> "13".
+// After "runway", two digits at most: "runway 1 2 2 thousand feet" is runway 12, 2 thousand feet.
 func joinDigits(t []string) []string {
 	digit := func(w string) bool { return len(w) == 1 && w[0] >= '0' && w[0] <= '9' }
 	var o []string
 	for i := 0; i < len(t); i++ {
 		w := t[i]
 		if digit(w) {
-			for i+1 < len(t) && digit(t[i+1]) {
+			for i+1 < len(t) && digit(t[i+1]) && (len(o) == 0 || o[len(o)-1] != "runway" || len(w) == 1 && w+t[i+1] <= "36") {
 				i++
 				w += t[i]
 			}
