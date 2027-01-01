@@ -48,11 +48,12 @@ type Pilot struct {
 	Exit      string // exit point requested
 	Greeted   bool
 	ClearAt   time.Time
-	Std       bool   // above the transition altitude, standard setting
-	Rush      bool   // immediate takeoff requested
-	Last      string // last message, without the callsign
-	Recent    []Told // last messages, the newest last
-	Said      string // last message from the pilot
+	Std       bool        // above the transition altitude, standard setting
+	Rush      bool        // immediate takeoff requested
+	Last      string      // last message, without the callsign
+	Wrong     *Correction // wrong readback, not yet put right
+	Recent    []Told      // last messages, the newest last
+	Said      string      // last message from the pilot
 	LastKind  string
 	LastRwy   string
 	LastAt    time.Time
@@ -208,4 +209,12 @@ func (p *Pilot) Squawk() string {
 type Told struct {
 	Text string
 	At   time.Time
+}
+
+// Correction is a wrong readback that the controller waits to hear right.
+type Correction struct {
+	Told, Kind, Rwy string // the instruction
+	Say             string // the values to say again
+	Reply           string // the correction as it was said
+	Again           int    // times said again without an answer
 }

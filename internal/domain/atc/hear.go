@@ -205,6 +205,7 @@ func (e *Engine) echoed(p *model.Pilot, told, said string) (words, same, other i
 var (
 	reNotDigit  = regexp.MustCompile(`\D+`)
 	reThousands = regexp.MustCompile(`\b(\d{1,2}) thousand(?: (\d) hundred)?\b`)
+	reJoined    = regexp.MustCompile(`\b(\d{3})(\d{1,2}) thousand\b`)
 	reDecimal   = regexp.MustCompile(`\b(\d{3}) decimal (\d{1,3})\b`)
 	reVerbing   = regexp.MustCompile(`\b(climb|descend|maintain|proceed|hold|report|contact|depart|turn|join|follow|continu)ing\b`)
 )
@@ -213,6 +214,7 @@ var (
 func plainest(s string) string {
 	s = reVerbing.ReplaceAllString(strings.ReplaceAll(s, "switching", "contact"), "$1")
 	s = strings.NewReplacer("v m c", "vmc", "v and c", "vmc", " max ", " maximum ").Replace(s)
+	s = reJoined.ReplaceAllString(s, "$1 $2 thousand") // "270, 3 thousand"
 	s = reDecimal.ReplaceAllString(s, "$1.$2")
 	return reThousands.ReplaceAllStringFunc(s, func(x string) string {
 		m := reThousands.FindStringSubmatch(x)

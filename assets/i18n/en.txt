@@ -2610,3 +2610,11 @@ Speed under control: ask for the exit
 Give the transponder code again
 Direct join on downwind
 Circuit altitude
+ATC checks your readback
+Say the values again: heading, altitude or level, QNH, frequency, transponder code, runway, holding point. ATC stays silent if they are right.
+If a value is wrong, it says "negative" and the right value, until you read it back right. Without an answer from you, it says it twice more.
+It also corrects a clearance you misunderstood: "cleared for takeoff" after "line up and wait", for example.
+A value left out is not a mistake. A new request ends the correction.
+The heading read back was wrong: only say "heading two seven zero" again
+New: ATC compares each value you read back: heading, side of the turn, altitude or level, QNH, frequency, code and holding point. It says the wrong one again until it is right.
+New: it corrects you if you mix up clearances, such as "cleared for takeoff" after "line up and wait".

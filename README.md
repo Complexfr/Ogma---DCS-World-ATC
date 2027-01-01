@@ -10,7 +10,7 @@ The window and the guide are available in English, French, German, Spanish and C
 
 ### [⬇ Download Ogma.exe](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
 
-Version 0.51.0 · Windows 10 or 11, 64-bit · [Changelog](CHANGELOG.md)
+Version 0.52.0 · Windows 10 or 11, 64-bit · [Changelog](CHANGELOG.md)
 
 ![The Ogma window: aircraft radios, map, exchanges with Batumi Ground and menus](docs/images/window.en.png)
 
@@ -22,6 +22,7 @@ Version 0.51.0 · Windows 10 or 11, 64-bit · [Changelog](CHANGELOG.md)
 - Start-up, taxi, takeoff, traffic pattern, visual arrival, instrument or radar-guided approach.
 - “Line up and wait”, then takeoff clearance. Readbacks are checked, without needless replies.
 - Read back your way: in any order, late, with "goodbye". ATC stays silent if it is right. After the landing, it gives the exit taxiway and the ground frequency.
+- ATC compares each value you read back: heading, side of the turn, altitude or level, QNH, frequency, code and holding point. It says the wrong one again until it is right.
 - Runway wrongly reported as occupied? Answer “runway is clear” and ATC gives it to you.
 - Answers your questions: QNH, runway in use, wind, weather, transition level, a station's frequency.
 - Thirty requests taken from the documentation of IVAO France: TACAN, VOR or RNAV approaches, circling, direct route, weather avoidance, special VFR, formation departures, alpha scramble, airfield colour.

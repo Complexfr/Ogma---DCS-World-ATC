@@ -307,6 +307,7 @@ pass your message | transmettez
 say again | répétez
 i say again | je répète
 readback correct | collationnement exact
+read back | collationnez
 read back squawk code | collationnez le code transpondeur
 negative | négatif
 continue | continuez

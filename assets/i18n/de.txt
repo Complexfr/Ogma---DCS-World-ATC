@@ -2610,3 +2610,11 @@ Geschwindigkeit unter Kontrolle: Abrollweg erfragen
 Transpondercode wiederholen lassen
 Direkter Einflug in den Gegenanflug
 Platzrundenhöhe
+Der ATC prüft deine Rücklesung
+Wiederhole die Werte: Steuerkurs, Höhe oder Flugfläche, QNH, Frequenz, Transpondercode, Piste, Rollhalt. Der ATC schweigt, wenn sie stimmen.
+Ist ein Wert falsch, sagt er „negative“ und den richtigen Wert, bis du ihn richtig zurückliest. Antwortest du nicht, wiederholt er ihn zweimal.
+Er berichtigt auch eine missverstandene Freigabe, zum Beispiel „cleared for takeoff“ nach „line up and wait“.
+Ein ausgelassener Wert ist kein Fehler. Eine neue Anfrage beendet die Berichtigung.
+Der zurückgelesene Steuerkurs war falsch: Sag nur noch einmal „heading two seven zero“
+Neu: Der ATC vergleicht jeden zurückgelesenen Wert: Steuerkurs, Kurvenrichtung, Höhe oder Flugfläche, QNH, Frequenz, Code und Rollhalt. Den falschen wiederholt er, bis er stimmt.
+Neu: Er berichtigt dich, wenn du Freigaben verwechselst, etwa „cleared for takeoff“ nach „line up and wait“.

@@ -2610,3 +2610,11 @@ Velocidad controlada: pedir la salida
 Repetir el código del transpondedor
 Incorporación directa a viento en cola
 Altitud del circuito
+El ATC comprueba tu colación
+Repite los valores: rumbo, altitud o nivel, QNH, frecuencia, código de transpondedor, pista y punto de espera. El ATC calla si son correctos.
+Si un valor es incorrecto, dice «negative» y el valor correcto, hasta que lo repitas bien. Si no respondes, lo repite dos veces.
+También corrige una autorización mal entendida: «cleared for takeoff» después de «line up and wait», por ejemplo.
+Un valor omitido no es un error. Una nueva petición pone fin a la corrección.
+El rumbo colacionado era incorrecto: repite solo «heading two seven zero»
+Nuevo: el ATC compara cada valor que colacionas: rumbo, sentido del viraje, altitud o nivel, QNH, frecuencia, código y punto de espera. Repite el incorrecto hasta que sea correcto.
+Nuevo: te corrige si confundes las autorizaciones, como «cleared for takeoff» después de «line up and wait».

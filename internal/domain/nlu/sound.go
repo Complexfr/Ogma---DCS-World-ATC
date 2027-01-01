@@ -270,7 +270,7 @@ func readBack(best []reading) (string, float64) {
 	var out []string
 	gap := 1.0
 	for i := len(best) - 1; i > 0; i = best[i].from {
-		out = append([]string{best[i].text}, out...)
+		out = append([]string{best[i].text}, withoutDigits(out, best[i].text)...)
 		if best[i].intent != "" && best[i].fix < gap {
 			gap = best[i].fix
 		}
@@ -279,6 +279,26 @@ func readBack(best []reading) (string, float64) {
 		gap = 0
 	}
 	return strings.Join(out, " "), gap
+}
+
+// withoutDigits removes from the words that follow an expression the digits it already has: "colt"
+// alone is read "colt 1 1", and the "one one" heard after it would become a runway.
+func withoutDigits(next []string, text string) []string {
+	var digits []string
+	for _, w := range strings.Fields(text) {
+		if _, ok := sayDigit[w]; ok {
+			digits = append(digits, sayDigit[w])
+		}
+	}
+	if len(digits) == 0 || len(next) < len(digits) {
+		return next
+	}
+	for i, d := range digits {
+		if next[i] != d && sayDigit[next[i]] != d {
+			return next
+		}
+	}
+	return next[len(digits):]
 }
 
 // keepCost is the cost of keeping a word of n sounds: free if it belongs to the radio,

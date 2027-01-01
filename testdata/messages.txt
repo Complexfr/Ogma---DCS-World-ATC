@@ -230,3 +230,9 @@ Batumi Tower, affirm, runway 13, wind 290 degrees 6 knots, cleared to land.
 Batumi Tower, Kobuleti airfield heading 045, 33 miles.
 Batumi Tower, roger, vacate at your discretion, report runway vacated.
 Batumi Tower, full length available runway 31.
+negative, turn left heading 270, descend 3000 feet.
+I say again, turn left heading 270, read back.
+I say again, hold short runway 31, read back.
+negative, contact Batumi Tower on 131.0.
+negative, holding point Alpha.
+I say again, QNH 1023, read back.

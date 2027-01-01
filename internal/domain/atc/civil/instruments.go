@@ -141,11 +141,11 @@ func (e *Instruments) ClearanceReadback(p *model.Pilot, q *nlu.Parsed) bool {
 		return false
 	case strings.Contains(said, p.Code):
 		e.Say(p, "", "", "readback correct, report ready for start-up")
-	case i.BadRB > 0:
-		e.Say(p, "", "", "squawk %s, report ready for start-up", p.Code) // one correction is enough
-	case len(said) >= 4:
+	case len(said) >= 4: // until the code is right
 		i.BadRB++
 		e.Say(p, "clearance", p.Rwy, "negative, squawk %s, confirm squawk", p.Code)
+	case i.BadRB > 0:
+		e.Say(p, "", "", "squawk %s, report ready for start-up", p.Code)
 	case q.Intent == "ack" || q.Intent == "" || q.Score < config.Hearing.Heard || q.Intent == "ifr":
 		i.BadRB++
 		e.Say(p, "clearance", p.Rwy, "read back squawk code")

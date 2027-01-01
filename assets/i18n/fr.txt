@@ -2610,3 +2610,11 @@ Vitesse contrôlée : demander la sortie
 Redonner le code transpondeur
 Intégration directe en vent arrière
 Altitude du circuit
+L'ATC vérifie ton collationnement
+Répète les valeurs données : cap, altitude ou niveau, QNH, fréquence, code transpondeur, piste, point d'attente. L'ATC se tait si c'est juste.
+Si une valeur est fausse, il dit « negative » et la bonne valeur, jusqu'à ce que tu la répètes juste. Sans réponse de ta part, il la redit deux fois.
+Il reprend aussi une autorisation mal comprise : « cleared for takeoff » après « line up and wait », par exemple.
+Une valeur oubliée n'est pas une erreur. Une nouvelle demande met fin à la correction.
+Le cap lu était faux : redis seulement « heading two seven zero »
+Nouveau : l'ATC compare chaque valeur que tu collationnes : cap, sens du virage, altitude ou niveau, QNH, fréquence, code et point d'attente. Il répète celle qui est fausse jusqu'à ce qu'elle soit juste.
+Nouveau : il te reprend si tu confonds les autorisations, comme « cleared for takeoff » après « line up and wait ».

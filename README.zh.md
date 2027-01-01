@@ -10,7 +10,7 @@
 
 ### [⬇ 下载 Ogma.exe](https://github.com/Complexfr/Ogma---DCS-World-ATC/raw/telechargement/Ogma.exe)
 
-版本 0.51.0 · Windows 10 或 11，64 位 · [更新日志（英语）](CHANGELOG.md)
+版本 0.52.0 · Windows 10 或 11，64 位 · [更新日志（英语）](CHANGELOG.md)
 
 ![Ogma 窗口：飞机电台、地图、与 Batumi Ground 的通话和菜单](docs/images/window.zh.png)
 
@@ -22,6 +22,7 @@
 - 开车、滑行、起飞、起落航线、目视进场、仪表进近或雷达引导进近。
 - 先“Line up and wait”，再给起飞许可。会检查复诵，不作多余回答。
 - 复诵方式自由：顺序不限、可以较晚、可以带“goodbye”。正确时 ATC 保持沉默。着陆后，它会给出脱离滑行道和地面频率。
+- ATC 会逐项核对你复诵的数值：航向、转弯方向、高度或高度层、QNH、频率、编码和等待点，并重复错误的一项，直到正确为止。
 - 跑道被误判为占用？回答“runway is clear”，ATC 就会把跑道给你。
 - 回答你的询问：QNH、使用跑道、风、天气、过渡高度层、某个席位的频率。
 - 取自 IVAO 法国文档的三十种请求：TACAN、VOR 或 RNAV 进近、盘旋进近、直飞、绕飞天气、特殊 VFR、编队离场、alpha scramble、机场颜色。
