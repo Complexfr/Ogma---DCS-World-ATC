@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"ogma/internal/domain/atc/model"
+	"ogma/internal/domain/french"
 	"ogma/internal/domain/station"
 	"ogma/internal/testkit/simkit"
 )
@@ -99,5 +100,88 @@ func TestReadbackNotWrong(t *testing.T) {
 		if strings.Contains(r.Last, "negative") || r.P.Wrong != nil {
 			t.Errorf("%q -> %q", s, r.Last)
 		}
+	}
+}
+
+// What the controller only tells, and the limits under which the pilot chooses, are not read back.
+func TestInformationNotReadBack(t *testing.T) {
+	for _, c := range []struct{ last, say string }{
+		{"minimum safe altitude flight level 090 within 25 miles of your position, highest ground 6200 feet, 23 miles south east", "maintaining 8000 feet, Colt 1-1"},
+		{"transition altitude 7000 feet, transition level 090, altimeter 29.97, QNH 1015", "maintaining 8000 feet, Colt 1-1"},
+		{"your position is 16 miles west of Batumi, 4000 feet", "climbing 8000 feet, Colt 1-1"},
+		{"I read 4000 feet", "maintaining 6000 feet, Colt 1-1"},
+		{"Batumi airfield heading 085, 16 miles", "heading 090, Colt 1-1"},
+		{"enter the control zone 3000 feet or below, straight-in approach runway 13, report 3 mile final", "maintaining 2000 feet, Colt 1-1"},
+		{"squawk 6161, maximum flight level 200", "squawk 6161, maintaining 15000 feet, Colt 1-1"},
+		{"turn left heading 270, descend 3000 feet", "field in sight, 5000 feet, Colt 1-1"},
+		{"turn left heading 270, descend 3000 feet", "10 miles south, 5000 feet, Colt 1-1"},
+		{"turn left heading 270, descend 3000 feet", "left 280, correction 270, Colt 1-1"},
+	} {
+		r := toldRig(t, "inbound", station.Approach, model.PhInbound, "vector", "", c.last)
+		r.Now = r.Now.Add(6 * time.Second)
+		r.Hear(c.say)
+		if strings.Contains(r.Last, "negative") || r.P.Wrong != nil {
+			t.Errorf("ATC %s\n PILOT %s\n -> %q", c.last, c.say, r.Last)
+		}
+	}
+}
+
+// Limits and other ways to give a heading, read back wrong.
+func TestWrongLimit(t *testing.T) {
+	for _, c := range []struct{ last, say, want string }{
+		{"enter the control zone 3000 feet or below, report 3 mile final", "4000 feet or below, Colt 1-1", "negative, 3000 feet or below."},
+		{"enter the control zone 3000 feet or below, report 3 mile final", french.FromFrench("4000 pieds ou moins, Colt 1-1"), "negative, 3000 feet or below."},
+		{"squawk 6161, maximum flight level 200", "maximum flight level 210, Colt 1-1", "negative, maximum flight level 200."},
+		{"vectors I L S runway 13, turn left heading 030, altitude 3000 feet", "left heading 030, 4000 feet, Colt 1-1", "negative, altitude 3000 feet."},
+		{"turn right immediately heading 090", "right heading 080, Colt 1-1", "negative, turn right immediately heading 090."},
+		{"heading 360 approved, own terrain separation", "heading 350, Colt 1-1", "negative, heading 360 approved."},
+	} {
+		r := toldRig(t, "inbound", station.Approach, model.PhInbound, "vector", "", c.last)
+		r.Now = r.Now.Add(6 * time.Second)
+		r.Hear(c.say)
+		r.Want(c.want)
+	}
+}
+
+// An emergency, a deviation or a question goes before the readback of the last instruction.
+func TestRequestBeforeReadback(t *testing.T) {
+	for _, c := range []struct{ say, want string }{
+		{"Colt 1-1, emergency descent, 2000 feet", "emergency descent approved"},
+		{french.FromFrench("Colt 1-1, descente d'urgence, 2000 pieds"), "emergency descent approved"},
+		{"Colt 1-1, turning right heading 090 to avoid weather", "deviation right approved"},
+		{"Colt 1-1, unable, maintaining 4000 feet", "roger"},
+	} {
+		for _, fixing := range []bool{false, true} { // also while a correction waits
+			r := simkit.NewRig(t, "far")
+			r.P.Svc = station.Approach
+			r.Hear("Batumi Approach, Colt 1-1, request vectors for I L S")
+			r.Run(6)
+			if fixing {
+				r.Hear("left heading 010, Colt 1-1")
+				r.Want("negative, turn left heading 030")
+				r.Run(6)
+			}
+			r.Hear(c.say)
+			r.Want(c.want)
+			if r.P.Wrong != nil {
+				t.Error("a correction still waits after", c.say)
+			}
+		}
+	}
+	r := toldRig(t, "inbound", station.Tower, model.PhPattern, "join", "31", "continue approach runway 31, F-16 on the runway")
+	r.Now = r.Now.Add(6 * time.Second)
+	r.Hear("Colt 1-1, are we cleared to land")
+	r.Want("cleared to land")
+}
+
+// The holding point alone is enough to read it back right.
+func TestPointAlone(t *testing.T) {
+	r := toldRig(t, "parking", station.Ground, model.PhTaxi, "taxi", "31", "taxi to holding point Alpha, runway 31, QNH 1023")
+	r.Hear("holding point bravo, Colt 1-1")
+	r.Want("negative, holding point Alpha")
+	r.Now = r.Now.Add(6 * time.Second)
+	r.Hear("Alpha, Colt 1-1")
+	if r.Last != "" || r.P.Wrong != nil {
+		t.Errorf("-> %q", r.Last)
 	}
 }

@@ -236,3 +236,6 @@ I say again, hold short runway 31, read back.
 negative, contact Batumi Tower on 131.0.
 negative, holding point Alpha.
 I say again, QNH 1023, read back.
+negative, 3000 feet or below.
+negative, maximum flight level 200.
+I say again, turn right immediately heading 090, read back.

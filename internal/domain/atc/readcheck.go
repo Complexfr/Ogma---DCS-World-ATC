@@ -22,8 +22,10 @@ type item struct {
 }
 
 var (
-	reTellHeading = regexp.MustCompile(`(?:turn (left|right) )?(?:fly )?heading (\d{3})`)
-	reTellLevel   = regexp.MustCompile(`(?:(?:climb and maintain|descend and maintain|climb|descend|maintain|maximum) )?(?:flight level (\d{3})|(\d{3,5}) feet)`)
+	// Only instructions: "Batumi airfield heading 085, 16 miles" and "highest ground 6200 feet" are information.
+	reTellHeading = regexp.MustCompile(`(?:turn (left|right)(?: immediately)?|(?:turn|leave) immediately|fly|continue) heading (\d{3})|heading (\d{3}) approved`)
+	reTellLevel   = regexp.MustCompile(`(?:\b(?:climb and maintain|descend and maintain|continue descent|climb|descend|maintain)|(?:^|, )altitude) (?:flight level (\d{3})|(\d{3,5}) feet)`)
+	reTellCeiling = regexp.MustCompile(`maximum flight level (\d{3})|(\d{3,5}) feet or below`)
 	reTellPress   = regexp.MustCompile(`(?:QNH|QFE|altimeter) ([\d.]+\d)|(\d{3}) millimeters`)
 	reTellFreq    = regexp.MustCompile(`contact (.+?) on (\d{3}\.\d+)`)
 	reTellChannel = regexp.MustCompile(`push channel (\d+)`)
@@ -33,13 +35,14 @@ var (
 	reBackHeading = phrase.RegexpMust(`\b(?:heading|left|right) (?:to )?(\d{3})\b`)
 	reBackTurn    = phrase.RegexpMust(`\b(left|right) (?:turn )?(?:to )?(?:heading )?(?:to )?\d{3}\b`)
 	reBackLevel   = phrase.RegexpMust(`\b(?:flight )?level (\d{2,3})\b|\b(\d{3,5}) feet\b|\b(?:climb|descend|maintain|altitude|down to|up to) (?:to |and maintain )?(\d{4,5})\b`)
+	reBackCeiling = phrase.RegexpMust(`\b(?:maximum|not above) (?:altitude )?(?:flight )?(?:level )?(\d{2,5})\b|\b(\d{2,5})(?: feet)? or (?:below|less)\b`)
 	reBackPress   = phrase.RegexpMust(`\baltimeter (?:is )?(\d{2}\.\d{2}|\d{3,4})\b`)
 	reBackFreq    = phrase.RegexpMust(`\b([1-3]\d{2}\.\d{1,3})\b`)
 	reBackChannel = phrase.RegexpMust(`\bchannel (\d{1,2})\b`)
 	reBackPoint   = phrase.RegexpMust(`\bhold(?:ing)? (?:short )?(?:point |at )(alpha|bravo|charlie|delta|echo|foxtrot|golf|hotel|india|juliet|kilo|lima|mike|november|oscar|papa|quebec|romeo|sierra|tango|uniform|victor|whiskey|xray|yankee|zulu)\b`)
 
 	// Where the aircraft is, not what it was told to do.
-	reBackNow = phrase.RegexpMust(`\b(?:passing|leaving|through|currently|present|out of|level at|presently|with you)\b`)
+	reBackNow = phrase.RegexpMust(`\b(?:passing|leaving|through|currently|present|out of|level at|presently|with you|in sight|\d+ miles|point_\w+)\b`)
 )
 
 // plainNumber compares "132.0" and "132", "030" and "30".
@@ -53,13 +56,16 @@ func plainNumber(s string) string {
 // toldItems lists the values of a message of the controller.
 func toldItems(told string) (l []item) {
 	for _, m := range reTellHeading.FindAllStringSubmatch(told, -1) {
-		l = append(l, item{"heading", plainNumber(m[2]), m[0]})
+		l = append(l, item{"heading", plainNumber(m[2] + m[3]), m[0]})
 		if m[1] != "" {
 			l = append(l, item{"turn", m[1], m[0]})
 		}
 	}
 	for _, m := range reTellLevel.FindAllStringSubmatch(told, -1) {
-		l = append(l, item{"level", plainNumber(m[1]) + plainNumber(m[2]), m[0]})
+		l = append(l, item{"level", plainNumber(m[1]) + plainNumber(m[2]), strings.TrimPrefix(m[0], ", ")})
+	}
+	for _, m := range reTellCeiling.FindAllStringSubmatch(told, -1) {
+		l = append(l, item{"ceiling", plainNumber(m[1]) + plainNumber(m[2]), m[0]})
 	}
 	for _, m := range reTellPress.FindAllStringSubmatch(told, -1) {
 		l = append(l, item{"pressure", plainNumber(m[1] + m[2]), m[0]})
@@ -81,7 +87,7 @@ func toldItems(told string) (l []item) {
 
 // backValues lists what the pilot says for each kind of value.
 func (e *Engine) backValues(p *model.Pilot, told, norm string) map[string][]string {
-	n := plainest(norm)
+	n := plainest(nlu.Corrected(norm))
 	v := map[string][]string{}
 	add := func(kind string, re *regexp.Regexp, s string) {
 		for _, m := range re.FindAllStringSubmatch(s, -1) {
@@ -95,8 +101,9 @@ func (e *Engine) backValues(p *model.Pilot, told, norm string) map[string][]stri
 	add("heading", reBackHeading, n)
 	add("turn", reBackTurn, n)
 	if !reBackNow.MatchString(n) {
-		add("level", reBackLevel, n)
+		add("level", reBackLevel, reBackCeiling.ReplaceAllString(n, ""))
 	}
+	add("ceiling", reBackCeiling, n) // below it, the pilot chooses the altitude
 	add("pressure", reBackPress, n)
 	add("frequency", reBackFreq, n)
 	add("channel", reBackChannel, n)
@@ -225,15 +232,21 @@ func (e *Engine) fixing(p *model.Pilot) bool {
 
 // newSubject: a request, a question or an emergency, not a readback.
 func (e *Engine) newSubject(p *model.Pilot, q *nlu.Parsed) bool {
-	return p.Last == "" || e.asks(p, q) || e.Truly(p, q) ||
-		oneOf(q.Intent, "negative", "sayagain", "mayday", "pan", "minfuel", "unable", "goaround", "cancel", "abortapp", "radiocheck", "standby", "codeq", "freqq", "transq", "altq", "fault", "souls")
+	return p.Last == "" || e.asks(p, q) || e.Truly(p, q) || reUnable.MatchString(q.Norm) ||
+		oneOf(q.Intent, "negative", "sayagain", "mayday", "pan", "minfuel", "unable", "goaround", "cancel", "abortapp", "radiocheck", "standby", "codeq", "freqq", "transq", "altq", "fault", "souls",
+			"emdescent", "deviate", "clearedq", "hung", "bird", "divert")
 }
+
+var reUnable = phrase.RegexpMust(`\bunable\b`) // "unable, maintaining 4000 feet" is heard as an altitude
 
 // givesBack tells whether the pilot has said the values that were corrected. They are right, since
 // none is wrong.
 func (e *Engine) givesBack(p *model.Pilot, norm string) bool {
 	said := e.backValues(p, p.Wrong.Told, norm)
 	n := " " + plainest(norm) + " "
+	if norm == "" { // a letter alone, "Alpha", is not kept in the message understood
+		n = strings.ReplaceAll(nlu.PlainText(p.Said), nlu.PlainText(p.Callsign), "")
+	}
 	for _, x := range toldItems(p.Wrong.Say) {
 		if x.kind != "turn" && len(said[x.kind]) == 0 && !slices.ContainsFunc(strings.Fields(n), func(w string) bool { return plainNumber(w) == x.value }) {
 			return false
