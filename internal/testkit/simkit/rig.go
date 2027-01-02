@@ -22,6 +22,8 @@ type Rig struct {
 	Now  time.Time
 	Out  []string
 	Last string
+
+	late int // steps since the phase no longer fits the aircraft
 }
 
 func NewRig(t *testing.T, place string) *Rig {
@@ -48,7 +50,34 @@ func (r *Rig) Step() {
 	if r.Now.UnixMilli()%1000 == 0 {
 		r.E.Tick()
 	}
+	r.phase()
 }
+
+// phase checks, on every simulated flight, that the phase follows the aircraft: thirty seconds after it
+// took off or stopped, ATC no longer takes it for what it was (docs/adr/0011).
+func (r *Rig) phase() {
+	o, p := r.E.Tr.Own, r.E.Pilots["own"]
+	if o == nil || p == nil || r.T == nil { // without a test: random messages, which make no sense
+		return
+	}
+	wrong := false
+	switch p.Phase {
+	case model.PhStart, model.PhTaxi, model.PhHold, model.PhLineup:
+		wrong = !o.Ground
+	case model.PhDep, model.PhInbound, model.PhPattern:
+		wrong = o.Ground && o.GS < 30
+	case model.PhNew, model.PhTakeoff, model.PhCleared, model.PhRollout, model.PhLeft, model.PhEnroute:
+	default:
+		r.T.Fatalf("unknown phase %q", p.Phase)
+	}
+	if r.late++; !wrong {
+		r.late = 0
+	}
+	if r.late == 120 {
+		r.T.Errorf("the phase is still %q, on the ground: %v, %.0f kt", p.Phase, o.Ground, o.GS)
+	}
+}
+
 func (r *Rig) Run(sec float64) {
 	for i := 0; i < int(sec*4); i++ {
 		r.Step()
