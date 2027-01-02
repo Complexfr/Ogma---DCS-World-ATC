@@ -17,31 +17,31 @@ import (
 // ties.
 
 type Parsed struct {
-	Local    string // named local departure or return
-	LocalRec bool
+	Local     string // named local departure or return
+	LocalRec  bool
 	LocalSaid string // words that name it
-	Repaired string // phrase re-read by sound, otherwise empty
-	Intent   string
-	Score    float64
-	Alt      string // second most likely intent
-	AltScore float64
-	Runway   string // last runway mentioned
-	Kind     string // "tg", "low", "stop" or ""
-	Circuits bool
-	Dist     float64 // miles, 0 if absent
-	Dir      string
-	Point    string        // key of the reporting point mentioned
-	Station  *geo.Airfield // airfield called at the start of the message
-	Request  bool
-	Pan      bool   // the message is also a pan pan
-	Svc      string // position called: ground, tower or approach
-	Callsign string // callsign used, among the accepted ones
-	Norm     string
-	Learned  bool // understood thanks to a learned phrase
-	Guess    bool // question asked because of the phase, not the words
-	Aided    bool // only a plain yes of the pilot carries it out: proposed by a language model, or learned from one answer only
-	Plain    bool // nothing is left to confirm: the pilot has said yes, or the words do not matter
-	Asked    int  // number of the message of ATC that asks to confirm it
+	Repaired  string // phrase re-read by sound, otherwise empty
+	Intent    string
+	Score     float64
+	Alt       string // second most likely intent
+	AltScore  float64
+	Runway    string // last runway mentioned
+	Kind      string // "tg", "low", "stop" or ""
+	Circuits  bool
+	Dist      float64 // miles, 0 if absent
+	Dir       string
+	Point     string        // key of the reporting point mentioned
+	Station   *geo.Airfield // airfield called at the start of the message
+	Request   bool
+	Pan       bool   // the message is also a pan pan
+	Svc       string // position called: ground, tower or approach
+	Callsign  string // callsign used, among the accepted ones
+	Norm      string
+	Learned   bool // understood thanks to a learned phrase
+	Guess     bool // question asked because of the phase, not the words
+	Aided     bool // only a plain yes of the pilot carries it out: proposed by a language model, or learned from one answer only
+	Plain     bool // nothing is left to confirm: the pilot has said yes, or the words do not matter
+	Asked     int  // number of the message of ATC that asks to confirm it
 }
 
 // Parse understands a phrase; if the text alone is not enough, it is re-read by

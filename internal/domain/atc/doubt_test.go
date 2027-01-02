@@ -31,8 +31,12 @@ type doubting struct {
 func newDoubting(ground bool) *doubting {
 	d := &doubting{now: time.Now(), taught: map[string]int{}}
 	d.Engine = Open(geo.Batumi, desk.Ports{
-		Now:   func() time.Time { return d.now },
-		Out:   func(p *model.Pilot, s string) { d.said = append(d.said, s); p.Airing(p.Msgs, d.now); p.Aired(p.Msgs, d.now) },
+		Now: func() time.Time { return d.now },
+		Out: func(p *model.Pilot, s string) {
+			d.said = append(d.said, s)
+			p.Airing(p.Msgs, d.now)
+			p.Aired(p.Msgs, d.now)
+		},
 		Doubt: func(x desk.Doubt) bool { d.doubts = append(d.doubts, x); return true },
 		Teach: func(_ *model.Pilot, _, norm, in string, w int) { d.taught[in] += w },
 	})

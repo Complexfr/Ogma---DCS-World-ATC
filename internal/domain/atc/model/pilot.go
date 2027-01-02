@@ -57,9 +57,9 @@ type Pilot struct {
 	LastKind  string
 	LastRwy   string
 	LastAt    time.Time
-	Msgs      int // messages said to the pilot: tells whether one being spoken is still the last
+	Msgs      int   // messages said to the pilot: tells whether one being spoken is still the last
 	Airs      []Air // last of them that were heard, the newest last
-	Replied   bool // the pilot has spoken since the last message
+	Replied   bool  // the pilot has spoken since the last message
 	LastBy    Sender
 	Misses    int
 	TalkAt    time.Time // last message from the pilot

@@ -45,7 +45,7 @@ type Engine struct {
 	banks       []bankAt
 	lastAt      time.Time
 	Agreed      *Agreed
-	Gear        float64           // gear: 0 up, 1 down
+	Gear        float64 // gear: 0 up, 1 down
 	GearAt      time.Time
 	GearSeen    bool
 }
