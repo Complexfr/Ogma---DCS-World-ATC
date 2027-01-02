@@ -111,6 +111,17 @@ func (a *Updates) Upgrade() error {
 }
 
 // OnlineView describes the update for the window (lock held).
-func (a *Updates) OnlineView() map[string]any {
-	return map[string]any{"on": online.UpdateRepo != "", "version": online.Version, "new": a.Online, "looked": a.looked, "part": a.upPart, "err": a.UpErr, "link": online.DirectLink()}
+// OnlineInfo is what the window shows of the updates.
+type OnlineInfo struct {
+	On      bool            `json:"on"`
+	Version string          `json:"version"`
+	New     *online.Release `json:"new"`
+	Looked  bool            `json:"looked"`
+	Part    float64         `json:"part"`
+	Err     string          `json:"err"`
+	Link    string          `json:"link"`
+}
+
+func (a *Updates) OnlineView() OnlineInfo {
+	return OnlineInfo{online.UpdateRepo != "", online.Version, a.Online, a.looked, a.upPart, a.UpErr, online.DirectLink()}
 }

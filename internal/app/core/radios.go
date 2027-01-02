@@ -10,6 +10,7 @@ import (
 	"ogma/internal/adapter/srs"
 	"ogma/internal/config"
 	"ogma/internal/domain/aircraft"
+	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/station"
@@ -140,8 +141,43 @@ func (a *Radios) heardOn(mhz float64) (who string, rx bool) {
 	return strings.Join(l, ", "), rx
 }
 
+// RadioInfo is what the window shows of the radios.
+type RadioInfo struct {
+	TX        int            `json:"tx"`
+	PlaneName string         `json:"planeName"`
+	Src       string         `json:"src"`
+	Why       string         `json:"why"`
+	Age       float64        `json:"age"`
+	Link      int            `json:"link"`
+	Raw       []string       `json:"raw"`
+	On        bool           `json:"on"`
+	Cockpit   bool           `json:"cockpit"`
+	Tuned     string         `json:"tuned"`
+	HeardBy   []string       `json:"heardBy"`
+	Note      string         `json:"note"`
+	Player    string         `json:"player"`
+	Plane     string         `json:"plane"`
+	Radios    []RadioSet     `json:"radios"`
+	Presets   []desk.Channel `json:"presets"`
+	PresetSrc string         `json:"presetSrc"`
+	SRS       bool           `json:"srs"`
+	Profile   string         `json:"profile"`
+	Keys      []string       `json:"keys"`
+}
+
+// RadioSet is one radio of the cockpit.
+type RadioSet struct {
+	Name  string `json:"name"`
+	Freq  string `json:"freq"`
+	Heard string `json:"heard"` // station listening
+	Key   string `json:"key"`
+	Dev   int    `json:"dev"`
+	Rx    bool   `json:"rx"`
+	State string `json:"state"`
+}
+
 // RadioView describes what your radio hears and transmits, for the interface.
-func (a *Radios) RadioView() map[string]any {
+func (a *Radios) RadioView() RadioInfo {
 	tuned, on := a.Tuned()
 	svcs := []string{}
 	if on {
@@ -157,19 +193,10 @@ func (a *Radios) RadioView() map[string]any {
 	if n := a.Own().Names; len(n) > 1 {
 		name = n[1]
 	}
-	type rv struct {
-		Name  string `json:"name"`
-		Freq  string `json:"freq"`
-		Heard string `json:"heard"` // station listening
-		Key   string `json:"key"`
-		Dev   int    `json:"dev"`
-		Rx    bool   `json:"rx"`
-		State string `json:"state"`
-	}
-	list, srs := []rv{}, a.SrsProfile()
+	list, srs := []RadioSet{}, a.SrsProfile()
 	if a.Cockpit() {
 		for i, r := range a.Sets {
-			v := rv{Name: r.Name, Freq: fmt.Sprintf("%.3f", r.MHz), Key: srs.KeyFor(i + 1), Dev: r.Dev, State: "allumée"}
+			v := RadioSet{Name: r.Name, Freq: fmt.Sprintf("%.3f", r.MHz), Key: srs.KeyFor(i + 1), Dev: r.Dev, State: "allumée"}
 			switch {
 			case r.None:
 				v.Freq, v.State = "hors ATC", "non lue"
@@ -207,7 +234,8 @@ func (a *Radios) RadioView() map[string]any {
 			}
 		}
 	}
-	return map[string]any{"tx": a.TxRadio, "planeName": aircraft.Of(plane).Name, "src": src, "why": why, "age": age, "link": a.LinkV, "raw": raw, "on": on, "cockpit": a.Cockpit(), "tuned": station.Mhz(tuned), "heardBy": svcs, "note": note, "player": name, "plane": plane, "radios": list, "presets": a.E.ChannelList(), "presetSrc": a.Presets.Src, "srs": len(a.srs) > 0, "profile": prof, "keys": keys}
+	return RadioInfo{TX: a.TxRadio, PlaneName: aircraft.Of(plane).Name, Src: src, Why: why, Age: age, Link: a.LinkV, Raw: raw, On: on, Cockpit: a.Cockpit(), Tuned: station.Mhz(tuned), HeardBy: svcs,
+		Note: note, Player: name, Plane: plane, Radios: list, Presets: a.E.ChannelList(), PresetSrc: a.Presets.Src, SRS: len(a.srs) > 0, Profile: prof, Keys: keys}
 }
 
 // RadioState tells where the radios come from, or why they are missing (lock held).

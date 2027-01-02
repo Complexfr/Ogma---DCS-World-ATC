@@ -142,8 +142,8 @@ func TestControlFields(t *testing.T) {
 		for _, s := range radio.HeldSvcs {
 			a.Control.ControlCmd(`{"do":"hold","svc":"` + s + `","on":true}`)
 		}
-		if v := a.Control.ControlView(""); len(v["positions"].([]map[string]any)) < 3 {
-			t.Errorf("%s : %v", f.Map, v["positions"])
+		if v := a.Control.ControlView(""); len(v.Positions) < 3 {
+			t.Errorf("%s : %v", f.Map, v.Positions)
 		}
 	}
 }

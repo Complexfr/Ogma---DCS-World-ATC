@@ -205,19 +205,40 @@ func (s *Shared) IaSeat(x *Seat, e *atc.Engine) {
 	}
 }
 
+// SharedInfo is Shared mode in the window.
+type SharedInfo struct {
+	OK      bool                  `json:"ok"`
+	Err     string                `json:"err"`
+	Players []PlayerInfo          `json:"players"`
+	Slots   []flightdata.SlotView `json:"slots"`
+	Link    LinkInfo              `json:"link"`
+	Group   bool                  `json:"group"`
+	At      *string               `json:"at,omitempty"`    // SRS server, not for a group that has its own
+	Other   string                `json:"other,omitempty"` // server of DCS, if it is not this one
+}
+
+// SharedState is Shared mode once connected, or what it waits for: a code of the group, or SRS.
+type SharedState struct {
+	*SharedInfo
+	Code bool `json:"code,omitempty"`
+	Wait bool `json:"wait,omitempty"`
+}
+
+// PlayerInfo is a player on the radio.
+type PlayerInfo struct {
+	Name string `json:"name"`
+	On   string `json:"on"`             // stations listening to their radios
+	Seen bool   `json:"seen"`           // aircraft found in DCS
+	Hot  bool   `json:"hot"`            // in contact
+	With string `json:"with,omitempty"` // same aircraft as
+}
+
 // View describes Shared mode for the window (lock held).
-func (s *Shared) View() map[string]any {
+func (s *Shared) View() *SharedInfo {
 	ok, err := s.Net.State()
-	type pl struct {
-		Name string `json:"name"`
-		On   string `json:"on"`             // stations listening to their radios
-		Seen bool   `json:"seen"`           // aircraft found in DCS
-		Hot  bool   `json:"hot"`            // in contact
-		With string `json:"with,omitempty"` // same aircraft as
-	}
-	l := []pl{}
+	l := []PlayerInfo{}
 	for _, p := range s.Peers() {
-		v := pl{Name: p.Name}
+		v := PlayerInfo{Name: p.Name}
 		var st []string
 		e := s.A.E
 		x := s.Seats[s.Key(p)]
@@ -246,7 +267,7 @@ func (s *Shared) View() map[string]any {
 		v.On = strings.Join(st, ", ")
 		l = append(l, v)
 	}
-	return map[string]any{"ok": ok, "err": err, "players": l, "slots": s.slots(), "link": s.LinkView(), "group": s.Grp != nil}
+	return &SharedInfo{OK: ok, Err: err, Players: l, Slots: s.slots(), Link: s.LinkView(), Group: s.Grp != nil}
 }
 
 // slots lists the slots of all players (lock held).

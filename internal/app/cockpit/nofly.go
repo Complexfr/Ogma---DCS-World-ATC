@@ -126,8 +126,26 @@ func (a *Areas) AreaText() string {
 	return strings.Join(l, ", ")
 }
 
-func (a *Areas) ZoneView() []map[string]any {
-	l := []map[string]any{}
+// Shape is a zone on the map, in NM from the airfield.
+type Shape struct {
+	Name  string       `json:"name"`
+	X     float64      `json:"x"`
+	Y     float64      `json:"y"`
+	R     float64      `json:"r"`
+	Top   int          `json:"top"`
+	Range bool         `json:"range"`
+	Pts   [][2]float64 `json:"pts"`
+	*Drawn
+}
+
+// Drawn is what only a zone of the player has.
+type Drawn struct {
+	Floor int    `json:"floor"`
+	Kind  string `json:"kind"`
+}
+
+func (a *Areas) ZoneView() []Shape {
+	l := []Shape{}
 	for _, z := range a.E.Zones.NoFly {
 		if z.Map != a.E.F.Map {
 			continue
@@ -138,7 +156,7 @@ func (a *Areas) ZoneView() []map[string]any {
 			v := a.E.F.Local(q[0], q[1])
 			pts = append(pts, [2]float64{math.Round(v.X/geo.Nm*1000) / 1000, math.Round(v.Y/geo.Nm*1000) / 1000})
 		}
-		l = append(l, map[string]any{"name": z.Name, "x": p.X / geo.Nm, "y": p.Y / geo.Nm, "r": z.Radius, "top": z.Top, "range": z.Range, "pts": pts})
+		l = append(l, Shape{Name: z.Name, X: p.X / geo.Nm, Y: p.Y / geo.Nm, R: z.Radius, Top: z.Top, Range: z.Range, Pts: pts})
 	}
 	for _, s := range geo.Sectors() {
 		if s.Map == a.E.F.Map {
@@ -149,7 +167,7 @@ func (a *Areas) ZoneView() []map[string]any {
 }
 
 // sectorView describes a zone drawn by the player, like those of the mission.
-func (a *Areas) sectorView(s *geo.Sector) map[string]any {
+func (a *Areas) sectorView(s *geo.Sector) Shape {
 	at := func(lat, lon float64) [2]float64 {
 		v := a.E.F.Local(lat, lon)
 		return [2]float64{math.Round(v.X/geo.Nm*1000) / 1000, math.Round(v.Y/geo.Nm*1000) / 1000}
@@ -165,5 +183,5 @@ func (a *Areas) sectorView(s *geo.Sector) map[string]any {
 	if s.Zone != nil {
 		name = s.Zone.Station(s.Kind)
 	}
-	return map[string]any{"name": name, "x": c[0], "y": c[1], "r": s.Reach() / geo.Nm, "floor": s.Floor, "top": s.Ceiling, "range": false, "kind": s.Kind, "pts": pts}
+	return Shape{Name: name, X: c[0], Y: c[1], R: s.Reach() / geo.Nm, Top: s.Ceiling, Pts: pts, Drawn: &Drawn{s.Floor, s.Kind}}
 }

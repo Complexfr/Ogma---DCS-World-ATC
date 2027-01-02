@@ -342,7 +342,7 @@ func (a *Voices) Voices(download bool) {
 		p = p.Current(k)
 		set("téléchargement")
 		err := p.Fetch(a.Dir, func(n int64, step string) {
-			a.Under(func() { a.Dl = map[string]any{"done": base + n, "total": total, "step": step} })
+			a.Under(func() { a.Dl = &core.Download{Done: base + n, Total: total, Step: step} })
 		})
 		if err == voice.ErrReplaced && k == "precis" {
 			log.Print("models: \"Accurate\" replaced online, switching to \"Light\"")

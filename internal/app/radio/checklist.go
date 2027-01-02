@@ -220,7 +220,26 @@ func (a *Crew) CheckCmd(id string) {
 	}
 }
 
-func (a *Crew) CheckView() map[string]any {
+// CheckInfo is what the pages show of the checklists.
+type CheckInfo struct {
+	Lists []CheckName `json:"lists"`
+	Run   *CheckRun   `json:"run,omitempty"`
+}
+
+// CheckName is a checklist that can be read.
+type CheckName struct {
+	ID    string `json:"id"`
+	Title string `json:"title"`
+}
+
+// CheckRun is the one being read, and the item it is at.
+type CheckRun struct {
+	Title string   `json:"title"`
+	At    int      `json:"at"`
+	Items []string `json:"items"`
+}
+
+func (a *Crew) CheckView() CheckInfo {
 	fr := a.FrenchOn()
 	name := func(l checkList) string {
 		if fr {
@@ -228,21 +247,17 @@ func (a *Crew) CheckView() map[string]any {
 		}
 		return l.En
 	}
-	type item struct {
-		ID    string `json:"id"`
-		Title string `json:"title"`
-	}
-	l := []item{}
+	l := []CheckName{}
 	for _, x := range a.checks() {
-		l = append(l, item{x.ID, name(x)})
+		l = append(l, CheckName{x.ID, name(x)})
 	}
-	out := map[string]any{"lists": l}
+	out := CheckInfo{Lists: l}
 	if r := a.Duty.run; r != nil {
 		s := []string{}
 		for _, i := range r.l.Items {
 			s = append(s, strings.TrimSuffix(checkLine(i, fr), "."))
 		}
-		out["run"] = map[string]any{"title": name(r.l), "at": r.at, "items": s}
+		out.Run = &CheckRun{name(r.l), r.at, s}
 	}
 	return out
 }

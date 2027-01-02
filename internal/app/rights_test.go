@@ -7,13 +7,14 @@ import (
 	"time"
 
 	"ogma/internal/adapter/dcs"
+	"ogma/internal/app/cockpit"
 )
 
 func TestRights(t *testing.T) {
 	a := newApp(t.TempDir())
 	a.Cfg.Source, a.DcsLive, a.OwnDenied = "dcs", true, true
 	yes, no := true, false
-	see := func(at time.Time) map[string]any { _, v := a.Rights.Sight(at); return v }
+	see := func(at time.Time) *cockpit.RightsInfo { _, v := a.Rights.Sight(at); return v }
 	now := time.Now()
 	if see(now) != nil {
 		t.Error("indicator without data")
@@ -42,7 +43,7 @@ func TestRights(t *testing.T) {
 			if v != nil {
 				t.Error("indicator in single player:", v)
 			}
-		} else if v == nil || v["who"] != c.who || !strings.Contains(v["note"].(string), c.note) || v["own"] != *c.own || v["obj"] != *c.obj {
+		} else if v == nil || v.Who != c.who || !strings.Contains(v.Note, c.note) || v.Own != *c.own || v.Obj != *c.obj {
 			t.Error(v, c.who, c.note)
 		}
 		if _, s, _ := a.Rights.DcsState(); !strings.Contains(s, c.state) {
@@ -90,8 +91,8 @@ func TestSight(t *testing.T) {
 	check("friends", "L'ATC ne voit que toi et tes amis", "entre vous : Viper, Tom.")
 	group = false
 	check("friends", "L'ATC ne voit que toi et les joueurs reliés", "Viper")
-	if _, v := a.Rights.Sight(time.Now()); v["pals"] != "Joueurs reliés" {
-		t.Errorf("the box names %v", v["pals"])
+	if _, v := a.Rights.Sight(time.Now()); v.Pals != "Joueurs reliés" {
+		t.Errorf("the box names %v", v.Pals)
 	}
 	set(&no, &yes)
 	check("others", "L'ATC voit les autres avions, mais pas toi", "")

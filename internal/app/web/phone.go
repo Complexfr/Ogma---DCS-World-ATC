@@ -24,8 +24,8 @@ type Phone struct {
 	*core.Base
 	Control *radio.Control
 
-	Obey     func(b []byte) error           // runs a command of the window
-	Describe func(since int) map[string]any // the state shown in the window
+	Obey     func(b []byte) error  // runs a command of the window
+	Describe func(since int) Shown // what the window shows too
 	Server   phoneServer
 }
 
@@ -136,7 +136,7 @@ func (a *Phone) phoneGet(w http.ResponseWriter, r *http.Request, path string) {
 		n := 0
 		fmt.Sscan(r.URL.Query().Get("since"), &n)
 		h.Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(a.phoneState(n))
+		json.NewEncoder(w).Encode(a.Describe(n))
 	default:
 		http.NotFound(w, r)
 	}
@@ -156,16 +156,6 @@ func (a *Phone) phoneCmd(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(204)
-}
-
-// phoneState keeps only the part of the state the page shows.
-func (a *Phone) phoneState(since int) map[string]any {
-	s := a.Describe(since)
-	out := map[string]any{}
-	for _, k := range []string{"log", "last", "traffic", "ships", "own", "dcs", "dcsColor", "hint", "zones", "path", "arr", "dep", "wind", "qnh", "wx", "field", "check"} {
-		out[k] = s[k]
-	}
-	return out
 }
 
 // lanIP returns this PC's address on the home network.
@@ -194,15 +184,27 @@ func (a *Phone) PhoneURL() string {
 	return fmt.Sprintf("http://%s:%d/%s/", ip, config.Ports.Phone, a.Server.key)
 }
 
-func (a *Phone) PhoneView() map[string]any {
+// PhoneInfo tells the window whether the page of the phone is served.
+type PhoneInfo struct {
+	On bool `json:"on"`
+	*PhoneLink
+}
+
+// PhoneLink is its address, or why there is none.
+type PhoneLink struct {
+	URL string `json:"url"`
+	Err string `json:"err"`
+}
+
+func (a *Phone) PhoneView() PhoneInfo {
 	if !a.Cfg.Phone {
-		return map[string]any{"on": false}
+		return PhoneInfo{}
 	}
 	u, e := a.PhoneURL(), a.Server.err
 	if u == "" && e == "" {
 		e = "ce PC n'a pas d'adresse sur un réseau local"
 	}
-	return map[string]any{"on": true, "url": u, "err": e}
+	return PhoneInfo{true, &PhoneLink{u, e}}
 }
 
 func QrPNG(s string) []byte {

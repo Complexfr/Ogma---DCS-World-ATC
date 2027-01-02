@@ -110,7 +110,7 @@ func TestGroup(t *testing.T) {
 	}
 	t.Log(boss.Sharing.Sh.LinkView(), boss.Sharing.Sh.View())
 	boss.Mu.Unlock()
-	if l[3].Mu.Lock(); !l[3].Sharing.Sh.Active() || len(l[3].E.Tr.Others) != 0 || !strings.Contains(l[3].Sharing.Sh.LinkView()["text"].(string), "même code") {
+	if l[3].Mu.Lock(); !l[3].Sharing.Sh.Active() || len(l[3].E.Tr.Others) != 0 || !strings.Contains(l[3].Sharing.Sh.LinkView().Text, "même code") {
 		t.Error("groups mixed up:", l[3].Sharing.Sh.LinkView())
 	}
 	l[3].Mu.Unlock()

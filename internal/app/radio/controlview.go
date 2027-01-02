@@ -40,15 +40,66 @@ type stripBoard struct {
 	flying map[*model.Filed]bool // flight plans on a strip
 }
 
+// controlInfo is the controller screen.
+type controlInfo struct {
+	Tab       string         `json:"tab"`
+	Positions []position     `json:"positions"`
+	Strips    []strip        `json:"strips"`
+	Asks      []askInfo      `json:"asks"`
+	Plans     []planLine     `json:"plans"`
+	Traffic   []core.Point   `json:"traffic"`
+	Log       []core.Entry   `json:"log"`
+	Orders    []orderInfo    `json:"orders"`
+	Delay     int            `json:"delay"`
+	Mode      string         `json:"mode"`
+	Link      string         `json:"link"`
+	Standby   bool           `json:"standby"`
+	Arr       string         `json:"arr"`
+	Dep       string         `json:"dep"`
+	Wind      string         `json:"wind"`
+	QNH       string         `json:"qnh"`
+	Field     core.FieldInfo `json:"field"`
+	Voice     bool           `json:"voice"`
+}
+
+// position is a position that a person may hold.
+type position struct {
+	Svc  string `json:"svc"`
+	Name string `json:"name"`
+	Freq string `json:"freq"`
+	Held bool   `json:"held"`
+}
+
+// askInfo is what Ogma suggests to say.
+type askInfo struct {
+	ID   int    `json:"id"`
+	Key  string `json:"key"`
+	Call string `json:"call"`
+	Svc  string `json:"svc"`
+	At   string `json:"at"`
+	Text string `json:"text"`
+	Age  int    `json:"age"` // seconds
+}
+
+type orderInfo struct {
+	Key  string `json:"key"`
+	Name string `json:"name"`
+}
+
+type planLine struct {
+	Call string `json:"call"`
+	Line string `json:"line"`
+}
+
 // ControlView is the state of the controller screen; tab is the address for a phone.
-func (a *Control) ControlView(tab string) map[string]any {
+func (a *Control) ControlView(tab string) controlInfo {
 	a.Mu.Lock()
 	defer a.Mu.Unlock()
 	now := time.Now()
 	b := a.strips()
-	asks := []map[string]any{}
+	asks := []askInfo{}
 	for _, k := range a.Desk.Asks {
-		asks = append(asks, map[string]any{"id": k.Id, "key": k.Key, "call": k.p.Callsign, "svc": k.Svc, "at": k.e.Station(k.p, k.Svc), "text": k.Text, "age": int(now.Sub(k.at).Seconds())})
+		asks = append(asks, askInfo{k.Id, k.Key, k.p.Callsign, k.Svc, k.e.Station(k.p, k.Svc), k.Text, int(now.Sub(k.at).Seconds())})
 	}
 	pos := a.positions()
 	tr := []core.Point{}
@@ -58,25 +109,22 @@ func (a *Control) ControlView(tab string) map[string]any {
 		}
 	}
 	l := a.radioLog()
-	os := []map[string]string{}
+	os := []orderInfo{}
 	for _, o := range Orders {
-		os = append(os, map[string]string{"key": o.Key, "name": o.name})
+		os = append(os, orderInfo{o.Key, o.name})
 	}
 	plans := a.waitingPlans(b.flying)
 	mode := "solo"
 	link := ""
 	if a.Sharing.Sh != nil {
-		mode = "partage"
-		if v, ok := a.Sharing.Sh.LinkView()["text"].(string); ok {
-			link = v
-		}
+		mode, link = "partage", a.Sharing.Sh.LinkView().Text
 	}
 	if tab != "" {
 		tab += "controle"
 	}
 	arr, dep := a.E.Runways()
-	return map[string]any{"tab": tab, "positions": pos, "strips": b.list, "asks": asks, "plans": plans, "traffic": tr, "log": l, "orders": os, "delay": a.Desk.delay, "mode": mode, "link": link, "standby": a.Standby(),
-		"arr": arr, "dep": dep, "wind": model.Trim(a.E.WindText()), "qnh": model.Trim(a.E.QnhText()), "field": core.FieldView(a.E, a.E.F, a.Own()), "voice": a.Syn != nil}
+	return controlInfo{Tab: tab, Positions: pos, Strips: b.list, Asks: asks, Plans: plans, Traffic: tr, Log: l, Orders: os, Delay: a.Desk.delay, Mode: mode, Link: link, Standby: a.Standby(),
+		Arr: arr, Dep: dep, Wind: model.Trim(a.E.WindText()), QNH: model.Trim(a.E.QnhText()), Field: core.FieldView(a.E, a.E.F, a.Own()), Voice: a.Syn != nil}
 }
 
 // strips lists the aircraft in contact, the last to speak first (lock held).
@@ -132,14 +180,14 @@ func (a *Control) addStrip(b *stripBoard, key, name string, e *atc.Engine) {
 }
 
 // positions lists the positions a person may hold (lock held).
-func (a *Control) positions() []map[string]any {
-	pos := []map[string]any{}
+func (a *Control) positions() []position {
+	pos := []position{}
 	for _, svc := range HeldSvcs {
 		q := &model.Pilot{Svc: svc, Rule: a.Own().Rule}
 		if len(a.E.SvcFreqs(q)) == 0 {
 			continue // no en-route control on the historical maps
 		}
-		pos = append(pos, map[string]any{"svc": svc, "name": a.E.Station(q, svc), "freq": desk.SvcFreq(a.E.State, q), "held": a.E.IsHeld(svc)})
+		pos = append(pos, position{svc, a.E.Station(q, svc), desk.SvcFreq(a.E.State, q), a.E.IsHeld(svc)})
 	}
 	return pos
 }
@@ -156,11 +204,11 @@ func (a *Control) radioLog() []core.Entry {
 }
 
 // waitingPlans lists the flight plans of this map that no aircraft on a strip flies (lock held).
-func (a *Control) waitingPlans(flying map[*model.Filed]bool) []map[string]string {
-	plans := []map[string]string{}
+func (a *Control) waitingPlans(flying map[*model.Filed]bool) []planLine {
+	plans := []planLine{}
 	for _, f := range append([]*model.Filed{a.Plans.Book.Mine}, a.Plans.Book.Got...) {
 		if f != nil && !flying[f] && f.Closed == "" && f.Plan.Map == a.E.F.Map {
-			plans = append(plans, map[string]string{"call": f.Plan.Call, "line": f.Plan.Line()})
+			plans = append(plans, planLine{f.Plan.Call, f.Plan.Line()})
 		}
 	}
 	return plans

@@ -138,7 +138,9 @@ func wire(s *core.State) *App {
 func emptyApp() *App {
 	a := wire(&core.State{})
 	a.Friends, a.Rights.Located = a.Sharing.Linked, a.Sharing.Located
-	a.Mode, a.Reapply, a.Phone.Obey, a.Phone.Describe = a.Sharing.Sharing, a.Settings.Apply, a.command, a.state
+	a.Mode, a.Reapply, a.Phone.Obey, a.Phone.Describe = a.Sharing.Sharing, a.Settings.Apply, a.command, func(since int) web.Shown {
+		return core.Locked(a.State, func() web.Shown { return a.shown(since) })
+	}
 	a.Sharing.Above = struct {
 		*radio.Control
 		*radio.Radio
