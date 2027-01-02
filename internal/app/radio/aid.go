@@ -30,10 +30,17 @@ type Aid struct {
 	Make     func(c core.Config, key string) (core.Interpreter, error) // connects the model of the settings
 
 	model core.Interpreter // nil if the option is off, or not ready
-	why   string           // why it is not ready, see aidWords
+	with  aidWith
+	why   string // why it is not ready, see aidWords
 	key   aidKey
 	asked []time.Time // questions of the last hour
 	told  map[string]time.Time
+}
+
+// aidWith is what the model was connected with.
+type aidWith struct {
+	on                    bool
+	via, name, url, given string
 }
 
 // aidKey is the key of a service. It is only ever sent to that one.
@@ -98,10 +105,11 @@ func (a *Aid) Connect() {
 	}
 	c.AidModel, c.AidURL = strings.TrimSpace(c.AidModel), strings.TrimSpace(c.AidURL)
 	a.model, a.why, a.told = nil, "", nil
+	a.with = aidWith{c.Aid, c.AidVia, c.AidModel, c.AidURL, a.keyFor(a.origin())}
 	if !c.Aid {
 		return
 	}
-	m, err := a.Make(*c, a.keyFor(a.origin()))
+	m, err := a.Make(*c, a.with.given)
 	if err != nil {
 		a.why = llm.WhyOf(err)
 		return
@@ -118,12 +126,16 @@ func (a *Aid) origin() string {
 	return llm.AnthropicURL
 }
 
-// keyFor gives the key of a service: a key entered for another one stays here.
+// keyFor gives the key of a service: a key entered for another one stays here. The one of the variable is
+// for Anthropic only: nothing says which other service it would belong to.
 func (a *Aid) keyFor(origin string) string {
 	if origin != "" && a.key.Origin == origin {
 		return a.key.Key
 	}
-	return os.Getenv(aidEnv)
+	if origin == llm.AnthropicURL {
+		return os.Getenv(aidEnv)
+	}
+	return ""
 }
 
 // SetKey keeps the key of the service of the settings, or forgets it if it is empty (lock held).
@@ -146,6 +158,9 @@ func (a *Aid) SetKey(key string) error {
 	if err == nil {
 		err = store.ReplaceFile(store.DataPath(a.Dir, aidFile), b)
 	}
+	if err != nil && k.Origin != llm.AnthropicURL {
+		return errors.New("la clé n'a pas pu être gardée")
+	}
 	if err != nil {
 		return fmt.Errorf("la clé n'a pas pu être gardée : donne-la par la variable %s", aidEnv)
 	}
@@ -154,8 +169,8 @@ func (a *Aid) SetKey(key string) error {
 	return nil
 }
 
-// Secret is the key in use: what leaves this PC is searched for it (lock held).
-func (a *Aid) Secret() string { return a.key.Key }
+// Secrets are the keys known, used or not: what leaves this PC is searched for them (lock held).
+func (a *Aid) Secrets() []string { return []string{a.key.Key, os.Getenv(aidEnv)} }
 
 // AidView is what the window shows of the option. The key itself is never in it.
 type AidView struct {
@@ -187,7 +202,7 @@ func (a *Aid) Ask(d desk.Doubt) bool {
 	if len(a.asked) >= config.Aid.PerHour {
 		return false
 	}
-	w := wonder{d: d, e: a.E, epoch: a.Epoch, press: a.Last.Press, at: now}
+	w := wonder{d: d, e: a.E, epoch: a.Epoch, press: a.Last.Press, at: now, said: a.Recorder.Said, with: a.with}
 	m, q := a.model, AidQuestion(d)
 	ok := a.Life.Go(func() {
 		ctx, stop := context.WithTimeout(a.Life.Context(), config.Aid.Wait)
@@ -208,6 +223,8 @@ type wonder struct {
 	epoch int
 	press time.Time
 	at    time.Time
+	said  int // number of the message in the recording
+	with  aidWith
 }
 
 // AidQuestion is all that leaves this PC. tools/doubt measures the models with it.
@@ -226,6 +243,9 @@ func (a *Aid) answered(w wonder, in string, err error) {
 	}
 	took := time.Since(w.at).Milliseconds()
 	switch {
+	case w.with != a.with: // turned off meanwhile, or changed for another one: ATC asks by itself
+		log.Print("aid: the settings have changed, the answer does not count")
+		in = ""
 	case err != nil:
 		log.Printf("aid: no answer, %s, %d ms", llm.WhyOf(err), took)
 		a.complain(llm.WhyOf(err))
@@ -236,7 +256,7 @@ func (a *Aid) answered(w wonder, in string, err error) {
 	}
 	p := w.d.P
 	still := a.E == w.e && a.Epoch == w.epoch && a.Last.Press.Equal(w.press) && !a.Talking && !a.Standby() && !a.E.IsHeld(pilotSvc(p)) && a.Reaches(p)
-	a.Recorder.RecAid(in, still)
+	a.Recorder.RecAid(w.said, in, still)
 	if !still || !a.E.Settle(w.d, in) {
 		log.Print("aid: dropped, the pilot has moved on")
 	}

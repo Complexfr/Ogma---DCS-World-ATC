@@ -88,6 +88,7 @@ type Net struct {
 	Clients map[string]*Peer
 	seen    map[string]time.Time
 	rx      map[string]*rxTalk
+	past    map[string][]Spoken // the last messages of each player that are over
 	err     string
 	Stop    chan struct{}
 	onMsg   func(Talk)
@@ -112,7 +113,7 @@ func withPort(addr string) string {
 
 func NewNet(addr string, on func(Talk)) *Net {
 	addr = withPort(addr)
-	n := &Net{addr: addr, Clients: map[string]*Peer{}, seen: map[string]time.Time{}, rx: map[string]*rxTalk{}, Stop: make(chan struct{}), onMsg: on, Queue: map[float64]chan func(){}}
+	n := &Net{addr: addr, Clients: map[string]*Peer{}, seen: map[string]time.Time{}, rx: map[string]*rxTalk{}, past: map[string][]Spoken{}, Stop: make(chan struct{}), onMsg: on, Queue: map[float64]chan func(){}}
 	n.Mu.Lock() // the first connection is already running
 	n.add(0)
 	n.link = &srsConn{net: n, guid: newGuid(), name: "Ogma, liaison", text: LinkText(online.Version, RoleBusy, "", "", "")}
@@ -355,15 +356,46 @@ func (n *Net) watch() {
 		for g, r := range n.rx {
 			if time.Since(r.last) > config.Srs.VoiceEnd {
 				l = append(l, Talk{g, r.pcm, r.on, r.at})
+				n.past[g] = append(n.past[g], r.spoken(true))
 				r.dec.Close()
 				delete(n.rx, g)
 			}
 		}
+		n.forget(time.Now().Add(-config.Bridge.Slow))
 		n.Mu.Unlock()
 		for _, x := range l {
 			n.onMsg(x)
 		}
 	}
+}
+
+// Spoken is a voice message of a player.
+type Spoken struct {
+	On       []Tuning
+	From, To time.Time // first and last packet
+	Over     bool
+}
+
+// forget drops the messages that ended before then: no transcription of them will come (lock held).
+func (n *Net) forget(then time.Time) {
+	for g, l := range n.past {
+		if l = slices.DeleteFunc(l, func(x Spoken) bool { return x.To.Before(then) }); len(l) == 0 {
+			delete(n.past, g)
+		} else {
+			n.past[g] = l
+		}
+	}
+}
+
+// Spoke lists the last messages of a player, the oldest first. The one being said is the last.
+func (n *Net) Spoke(guid string) []Spoken {
+	n.Mu.Lock()
+	defer n.Mu.Unlock()
+	l := slices.Clone(n.past[guid])
+	if r := n.rx[guid]; r != nil {
+		l = append(l, r.spoken(false))
+	}
+	return l
 }
 
 func near1k(a, b float64) bool { return math.Abs(a-b) < 12000 }

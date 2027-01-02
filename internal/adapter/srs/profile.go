@@ -184,6 +184,11 @@ func (p *Profile) Keyed(down func(srsBtn) bool) (radio int, send bool) {
 	return
 }
 
+// Readable tells whether Ogma sees every key of the profile: it does not read the hats.
+func (p *Profile) Readable() bool {
+	return p != nil && !slices.ContainsFunc(p.Binds, func(b srsBind) bool { return b.Main.Hat || b.Mod != nil && b.Mod.Hat })
+}
+
 func (p *Profile) KeyFor(radio int) string {
 	if p != nil {
 		for _, b := range p.Binds {

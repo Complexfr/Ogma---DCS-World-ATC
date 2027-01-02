@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"ogma/internal/adapter/desktop"
@@ -30,6 +31,7 @@ type Voices struct {
 	*core.Base
 	Open    func(name string) (core.Microphone, error)                 // opens a microphone of the PC
 	Pressed func(desktop.PTT) bool                                     // tells whether a key or a joystick button is held
+	Keys    func() (radio int, on bool)                                // radio selected by the SRS keys held, 0 if none, and whether they transmit
 	Scan    func(kind string, on func() bool) (p desktop.PTT, ok bool) // waits for one, "key" or "joy", while on
 	Reviews *logs.Reviews
 	Defects *logs.Defects
@@ -38,7 +40,11 @@ type Voices struct {
 	Radio   *radio.Radio
 	Crew    *radio.Crew
 
-	Lent     time.Time // until then, another program listens to the pilot instead of the keys of Ogma
+	Lent     time.Time    // until then, another program listens to the pilot instead of the keys of Ogma
+	reading  sync.Mutex   // one reader of the SRS keys at a time, taken before the lock of the state
+	selected int          // last radio selected by an SRS key, 0: the first
+	sendings []*sending   // last messages sent with an SRS key, the newest last
+	own      []*recording // last messages recorded by Ogma, the newest last
 	recTune  voice.Tune
 	Capture  string // "key", "joy" or ""
 	SoundErr string
@@ -72,15 +78,19 @@ func (a *Voices) HearVoice(text, note string, tuned []float64, on bool, m *analy
 	defer a.Mu.Unlock()
 	if m == nil {
 		a.Last = core.Attempt{Press: time.Now()} // written message
+	} else {
+		a.E.Began = m.At
 	}
 	a.heard(text, note, tuned, on, m)
 }
 
-// heard hands a message to whoever it is for, and tells why it was lost, if it was (lock held).
+// heard hands a message to whoever it is for, and tells why it was lost, if it was. E.Began is when the pilot
+// began to say it (lock held).
 func (a *Voices) heard(text, note string, tuned []float64, on bool, m *analysis.VoiceMeta) (why string) {
 	a.Add("moi", text, note)
 	a.Last.Heard = text
 	defer func() {
+		a.E.Began = time.Time{}
 		if x := a.Log[len(a.Log)-1]; x.Who == "moi" && x.Lost != "" {
 			a.Last.Why, why = x.Lost, x.Lost
 		}
@@ -202,7 +212,7 @@ func (a *Voices) speaking(s core.Speech, lasts time.Duration) {
 		}
 	}
 	if s.P != nil {
-		s.P.Airing(s.Nth)
+		s.P.Airing(s.Nth, time.Now())
 		a.RxSvc = s.P.Svc
 		a.Subtitle(s.Who, s.Text, 'a', lasts+config.Subtitles.AfterVoice)
 	}
@@ -444,12 +454,14 @@ func (a *Voices) keepVoice(pcm []float32, text string) {
 }
 
 // understand writes down a recorded message, and gives it to ATC on these frequencies.
-func (a *Voices) understand(pcm []float32, rec core.Recogniser, l []float64, on bool, meta analysis.VoiceMeta) {
+func (a *Voices) understand(r *recording, pcm []float32, rec core.Recogniser, l []float64, on bool, meta analysis.VoiceMeta) {
 	t := time.Now()
 	text := strings.TrimSpace(rec.Transcribe(pcm, desktop.MicRate))
 	a.keepVoice(pcm, text)
+	a.Under(func() { r.text = text })
 	if text == "" {
 		a.Under(func() {
+			a.drop(r)
 			a.Last.Empty, a.Last.Weak = true, rmsOf(pcm) < config.Voice.WeakSound
 			a.Add("info", "Rien entendu. Vérifie le micro.", "")
 		})

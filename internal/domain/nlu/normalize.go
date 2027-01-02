@@ -121,7 +121,7 @@ var rewrites = []struct {
 	{regexp.MustCompile(`\bbat(umi|oumi)(tower|approach|ground)\b`), "batumi $2"},
 	{regexp.MustCompile(`\bkilomet(er|re)s?\b`), "km"},
 	{regexp.MustCompile(`\b(nautical miles?|nautical|nm|miles|mile|nauts)\b`), "miles"},
-	{regexp.MustCompile(`\b(may day|made a|mayday)\b`), "mayday"},
+	{regexp.MustCompile(`\b(may day|made a( made a)+|mayday)\b|^made a$`), "mayday"},
 	{regexp.MustCompile(`\b(north) (east|west)\b`), "north$2"},
 	{regexp.MustCompile(`\b(south) (east|west)\b`), "south$2"},
 }

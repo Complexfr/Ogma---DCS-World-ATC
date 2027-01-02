@@ -57,7 +57,9 @@ type Pilot struct {
 	LastKind  string
 	LastRwy   string
 	LastAt    time.Time
-	Msgs      int  // messages said to the pilot: tells whether one being spoken is still the last
+	Msgs      int // messages said to the pilot: tells whether one being spoken is still the last
+	Aired     int // last of them the pilot has begun to hear, or to read
+	AiredAt   time.Time
 	Replied   bool // the pilot has spoken since the last message
 	LastBy    Sender
 	Misses    int
@@ -158,11 +160,29 @@ type Sender struct{ Seat, Zone string }
 func (p *Pilot) Telling(by Sender) { p.Msgs, p.Replied, p.LastBy = p.Msgs+1, false, by }
 
 // Airing notes that message number nth starts to be heard, or shown if there is no voice. Every way to say
-// a message calls it: one held for the person who controls, or queued, comes out long after Telling. What the pilot said meanwhile answered an earlier one.
-func (p *Pilot) Airing(nth int) {
+// a message calls it: one held for the person who controls, or queued, comes out long after Telling. What the
+// pilot said meanwhile answered an earlier one.
+func (p *Pilot) Airing(nth int, now time.Time) {
+	p.Aired, p.AiredAt = nth, now
 	if nth == p.Msgs {
 		p.Replied = false
 	}
+}
+
+// Asks gives the request that ATC waits to have confirmed, nil if there is none, or if it is too late. The
+// proposal of a model is also over once ATC has said something else: a yes would answer that.
+func (p *Pilot) Asks(now time.Time) *nlu.Parsed {
+	c := p.Confirm
+	if c == nil || now.Sub(p.LastAt) >= config.Talk.Answer || c.Aided && c.Asked != p.Msgs {
+		return nil
+	}
+	return c
+}
+
+// Answers tells whether a message that began then may answer the last one of ATC: what the pilot said before
+// hearing it answers something else. began is zero if it is unknown.
+func (p *Pilot) Answers(began time.Time) bool {
+	return p.Aired == p.Msgs && (began.IsZero() || !began.Before(p.AiredAt))
 }
 
 // Grade marks text; last is the instruction to read back, empty if there is none.

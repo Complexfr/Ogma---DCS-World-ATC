@@ -170,7 +170,7 @@ func (a *Panel) lookedUp(g *panelPage) {
 func (a *Panel) PanelAsks(p *model.Pilot) []string {
 	o := a.E.Tr.Own
 	switch {
-	case p.Confirm != nil:
+	case p.Asks(a.E.Now()) != nil:
 		return []string{"affirm", "negative", "say again", "standby"}
 	case o != nil && !o.Ground && (p.Phase == model.PhInbound || p.Phase == model.PhPattern || p.Phase == model.PhCleared):
 		return []string{"say again", "say altimeter", "say wind", "going around", "runway in sight", "say runway in use"}

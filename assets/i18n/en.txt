@@ -2646,10 +2646,15 @@ the key could not be kept: give it through the variable %s
 Help from an AI, experimental
 Off at first. Tick it in “Learning”, then give the key of a service, or the address of a model installed on your PC.
 It is only used when ATC is not sure it understood. ATC stays silent for three seconds at most, then asks “confirm…”: answer “affirm” or “negative”.
-An emergency, a refusal or a cancellation is never sent to it.
+What Ogma recognises as an emergency, a refusal or a cancellation is never sent to it.
 An online service receives the text of the sentence, the flight phase and the station called, never your voice or your position.
 With VAIVOX
 Tick “Talk to ATC with VAIVOX” in “Voice, mic and keys”, and the Ogma option in VAIVOX.
 VAIVOX listens and transcribes. ATC takes what is meant for it, and leaves the rest to your VAIVOX commands.
 Name the station if ATC does not take a message: “Batumi Tower, Colt 1-1...”.
 If VAIVOX stops, Ogma listens to its own keys again after a few seconds.
+the key could not be kept
+cannot tell if SRS transmitted this message. Check your radio keys in SRS
+SRS did not transmit this message to ATC
+message received too late. Say it again
+Ogma was already listening with its own key. Say this message again

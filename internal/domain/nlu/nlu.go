@@ -39,6 +39,7 @@ type Parsed struct {
 	Learned  bool // understood thanks to a learned phrase
 	Guess    bool // question asked because of the phase, not the words
 	Aided    bool // proposed by a language model, from the words
+	Asked    int  // number of the message of ATC that asks to confirm it
 }
 
 // Parse understands a phrase; if the text alone is not enough, it is re-read by

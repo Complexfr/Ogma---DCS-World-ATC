@@ -14,6 +14,9 @@ type rule struct {
 
 func rl(intent string, w float64, re string) rule { return rule{intent, w, regexp.MustCompile(re)} }
 
+// moves are what an aircraft asks to do on the ground.
+const moves = `(taxi|taxiing|startup|start|push|pushback|line up|lineup)`
+
 var rules = []rule{
 	rl("mayday", 1.2, `\bmayday\b|\bdeclar\w+ (an )?emergency\b|\bengine (failure|fire|out)\b|\bflame ?out\b|\bemergency landing\b|\bemergency fuel\b|\bfuel emergency\b|\bout of fuel\b`),
 	rl("pan", 1.14, `\bpan pan\b|\bhung (ordnance|store|bomb)\b`),
@@ -88,6 +91,10 @@ var rules = []rule{
 	rl("nocontact", 1.06, `\b(negative|no) (contact|joy|sight|visual)\b|\blooking\b|\bcant see\b|\bnot in sight\b|\bdo not see\b|\bdont see\b|\bsearching\b`),
 	rl("unable", 1, `\bunable\b|\bcant (do|comply)\b`),
 	rl("standby", 1, `\bstandby\b|\bstand by\b|\bwait 1\b|\bhang on\b`),
+	// The request taken back is the one named: "cancel taxi" does not ask to taxi. "Cancel, request taxi" does.
+	rl("disregard", 1.3, `\b(cancel|cancelling|no longer|do not|dont|not) ((need|want|wish|requesting|to|the|my|our|a|request for|engine|for) )*`+moves+`( request| clearance| please| now)*$`),
+	rl("unable", 1.3, `\bunable (to )?((the|our|my|engine) )*(`+moves+`|land)( now| yet| at this time)*$`),
+	rl("notready", 1.3, `\bnot (yet )?ready (to|for) ((the|our|my|engine) )*`+moves+`( now| yet)*$`),
 	rl("disregard", 1.05, `\bdisregard\b|\bnever mind\b|\bforget (it|that)\b`),
 	rl("negative", 0.9, `^(negative|no|nope)\b`),
 	rl("affirm", 0.9, `^(affirm|affirmative|yes|yeah|yep|agree|agreed|accept|correct|thats correct|confirm|confirmed|positive)\b`),

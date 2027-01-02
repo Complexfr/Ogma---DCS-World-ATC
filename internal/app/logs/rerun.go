@@ -20,6 +20,7 @@ type rerun struct {
 	sec        int     // seconds already played
 	last       float64 // last message from the pilot, or what was proposed for it
 	aided      bool    // something was proposed in flight for this message
+	n          int     // number of this message, 0 in older recordings
 	doubt      *desk.Doubt
 	call       string
 	lock, sees bool
@@ -31,7 +32,7 @@ func Rerun(l []RecEvent) recResult {
 	r := &rerun{res: recResult{Version: online.Version, Msgs: []RecMsg{}, Auto: []string{}}, t0: t0, now: t0, last: math.Inf(-1)}
 	for i, x := range l {
 		if x.K == "m" {
-			r.aided, r.doubt = aidedAfter(l[i+1:]), nil
+			r.aided, r.n, r.doubt = aidedAfter(l[i+1:], x.N), x.N, nil
 		}
 		r.play(x)
 	}
@@ -41,11 +42,15 @@ func Rerun(l []RecEvent) recResult {
 	return r.res
 }
 
-// aidedAfter tells whether something was proposed for a message before the next one.
-func aidedAfter(l []RecEvent) bool {
+// aidedAfter tells whether a model was asked about message n: its answer is in l, the events that follow, even
+// after another message. In an older recording, without numbers, it is the one that comes before the next message.
+func aidedAfter(l []RecEvent, n int) bool {
 	for _, x := range l {
-		if x.K == "ai" || x.K == "m" {
-			return x.K == "ai"
+		if x.K == "ai" && x.N == n {
+			return true
+		}
+		if n == 0 && x.K == "m" {
+			return false
 		}
 	}
 	return false
@@ -100,7 +105,7 @@ func (r *rerun) doubtful(d desk.Doubt) bool {
 
 // settle gives the engine what was proposed in flight.
 func (r *rerun) settle(x RecEvent) {
-	if r.doubt == nil || !x.On {
+	if r.doubt == nil || !x.On || x.N != r.n {
 		return
 	}
 	r.last = x.T

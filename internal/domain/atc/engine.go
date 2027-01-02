@@ -44,7 +44,8 @@ type Engine struct {
 	SideAt      time.Time
 	banks       []bankAt
 	lastAt      time.Time
-	Gear        float64 // gear: 0 up, 1 down
+	agreed      map[string]string // phrases whose request the pilot has confirmed, in this session
+	Gear        float64           // gear: 0 up, 1 down
 	GearAt      time.Time
 	GearSeen    bool
 }

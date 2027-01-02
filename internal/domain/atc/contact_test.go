@@ -149,7 +149,7 @@ func TestReadBackOnce(t *testing.T) {
 	}
 	r.E.Say(p, "vector", "", "turn left heading 270")
 	first := p.Msgs
-	p.Airing(first)
+	p.Airing(first, r.Now)
 	due("at the start of the message", true)
 	r.Hear("left heading two seven zero, Colt 1-1")
 	p.LastAt = r.Now.Add(time.Second) // the end of the message: see Voices.spoken
@@ -160,8 +160,8 @@ func TestReadBackOnce(t *testing.T) {
 	r.E.Say(p, "vector", "", "turn right heading 090")
 	r.Now = r.Now.Add(time.Second)
 	p.Replied = true
-	p.Airing(first)
+	p.Airing(first, r.Now)
 	due("when an older message starts", false)
-	p.Airing(p.Msgs)
+	p.Airing(p.Msgs, r.Now)
 	due("when its turn comes", true)
 }
