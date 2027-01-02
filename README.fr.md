@@ -124,7 +124,7 @@ Quelque chose ne marche pas ? Écris-le dans [Issues](../../issues), avec l'avio
 - Dans `Parties enregistrées\DCS` : un script dans `Scripts\Ogma`, un autre dans `Scripts\Hooks`, une ligne à la fin d'`Export.lua`, et les planches kneeboard que tu demandes. Le bouton de désinstallation les retire.
 - Tes réglages, les voix et les journaux : `%LOCALAPPDATA%\Ogma`.
 
-Ton micro n'est écouté que pendant l'appui sur ta touche radio. Le son ne quitte pas ton PC, sauf en mode Partagé où tu parles par SRS. Entre amis, le texte de tes messages et ta position passent, chiffrés, par le serveur SRS. Si tu actives l'aide d'une IA (à l'essai, éteinte par défaut), le texte des messages que l'ATC n'a pas compris part vers le service que tu as choisi, ou vers un modèle sur ton PC. Avec VAIVOX, c'est lui qui gère le micro : voir sa documentation.
+Ton micro n'est écouté que pendant l'appui sur ta touche radio. Le son ne quitte pas ton PC, sauf en mode Partagé où tu parles par SRS. Entre amis, le texte de tes messages et ta position passent, chiffrés, par le serveur SRS. Si tu actives l'aide d'une IA (à l'essai, éteinte par défaut), le texte des messages que l'ATC n'est pas sûr d'avoir compris part vers le service que tu as choisi, ou vers un modèle sur ton PC. Avec VAIVOX, c'est lui qui gère le micro : voir sa documentation.
 
 ## Compiler
 

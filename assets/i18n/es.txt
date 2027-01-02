@@ -2618,7 +2618,7 @@ Eliminado: el clic derecho en el mapa de la ventana, que pedía una hora sobre e
 Hablar con el ATC con VAIVOX
 Una sola tecla y un solo micrófono: VAIVOX escucha y transcribe, el ATC toma los mensajes que son para él. Mientras VAIVOX funciona, Ogma ignora sus propias teclas.
 Ayuda de una IA, en pruebas
-Preguntar a una IA cuando el ATC no entiende
+Preguntar a una IA cuando el ATC no está seguro de haber entendido
 Propone un significado y el ATC pregunta «confirm…». Nada se hace sin tu «affirm».
 Servicio
 Otra dirección, o un modelo en este PC
@@ -2645,7 +2645,7 @@ esta clave no es válida
 no se pudo guardar la clave: indícala con la variable %s
 La ayuda de una IA, en pruebas
 Apagada al principio. Márcala en «Aprendizaje» y da la clave de un servicio, o la dirección de un modelo instalado en tu PC.
-Solo sirve si el ATC no ha entendido. Calla tres segundos como máximo y luego pregunta «confirm…»: responde «affirm» o «negative».
+Solo sirve si el ATC no está seguro de haber entendido. Calla tres segundos como máximo y luego pregunta «confirm…»: responde «affirm» o «negative».
 Una emergencia, una negativa o una anulación nunca se le envían.
 Un servicio en línea recibe el texto de la frase, la fase de vuelo y la estación llamada, nunca tu voz ni tu posición.
 Con VAIVOX

@@ -21,7 +21,7 @@ import (
 	"ogma/internal/domain/phrase"
 )
 
-// Aid asks a language model what a message means, when ATC has not understood it. The model only
+// Aid asks a language model what a message means, when ATC is not sure of it. The model only
 // proposes: ATC has it confirmed (docs/adr/0012). Off unless the player turns it on.
 type Aid struct {
 	*core.Base
@@ -174,7 +174,7 @@ func (a *Aid) View() AidView {
 	return v
 }
 
-// Ask sends a message that ATC did not understand to the model. True if the engine will be told, in
+// Ask sends a message that ATC is not sure of to the model. True if the engine will be told, in
 // config.Aid.Wait at most (lock held).
 func (a *Aid) Ask(d desk.Doubt) bool {
 	if a.model == nil || d.P != a.Own() || a.Crew.Duty.Quiet || a.Talking || a.Standby() || a.E.IsHeld(pilotSvc(d.P)) {

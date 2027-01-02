@@ -24,7 +24,7 @@ func (e *Engine) choices(p *model.Pilot) (l []string) {
 	return l
 }
 
-// doubtful hands over a message that was not understood. True if somebody looks for its meaning: ATC
+// doubtful hands over a message whose request is not sure. True if somebody looks for its meaning: ATC
 // says nothing until Settle.
 func (e *Engine) doubtful(m *message) bool {
 	p := m.p
@@ -49,7 +49,7 @@ func (e *Engine) doubtful(m *message) bool {
 }
 
 // Settle ends a doubt. in is the request proposed, empty if there is none: ATC asks to confirm it, or
-// asks its usual question. It returns false, and says nothing, if the pilot has moved on.
+// asks the question it had by itself. It returns false, and says nothing, if the pilot has moved on.
 func (e *Engine) Settle(d desk.Doubt, in string) bool {
 	p := d.P
 	if e.Pilots[p.ID] != p || e.F.Main() != d.Field || p.Svc != d.Svc || !p.TalkAt.Equal(d.At) {
@@ -58,12 +58,17 @@ func (e *Engine) Settle(d desk.Doubt, in string) bool {
 	p.Pre = d.Pre
 	defer func() { p.Pre = "" }()
 	if p.Msgs != d.Msgs || p.Emerg > 0 || !slices.Contains(d.Choices, in) || !slices.Contains(e.choices(p), in) {
-		e.askAgain(p, d.Q) // nothing to propose, or ATC has said something else meanwhile
-		return true
+		in = "" // nothing to propose, or ATC has said something else meanwhile
 	}
 	q := d.Q
-	q.Intent, q.Score, q.Aided = in, config.Hearing.Heard, true
-	p.Confirm = &q
-	e.Say(p, "", "", "confirm %s", phrase.Intents[in].Ask)
+	switch {
+	case q.Score >= config.Hearing.Heard && (in == "" || in == q.Intent):
+		e.confirm(p, q) // what the rules had understood
+	case in == "":
+		e.askAgain(p, q)
+	default:
+		q.Intent, q.Score, q.Aided = in, config.Hearing.Heard, true
+		e.confirm(p, q)
+	}
 	return true
 }

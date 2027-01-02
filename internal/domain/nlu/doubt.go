@@ -19,7 +19,7 @@ var (
 		`|\b(?:urgence\w*|detresse|feu|fumee|incendie|panne|perdu\w*|perte|carburant|petrole|hydraulique\w*|bless\w*|endommag\w*|touche par)\b`)
 )
 
-// MayAsk tells whether the meaning of a message that was not understood may be looked for elsewhere
+// MayAsk tells whether the meaning of a message that is not sure may be looked for elsewhere
 // than in the rules. norm is the message once normalised, without the station and the callsign; said,
 // what the pilot said.
 func MayAsk(norm, said string) bool {

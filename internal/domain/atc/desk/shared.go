@@ -59,7 +59,7 @@ type Ports struct {
 	Lost  func(p *model.Pilot)                              // out of radio range
 	Teach func(p *model.Pilot, svc, norm, in string, w int) // phrase to remember
 	Light func(color, mean string)                          // light signal from the tower
-	Doubt func(d Doubt) bool                                // message not understood: true if Settle will be called
+	Doubt func(d Doubt) bool                                // request not sure: true if Settle will be called
 }
 
 // Links depend on the mission under way: the application gives them again every second, nil when

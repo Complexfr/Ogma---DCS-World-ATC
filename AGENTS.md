@@ -65,7 +65,7 @@ go test -run '^TestName$' ./internal/domain/atc   # one test
 - **Fixed ports**: a test that listens on 47811 or 47813, or starts a whole Ogma (`runApp`), goes in the
   `ports` list of `tools/check/main.go`.
 - **Privacy**: the microphone never leaves the PC. One thing may go to a service on the internet, if the player turned
-  the AI help on: the text of a message that was not understood (`docs/adr/0012`). Add nothing to `AidQuestion` without
+  the AI help on: the text of a message whose request is not sure (`docs/adr/0012`). Add nothing to `AidQuestion` without
   changing what the window, the guide and the README say. Reports go through `scrubber`. Log lines reach a
   report only if their prefix is in `logKept` (`app/reports`): change both together.
 - **Safety in DCS**: scripts talk to 127.0.0.1 only and change nothing in the mission unless the
@@ -137,7 +137,7 @@ main.go ──> internal/app ──> internal/adapter/* ──> internal/domain/
 | ATC engine | `domain/atc`: what it hears (`hear.go`, `message.go`), answers (`act*.go`) and watches (`watch.go`); `domain/sim` |
 | Phases, clearances, separation, taxi | `domain/atc/tower` |
 | Understanding the pilot | `domain/nlu`: `rules.go` (phrases), `nlu.go`, `side.go`, `lessons.go`; `domain/french/frenchin.go` |
-| Message not understood: a model proposes, the pilot confirms | `domain/atc/doubt.go`, `domain/nlu/doubt.go`, `app/radio/aid.go`, `adapter/llm`; measured by `tools/doubt` |
+| Request not sure: a model proposes, the pilot confirms | `domain/atc/doubt.go`, `domain/nlu/doubt.go`, `app/radio/aid.go`, `adapter/llm`; measured by `tools/doubt` |
 | Bridge with VAIVOX | `domain/atc/concerns.go`, `app/voices/bridge.go`, `app/bridgeroutes.go` |
 | What ATC says, in French | `domain/french`, `assets/french*.txt`; spoken by `adapter/voice/frenchvoice.go` |
 | IFR, en-route, flight plans | `domain/atc/civil`, `domain/atc/flightdata` |

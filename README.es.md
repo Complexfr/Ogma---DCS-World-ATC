@@ -124,7 +124,7 @@ Ogma es joven. Esto es lo que se ha comprobado de verdad:
 - En `Juegos guardados\DCS`: un script en `Scripts\Ogma`, otro en `Scripts\Hooks`, una línea al final de `Export.lua` y las páginas de rodillera que pidas. El botón de desinstalación los quita.
 - Tus ajustes, las voces y los registros: `%LOCALAPPDATA%\Ogma`.
 
-Tu micrófono solo se escucha mientras pulsas tu tecla de radio. El sonido no sale de tu PC, salvo en modo Compartido, donde hablas por SRS. Entre amigos, el texto de tus mensajes y tu posición pasan, cifrados, por el servidor SRS. Si activas la ayuda de una IA (en pruebas, apagada por defecto), el texto de los mensajes que el ATC no entendió va al servicio que elijas, o a un modelo en tu PC. Con VAIVOX, es VAIVOX quien gestiona el micrófono: consulta su documentación.
+Tu micrófono solo se escucha mientras pulsas tu tecla de radio. El sonido no sale de tu PC, salvo en modo Compartido, donde hablas por SRS. Entre amigos, el texto de tus mensajes y tu posición pasan, cifrados, por el servidor SRS. Si activas la ayuda de una IA (en pruebas, apagada por defecto), el texto de los mensajes que el ATC no está seguro de haber entendido va al servicio que elijas, o a un modelo en tu PC. Con VAIVOX, es VAIVOX quien gestiona el micrófono: consulta su documentación.
 
 ## Compilar
 

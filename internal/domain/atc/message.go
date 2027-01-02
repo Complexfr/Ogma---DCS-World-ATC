@@ -244,11 +244,18 @@ func (e *Engine) asksAgain(m *message) bool {
 	}
 	if q.Score < config.Hearing.Sure && phrase.Intents[q.Intent].Ask != "" {
 		e.Miss(p, m.text, q.Norm)
-		p.Confirm = &q
-		e.Say(p, "", "", "confirm %s", phrase.Intents[q.Intent].Ask)
+		if !e.doubtful(m) {
+			e.confirm(p, q)
+		}
 		return true
 	}
 	return false
+}
+
+// confirm asks the pilot whether the request q is the right one.
+func (e *Engine) confirm(p *model.Pilot, q nlu.Parsed) {
+	p.Confirm = &q
+	e.Say(p, "", "", "confirm %s", phrase.Intents[q.Intent].Ask)
 }
 
 // unclear handles a message that was not understood. ATC stays silent while somebody else looks for its

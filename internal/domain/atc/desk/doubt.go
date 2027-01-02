@@ -8,7 +8,7 @@ import (
 	"ogma/internal/domain/nlu"
 )
 
-// Doubt is a message that ATC did not understand, with the requests it may be (docs/adr/0012). It
+// Doubt is a message whose request is not sure, with the requests it may be (docs/adr/0012). It
 // leaves the engine through Ports.Doubt, and comes back through Engine.Settle.
 type Doubt struct {
 	P       *model.Pilot

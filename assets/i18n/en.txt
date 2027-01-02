@@ -2618,7 +2618,7 @@ Removed: the right-click on the map of the window, which asked for a time on tar
 Talk to ATC with VAIVOX
 One key and one microphone: VAIVOX listens and transcribes, ATC takes the messages meant for it. While VAIVOX runs, Ogma ignores its own keys.
 Help from an AI, experimental
-Ask an AI when ATC does not understand
+Ask an AI when ATC is not sure it understood
 It proposes a meaning and ATC asks “confirm…”. Nothing happens without your “affirm”.
 Service
 Another address, or a model on this PC
@@ -2645,7 +2645,7 @@ this key is not valid
 the key could not be kept: give it through the variable %s
 Help from an AI, experimental
 Off at first. Tick it in “Learning”, then give the key of a service, or the address of a model installed on your PC.
-It is only used when ATC has not understood. ATC stays silent for three seconds at most, then asks “confirm…”: answer “affirm” or “negative”.
+It is only used when ATC is not sure it understood. ATC stays silent for three seconds at most, then asks “confirm…”: answer “affirm” or “negative”.
 An emergency, a refusal or a cancellation is never sent to it.
 An online service receives the text of the sentence, the flight phase and the station called, never your voice or your position.
 With VAIVOX

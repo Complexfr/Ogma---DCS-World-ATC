@@ -124,7 +124,7 @@ Etwas funktioniert nicht? Schreib es in die [Issues](../../issues), mit Flugzeug
 - In `Gespeicherte Spiele\DCS`: ein Skript in `Scripts\Ogma`, ein weiteres in `Scripts\Hooks`, eine Zeile am Ende von `Export.lua` und die Kniebrettseiten, die du anforderst. Die Schaltfläche zum Deinstallieren entfernt sie.
 - Deine Einstellungen, die Stimmen und die Protokolle: `%LOCALAPPDATA%\Ogma`.
 
-Dein Mikrofon wird nur abgehört, solange du deine Funktaste hältst. Der Ton verlässt deinen PC nicht, außer im Modus Geteilt, in dem du über SRS sprichst. Unter Freunden laufen der Text deiner Nachrichten und deine Position verschlüsselt über den SRS-Server. Wenn du die Hilfe einer KI einschaltest (im Test, standardmäßig aus), geht der Text der Meldungen, die die ATC nicht verstanden hat, an den von dir gewählten Dienst oder an ein Modell auf deinem PC. Mit VAIVOX verwaltet VAIVOX das Mikrofon: siehe dessen Dokumentation.
+Dein Mikrofon wird nur abgehört, solange du deine Funktaste hältst. Der Ton verlässt deinen PC nicht, außer im Modus Geteilt, in dem du über SRS sprichst. Unter Freunden laufen der Text deiner Nachrichten und deine Position verschlüsselt über den SRS-Server. Wenn du die Hilfe einer KI einschaltest (im Test, standardmäßig aus), geht der Text der Meldungen, bei denen die ATC nicht sicher ist, sie verstanden zu haben, an den von dir gewählten Dienst oder an ein Modell auf deinem PC. Mit VAIVOX verwaltet VAIVOX das Mikrofon: siehe dessen Dokumentation.
 
 ## Kompilieren
 

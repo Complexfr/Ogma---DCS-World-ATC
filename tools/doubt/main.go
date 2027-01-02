@@ -1,4 +1,4 @@
-// Command doubt measures what a language model makes of the messages ATC does not understand
+// Command doubt measures what a language model makes of the messages ATC is not sure to understand
 // (docs/adr/0012). Each case is heard by the real engine, which decides whether the model is asked.
 //
 //	go run ./tools/doubt                       asks nothing: which cases would be sent

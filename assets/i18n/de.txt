@@ -2618,7 +2618,7 @@ Entfernt: der Rechtsklick auf die Karte im Fenster, der nach einer Zeit über de
 Mit VAIVOX mit der ATC sprechen
 Eine Taste und ein Mikrofon: VAIVOX hört zu und schreibt mit, die ATC nimmt die Meldungen, die für sie sind. Solange VAIVOX läuft, ignoriert Ogma seine eigenen Tasten.
 Hilfe einer KI, im Test
-Eine KI fragen, wenn die ATC nicht versteht
+Eine KI fragen, wenn die ATC nicht sicher ist, verstanden zu haben
 Sie schlägt eine Bedeutung vor und die ATC fragt „confirm…“. Ohne dein „affirm“ geschieht nichts.
 Dienst
 Andere Adresse oder ein Modell auf diesem PC
@@ -2645,7 +2645,7 @@ dieser Schlüssel ist ungültig
 der Schlüssel konnte nicht gespeichert werden: gib ihn über die Variable %s an
 Die Hilfe einer KI, im Test
 Anfangs aus. Kreuze sie unter „Lernen“ an und gib dann den Schlüssel eines Dienstes oder die Adresse eines auf deinem PC installierten Modells an.
-Sie wird nur genutzt, wenn die ATC nicht verstanden hat. Die ATC schweigt höchstens drei Sekunden und fragt dann „confirm…“: antworte „affirm“ oder „negative“.
+Sie wird nur genutzt, wenn die ATC nicht sicher ist, verstanden zu haben. Die ATC schweigt höchstens drei Sekunden und fragt dann „confirm…“: antworte „affirm“ oder „negative“.
 Ein Notfall, eine Ablehnung oder ein Widerruf wird ihr nie geschickt.
 Ein Onlinedienst erhält den Text des Satzes, die Flugphase und die gerufene Stelle, nie deine Stimme oder deine Position.
 Mit VAIVOX

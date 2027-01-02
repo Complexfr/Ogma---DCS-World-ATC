@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"ogma/internal/config"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
@@ -84,6 +85,33 @@ func TestDoubtRefused(t *testing.T) {
 	d.Settle(d.doubts[0], "taxi")
 	if d.Hear(d.p, "negative"); d.p.Confirm != nil || d.p.Hold != nil || d.taught["taxi"] > 0 {
 		t.Errorf("after negative: %q, taught %v", d.last(), d.taught)
+	}
+}
+
+// A request that ATC would have confirmed is asked elsewhere first. Without a better one, ATC asks its own
+// question, and a yes teaches as much as without help.
+func TestDoubtNotSure(t *testing.T) {
+	for in, c := range map[string]struct {
+		asks string
+		sure bool // the request confirmed is the one the rules had found
+	}{
+		"circuits": {asks: "confirm " + phrase.Intents["circuits"].Ask},
+		"goaround": {asks: "confirm going around", sure: true},
+		"":         {asks: "confirm going around", sure: true},
+		"nonsense": {asks: "confirm going around", sure: true},
+	} {
+		d := newDoubting(false)
+		d.p.Svc, d.p.Phase = station.Tower, model.PhPattern
+		q := d.Hear(d.p, "Colt 1-1, can we do a few more laps around the field")
+		if q.Intent != "goaround" || q.Score < config.Hearing.Heard || q.Score >= config.Hearing.Sure {
+			t.Fatalf("this message no longer tests anything: %s %.2f", q.Intent, q.Score)
+		}
+		if len(d.doubts) != 1 || len(d.said) != 0 || d.p.Confirm != nil {
+			t.Fatalf("%d doubts, ATC said %q", len(d.doubts), d.said)
+		}
+		if !d.Settle(d.doubts[0], in) || !strings.Contains(d.last(), c.asks) || d.p.Confirm == nil || d.p.Confirm.Aided == c.sure {
+			t.Errorf("%q: ATC said %q, confirms %+v", in, d.said, d.p.Confirm)
+		}
 	}
 }
 
