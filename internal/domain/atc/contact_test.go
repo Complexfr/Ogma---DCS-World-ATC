@@ -72,6 +72,23 @@ func TestCorrectionWithoutRadios(t *testing.T) {
 	r.Want("negative, QNH 1015")
 }
 
+// A correction still waits for the right value when the radios of the cockpit become known: the pilot has not
+// changed position.
+func TestCorrectionUntilRadios(t *testing.T) {
+	r := simkit.NewRig(t, "parking")
+	r.Hear("Batumi Ground, Colt 1-1, request taxi")
+	r.Now = r.Now.Add(6 * time.Second)
+	r.Hear("QNH one zero one three, Colt 1-1")
+	r.Want("negative, QNH 1015")
+	r.Now, r.Last = r.Now.Add(6*time.Second), ""
+	if why := r.E.Receive(r.P, "taxi to holding point runway 31, QNH 1015, Colt 1-1", geo.Batumi.Freqs(station.Ground)[:1]); why != "" {
+		t.Fatal(why)
+	}
+	if r.Last != "" || r.P.Wrong != nil {
+		t.Errorf("answer %q, correction %v", r.Last, r.P.Wrong)
+	}
+}
+
 // A sector drawn by the player may have the name of a country, and stays itself when it is drawn again.
 func TestSenderOfSector(t *testing.T) {
 	e := atc.New(geo.Batumi)

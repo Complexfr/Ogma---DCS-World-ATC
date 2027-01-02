@@ -110,15 +110,18 @@ func wrongFrequency(q nlu.Parsed, heard *geo.Airfield, tuned []float64) string {
 // tuneTo notes the position the pilot is now talking to.
 func (e *Engine) tuneTo(p *model.Pilot, h phrase.Heard) {
 	if h.Zone != nil && station.EnRoute(p.Svc) && p.Zone != h.Zone {
-		p.Greeted, p.Wrong = false, nil
+		p.Greeted = false
 	}
 	handed := p.NewZone && h.Zone == p.Next
 	e.Arrived(p, h)
 	if p.Svc == h.Svc && handed {
-		p.NewZone, p.Sent, p.New, p.LastKind, p.Confirm, p.Wrong = false, "", true, "", nil, nil
+		p.NewZone, p.Sent, p.New, p.LastKind, p.Confirm = false, "", true, "", nil
 	}
 	if p.Svc != h.Svc {
 		e.changePosition(p, h.Svc)
+	}
+	if !e.SaidHere(p) { // the same position may only have become known, with the radios of the cockpit
+		p.Wrong = nil
 	}
 }
 
@@ -135,7 +138,7 @@ func (e *Engine) changePosition(p *model.Pilot, svc string) {
 	if p.Sent == svc {
 		from = p.Svc
 	}
-	p.Svc, p.Greeted, p.LastKind, p.LastRwy, p.Confirm, p.Wrong = svc, false, "", "", nil, nil
+	p.Svc, p.Greeted, p.LastKind, p.LastRwy, p.Confirm = svc, false, "", "", nil
 	p.From, p.Sent, p.New = from, "", true
 	if from == "" {
 		p.Want = nil

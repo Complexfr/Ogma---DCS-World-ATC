@@ -24,7 +24,7 @@ type proposal struct {
 	p    *model.Pilot
 	Svc  string
 	Text string
-	nth  int // p.Msgs when it was made
+	by   model.Sender
 
 	// Where it was made: the pilot may be elsewhere when it is said.
 	seat string    // the position, at its airfield
@@ -41,16 +41,16 @@ func (k *proposal) stale() bool {
 	return desk.SeatKey(k.e.State, k.Svc) != k.seat || k.rwy && k.e.F != k.strip && !station.EnRoute(k.Svc) && !station.IsSide(k.Svc)
 }
 
-// last: it is still the last message to the pilot, on the position they talk to. A pilot without a frequency
-// has not left it, and a sector may have been drawn again.
-func (k *proposal) last() bool {
-	return k.nth == k.p.Msgs && (k.p.Svc == "" || k.p.Svc == k.Svc) && (k.zone == nil || k.e.Zone(k.p).Key() == k.zone.Key())
+// hears: the pilot is still on the position it comes from. A pilot without a frequency hears them all, and a
+// sector may have been drawn again.
+func (k *proposal) hears() bool {
+	return (k.p.Svc == "" || k.p.Svc == k.Svc) && (k.zone == nil || k.e.Zone(k.p).Key() == k.zone.Key())
 }
 
-// pilot is who to say it to: as they were on the position it comes from, if they have left it or were told
-// something else. It then goes out on the frequency of that position, and asks for no readback.
+// pilot is who to say it to: as they were on the position it comes from, if they have left it. It then goes out on
+// the frequency of that position, and asks for no readback.
 func (k *proposal) pilot() *model.Pilot {
-	if k.last() {
+	if k.hears() {
 		return k.p
 	}
 	q := *k.p

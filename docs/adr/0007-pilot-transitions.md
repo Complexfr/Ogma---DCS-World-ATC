@@ -16,9 +16,9 @@ A pilot is one object for as long as they are followed by the same Ogma. Each ch
 again (`Shared.Begin`).
 
 Who keeps a pilot for later keeps with it what it was about. A suggestion of the controller screen notes its
-airfield, strip, runway, en-route region and message number: it is dropped with the airfield, or with the strip
-if it is about a runway, and goes out on the frequency of its own region. What waits for an answer, a question, a correction or a readback, ends
-with the position that asked (`Engine.tuneTo`).
+airfield, strip, en-route region and sender: it is dropped with the airfield, or with the strip if it is about a
+runway, and goes out on the frequency of its own region. Said with another text, it becomes the last message. What waits for an answer, a question, a correction or a readback, ends
+with the position that asked (`Engine.tuneTo`), not when the radios of the cockpit only say which one it was.
 
 Two things that `LastAt` used to mean are apart. `LastAt` is when the controller last stopped talking, whatever
 the message: the timers of a quiet radio read it. `Pilot.Replied` is whether the pilot has answered the last

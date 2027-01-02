@@ -117,30 +117,29 @@ func TestControlScreen(t *testing.T) {
 	}
 }
 
-// A suggestion made for an airfield is worth nothing at the next one, and one that is no longer the last
-// message does not change what the pilot is asked to read back.
+// A suggestion made for an airfield is worth nothing at the next one. An older one, said with another text, is
+// what the pilot has to read back, unless they have gone to another position.
 func TestControlLeaves(t *testing.T) {
 	r := newCrewRig(t, "parking")
 	a := r.a
 	do := func(f string, x ...any) error { return a.Control.ControlCmd(fmt.Sprintf(f, x...)) }
 	do(`{"do":"hold","svc":"ground","on":true}`)
-	// This position or another one of the airfield has answered since: still said, but not the last message.
 	n := 0
-	for _, svc := range []string{"Ground", "Tower"} {
+	for svc, last := range map[string]string{station.Ground: "hold position", station.Tower: "read you five by five"} {
 		a.Control.Desk.Asks = nil
-		a.Voices.Hear("Batumi Ground, Colt 1-1, request taxi", "")
+		a.Voices.HearOn("Batumi Ground, Colt 1-1, request taxi", "", geo.Batumi.Freqs(station.Ground)[:1], true)
 		if len(a.Control.Desk.Asks) != 1 {
 			t.Fatalf("%d suggestions", len(a.Control.Desk.Asks))
 		}
 		old := a.Control.Desk.Asks[0]
-		a.Voices.Hear("Batumi "+svc+", Colt 1-1, radio check", "")
-		last := a.Own().Last
+		a.Voices.HearOn("Batumi "+station.Names[svc]+", Colt 1-1, radio check", "", geo.Batumi.Freqs(svc)[:1], true)
+		a.Own().LastAt = time.Time{}
 		n = len(a.Log)
 		if err := do(`{"do":"say","id":%d,"text":"Colt 1-1, hold position"}`, old.Id); err != nil || len(a.Log) != n+1 {
 			t.Errorf("not said: %v", err)
 		}
-		if p := a.Own(); p.Last != last || !strings.Contains(last, "read you") {
-			t.Errorf("last message %q, want %q", p.Last, last)
+		if p := a.Own(); !strings.Contains(p.Last, last) || p.LastAt.IsZero() != (svc == station.Tower) {
+			t.Errorf("%s: last message %q at %v, want %q", svc, p.Last, p.LastAt, last)
 		}
 	}
 	// Another airfield: neither shown, nor said, by hand or after the delay.
