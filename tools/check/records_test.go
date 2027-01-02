@@ -14,3 +14,20 @@ func TestRecordSections(t *testing.T) {
 		t.Error("an empty section and a missing one:", l)
 	}
 }
+
+func TestRecordIndex(t *testing.T) {
+	index := "| [0001](0001-a.md) | x |\n| [0002](0002-b.md) | y |\n"
+	for _, c := range []struct {
+		names []string
+		bad   int
+	}{
+		{[]string{"0001-a.md", "0002-b.md"}, 0},
+		{[]string{"0001-a.md"}, 1},                           // a dead link
+		{[]string{"0001-a.md", "0002-b.md", "0003-c.md"}, 1}, // not listed
+		{[]string{"0001-a.md", "0002-b.md", "0002-c.md"}, 2}, // not listed, and the same number
+	} {
+		if l := unlisted(index, c.names); len(l) != c.bad {
+			t.Errorf("%v: %q, want %d", c.names, l, c.bad)
+		}
+	}
+}

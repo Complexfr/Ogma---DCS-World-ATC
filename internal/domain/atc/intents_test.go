@@ -10,8 +10,12 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
+	"ogma/internal/domain/atc/model"
+	"ogma/internal/domain/geo"
 	"ogma/internal/domain/phrase"
+	"ogma/internal/domain/traffic"
 )
 
 // answeredElsewhere are the requests without an entry in actions, and what answers them.
@@ -42,6 +46,44 @@ func TestIntentsAnswered(t *testing.T) {
 	}
 }
 
+// What answers the requests without an entry in actions is really called.
+func TestAnsweredElsewhere(t *testing.T) {
+	heard := map[string]bool{}
+	const air, ground = 900.0, 0.0
+	for _, c := range []struct {
+		agl           float64
+		in, say, want string
+	}{
+		{air, "hung", "hung ordnance", "roger hung ordnance, master arm safe"},
+		{ground, "dearmed", "dearm complete", "roger"},
+		{air, "cable", "request arrested landing", "cable"},
+		{air, "bird", "flock of birds near the runway", "bird condition moderate"},
+		{air, "pirep", "moderate turbulence", "turbulence"},
+		{air, "nordo", "request no radio arrival", "light signals"},
+		{air, "myalt", "say my altitude", "I read "},
+		{air, "number", "what number am I", "number 1"},
+		{ground, "rwychange", "request another runway", "say requested runway"},
+		{air, "rwystate", "is the runway clear", "is clear"},
+		{ground, "turnafter", "request right turn after departure", "right turn after departure approved"},
+	} {
+		e, said := New(geo.Batumi), ""
+		e.Out = func(_ *model.Pilot, s string) { said = s }
+		lat, lon := geo.Batumi.Geo(geo.Vec{X: 1500, Y: 1500})
+		for i := range 3 {
+			e.Tr.SetOwn(traffic.Obs{ID: "1", Type: "F-16C_50", Lat: lat, Lon: lon, AltM: 10 + c.agl, AGLm: c.agl}, time.Now().Add(time.Duration(i)*time.Second))
+		}
+		q := e.Hear(e.Pilot("own", "Colt 1-1"), "Batumi Tower, Colt 1-1, "+c.say)
+		if heard[c.in] = true; q.Intent != c.in || !strings.Contains(said, c.want) {
+			t.Errorf("%s: heard as %q, answer %q, want %q", c.say, q.Intent, said, c.want)
+		}
+	}
+	for in, by := range answeredElsewhere {
+		if (by == "procs" || by == "plainTalk") && !heard[in] {
+			t.Errorf("%s: no example of it here", in)
+		}
+	}
+}
+
 // Every name of a request written in the code is in the catalogue: a mistyped one would never match, and
 // nothing would say so. Every request of the catalogue has a sentence that asks for it.
 func TestIntentNames(t *testing.T) {
@@ -58,8 +100,12 @@ func TestIntentNames(t *testing.T) {
 		if err != nil {
 			return err
 		}
+		likely := false // in Engine.Prior, whose helpers add and near take names
 		ast.Inspect(file, func(n ast.Node) bool {
-			for _, x := range intentsIn(n) {
+			if d, ok := n.(*ast.FuncDecl); ok {
+				likely = d.Name.Name == "Prior"
+			}
+			for _, x := range intentsIn(n, likely) {
 				in, _ := strconv.Unquote(x.Value)
 				if _, ok := phrase.Intents[in]; !ok && in != "" {
 					t.Errorf("%s: %q is not in phrase.Intents", set.Position(x.Pos()), in)
@@ -93,8 +139,11 @@ func called(c *ast.CallExpr) string {
 	return ""
 }
 
-// intentsIn gives the texts that n uses as the name of a request.
-func intentsIn(n ast.Node) (l []*ast.BasicLit) {
+// intentTables are the tables whose keys are names of requests.
+var intentTables = []string{"replaces", "actions", "examples", "reportable", "InfoAsk"}
+
+// intentsIn gives the texts that n uses as the name of a request; likely: in Engine.Prior.
+func intentsIn(n ast.Node, likely bool) (l []*ast.BasicLit) {
 	add := func(xs ...ast.Expr) {
 		for _, x := range xs {
 			if s, ok := x.(*ast.BasicLit); ok && s.Kind == token.STRING {
@@ -103,8 +152,20 @@ func intentsIn(n ast.Node) (l []*ast.BasicLit) {
 		}
 	}
 	intent := func(x ast.Expr) bool {
-		s, ok := x.(*ast.SelectorExpr)
-		return ok && s.Sel.Name == "Intent"
+		if s, ok := x.(*ast.SelectorExpr); ok {
+			return s.Sel.Name == "Intent"
+		}
+		return named(x, "intent")
+	}
+	table := func(x ast.Expr) { // map[string]T{"taxi": ...} or []string{"taxi"}
+		if c, ok := x.(*ast.CompositeLit); ok {
+			for _, x := range c.Elts {
+				if k, ok := x.(*ast.KeyValueExpr); ok {
+					x = k.Key
+				}
+				add(x)
+			}
+		}
 	}
 	switch n := n.(type) {
 	case *ast.BinaryExpr:
@@ -131,21 +192,67 @@ func intentsIn(n ast.Node) (l []*ast.BasicLit) {
 		switch called(n) {
 		case "rl":
 			add(n.Args[0])
-		case "near":
-			add(n.Args...)
+		case "add", "near":
+			if likely {
+				add(n.Args...)
+			}
+		case "delete":
+			if named(n.Args[0], "score") {
+				add(n.Args[1])
+			}
 		case "oneOf":
 			if intent(n.Args[0]) {
 				add(n.Args[1:]...)
 			}
 		}
+	case *ast.IndexExpr:
+		if named(n.X, "score") || named(n.X, "prior") {
+			add(n.Index)
+		}
+	case *ast.RangeStmt: // for in, t := range map[string]string{"taxi": ...}
+		if named(n.Key, "in") || n.Value != nil && named(n.Value, "in") {
+			table(n.X)
+		}
 	case *ast.ValueSpec: // var replaces = map[string]bool{"ifr": true...}
-		if c, ok := lastValue(n).(*ast.CompositeLit); ok && slices.Contains([]string{"replaces", "actions", "examples"}, n.Names[0].Name) {
-			for _, x := range c.Elts {
-				add(x.(*ast.KeyValueExpr).Key)
-			}
+		if slices.Contains(intentTables, n.Names[0].Name) {
+			table(lastValue(n))
 		}
 	}
 	return
+}
+
+func named(x ast.Expr, name string) bool {
+	i, ok := x.(*ast.Ident)
+	return ok && i.Name == name
+}
+
+// A mistyped name is seen wherever the code may write one, and only there.
+func TestIntentsIn(t *testing.T) {
+	for code, want := range map[string]int{
+		`func f() { _ = score["taxi"] }`:                                 1,
+		`func f() { delete(score, "taxi") }`:                             1,
+		`func f() { for in, t := range map[string]int{"taxi": 1} {} }`:   1,
+		`func f() { for _, in := range []string{"taxi", "ready"} {} }`:   2,
+		`func f() { switch q.Intent { case "taxi": } }`:                  1,
+		`func f() { switch intent { case "taxi": } }`:                    1,
+		`func f() { q.Intent = "taxi" }`:                                 1,
+		`func f() { oneOf(q.Intent, "taxi", "ready") }`:                  2,
+		`func Prior() { near("taxi"); add(0.1, "ready") }`:               2,
+		`func f() { near("Batumi"); add(0.1, "Batumi") }`:                0,
+		`func f() { q.Norm = "taxi"; oneOf(p.LastKind, "taxi") }`:        0,
+		`var reportable = map[string]bool{"taxi": true}`:                 1,
+		`var placeNames = map[string]string{"batumi": "B AH T UW M IY"}`: 0,
+	} {
+		file, err := parser.ParseFile(token.NewFileSet(), "a.go", "package p\n"+code, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		n, likely := 0, strings.Contains(code, "Prior")
+		ast.Inspect(file, func(x ast.Node) bool { n += len(intentsIn(x, likely)); return true })
+		if n != want {
+			t.Errorf("%s: %d names, want %d", code, n, want)
+		}
+	}
 }
 
 func lastValue(v *ast.ValueSpec) ast.Expr {

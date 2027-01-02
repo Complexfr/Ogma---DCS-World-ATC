@@ -26,6 +26,11 @@ func TestLocksKept(t *testing.T) {
 		"func f() { switch { case x: a.Mu.Lock() } }":                             1,
 		"func f() { go func() { a.Mu.Lock(); g(); defer a.Mu.Unlock() }() }":      1,
 		"func f() { select { case <-c: a.Mu.Lock(); defer a.Mu.Unlock(); g() } }": 0,
+		"func f() { if a.Mu.Lock(); busy { return } }":                            1,
+		"func f() { if a.Mu.TryLock() { g() } }":                                  1,
+		"func f() { if a.Mu.TryLock() { defer a.Mu.Unlock(); g() } }":             1,
+		"func f() { for a.Mu.Lock(); ; { g() } }":                                 1,
+		"func f() { defer a.Mu.Unlock() }":                                        0,
 	} {
 		if got := kept(fileOf(t, code)); len(got) != want {
 			t.Errorf("%s: %d found, want %d", code, len(got), want)
@@ -39,8 +44,12 @@ func TestLooseWork(t *testing.T) {
 		"func f() { go g() }":                                 1,
 		"func f() { for { g(); time.Sleep(x) } }":             1,
 		"var l = map[string]func(){\"a\": func() { go g() }}": 1,
+		"import clock \"time\"; func f() { clock.Sleep(x) }":  1,
+		"import . \"time\"; func f() { Sleep(x) }":            1,
+		"import \"time\"; func f() { time.Sleep(x) }":         1,
 	} {
-		if got := loose(fileOf(t, code).Decls[0]); len(got) != want {
+		f := fileOf(t, code)
+		if got := loose(f.Decls[len(f.Decls)-1], sleeps(f)); len(got) != want {
 			t.Errorf("%s: %d found, want %d", code, len(got), want)
 		}
 	}

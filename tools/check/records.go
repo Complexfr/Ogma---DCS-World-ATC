@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -20,13 +21,11 @@ func records() (bad []string) {
 		return []string{err.Error()}
 	}
 	have := map[string]bool{}
+	var names []string
 	files, _ := filepath.Glob("docs/adr/[0-9]*.md")
 	for _, f := range files {
 		name := filepath.Base(f)
-		have[name[:4]] = true
-		if !strings.Contains(string(index), "]("+name+")") {
-			bad = append(bad, name+" is not in docs/adr/README.md")
-		}
+		have[name[:4]], names = true, append(names, name)
 		b, err := os.ReadFile(f)
 		if err != nil {
 			bad = append(bad, err.Error())
@@ -36,6 +35,7 @@ func records() (bad []string) {
 			bad = append(bad, name+" has no section "+s)
 		}
 	}
+	bad = append(bad, unlisted(string(index), names)...)
 	for _, f := range append(goFiles(), "AGENTS.md") {
 		b, _ := os.ReadFile(f)
 		for _, m := range named.FindAllStringSubmatch(string(b), -1) {
@@ -43,6 +43,28 @@ func records() (bad []string) {
 				bad = append(bad, f+" names "+m[0]+", which does not exist")
 			}
 		}
+	}
+	return
+}
+
+var linked = regexp.MustCompile(`\]\((\d{4}[^)#]*\.md)`)
+
+// unlisted compares the index with the records there are: each has its line and its own number.
+func unlisted(index string, names []string) (bad []string) {
+	listed, number := map[string]bool{}, map[string]bool{}
+	for _, m := range linked.FindAllStringSubmatch(index, -1) {
+		if listed[m[1]] = true; !slices.Contains(names, m[1]) {
+			bad = append(bad, "docs/adr/README.md names "+m[1]+", which does not exist")
+		}
+	}
+	for _, n := range names {
+		if !listed[n] {
+			bad = append(bad, n+" is not in docs/adr/README.md")
+		}
+		if number[n[:4]] {
+			bad = append(bad, n+" has the number of another record")
+		}
+		number[n[:4]] = true
 	}
 	return
 }

@@ -62,11 +62,11 @@ func (r *Rig) phase() {
 	}
 	wrong := false
 	switch p.Phase {
-	case model.PhStart, model.PhTaxi, model.PhHold, model.PhLineup:
+	case model.PhStart, model.PhTaxi, model.PhHold, model.PhLineup, model.PhRollout:
 		wrong = !o.Ground
-	case model.PhDep, model.PhInbound, model.PhPattern:
+	case model.PhDep, model.PhInbound, model.PhPattern, model.PhEnroute:
 		wrong = o.Ground && o.GS < 30
-	case model.PhNew, model.PhTakeoff, model.PhCleared, model.PhRollout, model.PhLeft, model.PhEnroute:
+	case model.PhNew, model.PhTakeoff, model.PhCleared, model.PhLeft:
 	default:
 		r.T.Fatalf("unknown phase %q", p.Phase)
 	}

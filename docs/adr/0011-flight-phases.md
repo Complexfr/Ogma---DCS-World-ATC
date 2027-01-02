@@ -48,10 +48,11 @@ A pilot in flight who is still told to taxi, or a parked one who is still given 
 
 ## Guard
 
-Every simulated flight of the tests (`simkit.Rig`) checks it at each step: thirty seconds after the aircraft
-has taken off, no phase of the ground; thirty seconds after it has stopped, no phase of the air; never an
-unknown phase. Random messages are left out: a parked pilot who says "going around" is put in the circuit. It
-does not see a wrong phase that fits the aircraft.
+Every simulated flight of the tests (`simkit.Rig`) checks it at each step: thirty seconds after the aircraft has
+taken off, no phase of the ground (startup, taxi, hold, lineup, rollout); thirty seconds after it has stopped,
+no phase of the air (departed, inbound, pattern, enroute); never an unknown phase. The others fit both: new and
+left, without contact, takeoff and cleared, from one to the other. Random messages are left out: a parked pilot
+who says "going around" is put in the circuit. It does not see a wrong phase that fits the aircraft.
 
 ## Consequences
 

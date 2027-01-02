@@ -50,7 +50,7 @@ func threads() (locks, work []string) {
 		}
 		for _, d := range t.Decls {
 			name := f + " " + nameOf(d)
-			for _, x := range loose(d) {
+			for _, x := range loose(d, sleeps(t)) {
 				if used[name] = true; app && alone[name] == "" {
 					work = append(work, at(x.at)+x.why)
 				}
@@ -80,12 +80,34 @@ func nameOf(d ast.Decl) string {
 	return ""
 }
 
-// kept finds the locks taken without a deferred release on the next line, and the releases that
-// are not deferred.
+// kept finds the locks taken without a deferred release on the next line, wherever they are taken, and
+// the releases that are not deferred.
 func kept(t *ast.File) (l []value) {
+	good := released(t)
+	ast.Inspect(t, func(n ast.Node) bool {
+		x, ok := n.(*ast.CallExpr)
+		if !ok || good[x] {
+			return true
+		}
+		switch who, do := method(x); do {
+		case "Lock", "RLock", "TryLock", "TryRLock":
+			l = append(l, value{x.Pos(), who + "." + do + " without defer " + who + ".Unlock on the next line: use Under or core.Locked"})
+		case "Unlock", "RUnlock":
+			l = append(l, value{x.Pos(), who + "." + do + " without defer: a panic would keep the lock"})
+		}
+		return true
+	})
+	return
+}
+
+// released gives the locks followed by their deferred release, and every deferred call.
+func released(t *ast.File) map[ast.Expr]bool {
+	good := map[ast.Expr]bool{}
 	ast.Inspect(t, func(n ast.Node) bool {
 		var body []ast.Stmt
 		switch n := n.(type) {
+		case *ast.DeferStmt:
+			good[n.Call] = true
 		case *ast.BlockStmt:
 			body = n.List
 		case *ast.CaseClause:
@@ -93,28 +115,20 @@ func kept(t *ast.File) (l []value) {
 		case *ast.CommClause:
 			body = n.Body
 		}
-		for i, s := range body {
-			x, ok := s.(*ast.ExprStmt)
-			if !ok {
+		for i := 1; i < len(body); i++ {
+			x, ok := body[i-1].(*ast.ExprStmt)
+			d, next := body[i].(*ast.DeferStmt)
+			if !ok || !next {
 				continue
 			}
-			switch who, do := method(x.X); do {
-			case "Lock", "RLock":
-				if i+1 < len(body) {
-					if d, ok := body[i+1].(*ast.DeferStmt); ok {
-						if w, undo := method(d.Call); w == who && undo == strings.Replace(do, "L", "Unl", 1) {
-							continue
-						}
-					}
-				}
-				l = append(l, value{x.Pos(), who + "." + do + " without defer " + who + ".Unlock on the next line: use Under or core.Locked"})
-			case "Unlock", "RUnlock":
-				l = append(l, value{x.Pos(), who + "." + do + " without defer: a panic would keep the lock"})
+			who, do := method(x.X)
+			if w, undo := method(d.Call); w == who && (do == "Lock" && undo == "Unlock" || do == "RLock" && undo == "RUnlock") {
+				good[x.X] = true
 			}
 		}
 		return true
 	})
-	return
+	return good
 }
 
 // method splits the call "a.Mu.Lock()" into "a.Mu" and "Lock".
@@ -127,14 +141,24 @@ func method(x ast.Expr) (who, do string) {
 	return "", ""
 }
 
+// sleeps is how the file writes time.Sleep: the import may have another name.
+func sleeps(t *ast.File) string {
+	for _, i := range t.Imports {
+		if i.Path.Value == `"time"` && i.Name != nil {
+			return strings.TrimPrefix(i.Name.Name+".Sleep", "..")
+		}
+	}
+	return "time.Sleep"
+}
+
 // loose finds what runs, or waits, without Life.
-func loose(d ast.Decl) (l []value) {
+func loose(d ast.Decl, sleep string) (l []value) {
 	ast.Inspect(d, func(n ast.Node) bool {
 		switch n := n.(type) {
 		case *ast.GoStmt:
 			l = append(l, value{n.Pos(), "go without Life.Go: closing Ogma would not wait for it"})
 		case *ast.CallExpr:
-			if types.ExprString(n.Fun) == "time.Sleep" {
+			if types.ExprString(n.Fun) == sleep {
 				l = append(l, value{n.Pos(), "time.Sleep: use Life.Pause, which ends when Ogma closes"})
 			}
 		}

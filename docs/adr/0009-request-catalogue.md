@@ -31,11 +31,15 @@ A request that is understood and never answered, or that ATC asks to confirm wit
 
 ## Guard
 
-`TestIntentsAnswered`: every request of the catalogue has an answer. `TestIntentNames`: every name used in the
-code of `nlu` and `atc` is in the catalogue. `TestEmergencyOrder` freezes the order for a distress call. They
-do not see a name built while the program runs, nor a phrase understood as the wrong request.
+`TestIntentsAnswered`: every request of the catalogue has an answer; `TestAnsweredElsewhere` asks for those that
+are not in `actions`. `TestIntentNames`: the names written in the code of `nlu` and `atc` are in the catalogue.
+It knows the places where a name is written (`intentsIn`): a new kind of table is added there. A name stays a
+plain text for the compiler. `TestEmergencyOrder` freezes the order for a distress call. They do not see a name
+built while the program runs, nor a phrase understood as the wrong request.
 
 ## Consequences
 
 - A new request starts with its line in the catalogue.
+- "Cancel mayday" is still heard as a new mayday, and the test says so: what ATC should answer is an open
+  question.
 - The stations without an airfield keep their own orders, in `nlu.OrdersOf`.

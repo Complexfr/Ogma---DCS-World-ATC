@@ -33,10 +33,10 @@ An aircraft, a stand or a target that jumps by dozens of miles when the pilot ca
 
 ## Guard
 
-`TestPositionsListed` walks the types of the state and refuses a `geo.Vec` that is not in its list.
-`TestPositionsStay` checks the place of each one after **each** change, because a round trip would hide a
-missing conversion. They do not see a position kept as two plain numbers, or in a local variable while the
-airfield changes.
+`TestPositionsListed` walks the types of the state and refuses a path to a `geo.Vec` that is not in its list: a
+second field of a known type is a new path. `TestPositionsStay` reads each path of the list after **each**
+change, because a round trip would hide a missing conversion, and refuses one that has no position to check.
+They do not see a position kept as two plain numbers, or in a local variable while the airfield changes.
 
 ## Consequences
 

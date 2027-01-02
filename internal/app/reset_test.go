@@ -4,22 +4,26 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	"ogma/internal/domain/atc"
+	"ogma/internal/domain/geo"
 )
 
 // A new session keeps every way out of the engine: none may be forgotten when it is made again.
 func TestResetKeepsPorts(t *testing.T) {
 	a := newApp(t.TempDir())
-	missing := func(when string) {
-		v := reflect.ValueOf(a.E.Ports)
-		for i := range v.NumField() {
-			if n := v.Type().Field(i).Name; v.Field(i).IsNil() {
-				t.Errorf("%s: nobody listens to %s", when, n)
-			}
+	ports, deaf := reflect.ValueOf(a.E.Ports), reflect.ValueOf(atc.New(geo.Batumi).Ports)
+	a.Under(a.Settings.Reset)
+	after := reflect.ValueOf(a.E.Ports)
+	for i := range ports.NumField() {
+		n, f := ports.Type().Field(i).Name, ports.Field(i)
+		if f.IsNil() || n != "Now" && f.Pointer() == deaf.Field(i).Pointer() { // Open answers for a port left nil
+			t.Errorf("nobody listens to %s", n)
+		}
+		if f.Pointer() != after.Field(i).Pointer() {
+			t.Errorf("%s is lost by a new session", n)
 		}
 	}
-	missing("at start-up")
-	a.Under(a.Settings.Reset)
-	missing("after a new session")
 }
 
 // Out of radio range, the window still says why nothing is heard after a new session.

@@ -33,9 +33,9 @@ A setting or a way out that works for the player and not for the others, or not 
 
 ## Guard
 
-`TestShare` fills every option and condition by reflection, and `TestResetKeepsPorts` reads every port of the
-real application after a new session: a field that is not passed on fails. `TestRenew` checks that the rest is
-forgotten. They do not see a setting kept outside these structures.
+`TestShare` fills every option, condition and part of the world, and compares all of them. `TestResetKeepsPorts`
+checks that each port of the real application is connected, and still the same after a new session; `TestRenew`
+calls each of them, and checks that the rest is forgotten. They do not see a setting kept outside these structures.
 
 ## Consequences
 
