@@ -2656,3 +2656,5 @@ Wenn VAIVOX endet, hört Ogma nach einigen Sekunden wieder auf seine eigenen Tas
 der Schlüssel konnte nicht gespeichert werden
 Ogma kann nicht feststellen, ob SRS diese Meldung gesendet hat. Prüfe deine Funktasten in SRS
 SRS hat diese Meldung nicht an ATC gesendet
+Meldung zu spät empfangen. Sag sie noch einmal
+Ogma hat schon mit der eigenen Taste zugehört. Sag diese Meldung noch einmal

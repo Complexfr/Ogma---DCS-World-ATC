@@ -2656,3 +2656,5 @@ Si VAIVOX s'arrête, Ogma écoute de nouveau ses propres touches après quelques
 la clé n'a pas pu être gardée
 impossible de savoir si SRS a transmis ce message. Vérifie tes touches radio dans SRS
 SRS n'a pas transmis ce message à l'ATC
+message reçu trop tard. Redis-le
+Ogma écoutait déjà avec sa propre touche. Redis ce message

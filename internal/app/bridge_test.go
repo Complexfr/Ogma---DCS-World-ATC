@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -212,6 +213,31 @@ func TestBridgeHello(t *testing.T) {
 	}
 }
 
+// The words hold the callsign of the settings, unless it is the name of somebody, and nothing if the option is
+// off: the other program may send them to a service.
+func TestBridgeWords(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		set  func(a *App)
+		want string // first word
+	}{
+		{name: "callsign", set: func(a *App) {}, want: "Colt one one"},
+		{name: "another name used on the radio", set: func(a *App) { a.Own().Callsign = "Zorglub" }, want: "Colt one one"},
+		{name: "callsign in the name of the player", set: func(a *App) { a.Player = "Colt 1-1 | Zorglub" }, want: "Colt one one"},
+		{name: "name of the player", set: func(a *App) { a.Player = "Colt 1-1" }, want: "Batumi Tower"},
+		{name: "nickname", set: func(a *App) { a.Cfg.Callsign, a.Player = "Zorglub", "Viper 2-1 | Zorglub" }, want: "Batumi Tower"},
+		{name: "nickname of the crew", set: func(a *App) { a.Cfg.Callsign, a.Own().Crew = "Zorglub", []string{"Zorglub"} }, want: "Batumi Tower"},
+		{name: "option off", set: func(a *App) { a.Cfg.Bridge = false }},
+	} {
+		b := newBridged(t)
+		b.Under(func() { c.set(b.App) })
+		l, _ := b.Bridge.Hello()["words"].([]string)
+		if got := strings.Join(l[:min(1, len(l))], ""); !strings.EqualFold(got, c.want) || strings.Contains(strings.Join(l, " "), "Zorglub") {
+			t.Errorf("%s: %q", c.name, got)
+		}
+	}
+}
+
 // In Shared mode, ATC hears the pilot through SRS: Ogma only says that the message is not for the others.
 func TestBridgeShared(t *testing.T) {
 	b := newBridged(t)
@@ -251,12 +277,20 @@ func TestBridgeLease(t *testing.T) {
 func TestBridgeKeys(t *testing.T) {
 	a, _, _, _ := inFlight(t)
 	a.Cfg.Bridge, a.Voices.Lent = true, time.Now().Add(time.Hour)
-	a.Voices.Pressed = func(desktop.PTT) bool { return true }
+	var up atomic.Bool
+	a.Voices.Pressed = func(desktop.PTT) bool { return !up.Load() }
 	a.Life.Go(a.Voices.PttLoop)
 	time.Sleep(10 * config.Voice.KeyPoll)
 	if core.Locked(a.State, func() bool { return a.Talking }) {
 		t.Error("the pilot is recorded twice")
 	}
 	a.Under(func() { a.Voices.Lent = time.Now() })
+	time.Sleep(10 * config.Voice.KeyPoll)
+	if core.Locked(a.State, func() bool { return a.Talking }) {
+		t.Error("the end of a message that the other program records is recorded too")
+	}
+	up.Store(true)
+	time.Sleep(10 * config.Voice.KeyPoll)
+	up.Store(false)
 	soon(t, "the keys of Ogma work again", func() bool { return core.Locked(a.State, func() bool { return a.Talking }) })
 }

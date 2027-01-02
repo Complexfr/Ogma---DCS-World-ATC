@@ -29,9 +29,9 @@ func (e *Engine) Concerns(p *model.Pilot, text string, tuned []float64, exact bo
 	text = e.English(text)
 	q := nlu.Parse(text, p.Accepted(), e.Prior(p), e.F)
 	switch {
-	case urgent(q) && e.mayHear(tuned):
+	case e.calls(q, text, exact) && e.mayHear(tuned):
 		return ByEmergency
-	case p.Confirm != nil && e.Now().Sub(p.LastAt) < config.Talk.Answer && answers(*p.Confirm, q, exact):
+	case answers(p.Asks(e.Now()), q, exact):
 		return ByQuestion
 	case namesUs(q, text, exact):
 		return ByName
@@ -47,6 +47,12 @@ func (e *Engine) Concerns(p *model.Pilot, text string, tuned []float64, exact bo
 	return ""
 }
 
+// calls tells whether a message is an emergency for ATC. The word repaired by ear, or the name of a command,
+// "eject flares", is not enough to take the words of another program.
+func (e *Engine) calls(q nlu.Parsed, text string, exact bool) bool {
+	return nlu.Declares(text) || !exact && urgent(q) && nlu.Distress(text)
+}
+
 // urgent tells whether a message is a mayday or a pan pan.
 func urgent(q nlu.Parsed) bool {
 	return oneOf(q.Intent, "mayday", "pan") && q.Score >= config.Hearing.Heard
@@ -55,12 +61,15 @@ func urgent(q nlu.Parsed) bool {
 // mayHear tells whether a position listens to one of these frequencies, or may do so if they are unknown.
 func (e *Engine) mayHear(tuned []float64) bool { return tuned == nil || len(e.Listeners(tuned)) > 0 }
 
-// answers tells whether a message answers "confirm ...?". exact: a plain yes or no only.
-func answers(c, q nlu.Parsed, exact bool) bool {
-	if oneOf(q.Intent, "affirm", "negative") || len(strings.Fields(q.Norm)) < 5 && reYes.MatchString(q.Norm) {
+// answers tells whether a message answers the question c, nil if there is none. exact: a plain yes or no only.
+func answers(c *nlu.Parsed, q nlu.Parsed, exact bool) bool {
+	if c == nil {
+		return false
+	}
+	if saysOnlyYes(q, c.Intent) || refuses(q, c.Intent) {
 		return true
 	}
-	return !exact && oneOf(q.Intent, "ack", "sayagain", c.Intent)
+	return !exact && (oneOf(q.Intent, "affirm", "negative", "ack", "sayagain", c.Intent) || shortYes(q))
 }
 
 // namesUs tells whether a message calls an airfield or a position. "Ground" alone is not enough: the

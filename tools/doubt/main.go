@@ -73,6 +73,9 @@ func main() {
 	}
 }
 
+// anthropicKey is the variable whose key only goes to Anthropic.
+const anthropicKey = "OGMA_AI_KEY"
+
 func run(file string, ask bool, url, name, key string) error {
 	l, err := load(file)
 	if err != nil {
@@ -82,9 +85,12 @@ func run(file string, ask bool, url, name, key string) error {
 	if ask {
 		c := core.Config{AidVia: radio.AidAnthropic, AidModel: name, AidURL: url}
 		if url != "" {
+			if strings.EqualFold(key, anthropicKey) { // Windows does not tell the case of a variable apart
+				return fmt.Errorf("the key in %s only goes to Anthropic, name another variable", anthropicKey)
+			}
 			c.AidVia = radio.AidCustom
 		} else {
-			key = "OGMA_AI_KEY"
+			key = anthropicKey
 		}
 		if m, err = radio.MakeInterpreter(c, os.Getenv(key)); err != nil {
 			return err

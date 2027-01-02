@@ -183,6 +183,7 @@ type RecEvent struct {
 	Text string    `json:"text,omitempty"`
 	F    []float64 `json:"f,omitempty"` // transmitted frequencies
 	On   bool      `json:"on,omitempty"`
+	N    int       `json:"n,omitempty"` // number of the message, and for "ai" of the one it is about; 0 in older recordings
 	Env  *RecEnv   `json:"env,omitempty"`
 }
 

@@ -29,6 +29,7 @@ import (
 type Recorder struct {
 	*core.Base
 	Session *Session
+	Said    int // messages of the pilot so far
 }
 
 // Replay prepares the replay: everything in miles around the first point.
@@ -221,10 +222,11 @@ func (a *Recorder) LastSave(wait time.Duration) {
 }
 
 func (a *Recorder) RecSaid(text string, tuned []float64, on bool) {
+	a.Said++
 	if r := a.recording(); r != nil {
 		t := r.at(a.E.Now())
 		a.recNote(r, t)
-		r.Put(RecEvent{K: "m", T: t, Text: text, F: tuned, On: on})
+		r.Put(RecEvent{K: "m", T: t, Text: text, F: tuned, On: on, N: a.Said})
 	}
 }
 
@@ -237,11 +239,11 @@ func (a *Recorder) RecReply(text string) {
 	}
 }
 
-// RecAid keeps what a language model proposed, empty if nothing. settled is false if the answer was
+// RecAid keeps what a language model proposed for message n, empty if nothing. settled is false if the answer was
 // dropped, because the pilot had moved on. The replay reads it instead of asking again.
-func (a *Recorder) RecAid(in string, settled bool) {
+func (a *Recorder) RecAid(n int, in string, settled bool) {
 	if r := a.recording(); r != nil {
-		r.Put(RecEvent{K: "ai", T: r.at(a.E.Now()), Text: in, On: settled})
+		r.Put(RecEvent{K: "ai", T: r.at(a.E.Now()), Text: in, On: settled, N: n})
 	}
 }
 

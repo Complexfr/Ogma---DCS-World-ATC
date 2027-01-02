@@ -36,3 +36,5 @@ func (r *rxTalk) add(v voicePacket) {
 		}
 	}
 }
+
+func (r *rxTalk) spoken(over bool) Spoken { return Spoken{slices.Clone(r.on), r.at, r.last, over} }

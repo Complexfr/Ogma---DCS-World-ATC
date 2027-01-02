@@ -17,7 +17,7 @@ func (p *Pilot) ChangeField(enRoute bool) {
 	o := *p
 	*p = Pilot{
 		ID: o.ID, Callsign: o.Callsign, Names: o.Names, Crew: o.Crew, Flight: o.Flight,
-		Svc: o.Svc, Told: o.Told, Msgs: o.Msgs, UrgentAt: o.UrgentAt, Hung: o.Hung,
+		Svc: o.Svc, Told: o.Told, Msgs: o.Msgs, Aired: o.Aired, AiredAt: o.AiredAt, UrgentAt: o.UrgentAt, Hung: o.Hung,
 		IFR: o.IFR, Reg: o.Reg, Rule: o.Rule,
 		Code: o.Code, CodeBy: o.CodeBy, CodeV: o.CodeV, M1: o.M1, M4: o.M4, NoMode: o.NoMode, XP: o.XP,
 		Zone: o.Zone, NewZone: o.NewZone, Next: o.Next, Home: o.Home, Served: o.Served, Aside: o.Aside,

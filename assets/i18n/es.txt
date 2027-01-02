@@ -2656,3 +2656,5 @@ Si VAIVOX se detiene, Ogma vuelve a escuchar sus propias teclas tras unos segund
 no se pudo guardar la clave
 no se puede saber si SRS transmitió este mensaje. Comprueba tus teclas de radio en SRS
 SRS no transmitió este mensaje al ATC
+mensaje recibido demasiado tarde. Repítelo
+Ogma ya estaba escuchando con su propia tecla. Repite este mensaje

@@ -35,6 +35,8 @@ type State struct {
 	Pilots  map[string]*model.Pilot
 	Side    map[string]*model.Pilot // contacts with the AWACS and the carrier
 	Said    string                  // pilot's phrase, before translation
+	Began   time.Time               // when the pilot began to say it, zero if it is unknown
+	ByCrew  bool                    // somebody else on board says it: a player, or the copilot of Ogma
 	CV      model.Boat
 	Did     map[string]bool // steps completed, during an exercise
 	OnAir   bool            // the pilot transmits on known frequencies

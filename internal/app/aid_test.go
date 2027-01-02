@@ -2,11 +2,13 @@ package app
 
 import (
 	"context"
+	"log"
 	"os"
 	"path/filepath"
 	"runtime"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -15,6 +17,7 @@ import (
 	"ogma/internal/app/logs"
 	"ogma/internal/app/radio"
 	"ogma/internal/config"
+	"ogma/internal/domain/analysis"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/nlu"
 	"ogma/internal/domain/station"
@@ -28,6 +31,31 @@ type thinker struct {
 	got    chan llm.Question
 	answer chan string
 	err    error
+}
+
+// journal keeps what Ogma writes in its log during a test.
+type journal struct {
+	mu sync.Mutex
+	strings.Builder
+}
+
+func (j *journal) Write(b []byte) (int, error) {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	return j.Builder.Write(b)
+}
+
+func (j *journal) has(part string) bool {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	return strings.Contains(j.String(), part)
+}
+
+func newJournal(t *testing.T) *journal {
+	j, old := &journal{}, log.Writer()
+	log.SetOutput(j)
+	t.Cleanup(func() { log.SetOutput(old) })
+	return j
 }
 
 func (x *thinker) Choose(ctx context.Context, q llm.Question) (string, error) {
@@ -121,12 +149,36 @@ func TestAidLate(t *testing.T) {
 		"a person controls": func(a *App) { a.Control.ControlCmd(`{"do":"hold","svc":"ground","on":true}`) },
 	} {
 		a, x := aided(t)
+		j := newJournal(t)
 		a.Voices.Hear(unclear, "")
 		<-x.got
 		a.Under(func() { change(a) })
 		x.answer <- "taxi"
-		a.Life.End(5 * time.Second)
+		soon(t, name+": the answer is dropped", func() bool { return j.has("aid: dropped") })
 		if s := a.lastOf("atc"); s != "" {
+			t.Errorf("%s: ATC said %q", name, s)
+		}
+	}
+}
+
+// Once the help is turned off, or the service changed, the answer of the old one does not count: ATC asks by
+// itself. Another setting changes nothing.
+func TestAidTurnedOff(t *testing.T) {
+	for name, c := range map[string]struct {
+		change  func(a *App)
+		counted bool
+	}{
+		"turned off":      {change: func(a *App) { a.Cfg.Aid = false }},
+		"another service": {change: func(a *App) { a.Cfg.AidVia, a.Cfg.AidURL = radio.AidCustom, "http://127.0.0.1:1/v1" }},
+		"another setting": {change: func(a *App) { a.Cfg.Volume = 0.5 }, counted: true},
+	} {
+		a, x := aided(t)
+		a.Voices.Hear(unclear, "")
+		<-x.got
+		a.Under(func() { c.change(a); a.Aid.Connect() })
+		x.answer <- "taxi"
+		soon(t, "ATC asks", func() bool { return a.lastOf("atc") != "" })
+		if s := a.lastOf("atc"); strings.Contains(s, "confirm taxi") != c.counted {
 			t.Errorf("%s: ATC said %q", name, s)
 		}
 	}
@@ -261,6 +313,72 @@ func TestAidCopilot(t *testing.T) {
 	}
 }
 
+// Nor does it when the pilot asks it to, nor another player on board.
+func TestAidSomebodyElse(t *testing.T) {
+	for _, say := range []string{"copilot, affirm", "copilot, confirm runway", "copilot, tell them affirm"} {
+		a, x := aided(t)
+		a.Voices.Hear(unclear, "")
+		<-x.got
+		x.answer <- "taxi"
+		soon(t, "ATC asks to confirm", func() bool { return strings.Contains(a.lastOf("atc"), "confirm taxi") })
+		a.Voices.Hear(say, "")
+		if s := a.lastOf("atc"); strings.Contains(s, "holding point") {
+			t.Errorf("%q: ATC said %q", say, s)
+		}
+		a.Voices.Hear("affirm", "")
+		if s := a.lastOf("atc"); say != "copilot, confirm runway" && !strings.Contains(s, "holding point") {
+			t.Errorf("%q, then affirm: ATC said %q", say, s)
+		}
+	}
+}
+
+// A yes said before the question is heard answers something else.
+func TestAidUnheard(t *testing.T) {
+	a, x := aided(t)
+	a.Under(func() { a.Syn = &spokenBy{} })
+	a.Voices.Hear(unclear, "")
+	<-x.got
+	x.answer <- "taxi"
+	soon(t, "ATC asks to confirm", func() bool { return strings.Contains(a.lastOf("atc"), "confirm taxi") })
+	a.Voices.Hear("affirm", "")
+	if s := a.lastOf("atc"); strings.Contains(s, "holding point") {
+		t.Errorf("before the question: %q", s)
+	}
+	began := time.Now()
+	a.Life.Go(a.Voices.SpeakLoop)
+	soon(t, "the question is heard", func() bool { return core.Locked(a.State, func() bool { return a.Own().Aired == a.Own().Msgs }) })
+	a.Voices.HearVoice("affirm", "", nil, false, &analysis.VoiceMeta{At: began.Add(-time.Second)})
+	if s := a.lastOf("atc"); strings.Contains(s, "holding point") {
+		t.Errorf("transcribed late: %q", s)
+	}
+	a.Voices.HearVoice("affirm", "", nil, false, &analysis.VoiceMeta{At: time.Now()})
+	if s := a.lastOf("atc"); !strings.Contains(s, "holding point") {
+		t.Errorf("after the question: %q", s)
+	}
+}
+
+// The copilot reads back again once the proposal is over.
+func TestAidCopilotAfter(t *testing.T) {
+	a, x := aided(t)
+	a.Voices.Hear(unclear, "")
+	<-x.got
+	x.answer <- "taxi"
+	soon(t, "ATC asks to confirm", func() bool { return strings.Contains(a.lastOf("atc"), "confirm taxi") })
+	a.Under(func() {
+		a.Cfg.Copilot = radio.CopRead
+		a.E.Say(a.Own(), "hold", "31", "hold short of runway 31")
+		for len(a.Speech) > 0 {
+			<-a.Speech
+		}
+		for i := range 30 {
+			a.Crew.CopilotTick(time.Now().Add(time.Duration(i) * time.Second))
+		}
+	})
+	if s := a.lastOf("moi"); !strings.Contains(s, "31") {
+		t.Errorf("the copilot said %q", s)
+	}
+}
+
 func TestMakeInterpreter(t *testing.T) {
 	c := core.Config{AidVia: radio.AidCustom, AidURL: "http://127.0.0.1:1/v1"}
 	if _, err := radio.MakeInterpreter(c, ""); llm.WhyOf(err) != "model" {
@@ -298,6 +416,12 @@ func TestAidReplay(t *testing.T) {
 		if !strings.Contains(got, c.want) || (got == "") != (c.want == "") {
 			t.Errorf("%s: %q, want %q", name, got, c.want)
 		}
+	}
+	// The pilot spoke again before the answer: it is dropped, and still tells that ATC waited.
+	l := flight(logs.RecEvent{K: "m", T: 3, Text: "Colt 1-1, radio check", F: hz, On: true, N: 2}, logs.RecEvent{K: "ai", T: 4.5, Text: "taxi", N: 1})
+	l[2].N = 1
+	if m := logs.Rerun(l).Msgs; len(m[0].Got) != 0 || len(m[1].Got) != 1 {
+		t.Errorf("interrupted: %+v", m)
 	}
 	r := logs.Flown(flight(logs.RecEvent{K: "ai", T: 4.5, Text: "taxi", On: true}, logs.RecEvent{K: "r", T: 4.6, Text: "confirm taxi"}))
 	if len(r.Msgs[0].Got) != 1 || len(r.Auto) != 0 {

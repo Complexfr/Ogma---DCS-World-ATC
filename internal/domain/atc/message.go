@@ -142,10 +142,10 @@ func (e *Engine) heardAside(m *message) bool {
 // handle: the one just confirmed, or a new one.
 func (e *Engine) confirmed(m *message) bool {
 	p, q := m.p, &m.q
-	c := *p.Confirm
+	c, waits := *p.Confirm, p.Asks(e.Now()) != nil
 	p.Confirm = nil
 	if c.Aided {
-		return e.proposed(m, c)
+		return waits && e.proposed(m, c)
 	}
 	yes := e.saysYes(p, c, *q)
 	if q.Intent == "sayagain" || !yes && q.Score < config.Hearing.Heard && !q.Request && p.Misses < 2 && phrase.Intents[c.Intent].Ask != "" {
@@ -155,10 +155,10 @@ func (e *Engine) confirmed(m *message) bool {
 		return true
 	}
 	if yes {
-		m.q = e.agreed(p, c, q.Intent)
+		m.q = e.accepted(p, c, q.Intent)
 		return false
 	}
-	if q.Intent == "negative" {
+	if q.Intent == "negative" || refuses(*q, c.Intent) {
 		if !c.Guess {
 			e.Learn(p, c.Norm, c.Intent, -config.Hearing.LessonSure)
 		}
@@ -177,11 +177,19 @@ func (e *Engine) saysYes(p *model.Pilot, c, q nlu.Parsed) bool {
 		}
 		return true
 	}
-	return oneOf(q.Intent, "affirm", "ack", c.Intent) || len(strings.Fields(q.Norm)) < 5 && reYes.MatchString(q.Norm)
+	if nlu.Refuses(q.Norm) {
+		return false
+	}
+	return oneOf(q.Intent, "affirm", "ack", c.Intent) || shortYes(q)
 }
 
-// agreed learns from a yes, and returns the request it confirms.
-func (e *Engine) agreed(p *model.Pilot, c nlu.Parsed, answer string) nlu.Parsed {
+// shortYes tells whether a few words hold a yes, and no request: "confirm QNH" asks for the QNH.
+func shortYes(q nlu.Parsed) bool {
+	return q.Score < config.Hearing.Sure && len(strings.Fields(q.Norm)) < 5 && reYes.MatchString(q.Norm)
+}
+
+// accepted learns from a yes, and returns the request it confirms.
+func (e *Engine) accepted(p *model.Pilot, c nlu.Parsed, answer string) nlu.Parsed {
 	w := config.Hearing.LessonSure
 	if answer == "ack" || c.Guess || c.Aided {
 		w = 1 // vague answer, or question that does not come from the words understood
@@ -247,7 +255,7 @@ func (e *Engine) asksAgain(m *message) bool {
 	}
 	if q.Score < config.Hearing.Sure && phrase.Intents[q.Intent].Ask != "" {
 		e.Miss(p, m.text, q.Norm)
-		if q.Learned || !e.doubtful(m) { // a phrase already confirmed is not asked elsewhere again
+		if q.Learned || !e.reproposed(p, q) && !e.doubtful(m) { // a phrase already confirmed is not asked elsewhere
 			e.confirm(p, q)
 		}
 		return true
@@ -269,7 +277,7 @@ func (e *Engine) unclear(m *message) {
 	p.Misses++
 	e.Miss(p, m.text, q.Norm)
 	e.NotGot(p, q.Norm)
-	if !e.doubtful(m) {
+	if !e.reproposed(p, q) && !e.doubtful(m) {
 		e.askAgain(p, q)
 	}
 }

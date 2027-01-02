@@ -124,6 +124,10 @@ func (a *Crew) copilotAsk(t string) {
 			a.Bord(ByCopilot, "Say again, what do I tell them?", "Répète, je leur dis quoi ?")
 			return
 		}
+		if a.modelAsks() && (q.Intent == "affirm" || q.Intent == "ack") {
+			a.Bord(ByCopilot, "Your answer, not mine.", "C'est à toi de répondre.")
+			return
+		}
 		if !nlu.RegexpHas(`\b(request|ready|with|declar|mayday|airborne|final|downwind|base|vacated|leaving|established|inbound|demande|pret|decolle|finale|arriere|degag|quitt|etabli|panne|urgence)`, s) {
 			s = map[bool]string{true: "demande ", false: "request "}[a.E.French] + s
 		}
@@ -172,9 +176,9 @@ func (a *Crew) copilotSay(text string) {
 		default:
 		}
 	}
-	a.Duty.Quiet = true
+	a.Duty.Quiet, a.E.ByCrew = true, true
 	a.Radio.Transmit(text, l, on)
-	a.Duty.Quiet = false
+	a.Duty.Quiet, a.E.ByCrew = false, false
 }
 
 // The copilot leaves these requests to the pilot.
@@ -192,7 +196,7 @@ func (a *Crew) CopilotTick(now time.Time) {
 	}
 	p := a.Own()
 	h := a.E.Coach.Hint(p)
-	due := p.Due(now) || p.Confirm != nil
+	due := p.Due(now) || p.Asks(now) != nil
 	if h.Say == "" || a.leftToPilot(p, h.Say, due) {
 		c.phrase = ""
 		return
@@ -221,7 +225,7 @@ func (a *Crew) CopilotTick(now time.Time) {
 
 // modelAsks tells whether ATC waits for an answer to the proposal of a model: only the pilot gives it.
 func (a *Crew) modelAsks() bool {
-	c := a.Own().Confirm
+	c := a.Own().Asks(a.E.Now())
 	return c != nil && c.Aided
 }
 

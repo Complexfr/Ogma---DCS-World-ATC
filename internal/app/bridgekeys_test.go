@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"ogma/internal/adapter/dcs"
 	"ogma/internal/adapter/srs"
 	"ogma/internal/app/core"
 	"ogma/internal/config"
@@ -58,21 +59,6 @@ func TestBridgeLateCall(t *testing.T) {
 	}
 }
 
-// The key of Ogma was down before the other program came: Ogma records that message itself.
-func TestBridgeOwnRecording(t *testing.T) {
-	for _, announced := range []bool{true, false} {
-		b := newBridged(t)
-		b.Under(func() { b.Talking, b.TxRadio = true, 2 })
-		if announced {
-			b.do(`"do":"press","id":"a","radio":2`)
-		}
-		m := b.call("a", "two, engage bandits", "exact", 2)
-		if m["taken"] != true || m["by"] != "own" || b.said("moi") != 0 || !b.Talking {
-			t.Errorf("announced %t: %v, %d messages, talking %t", announced, m, b.said("moi"), b.Talking)
-		}
-	}
-}
-
 // In Shared mode, ATC hears what goes out on its frequencies, whatever the bridge answers: nothing of it is
 // left to the other program. This Ogma does not control here, so only the keys tell what went out.
 func TestBridgeSharedKeys(t *testing.T) {
@@ -105,45 +91,103 @@ func TestBridgeSharedKeys(t *testing.T) {
 	}
 }
 
-// The Ogma that controls hears the voice of its own player on the SRS server: it knows what went out.
-func TestBridgeSharedVoice(t *testing.T) {
+// onServer is an Ogma that controls for a fake SRS server, and its player there.
+type onServer struct {
+	*bridged
+	me *srs.Net
+}
+
+func newOnServer(t *testing.T, text string) onServer {
 	server := testkit.NewFakeSRS(t)
 	a, _, u, _ := inFlight(t)
-	t.Cleanup(func() { a.Life.End(time.Second) })
 	a.Cfg.Shared, a.Cfg.SrsManual, a.Cfg.SrsAddr, a.Cfg.Bridge, a.Cfg.Pilot = true, true, server.Addr, true, "Zorglub"
 	a.Under(a.Sharing.SetShared)
 	a.Life.Go(a.ticks)
-	defer a.Under(a.Sharing.Leave)
+	t.Cleanup(func() { a.Life.End(time.Second); a.Under(a.Sharing.Leave) })
 	b := &bridged{a, window{a.routes()}, t}
 	b.keys(-1, false)
-	u.text = "two, engage bandits"
+	u.text = text
 	soon(t, "Ogma controls", func() bool { return core.Locked(a.State, func() bool { return !a.Standby() }) })
 	me := srs.NewNet(server.Addr, func(srs.Talk) {})
-	defer me.Close()
-	ground := srs.Tuning{Hz: geo.Batumi.Freqs(station.Ground)[0] * 1e6}
+	t.Cleanup(me.Close)
 	me.Pose("Zorglub", 2, 101)
-	me.Listen(map[int][]srs.Tuning{2: {ground}})
+	me.Listen(map[int][]srs.Tuning{2: {onGround()}})
 	soon(t, "the player is seen on the server", func() bool {
-		return core.Locked(a.State, func() bool { _, ok := a.Sharing.HostSpoke(time.Now()); return ok })
+		return core.Locked(a.State, func() bool { _, ok := a.Sharing.HostSpoke(); return ok })
 	})
-	b.do(`"do":"press","id":"a"`)
-	if m := b.call("a", "two, engage bandits", "exact", 0); m["taken"] != false {
-		t.Errorf("nothing went out: %v", m)
-	}
-	b.do(`"do":"press","id":"b"`)
+	return onServer{b, me}
+}
+
+func onGround() srs.Tuning { return srs.Tuning{Hz: geo.Batumi.Freqs(station.Ground)[0] * 1e6} }
+
+// say transmits one second of voice on the frequency of the ground, until ATC has it all.
+func (s onServer) say() {
+	s.t.Helper()
 	done := make(chan bool)
-	me.Say(2, ground, func() []float32 { return make([]float32, srs.Rate) }, func() {}, func() { close(done) })
+	s.me.Say(2, onGround(), func() []float32 { return make([]float32, srs.Rate) }, func() {}, func() { close(done) })
 	select {
 	case <-done:
 	case <-time.After(20 * time.Second):
-		t.Fatal("the message does not leave")
+		s.t.Fatal("the message does not leave")
 	}
-	time.Sleep(2 * config.Srs.VoiceEnd) // the message is over for ATC too
-	if m := b.call("b", "two, engage bandits", "exact", 0); m["taken"] != true || m["heard"] != true || m["by"] != "srs" {
+	time.Sleep(2 * config.Srs.VoiceEnd)
+}
+
+// The Ogma that controls hears the voice of its own player on the SRS server: it knows what went out.
+func TestBridgeSharedVoice(t *testing.T) {
+	const text = "two, engage bandits"
+	b := newOnServer(t, text)
+	b.do(`"do":"press","id":"a"`)
+	if m := b.call("a", text, "exact", 0); m["taken"] != false {
+		t.Errorf("nothing went out: %v", m)
+	}
+	b.do(`"do":"press","id":"b"`)
+	b.say()
+	if m := b.call("b", text, "exact", 0); m["taken"] != true || m["heard"] != true || m["by"] != "srs" {
 		t.Errorf("ATC has heard it: %v", m)
 	}
 	b.do(`"do":"press","id":"c"`)
-	if m := b.call("c", "two, engage bandits", "exact", 0); m["taken"] != false {
+	if m := b.call("c", text, "exact", 0); m["taken"] != false {
 		t.Errorf("the message before is counted again: %v", m)
+	}
+	b.say()
+	b.do(`"do":"press","id":"d"`) // the order has waited, the message is over
+	if m := b.call("d", text, "exact", 0); m["taken"] != true || m["heard"] != true {
+		t.Errorf("announced late: %v", m)
+	}
+	b.say()
+	if m := b.call("e", text, "exact", 0); m["taken"] != true || m["heard"] != true {
+		t.Errorf("not announced: %v", m)
+	}
+	if m := b.call("f", text, "exact", 0); m["taken"] != false {
+		t.Errorf("not announced, the message before is counted again: %v", m)
+	}
+}
+
+// A message released without a transcription was heard by ATC all the same: the next one is not taken for it.
+func TestBridgeSharedRelease(t *testing.T) {
+	const text = "two, engage bandits"
+	b := newOnServer(t, text)
+	b.do(`"do":"press","id":"a"`)
+	b.say()
+	b.do(`"do":"release","id":"a"`)
+	b.do(`"do":"press","id":"b"`)
+	if m := b.call("b", text, "exact", 0); m["taken"] != false {
+		t.Errorf("released: %v", m)
+	}
+}
+
+// The SRS key was held on a frequency of ATC, but the server has heard nothing: the message may be on its way.
+func TestBridgeSharedLost(t *testing.T) {
+	b := newOnServer(t, "")
+	b.Under(func() { b.Cfg.Source = "dcs" })
+	hz := onGround().Hz
+	r := [][]float64{{1, hz, 1}, {2, hz, 1}}
+	b.Link.OnExport(dcs.ExportMsg{K: "o", ID: "1", Type: "F-16C_50", Lat: geo.Batumi.Lat, Lon: geo.Batumi.Lon, R: &r})
+	b.keys(1, true)
+	b.do(`"do":"press","id":"a"`)
+	b.keys(-1, false)
+	if m := b.call("a", "two, engage bandits", "exact", 0); m["taken"] != true || m["heard"] != false || m["why"] == "" {
+		t.Errorf("%v", m)
 	}
 }

@@ -2656,3 +2656,5 @@ If VAIVOX stops, Ogma listens to its own keys again after a few seconds.
 the key could not be kept
 cannot tell if SRS transmitted this message. Check your radio keys in SRS
 SRS did not transmit this message to ATC
+message received too late. Say it again
+Ogma was already listening with its own key. Say this message again
