@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"regexp"
+	"strings"
 	"testing"
 
 	"ogma/internal/testkit"
@@ -35,6 +36,10 @@ var messages = []struct {
 	{"OgmaPanel.lua", `{"k":"w","ok":true}`, KindWindow},
 	{"OgmaPanel.lua", `{"k":"b","id":"say","text":"affirm"}`, KindClick},
 	{"OgmaPanel.lua", `{"k":"q","x":10,"y":20}`, KindMoved},
+	{"", `{"k":"world","ok":true,"l":[]}`, KindUnknown}, // names of Ogma, not letters
+	{"", `{"k":"weapons","l":[]}`, KindUnknown},
+	{"", `{"k":"future"}`, KindUnknown},
+	{"", `{}`, KindUnknown},
 }
 
 func TestMessageKind(t *testing.T) {
@@ -48,12 +53,15 @@ func TestMessageKind(t *testing.T) {
 	}
 }
 
-// A message added to a script needs its kind, and an example above.
+// A message added to a script needs its kind, and an example above. Its letter is used by no other script:
+// the two that are have a list to tell them apart, or mean the same.
 func TestScriptMessages(t *testing.T) {
-	letter := regexp.MustCompile(`"k":"(\w+)"`)
-	known := map[string]bool{}
+	letter := regexp.MustCompile(`"k"\s*:\s*"(\w+)"`)
+	known, by := map[string]bool{}, map[string]string{}
 	for _, c := range messages {
-		known[c.script+letter.FindStringSubmatch(c.raw)[1]] = true
+		if c.script != "" {
+			known[c.script+letter.FindStringSubmatch(c.raw)[1]] = true
+		}
 	}
 	for _, name := range []string{"OgmaExport.lua", "OgmaHook.lua", "OgmaPanel.lua"} {
 		b, err := os.ReadFile(testkit.Path("assets/" + name))
@@ -68,6 +76,11 @@ func TestScriptMessages(t *testing.T) {
 			if !known[name+string(m[1])] {
 				t.Errorf("%s sends %q: no example of it here", name, m[1])
 			}
+			k := string(m[1])
+			if was := by[k]; was != "" && was != name && !strings.Contains("wbe", k) {
+				t.Errorf("%s and %s both send %q", was, name, k)
+			}
+			by[k] = name
 		}
 	}
 }

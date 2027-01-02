@@ -35,6 +35,8 @@ const (
 	KindWindow Kind = "w" // open or closed
 	KindMoved  Kind = "q"
 	KindClick  Kind = "b"
+
+	KindUnknown Kind = "" // from a newer script, or not from a script: nothing is done
 )
 
 // ExportMsg is a message of the scripts of DCS. Each kind fills its own fields.
@@ -88,7 +90,13 @@ func (m ExportMsg) Kind() Kind {
 			return KindWeapons
 		}
 	}
-	return Kind(m.K)
+	switch k := Kind(m.K); k {
+	case KindOwn, KindDenied, KindTargets,
+		KindOverlay, KindChat, KindCrew, KindOrders, KindRights, KindTheatre, KindArea, KindAwacs, KindPresets, KindWeather,
+		KindWindow, KindMoved, KindClick:
+		return k
+	}
+	return KindUnknown // "world" and "weapons" too: names of Ogma, no script sends them
 }
 
 // Objects reads the list of a world message. An older script sends shorter rows: 6 values at first, then

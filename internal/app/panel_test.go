@@ -105,6 +105,19 @@ func TestPanelExportKinds(t *testing.T) {
 	}
 }
 
+// A message that no script sends does nothing: it does not even take over from the simulator.
+func TestUnknownMessage(t *testing.T) {
+	a := newApp(t.TempDir())
+	e, epoch := a.E, a.Epoch
+	for _, k := range []string{"future", "world", "weapons", ""} {
+		ok := true
+		a.Link.OnExport(dcs.ExportMsg{K: k, OK: &ok, L: [][]any{}})
+		if a.E != e || a.Epoch != epoch || a.DcsLive || a.WorldOK || !a.LastWorld.IsZero() || !a.Link.LastDCS.IsZero() {
+			t.Errorf("%q does something", k)
+		}
+	}
+}
+
 // Every request offered by a button must be understood, in both languages.
 func TestPanelAsks(t *testing.T) {
 	a := newApp(t.TempDir())

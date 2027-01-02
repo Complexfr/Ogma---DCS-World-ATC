@@ -46,7 +46,7 @@ type Link struct {
 }
 
 func (a *Link) OnExport(m dcs.ExportMsg) {
-	if a.OnOverlay(m) {
+	if m.Kind() == dcs.KindUnknown || a.OnOverlay(m) {
 		return
 	}
 	a.Mu.Lock()

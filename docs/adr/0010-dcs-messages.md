@@ -34,8 +34,9 @@ A message of one script handled as that of another.
 ## Guard
 
 `TestMessageKind` has an example of each message, `TestScriptMessages` reads the scripts and refuses a letter
-without an example, `TestOldRows` keeps the rows of older scripts. The tests with Lua run the real scripts
-outside DCS. None of them runs DCS: a person has to fly it.
+without an example or already used by another script, `TestUnknownMessage` checks that the rest does nothing,
+`TestOldRows` keeps the rows of older scripts. The tests with Lua run the real scripts outside DCS. None of them
+runs DCS: a person has to fly it.
 
 ## Consequences
 
