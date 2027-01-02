@@ -22,7 +22,7 @@ flowchart TD
   P --> A[other runway]
   P --> D[new session]
   B --> B1[forgets contact and runway, keeps who flies, codes and emergency]
-  C --> C1[also keeps phase, contact and pending question]
+  C --> C1[also keeps phase, contact, pending question and correction]
   A --> A1[forgets the taxi route, and a runway that is not there]
   D --> D1[new engine, new pilot]
 ```

@@ -24,6 +24,8 @@ var (
 		MissedEvery       time.Duration
 		Recall            time.Duration
 		Recalled          int
+		FixEvery          time.Duration
+		FixTimes          int
 	}
 	Hearing struct {
 		FarField    float64 `unit:"m"`
@@ -265,14 +267,13 @@ var (
 		OtherField      float64 `unit:"m"`
 	}
 	Transponder struct {
-		FirstCheck   time.Duration
-		Fresh        time.Duration
-		IdentWait    time.Duration
-		IdentEvery   time.Duration
-		CheckAfter   time.Duration
-		Again        time.Duration
-		CorrectEvery time.Duration
-		VfrHigh      float64 `unit:"ft"`
+		FirstCheck time.Duration
+		Fresh      time.Duration
+		IdentWait  time.Duration
+		IdentEvery time.Duration
+		CheckAfter time.Duration
+		Again      time.Duration
+		VfrHigh    float64 `unit:"ft"`
 	}
 	Terrain struct {
 		Behind           float64 `unit:"m"`

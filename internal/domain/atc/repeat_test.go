@@ -35,6 +35,7 @@ func TestReadbackSilence(t *testing.T) {
 		if !strings.Contains(r.Last, "runway 27") { // the runway depends on the simulated wind
 			x = strings.NewReplacer("27", r.P.Rwy, "two seven", strings.Join(strings.Split(r.P.Rwy, ""), " "), "zero nine", strings.Join(strings.Split(r.P.Rwy, ""), " ")).Replace(x)
 		}
+		x = strings.NewReplacer("November", "Delta", "one two three decimal", "one three one decimal").Replace(x) // what ATC says here
 		r.Run(8)
 		r.Hear(x)
 		if r.Last != "" {

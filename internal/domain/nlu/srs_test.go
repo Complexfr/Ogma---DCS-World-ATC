@@ -21,3 +21,11 @@ func TestMisheardBatumi(t *testing.T) {
 		}
 	}
 }
+
+// The digits of the callsign, kept when the phrase is read again by sound, are not a runway.
+func TestCallsignBySound(t *testing.T) {
+	q := Parse("Rollway zero nine, clear for Tikov, colt one one.", "Colt 1-1", nil, nil)
+	if q.Intent != "takeoff" || q.Runway == "11" {
+		t.Errorf("intent %q, runway %q, norm %q", q.Intent, q.Runway, q.Norm)
+	}
+}

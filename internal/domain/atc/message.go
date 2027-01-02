@@ -196,6 +196,9 @@ func (e *Engine) agreed(p *model.Pilot, c nlu.Parsed, answer string) nlu.Parsed 
 // just a correction.
 func (e *Engine) readBackOnly(m *message) bool {
 	p := m.p
+	if e.checkBack(p, &m.q) {
+		return true
+	}
 	if p.LastKind == "clearance" && e.Now().Sub(p.LastAt) < config.Talk.ClearanceReadback && e.Instruments.ClearanceReadback(p, &m.q) {
 		return true
 	}
