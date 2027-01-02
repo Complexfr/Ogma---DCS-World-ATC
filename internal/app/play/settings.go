@@ -191,7 +191,7 @@ func (a *Settings) Reset() {
 	}
 	a.E = atc.New(old.F)
 	a.E.Tr.Own = nil
-	a.E.Out, a.E.Miss, a.E.Teach, a.E.Grade, a.E.Light, a.E.Ranges.Book = old.Out, old.Miss, old.Teach, old.Grade, old.Light, old.Ranges.Book
+	a.E.Out, a.E.Miss, a.E.Teach, a.E.Grade, a.E.Light, a.E.Lost, a.E.Ranges.Book = old.Out, old.Miss, old.Teach, old.Grade, old.Light, old.Lost, old.Ranges.Book
 	a.Scores.Fire = tactical.Firing{}
 	a.LastWorld, a.WorldOK = time.Time{}, false
 	a.Apply()
