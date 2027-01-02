@@ -217,6 +217,7 @@ func (e *State) SetField(f *geo.Airfield) {
 		n.CodeBy, n.M1, n.M4, n.NoMode = p.CodeBy, p.M1, p.M4, p.NoMode
 		n.Zone, n.CodeV, n.NewZone = p.Zone, p.CodeV, p.NewZone
 		n.Next, n.Home, n.Served, n.Aside, n.Border, n.ZoneAt, n.Entered = p.Next, p.Home, p.Served, p.Aside, p.Border, p.ZoneAt, p.Entered
+		n.UrgentAt, n.Hung = p.UrgentAt, p.Hung // true of the aircraft, wherever it goes
 		if station.EnRoute(p.Svc) { // en route, changing the reference airfield interrupts nothing
 			n.Phase, n.Greeted, n.Contacted, n.Sent, n.Want, n.Last, n.LastKind, n.LastAt, n.Confirm = p.Phase, p.Greeted, p.Contacted, p.Sent, p.Want, p.Last, p.LastKind, p.LastAt, p.Confirm
 			n.Recent = p.Recent

@@ -142,3 +142,25 @@ func TestClosedWait(t *testing.T) {
 		r.Want("hold clear of runway")
 	}
 }
+
+// What is true of the aircraft stays true at another airfield: an emergency keeps the made-up ones
+// away, and the ordnance is still hung.
+func TestEmergencyOtherField(t *testing.T) {
+	r := surRig(t, "inbound")
+	r.Hear("Batumi Tower, Colt 1-1, inbound for landing")
+	r.Run(10)
+	r.Hear("Batumi Tower, Colt 1-1, hung ordnance")
+	r.Hear("Batumi Tower, Colt 1-1, mayday mayday mayday, engine failure")
+	at := r.P.UrgentAt
+	if at.IsZero() || r.P.Hung != "live" {
+		t.Fatal("the emergency is not noted")
+	}
+	r.E.SetField(geo.FieldNamed("Caucase", "Kutaisi"))
+	p := r.E.Pilots["own"]
+	if !p.UrgentAt.Equal(at) {
+		t.Error("the emergency is forgotten")
+	}
+	if p.Hung != "live" {
+		t.Error("the hung ordnance is forgotten")
+	}
+}
