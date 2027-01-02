@@ -72,6 +72,33 @@ func TestCorrectionWithoutRadios(t *testing.T) {
 	r.Want("negative, QNH 1015")
 }
 
+// Without the radios of the cockpit, the name of the position called is enough to tell them apart.
+func TestCorrectionByName(t *testing.T) {
+	for _, c := range []struct {
+		told, call string
+		on         []float64
+		fixed      bool
+	}{
+		{station.Approach, "Batumi Approach", nil, true},
+		{station.Approach, "Batumi Tower", nil, false},
+		{station.Civil, "Tbilisi Radar", geo.ZoneOf[geo.Batumi].Freqs(station.Civil)[:1], true},
+		{station.Civil, "Rostov Control", geo.ZoneOf[geo.FieldNamed("Caucase", "Anapa")].Freqs(station.Civil)[:1], false},
+	} {
+		r := simkit.NewRig(t, "final")
+		r.P.Hail, r.P.Contacted = c.told, true
+		r.E.Say(r.P, "", "", "descend 5000 feet")
+		r.Now, r.Last = r.Now.Add(6*time.Second), ""
+		if text := c.call + ", Colt 1-1, maintaining 7000 feet"; c.on == nil {
+			r.Hear(text)
+		} else if why := r.E.Receive(r.P, text, c.on); why != "" {
+			t.Fatal(why)
+		}
+		if strings.Contains(r.Last, "negative, descend 5000") != c.fixed {
+			t.Errorf("told by %s, %s answers %q", c.told, c.call, r.Last)
+		}
+	}
+}
+
 // A correction still waits for the right value when the radios of the cockpit become known: the pilot has not
 // changed position.
 func TestCorrectionUntilRadios(t *testing.T) {
