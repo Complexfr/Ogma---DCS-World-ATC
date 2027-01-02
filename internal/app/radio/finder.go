@@ -24,9 +24,9 @@ type Finder struct {
 // the port to other programs the rest of the time.
 func (a *Finder) WatchSRSState() {
 	for ok := true; ok; ok = a.Life.Pause(config.Radio.SrsEvery) {
-		a.Mu.Lock()
-		need, port := a.wantsState(), a.SrsPort
-		a.Mu.Unlock()
+		var need bool
+		var port int
+		a.Under(func() { need, port = a.wantsState(), a.SrsPort })
 		if !need {
 			continue
 		}
@@ -47,9 +47,7 @@ func (a *Finder) wantsState() bool { return a.NeedSRS() || a.needXP() }
 func (a *Finder) readStates(c *net.UDPConn, port int) {
 	b := make([]byte, 65536)
 	for {
-		a.Mu.Lock()
-		need := a.wantsState() && port == a.SrsPort && !a.Life.Over()
-		a.Mu.Unlock()
+		need := core.Locked(a.State, func() bool { return a.wantsState() && port == a.SrsPort && !a.Life.Over() })
 		if !need {
 			return
 		}
@@ -107,9 +105,9 @@ func (a *Finder) JoinSRS() {
 
 func (a *Finder) FollowSRS() {
 	for {
-		a.Mu.Lock()
-		on, dir := a.Cfg.Shared, a.SrsDir
-		a.Mu.Unlock()
+		var dir string
+		var on bool
+		a.Under(func() { on, dir = a.Cfg.Shared, a.SrsDir })
 		if on {
 			a.SrsFound(srs.Server(dir))
 		}

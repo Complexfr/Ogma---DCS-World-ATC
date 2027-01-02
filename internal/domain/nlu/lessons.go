@@ -102,6 +102,13 @@ func lessonFits(key, in string) bool {
 	return slices.ContainsFunc(OrdersOf(svc), func(o order) bool { return o.intent == in })
 }
 
+// Under runs f while nobody else touches the lessons.
+func (l *Lessons) Under(f func()) {
+	l.Mu.Lock()
+	defer l.Mu.Unlock()
+	f()
+}
+
 // Find looks up a learned phrase; sure tells whether it needs no confirmation.
 func (l *Lessons) Find(svc, norm string) (in string, sure bool) {
 	k := lessonKey(svc, norm)

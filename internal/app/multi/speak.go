@@ -144,20 +144,16 @@ func (s *Shared) Say(x *Seat, p *model.Pilot, text string) {
 func (s *Shared) speak(side int, on srs.Tuning, text string, who int, done func()) {
 	a := s.A
 	s.Net.Say(side, on, func() []float32 {
-		a.Mu.Lock()
-		syn, speed := a.Syn, float32(a.Cfg.Speed)
-		a.Mu.Unlock()
+		syn, c := a.Speaks()
 		if syn == nil {
 			return nil
 		}
 		s.voice.Lock()
 		defer s.voice.Unlock()
-		pcm, rate := syn.Speak(text, who, speed)
+		pcm, rate := syn.Speak(text, who, float32(c.Speed))
 		return voice.Resample(pcm, rate, srs.Rate)
 	}, func() {
-		a.Mu.Lock()
-		done()
-		a.Mu.Unlock()
+		a.Under(done)
 	})
 }
 

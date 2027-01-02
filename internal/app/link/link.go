@@ -251,13 +251,13 @@ func (a *Link) WatchDCS() {
 		for _, d := range dcs.DcsProfiles() {
 			hook = hook || dcs.HookInstalled(d)
 		}
-		a.Mu.Lock()
-		a.DcsRunning, a.Hooked = run, hook
-		if a.Paused && !run {
-			a.Paused = false
-			a.Add("info", "DCS fermé. Ogma se reconnectera tout seul.", "")
-		}
-		a.Mu.Unlock()
+		a.Under(func() {
+			a.DcsRunning, a.Hooked = run, hook
+			if a.Paused && !run {
+				a.Paused = false
+				a.Add("info", "DCS fermé. Ogma se reconnectera tout seul.", "")
+			}
+		})
 	}
 }
 
@@ -270,57 +270,37 @@ func (a *Link) OnOverlay(m dcs.ExportMsg) bool {
 	}
 	switch m.K {
 	case "h":
-		a.Mu.Lock()
-		a.OverlayAt, a.OverlayOK = time.Now(), m.OK != nil && *m.OK
-		a.Mu.Unlock()
+		a.Under(func() { a.OverlayAt, a.OverlayOK = time.Now(), m.OK != nil && *m.OK })
 	case "c":
 		if m.Own == nil || !*m.Own { // other players: Shared mode only
-			a.Mu.Lock()
-			sh := a.Sharing.Sh
-			a.Mu.Unlock()
+			sh := core.Locked(a.State, func() *multi.Shared { return a.Sharing.Sh })
 			if sh != nil {
 				sh.Chat(m.Pilot, m.ID, strings.Join(strings.Fields(m.Text), " "))
 			}
 			return true
 		}
-		a.Mu.Lock()
-		a.Radio.ChatAt, a.Radio.ChatID = time.Now(), m.ID
-		a.Mu.Unlock()
+		a.Under(func() { a.Radio.ChatAt, a.Radio.ChatID = time.Now(), m.ID })
 		a.Voices.Hear(strings.Join(strings.Fields(m.Text), " "), "chat du jeu")
 	case "y":
-		a.Mu.Lock()
-		a.Sharing.OnCrew(m.Who)
-		a.Mu.Unlock()
+		a.Under(func() { a.Sharing.OnCrew(m.Who) })
 	case "w", "q":
-		a.Mu.Lock()
-		a.Panel.Window.On(m)
-		a.Mu.Unlock()
+		a.Under(func() { a.Panel.Window.On(m) })
 	case "b":
 		a.Panel.PanelClick(m.ID, m.Text)
 	case "x":
-		a.Mu.Lock()
-		a.Wingmates.Ia.State, a.Wingmates.Ia.At = m.Text, time.Now()
-		a.Mu.Unlock()
+		a.Under(func() { a.Wingmates.Ia.State, a.Wingmates.Ia.At = m.Text, time.Now() })
 	case "e":
-		a.Mu.Lock()
-		a.Export.Set(m, time.Now())
-		a.Mu.Unlock()
+		a.Under(func() { a.Export.Set(m, time.Now()) })
 	case "t":
-		a.Mu.Lock()
-		a.Field.OnTheatre(m.Text)
-		a.Mu.Unlock()
+		a.Under(func() { a.Field.OnTheatre(m.Text) })
 	case "z":
 		a.Under(func() { a.Areas.OnArea(m) })
 	case "a":
-		a.Mu.Lock()
-		a.Boards.OnAwacs(m)
-		a.Mu.Unlock()
+		a.Under(func() { a.Boards.OnAwacs(m) })
 	case "p":
 		a.Channels.OnPresets(m)
 	case "m":
-		a.Mu.Lock()
-		a.Sky.OnWeather(m)
-		a.Mu.Unlock()
+		a.Under(func() { a.Sky.OnWeather(m) })
 	default:
 		return false
 	}

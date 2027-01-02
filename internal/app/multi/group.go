@@ -307,11 +307,11 @@ func (s *Shared) groupLoop() {
 		case <-s.Net.Stop:
 			return
 		case <-s.Net.Kick:
-			s.A.Mu.Lock()
-			if s.A.Sh == s {
-				s.groupRead()
-			}
-			s.A.Mu.Unlock()
+			s.A.Under(func() {
+				if s.A.Sh == s {
+					s.groupRead()
+				}
+			})
 		}
 	}
 }

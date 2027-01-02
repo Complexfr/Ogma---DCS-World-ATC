@@ -337,6 +337,13 @@ func (a *State) Under(f func()) {
 	f()
 }
 
+// Speaks gives the voices, nil if they are not loaded, and the settings to speak with.
+func (a *State) Speaks() (Speaker, Config) {
+	a.Mu.Lock()
+	defer a.Mu.Unlock()
+	return a.Syn, a.Cfg
+}
+
 // Locked reads a value under the lock, with the same guarantee.
 func Locked[T any](a *State, f func() T) (v T) {
 	a.Under(func() { v = f() })

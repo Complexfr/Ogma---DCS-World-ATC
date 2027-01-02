@@ -140,30 +140,28 @@ func (a *Calibration) TuneVoice() error {
 			r.Expect(strings.Split(words, "/"))
 			return r, r.Close, nil
 		}, func(done, all int) {
-			a.Mu.Lock()
-			a.tuning = fmt.Sprintf("%d %%", done*100/all)
-			a.Mu.Unlock()
+			a.Under(func() { a.tuning = fmt.Sprintf("%d %%", done*100/all) })
 		})
 		if a.Life.Over() { // the settings no longer change
 			return
 		}
-		a.Mu.Lock()
-		a.tuning = ""
-		switch {
-		case err != nil:
-			a.TuneText = "Réglage interrompu : " + err.Error() + "."
-		case best == voice.PlainTune:
-			a.Cfg.Tune = voice.Tune{}
-			a.TuneText = fmt.Sprintf("Le réglage normal reste le meilleur : %d phrases comprises sur %d.", was, len(l))
-		default:
-			best.Model = model
-			a.Cfg.Tune = best
-			a.TuneText = fmt.Sprintf("Réglé sur ta voix : %d phrases comprises sur %d, contre %d avant.", now, len(l), was)
-		}
-		if err == nil {
-			a.Save()
-		}
-		a.Mu.Unlock()
+		a.Under(func() {
+			a.tuning = ""
+			switch {
+			case err != nil:
+				a.TuneText = "Réglage interrompu : " + err.Error() + "."
+			case best == voice.PlainTune:
+				a.Cfg.Tune = voice.Tune{}
+				a.TuneText = fmt.Sprintf("Le réglage normal reste le meilleur : %d phrases comprises sur %d.", was, len(l))
+			default:
+				best.Model = model
+				a.Cfg.Tune = best
+				a.TuneText = fmt.Sprintf("Réglé sur ta voix : %d phrases comprises sur %d, contre %d avant.", now, len(l), was)
+			}
+			if err == nil {
+				a.Save()
+			}
+		})
 		if err == nil {
 			a.Voices.Voices(false) // reloads recognition with this setting
 		}

@@ -270,9 +270,10 @@ func planMaps() map[string]map[string][2]float64 {
 	return m
 }
 
-// PlanPage prepares the page, for Ogma or as a standalone form for friends.
-func (a *Plans) PlanPage(app bool) []byte {
+// planSeed is what the page starts with.
+func (a *Plans) planSeed(app bool) planData {
 	a.Mu.Lock()
+	defer a.Mu.Unlock()
 	d := planData{App: app, Maps: planMaps(), Seed: model.Plan{Map: a.E.F.Map, Dep: a.E.F.Main().Name, N: 1, Rules: "VFR"}}
 	m := a.Book.Mine
 	if m != nil {
@@ -290,7 +291,12 @@ func (a *Plans) PlanPage(app bool) []byte {
 			d.Seed.Dest, d.Seed.Level, d.Seed.Rules = n.Dest.Name, n.Level, "IFR"
 		}
 	}
-	a.Mu.Unlock()
+	return d
+}
+
+// PlanPage prepares the page, for Ogma or as a standalone form for friends.
+func (a *Plans) PlanPage(app bool) []byte {
+	d := a.planSeed(app)
 	if !app { // nothing personal: only what the mission has in common
 		s := d.Seed
 		d.Seed = model.Plan{Map: s.Map, Dep: s.Dep, Dest: s.Dest, Off: s.Off, Task: s.Task, N: 1, Rules: s.Rules}

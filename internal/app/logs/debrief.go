@@ -100,9 +100,7 @@ func (a *Reviews) WatchFlight() {
 
 // Flights summarises the sessions, most recent first; with id, a single complete one.
 func (a *Reviews) Flights(id string) any {
-	a.Mu.Lock()
-	a.Session.SaveFlight()
-	a.Mu.Unlock()
+	a.Under(func() { a.Session.SaveFlight() })
 	out := []analysis.Flight{}
 	for _, p := range slices.Backward(store.FlightFiles(a.Dir, ".json")) {
 		name := strings.TrimSuffix(filepath.Base(p), ".json")

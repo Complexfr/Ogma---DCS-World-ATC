@@ -24,9 +24,7 @@ type Updates struct {
 // WatchOnline looks for a new version at startup, then every day.
 func (a *Updates) WatchOnline() {
 	for online.UpdateRepo != "" {
-		a.Mu.Lock()
-		on := a.Cfg.Updates
-		a.Mu.Unlock()
+		on := core.Locked(a.State, func() bool { return a.Cfg.Updates })
 		if on {
 			if err := a.LookOnline(); err != nil {
 				log.Print("update check: ", err)
@@ -60,28 +58,32 @@ func (a *Updates) LookOnline() error {
 	return nil
 }
 
-// Upgrade downloads the version found, installs it and restarts Ogma.
-func (a *Updates) Upgrade() error {
+// begin says which version to download, and where; only one at a time.
+func (a *Updates) begin() (v *online.Release, dst string, err error) {
 	a.Mu.Lock()
-	v, dst := a.Online, desktop.UpdateFile()
+	defer a.Mu.Unlock()
+	v, dst = a.Online, desktop.UpdateFile()
 	switch {
 	case v == nil:
-		a.Mu.Unlock()
-		return errors.New("aucune mise à jour à installer")
+		return nil, "", errors.New("aucune mise à jour à installer")
 	case dst == "":
-		a.Mu.Unlock()
-		return errors.New("mise à jour possible sous Windows seulement")
+		return nil, "", errors.New("mise à jour possible sous Windows seulement")
 	case a.upPart > 0:
-		a.Mu.Unlock()
-		return errors.New("mise à jour déjà en cours")
+		return nil, "", errors.New("mise à jour déjà en cours")
 	}
 	a.upPart, a.UpErr = 0.001, ""
-	a.Mu.Unlock()
+	return
+}
+
+// Upgrade downloads the version found, installs it and restarts Ogma.
+func (a *Updates) Upgrade() error {
+	v, dst, err := a.begin()
+	if err != nil {
+		return err
+	}
 	go func() {
 		err := v.Download(dst, func(n int64) {
-			a.Mu.Lock()
-			a.upPart = max(0.001, float64(n)/float64(v.Size))
-			a.Mu.Unlock()
+			a.Under(func() { a.upPart = max(0.001, float64(n)/float64(v.Size)) })
 		})
 		if err == nil {
 			if e := keep(a.Dir, publishedOf(v)); e != nil { // the next start would ask before installing
@@ -99,11 +101,11 @@ func (a *Updates) Upgrade() error {
 			return
 		}
 		log.Print("update: ", err)
-		a.Mu.Lock()
-		a.upPart = 0
-		a.UpErr = "Mise à jour impossible : " + err.Error() + "."
-		a.Add("info", "Mise à jour impossible : "+err.Error()+".", "")
-		a.Mu.Unlock()
+		a.Under(func() {
+			a.upPart = 0
+			a.UpErr = "Mise à jour impossible : " + err.Error() + "."
+			a.Add("info", "Mise à jour impossible : "+err.Error()+".", "")
+		})
 	}()
 	return nil
 }

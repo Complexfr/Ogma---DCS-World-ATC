@@ -192,6 +192,16 @@ func (a *Campaigns) CampView() map[string]any {
 	return v
 }
 
+// target is the mission to create next, number n of the campaign id; on is false without a campaign.
+func (a *Campaigns) target() (q mission.Ask, id string, n int, on bool) {
+	a.Mu.Lock()
+	defer a.Mu.Unlock()
+	if !a.Current.On() {
+		return
+	}
+	return a.Current.Target(), a.Current.ID, a.Current.Next.N, true
+}
+
 // CampDo runs a page action (without the lock).
 func (a *Campaigns) CampDo(do, arg string) (map[string]any, error) {
 	switch do {
@@ -221,13 +231,10 @@ func (a *Campaigns) CampDo(do, arg string) (map[string]any, error) {
 		defer a.Mu.Unlock()
 		return nil, a.Current.Settle(arg)
 	case "make":
-		a.Mu.Lock()
-		if !a.Current.On() {
-			a.Mu.Unlock()
+		q, id, n, on := a.target()
+		if !on {
 			return nil, errors.New("Aucune campagne en cours.")
 		}
-		q, id, n := a.Current.Target(), a.Current.ID, a.Current.Next.N
-		a.Mu.Unlock()
 		v, err := a.CreateMission(q)
 		if err != nil {
 			return nil, err
@@ -277,9 +284,7 @@ func (a *Campaigns) MissionView() map[string]any {
 // CreateMission builds the mission and stores it in Saved Games, never replacing a
 // file.
 func (a *Campaigns) CreateMission(q mission.Ask) (map[string]any, error) {
-	a.Mu.Lock()
-	lang := a.UiLang()
-	a.Mu.Unlock()
+	lang := core.Locked(a.State, a.UiLang)
 	b, brief, notes, err := mission.Make(q, func(s string) string { return core.TrText(lang, s) })
 	if err != nil {
 		return nil, err
@@ -314,8 +319,6 @@ func (a *Campaigns) CreateMission(q mission.Ask) (map[string]any, error) {
 			}
 		}
 	}
-	a.Mu.Lock()
-	a.Miz = mission.Made{Name: v["file"].(string), B: b}
-	a.Mu.Unlock()
+	a.Under(func() { a.Miz = mission.Made{Name: v["file"].(string), B: b} })
 	return v, nil
 }

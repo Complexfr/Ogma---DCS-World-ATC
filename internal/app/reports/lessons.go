@@ -56,9 +56,7 @@ func (a *Lessons) StartLessons() {
 
 // LessonSet applies the settings.
 func (a *Lessons) LessonSet() {
-	nlu.Learned.Mu.Lock()
-	nlu.Learned.Own, nlu.Learned.Shared = a.Cfg.Learn, a.Cfg.Common
-	nlu.Learned.Mu.Unlock()
+	nlu.Learned.Under(func() { nlu.Learned.Own, nlu.Learned.Shared = a.Cfg.Learn, a.Cfg.Common })
 }
 
 func (a *Lessons) TaughtBy(p *model.Pilot, svc, norm, in string, w int) {
@@ -73,9 +71,7 @@ func (a *Lessons) TaughtBy(p *model.Pilot, svc, norm, in string, w int) {
 // WatchCommon reads the shared list at startup, then every day.
 func (a *Lessons) WatchCommon() {
 	for online.UpdateRepo != "" {
-		a.Mu.Lock()
-		on := a.Cfg.Common
-		a.Mu.Unlock()
+		on := core.Locked(a.State, func() bool { return a.Cfg.Common })
 		wait := config.Reports.CommonEvery
 		if !on {
 			wait = config.Reports.CommonOff
@@ -118,9 +114,7 @@ type lessonsView struct {
 func (a *Lessons) LessonsView() lessonsView {
 	s := core.Locked(a.State, func() scrubber { return a.Reports.newScrubber(nil) })
 	v := lessonsView{Mine: []nlu.LessonView{}}
-	nlu.Learned.Mu.Lock()
-	v.Common = len(nlu.Learned.Common)
-	nlu.Learned.Mu.Unlock()
+	nlu.Learned.Under(func() { v.Common = len(nlu.Learned.Common) })
 	lines := []string{}
 	for _, x := range nlu.Learned.List() {
 		in, n := x.Best()
@@ -143,13 +137,13 @@ func (a *Lessons) LessonsView() lessonsView {
 }
 
 func (a *Lessons) ForgetLesson(key string) {
-	nlu.Learned.Mu.Lock()
-	if key == "" {
-		nlu.Learned.Mine = map[string]*nlu.Lesson{}
-	} else {
-		delete(nlu.Learned.Mine, key)
-	}
-	nlu.Learned.Mu.Unlock()
+	nlu.Learned.Under(func() {
+		if key == "" {
+			nlu.Learned.Mine = map[string]*nlu.Lesson{}
+		} else {
+			delete(nlu.Learned.Mine, key)
+		}
+	})
 	a.saveLessons()
 }
 
@@ -157,12 +151,12 @@ func (a *Lessons) ForgetLesson(key string) {
 // to be sent, when the page was closed without publishing.
 func (a *Lessons) LessonsSent(again bool) {
 	v := a.LessonsView()
-	nlu.Learned.Mu.Lock()
-	for _, x := range v.Mine {
-		if l := nlu.Learned.Mine[x.Key]; l != nil && (x.Send || again) {
-			l.Sent = !again
+	nlu.Learned.Under(func() {
+		for _, x := range v.Mine {
+			if l := nlu.Learned.Mine[x.Key]; l != nil && (x.Send || again) {
+				l.Sent = !again
+			}
 		}
-	}
-	nlu.Learned.Mu.Unlock()
+	})
 	a.saveLessons()
 }

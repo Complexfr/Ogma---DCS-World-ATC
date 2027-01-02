@@ -33,9 +33,7 @@ type Recorder struct {
 
 // Replay prepares the replay: everything in miles around the first point.
 func (a *Recorder) Replay(id string) map[string]any {
-	a.Mu.Lock()
-	a.Session.SaveFlight()
-	a.Mu.Unlock()
+	a.Under(func() { a.Session.SaveFlight() })
 	none := map[string]any{"error": "Aucune trajectoire gardée pour ce vol."}
 	if id != filepath.Base(id) || strings.ContainsAny(id, `/\`) {
 		return none
@@ -397,20 +395,25 @@ func RerunNeeded(dir, skip string) bool {
 	return false
 }
 
+// recorded ends the flight being recorded once DCS is closed. cur is the one still being recorded.
+func (a *Recorder) recorded() (busy bool, cur string) {
+	a.Mu.Lock()
+	defer a.Mu.Unlock()
+	busy, cur = a.DcsRunning || a.DcsLive || a.Talking, a.Session.Recd.Id
+	if !busy && cur != "" { // DCS closed: this flight is over
+		if a.Session.SaveFlight(); a.Session.Fl != nil && a.Session.Fl.ID == cur {
+			a.Session.Fl, a.Session.Wait = nil, nil
+		}
+		a.Session.RecSave()
+		a.Session.Recd, cur = tape{}, ""
+	}
+	return
+}
+
 // WatchReruns replays the flights when DCS is closed, then says what changed.
 func (a *Recorder) WatchReruns() {
 	for ok := a.Life.Pause(config.Review.RerunFirst); ok; ok = a.Life.Pause(config.Review.RerunEvery) {
-		a.Mu.Lock()
-		busy, cur := a.DcsRunning || a.DcsLive || a.Talking, a.Session.Recd.Id
-		if !busy && cur != "" { // DCS closed: this flight is over
-			if a.Session.SaveFlight(); a.Session.Fl != nil && a.Session.Fl.ID == cur {
-				a.Session.Fl, a.Session.Wait = nil, nil
-			}
-			a.Session.RecSave()
-			a.Session.Recd, cur = tape{}, ""
-		}
-		a.Mu.Unlock()
-		if busy || !RerunNeeded(a.Dir, cur) {
+		if busy, cur := a.recorded(); busy || !RerunNeeded(a.Dir, cur) {
 			continue
 		}
 		before := a.RerunSum()
@@ -421,9 +424,7 @@ func (a *Recorder) WatchReruns() {
 			return
 		}
 		if s := a.RerunSum(); s != before && s != "" {
-			a.Mu.Lock()
-			a.LogLine("info", s, "")
-			a.Mu.Unlock()
+			a.Under(func() { a.LogLine("info", s, "") })
 		}
 	}
 }

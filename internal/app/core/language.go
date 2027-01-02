@@ -145,9 +145,7 @@ func (a *Language) ServeI18n(w http.ResponseWriter, r *http.Request) {
 
 // InUI writes a page in the window language.
 func (a *Language) InUI(w http.ResponseWriter, b []byte, awacs string, alone bool) {
-	a.Mu.Lock()
-	l := a.UiLang()
-	a.Mu.Unlock()
+	l := Locked(a.State, a.UiLang)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Write(Localize(b, l, awacs, alone))
 }

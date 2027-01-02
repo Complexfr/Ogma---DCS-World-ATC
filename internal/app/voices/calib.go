@@ -16,6 +16,7 @@ import (
 	"ogma/internal/app/logs"
 	"ogma/internal/config"
 	"ogma/internal/domain/atc/model"
+	"ogma/internal/domain/geo"
 	"ogma/internal/domain/station"
 )
 
@@ -86,55 +87,68 @@ func (a *Calibration) CalibView() map[string]any {
 	return map[string]any{"rows": l, "done": len(a.Calib), "good": good, "rec": a.CalibRec, "ready": a.Rec != nil && a.Mic != nil, "level": lvl, "dir": a.CalibDir(), "need": config.Voice.TuneFrom, "tuning": a.tuning, "result": a.TuneText, "tuned": a.Cfg.Tune.Model != ""}
 }
 
+// reading is a phrase that has just been read, with what it takes to check it.
+type reading struct {
+	n      int // phrase, starting at 1
+	mic    core.Microphone
+	rec    core.Recogniser
+	field  *geo.Airfield
+	call   string
+	clears int
+}
+
+// calibKey starts the reading of phrase n, or ends the one under way and returns it.
+func (a *Calibration) calibKey(n int) (*reading, error) {
+	a.Mu.Lock()
+	defer a.Mu.Unlock()
+	on := a.CalibRec
+	a.CalibRec = 0
+	switch {
+	case a.Mic == nil || a.Rec == nil:
+		return nil, errors.New("le micro ou les voix ne sont pas prêts")
+	case on > 0:
+		return &reading{on, a.Mic, a.Rec, a.E.F, a.Cfg.Callsign, a.calibClears}, nil
+	case n < 0 || n >= len(CalibPhrases):
+		return nil, errors.New("phrase inconnue")
+	case a.Talking:
+		return nil, errors.New("relâche d'abord ta touche radio")
+	}
+	a.CalibRec = n + 1
+	a.Mic.Start()
+	return nil, nil
+}
+
 // CalibTalk starts or ends the reading of a phrase.
 func (a *Calibration) CalibTalk(n int) error {
-	a.Mu.Lock()
-	m, rec, on := a.Mic, a.Rec, a.CalibRec
-	if m == nil || rec == nil {
-		a.CalibRec = 0
-		a.Mu.Unlock()
-		return errors.New("le micro ou les voix ne sont pas prêts")
+	r, err := a.calibKey(n)
+	if r == nil {
+		return err
 	}
-	if on == 0 {
-		defer a.Mu.Unlock()
-		if n < 0 || n >= len(CalibPhrases) {
-			return errors.New("phrase inconnue")
-		}
-		if a.Talking {
-			return errors.New("relâche d'abord ta touche radio")
-		}
-		a.CalibRec = n + 1
-		m.Start()
-		return nil
-	}
-	a.CalibRec = 0
-	field, call, clears := a.E.F, a.Cfg.Callsign, a.calibClears
-	a.Mu.Unlock()
-	pcm := m.Stop()
+	pcm := r.mic.Stop()
 	if len(pcm) < desktop.MicRate*7/10 {
 		return errors.New("trop court, recommence")
 	}
-	text := strings.TrimSpace(rec.Transcribe(pcm, desktop.MicRate))
+	text := strings.TrimSpace(r.rec.Transcribe(pcm, desktop.MicRate))
 	if text == "" {
 		return errors.New("rien entendu, vérifie le micro")
 	}
-	if core.Locked(a.State, func() bool { return a.calibClears != clears }) {
+	if core.Locked(a.State, func() bool { return a.calibClears != r.clears }) {
 		return nil
 	}
-	p := CalibPhrases[on-1]
+	p := CalibPhrases[r.n-1]
 	if err := os.MkdirAll(a.CalibDir(), 0o755); err != nil {
 		return err
 	}
-	take := store.PathIn(a.Dir, "calibration", strconv.Itoa(on)+".wav")
+	take := store.PathIn(a.Dir, "calibration", strconv.Itoa(r.n)+".wav")
 	if err := os.WriteFile(take, voice.Wav(pcm, desktop.MicRate), 0o644); err != nil {
 		return err
 	}
 	a.Mu.Lock()
 	defer a.Mu.Unlock()
-	if a.calibClears != clears { // everything was deleted while Ogma was listening again
+	if a.calibClears != r.clears { // everything was deleted while Ogma was listening again
 		return logs.Cleared(store.RemoveIn(a.Dir, "calibration", filepath.Base(take)))
 	}
-	a.Calib[on-1] = calibResult{p.Shown(field.Name, call), text, p.Check(text, call, field)}
+	a.Calib[r.n-1] = calibResult{p.Shown(r.field.Name, r.call), text, p.Check(text, r.call, r.field)}
 	b, _ := json.MarshalIndent(a.Calib, "", "  ")
 	return store.ReplaceFile(store.PathIn(a.Dir, "calibration", "results.json"), b)
 }

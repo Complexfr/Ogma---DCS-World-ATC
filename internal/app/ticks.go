@@ -29,17 +29,17 @@ func (a *App) teach(now time.Time) {
 func (a *App) ticks() {
 	last, sec := time.Now(), time.Time{}
 	for now := range a.Life.Every(config.Window.Tick) {
-		a.Mu.Lock()
-		dt := min(now.Sub(last).Seconds(), 1)
-		last = now
-		a.moveWorld(dt, now)
-		if now.Sub(sec) >= time.Second {
-			sec = now
-			a.everySecond(now)
-		}
-		a.Reviews.WatchFlight()
-		a.watchLinks(now)
-		a.Mu.Unlock()
+		a.Under(func() {
+			dt := min(now.Sub(last).Seconds(), 1)
+			last = now
+			a.moveWorld(dt, now)
+			if now.Sub(sec) >= time.Second {
+				sec = now
+				a.everySecond(now)
+			}
+			a.Reviews.WatchFlight()
+			a.watchLinks(now)
+		})
 	}
 }
 

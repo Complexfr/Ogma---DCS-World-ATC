@@ -56,9 +56,7 @@ func (a *Codes) SetAuth(c model.Auth) error {
 }
 
 func (a *Codes) WriteAuthBoard() error {
-	a.Mu.Lock()
-	c := a.Cfg.Auth
-	a.Mu.Unlock()
+	c := core.Locked(a.State, func() model.Auth { return a.Cfg.Auth })
 	c, err := c.Normal()
 	if err != nil {
 		return err

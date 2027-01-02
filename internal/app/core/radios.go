@@ -100,9 +100,7 @@ func (a *Radios) WatchSRS() {
 			if d != was || !t.Equal(seen) {
 				if l := srs.Load(d); l != nil {
 					was, seen = d, t
-					a.Mu.Lock()
-					a.srs, a.SrsDir, a.SrsPort = l, d, srs.PortIn(d)
-					a.Mu.Unlock()
+					a.Under(func() { a.srs, a.SrsDir, a.SrsPort = l, d, srs.PortIn(d) })
 					for _, p := range l {
 						for _, b := range p.Binds {
 							log.Printf("SRS, profile %s, radio %d: %s", p.Name, b.Radio, b.Label())
