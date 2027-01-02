@@ -1,0 +1,251 @@
+# phase|intent|message once normalised. Messages the engine carried out during the test suite. Used for the vocabulary of nlu/common.go.
+new|regime|request tactical
+new|taxi|could we proceed towards the threshold
+new|ack|roger
+new|affirm|affirm
+new|taxi|1 could we slowly proceed towards ready to start threshold using those bright yellow parking
+new|cable|request arrested landing
+new|number|what number am i
+new|rwychange|request another runway
+new|rwystate|is the runway cleared
+hold|takeoff|ready for immediate departure
+hold|ready|ready for departure
+startup|slotq|unable slot request new slot
+startup|slotq|what is my slot time
+startup|slotq|request slot
+new|inbound|20 miles west inbound for landing
+taxi|taxi|please can i taxi
+new|efato|request simulated engine failure after takeoff
+new|lowcircuit|request low level circuit
+new|deckland|request field carrier landing practice
+new|split|request flight separation
+new|extenddw|request extended downwind
+new|deviate|request left 20 degrees due weather
+new|deviate|request deviation due to weather
+new|speed|request speed 300 knots
+new|colour|request airfield colour
+new|colour|say field condition
+new|rwydata|field elevation
+new|svfr|request special vfr
+new|depkind|request omnidirectional departure
+new|depkind|request radar departure
+new|clrcopy|ready to copy departure cleared
+new|runup|request engine run up
+new|pan|request medical assistance
+new|orbit|request 360 right
+new|holding|request holding overhead kobuleti
+new|holding|request hold over the field
+new|mayday|mayday emergency descent
+new|mayday|mayday engine failure request runway condition
+new|mayday|engine failure say runway length
+new|mayday|mayday request special vfr
+new|mayday|mayday engine failure request 20 degrees left
+new|mayday|engine failure practice area request immediate landing
+new|mayday|mayday engine failure request the emergency vehicles
+new|emdescent|pan pan emergency descent
+new|sfo|request practice engine failure practice area
+inbound|vectors|request vectors runway 13
+inbound|holding|request holding
+inbound|holding|request holding overhead batumi
+new|circuitq|how many aircraft in the circuit
+new|wind|request wind speed
+new|taxi|request taxi for departure
+taxi|ready|holding point delta runway 13
+hold|ready|holding short
+new|downwind|downwind runway 13 for touchandgo
+inbound|downwind|right downwind
+pattern|final|turning final
+new|ready|ready for departure runway 22
+new|takeoff|am i good to go
+new|taxi|request taxi for circuit
+new|regime|vfr
+enroute|level|request climb 9000 feet
+new|fis|vfr
+enroute|ifr|request ifr to kutaisi
+enroute|regime|cag ifr to kutaisi
+enroute|inbound|inbound batumi for landing
+enroute|regime|cam
+enroute|altreport|maintaining 5000 feet
+enroute|opsdone|operations complete
+new|freqq|1 say kutaisi tower frequency
+left|freqq|gives me frequency of um air military uh regulation uh organized
+left|freqq|say george a military frequency
+new|transq|request transition level
+new|transq|whats the transition level
+new|altimeter|say again altimeter
+new|altimeter|say again the altimeter
+new|altimeter|give me the altimeter please
+new|altimeter|can i have the altimeter
+new|info|which runway is active
+new|info|whats the active runway
+new|info|request runway
+new|info|runway in use
+new|info|confirm runway in use
+new|info|request landing information
+new|info|say weather
+new|info|whats the visibility
+new|wind|say again wind
+new|mayday|mayday mayday mayday engine fire
+new|sfo|request simulated engine failure
+inbound|mayday|mayday mayday mayday engine fire this is not an exercise
+new|mayday|mayday mayday mayday emergency descent
+cleared|mayday|cancel mayday
+new|inbound|inbound for landing via point_west
+inbound|position|point_west
+new|inbound|inbound for landing via point_south
+inbound|position|point_south
+new|inbound|inbound for landing via point_north
+inbound|position|point_north
+new|inbound|inbound for landing via point_east
+inbound|position|point_east
+inbound|position|point_north_east
+new|inbound|inbound for landing via point_bridge
+inbound|position|point_bridge
+new|inbound|inbound for landing via point_belorechensk
+inbound|position|point_belorechensk
+new|inbound|inbound for landing via point_bykogorka
+inbound|position|point_zeni
+new|inbound|inbound for landing via point_river_west
+inbound|position|point_river_west
+new|inbound|inbound for landing via point_nosiri
+new|inbound|inbound for landing via point_ketilari
+inbound|position|point_sukhumi
+inbound|position|point_foxtrot
+new|downwind|downwind runway 13
+new|ready|flight of 2 ready for departure
+pattern|split|request split the flight for individual landing
+new|divert|request diversion
+inbound|fault|landing gear problem
+pattern|fault|hydraulic failure
+new|taxi|ground request taxi
+new|inbound|tower inbound for landing
+new|ifr|ifr request approach
+new|vectors|request vectors to final
+new|ifr|approach request ils approach
+pattern|hung|hung ordnance request straightin
+pattern|bird|flock of birds pres runway
+pattern|pirep|braking action poor
+new|vectors|request vectors
+pattern|vectors|good day request visual approach final runway 13
+inbound|landing|request landing
+departed|airborne|passing 1000 feet
+departed|level|request flight level 200
+inbound|final|established
+inbound|cancelifr|cancel ifr
+new|ifr|request instrument approach
+new|local|what departure are available
+new|local|request taxi dream departure
+new|local|request fighter departure
+taxi|ready|holding short ready for departure
+new|taxi|request taxi runway 04 for closed traffic
+new|ifr|request radar approach runway 04
+new|taxi|request taxi runway 11 left for closed traffic
+new|ifr|request radar approach runway 29 right
+new|altimeter|request qfe altimeter
+new|progressive|how do i get to the runway
+new|myalt|what is my altitude
+new|hello|good morning
+new|hello|checking in
+new|mayday|were going to eject
+new|heading|i cant see the runway
+new|trafficq|say position of traffic
+new|turnafter|request left turn after departure
+new|startup|request push
+new|landing|request information landing
+new|level|request altitude change
+new|taxi|good morning request taxi
+new|ack|switching to tower
+new|leave|leaving to the east
+new|hung|hung ordnance request straightin approach
+rollout|cable|cleared of the cable
+new|pirep|moderate turbulence at 5000 feet
+new|pirep|light icing at flight level 180
+new|pirep|cloud tops at 12000
+new|pirep|wind shear on final
+new|pirep|any pilot reports
+new|nordo|request no radio departure
+new|goaround|missed approach
+pattern|abortapp|abort
+pattern|standby|standby
+pattern|taxiback|request taxi to parking
+pattern|nocontact|negative contact
+inbound|orbit|request orbit
+inbound|leave|thank you good day
+cleared|airborne|airborne
+rollout|circuits|request closed traffic
+new|ack|wilco
+startup|squawking|squawk 6533
+startup|shutdown|shutdown
+taxi|base|base
+taxi|taxi|request taxi runway 36
+left|overhead|request overhead break
+pattern|sayagain|say again
+startup|progressive|request progressive taxi
+taxi|cancel|cancel takeoff
+hold|takeoff|request takeoff
+new|squawking|ident
+new|taxi|request taxi to parking
+cleared|taxi|request taxi runway 5 left
+left|leave|good bye
+left|squawking|squawk 0061 leaving frequency good bye
+inbound|downwind|1023 join downwind runway 31 2 thousand feet nomad run 1
+inbound|ack|and wilco
+taxi|codeq|say again squawk
+taxi|codeq|confirm my squawk
+new|downwind|request join downwind
+new|altq|request pattern altitude
+new|altq|request overhead altitude break
+cleared|landing|landing runway 13 full stop
+cleared|slowed|speed is controlled
+cleared|vacateq|request vacate the runway
+inbound|altimeter|altimeter 2992
+inbound|squawking|squawk 6161 maintaining 15000 feet
+inbound|sight|field in sight 5000 feet
+inbound|position|10 miles south 5000 feet
+new|ifr|request vectors for ils
+inbound|deviate|turning right heading 090 to avoid weather
+inbound|altreport|unable maintaining 4000 feet
+new|ack|hold short of runway 31
+new|ready|holding short of runway 31 ready
+new|startup|like to push please
+new|taxiback|were gonna have to go back to the gate
+new|direct|can we get direct kobuleti
+new|mayday|were single engine
+new|souls|2 souls on board 3000 pounds of fuel
+new|crossing|request transition over the airport
+new|work|request block 10000 to 12000
+new|startup|good morning stand 14 request start
+new|notready|we need about 1 minute
+new|vacateq|may we vacate via alpha
+new|ack|reducing speed 160
+new|extenddw|were gonna need a longer final
+cleared|clearedq|confirm cleared to land
+inbound|ifr|ils runway 13
+new|regime|request civil control
+enroute|regime|request military control tactical
+enroute|regime|cam tactical
+enroute|landing|request landing at
+new|level|request descent 1500 feet
+lineup|lineup|runway 31 lineup
+pattern|final|5 miles final runway 13
+new|downwind|downwind runway 13 touch down full stop
+new|ifr|tower request radar approach runway 10
+new|ifr|ifr
+inbound|downwind|1 downwind roulage
+new|takeoff|ready for expedited takeoff
+new|takeoff|ready for departure request expedite takeoff
+lineup|climb|lineup on runway ready for departure request unrestricted climb to 8 thousand feet
+new|lineup|3 ships request lineup
+new|ready|3 ships ready for departure
+inbound|mayday|mayday mayday mayday engine failure
+inbound|pan|pan pan pan
+taxi|heading|which way to the runway
+enroute|noxp|negative mode 4
+taxi|ready|taxi holding point alpha runway 14 left hold short runway 07
+taxi|crossrwy|cross runway 25
+new|minfuel|bingo fuel
+pattern|climb|request unrestricted climb
+new|shutdown|shutdown down
+taxi|taxi|taxi to runway 13 1
+new|radiocheck|al radio check
+taxi|ack|okay

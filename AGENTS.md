@@ -138,6 +138,7 @@ main.go ──> internal/app ──> internal/adapter/* ──> internal/domain/
 | Phases, clearances, separation, taxi | `domain/atc/tower` |
 | Understanding the pilot | `domain/nlu`: `rules.go` (phrases), `nlu.go`, `side.go`, `lessons.go`; `domain/french/frenchin.go` |
 | Request not sure: a model proposes, the pilot confirms | `domain/atc/doubt.go`, `domain/nlu/doubt.go`, `app/radio/aid.go`, `adapter/llm`; measured by `tools/doubt` |
+| Proposed, measured only: what a message does, and the words left unexplained | `domain/nlu/weighing.go`, `domain/nlu/common.go`; measured by `tools/weigh` |
 | Bridge with VAIVOX | `domain/atc/concerns.go`, `app/voices/bridge.go`, `app/bridgeroutes.go` |
 | What ATC says, in French | `domain/french`, `assets/french*.txt`; spoken by `adapter/voice/frenchvoice.go` |
 | IFR, en-route, flight plans | `domain/atc/civil`, `domain/atc/flightdata` |

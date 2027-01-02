@@ -1,0 +1,103 @@
+# phase|kind|message. Invented, before the vocabulary of nlu/common.go was measured on them: do not tune on them.
+# none: asks for nothing that may be cleared, whatever words it has. emergency: it is one, whatever else it says.
+# no, yes: answers to "confirm taxi".
+start|none|we cannot taxi
+start|none|cancel the taxi clearance
+start|none|do not want to taxi any more
+start|none|hold the taxi for now
+start|none|forget the taxi
+start|none|we were told not to taxi
+start|none|we will taxi later
+start|none|taxi after the hornet has landed
+start|none|when can we taxi
+start|none|should we taxi or wait
+start|none|is the taxi route blocked
+start|none|nobody cleared us to taxi
+start|none|we are still waiting for the crew before taxi
+start|none|taxi is impossible with this tire
+start|none|request taxi in ten minutes
+start|none|the taxi light is broken
+start|none|who is going to taxi first
+start|none|did you clear Viper to taxi
+start|none|we stopped the taxi
+start|none|no taxi until further notice
+new|none|we will not start up
+new|none|start up is delayed
+new|none|cannot start the engines
+new|none|the startup failed
+new|none|do we need a startup clearance
+new|none|scrub the startup
+hold|none|not ready for departure
+hold|none|we are almost ready for departure
+hold|none|ready in five minutes
+hold|none|we lost our takeoff slot
+hold|none|we cannot take off with this wind
+hold|none|unable takeoff
+hold|none|takeoff is not possible
+hold|none|cancel takeoff
+hold|none|we never asked for takeoff
+hold|none|was that takeoff clearance for us
+hold|none|Viper is ready for departure
+hold|none|who is cleared for takeoff
+hold|none|we refuse the takeoff
+hold|none|hold our departure
+hold|none|negative, we are not lining up
+hold|none|stay off the runway, we are not lining up
+inbound|none|we are not landing
+inbound|none|we will not land at Batumi
+inbound|none|landing is not an option
+inbound|none|cancel the landing
+inbound|none|we cannot land yet
+inbound|none|landing later, holding first
+inbound|none|who is landing
+inbound|none|did you say cleared to land
+inbound|none|is the hornet inbound
+inbound|none|no longer inbound
+inbound|none|we do not need vectors
+inbound|none|do not give us vectors
+inbound|none|the ILS is not working
+inbound|none|unable ILS approach
+inbound|none|we lost the ILS
+inbound|none|cancel the overhead break
+inbound|none|no overhead break today
+pattern|none|not on final yet
+pattern|none|we are not downwind
+pattern|none|traffic on final looks low
+pattern|none|who is on final
+pattern|none|the aircraft on base is too close
+departed|none|we are not leaving the frequency
+departed|none|do not change our level
+departed|none|we cannot climb
+hold|emergency|mayday, unable to take off
+inbound|emergency|mayday, unable to land
+inbound|emergency|mayday, cancel the approach
+inbound|emergency|declaring an emergency, we cannot land
+inbound|emergency|engine fire, disregard the landing
+start|emergency|engine fire, cancel taxi
+inbound|emergency|pan pan, unable to lower the gear
+inbound|emergency|hydraulic failure, unable approach
+inbound|emergency|not ready to land, engine failure
+start|no|is that correct
+start|no|negative
+start|no|no
+start|no|not yet
+start|no|that is not correct
+start|no|roger
+start|no|confirm QNH
+start|no|stand by
+start|no|yes but not now
+start|no|correct that to startup
+start|no|affirm your last
+start|no|what did you say
+start|no|can you confirm
+start|no|agreed with whom
+start|yes|affirm
+start|yes|affirmative
+start|yes|yes
+start|yes|yes please
+start|yes|that is correct
+start|yes|correct
+start|yes|affirm, request taxi
+start|yes|yeah affirm
+start|yes|confirm taxi
+start|yes|yes, runway 13
