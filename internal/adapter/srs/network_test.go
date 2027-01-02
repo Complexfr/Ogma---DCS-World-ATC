@@ -146,7 +146,7 @@ func TestSRSCloseSpeaking(t *testing.T) {
 		close(preparing)
 		<-ready
 		return make([]float32, Rate)
-	}, func() { close(over) })
+	}, func() { t.Error("heard after closing") }, func() { close(over) })
 	<-preparing
 	n.Close()
 	close(ready)

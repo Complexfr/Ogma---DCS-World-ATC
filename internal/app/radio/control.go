@@ -56,7 +56,7 @@ func (a *Control) Propose(x *multi.Seat, e *atc.Engine, p *model.Pilot, text str
 	if x != nil && !x.Host {
 		key = traffic.PilotKey(x.Peer.Name)
 	}
-	k := &proposal{Id: c.n, at: time.Now(), Key: key, x: x, e: e, p: p, Svc: svc, Text: text, nth: p.Msgs, seat: desk.SeatKey(e.State, svc), rwy: p.LastRwy}
+	k := &proposal{Id: c.n, at: time.Now(), Key: key, x: x, e: e, p: p, Svc: svc, Text: text, nth: p.Msgs, seat: desk.SeatKey(e.State, svc), strip: e.F, rwy: p.LastRwy}
 	if station.EnRoute(svc) {
 		k.zone = e.Zone(p)
 	}
@@ -261,7 +261,7 @@ func (a *Control) sayMessage(c controlAsk) error {
 		}
 	}
 	p.LastKind, p.LastAt = kind, e.Now()
-	p.Telling()
+	p.Telling(e.Sender(p, c.Svc))
 	if p.Svc != c.Svc && p.Svc != "" { // said from a position they are not talking to
 		q := *p
 		q.Svc = c.Svc

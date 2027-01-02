@@ -29,12 +29,14 @@ type proposal struct {
 	seat string    // the position, at its airfield
 	zone *geo.Zone // en route, its region
 	rwy  string    // the runway it is about
+
+	strip *geo.Airfield // the strip in use
 }
 
 // stale: the message makes no sense any more. The pilot is with another airfield, or ATC now uses another
-// strip, without this runway.
+// strip, without the runway it is about; a runway to cross was not on the former one either.
 func (k *proposal) stale() bool {
-	return desk.SeatKey(k.e.State, k.Svc) != k.seat || k.zone == nil && k.rwy != "" && k.e.F.Runway(k.rwy) == ""
+	return desk.SeatKey(k.e.State, k.Svc) != k.seat || k.zone == nil && k.strip.Runway(k.rwy) != "" && k.e.F.Runway(k.rwy) == ""
 }
 
 // last: it is still the last message to the pilot, on the position they talk to.

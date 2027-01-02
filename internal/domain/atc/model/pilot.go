@@ -59,6 +59,7 @@ type Pilot struct {
 	LastAt    time.Time
 	Msgs      int  // messages said to the pilot: tells whether one being spoken is still the last
 	Replied   bool // the pilot has spoken since the last message
+	LastBy    Sender
 	Misses    int
 	TalkAt    time.Time // last message from the pilot
 	UrgentAt  time.Time // distress or minimum fuel declared
@@ -150,11 +151,14 @@ func (p *Pilot) Due(now time.Time) bool {
 	return p.LastKind != "" && !p.Replied && now.Sub(p.LastAt) < config.Talk.Readback && ReadbackText(p.Last) != ""
 }
 
-// Telling notes that a new message is the last one, which the pilot has not answered yet.
-func (p *Pilot) Telling() { p.Msgs, p.Replied = p.Msgs+1, false }
+// Sender is the position that said a message: its seat, and its region en route.
+type Sender struct{ Seat, Zone string }
 
-// Airing notes that message number nth starts to be heard: what the pilot said while it was waiting for
-// its turn answered an earlier one.
+// Telling notes that a new message is the last one, which the pilot has not answered yet.
+func (p *Pilot) Telling(by Sender) { p.Msgs, p.Replied, p.LastBy = p.Msgs+1, false, by }
+
+// Airing notes that message number nth starts to be heard, or shown if there is no voice. Every way to say
+// a message calls it: one held for the person who controls, or queued, comes out long after Telling. What the pilot said meanwhile answered an earlier one.
 func (p *Pilot) Airing(nth int) {
 	if nth == p.Msgs {
 		p.Replied = false

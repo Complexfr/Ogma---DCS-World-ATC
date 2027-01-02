@@ -381,8 +381,9 @@ func (n *Net) Busy(hz float64) bool {
 }
 
 // Say transmits a message, after those already waiting on the same frequency. make
-// builds the 16 kHz sound at the last moment; done is called at the end.
-func (n *Net) Say(side int, on Tuning, make16k func() []float32, done func()) {
+// builds the 16 kHz sound at the last moment; begin is called when the first of it leaves, not at all if
+// nothing does; done is called at the end in any case.
+func (n *Net) Say(side int, on Tuning, make16k func() []float32, begin, done func()) {
 	n.Mu.Lock()
 	defer n.Mu.Unlock()
 	if n.stopped() {
@@ -405,7 +406,7 @@ func (n *Net) Say(side int, on Tuning, make16k func() []float32, done func()) {
 		}()
 	}
 	select {
-	case q <- func() { n.transmit(side, on, make16k()); done() }:
+	case q <- func() { n.transmit(side, on, make16k(), begin); done() }:
 	default: // queue full: the message is no longer of interest
 	}
 }
@@ -416,10 +417,8 @@ func (n *Net) Queued(on Tuning) int {
 	return len(n.Queue[on.MHz()])
 }
 
-func (n *Net) transmit(side int, on Tuning, pcm []float32) {
-	if len(pcm) == 0 {
-		return
-	}
+// freeSender waits for the frequency to be quiet, then for a connection of this side; nil if none comes.
+func (n *Net) freeSender(side int, on Tuning) *srsConn {
 	for end := time.Now().Add(config.Srs.BusyMax); n.Busy(on.Hz) && time.Now().Before(end) && !n.stopped(); {
 		time.Sleep(config.Srs.BusyPoll)
 	}
@@ -427,6 +426,14 @@ func (n *Net) transmit(side int, on Tuning, pcm []float32) {
 	for end := time.Now().Add(config.Srs.SenderWait); c == nil && time.Now().Before(end) && !n.stopped(); c = n.sender(side) {
 		time.Sleep(config.Srs.SenderPoll)
 	}
+	return c
+}
+
+func (n *Net) transmit(side int, on Tuning, pcm []float32, begin func()) {
+	if len(pcm) == 0 {
+		return
+	}
+	c := n.freeSender(side, on)
 	if c == nil {
 		return
 	}
@@ -443,6 +450,10 @@ func (n *Net) transmit(side int, on Tuning, pcm []float32) {
 	enc.SetBitrate(24000)
 	pcm = append(pcm, make([]float32, srsFrame*2)...)
 	frame, out := make([]int16, srsFrame), make([]byte, 1500)
+	if n.stopped() {
+		return
+	}
+	begin()
 	next := time.Now()
 	for len(pcm) > 0 && !n.stopped() {
 		clear(frame)

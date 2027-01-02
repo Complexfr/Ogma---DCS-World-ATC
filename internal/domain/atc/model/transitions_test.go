@@ -19,7 +19,7 @@ var (
 	stays = strings.Fields(`ID Callsign Names Crew Flight Svc Told Msgs UrgentAt Hung IFR Reg Rule Code CodeBy CodeV M1 M4
 		NoMode XP Zone NewZone Next Home Served Aside Border ZoneAt Entered`)
 	// The conversation under way: it goes on with an en-route controller.
-	staysEnRoute = strings.Fields(`Phase Greeted Contacted Sent Want Confirm Wrong Last LastKind LastAt Recent Replied`)
+	staysEnRoute = strings.Fields(`Phase Greeted Contacted Sent Want Confirm Wrong Last LastKind LastAt Recent Replied LastBy`)
 	// The traffic pattern, the runway, the route on the ground, the last words: for the former airfield only.
 	forgotten = strings.Fields(`GaAt Rwy Kind Circuits Slot Overhead Split Tank TankAt TankNear Pending Extend Vector
 		Alert Ranged SpotAt Cable Nordo NordoAir NordoOut Signal Pad Via ViaAt Local Exit ClearAt Std Rush Said

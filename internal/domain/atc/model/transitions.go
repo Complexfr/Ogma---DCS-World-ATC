@@ -28,7 +28,7 @@ func (p *Pilot) ChangeField(enRoute bool) {
 		p.Phase, p.Greeted, p.Contacted = o.Phase, o.Greeted, o.Contacted
 		p.Sent, p.Want, p.Confirm, p.Wrong = o.Sent, o.Want, o.Confirm, o.Wrong
 		p.Last, p.LastKind, p.LastAt, p.Recent = o.Last, o.LastKind, o.LastAt, o.Recent
-		p.Replied = o.Replied
+		p.Replied, p.LastBy = o.Replied, o.LastBy
 	}
 }
 

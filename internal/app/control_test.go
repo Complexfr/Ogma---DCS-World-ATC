@@ -11,6 +11,7 @@ import (
 	"ogma/internal/app/core"
 	"ogma/internal/app/multi"
 	"ogma/internal/app/radio"
+	"ogma/internal/domain/atc"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
@@ -165,6 +166,51 @@ func TestControlLeaves(t *testing.T) {
 	}
 }
 
+// An order given before the first call of the pilot is checked like any other.
+func TestControlFirstCall(t *testing.T) {
+	r := newCrewRig(t, "parking")
+	a := r.a
+	a.Voices.HearOn("Batumi Ground, Colt 1-1, radio check", "", geo.Batumi.Freqs(station.Ground)[:1], true)
+	a.Control.ControlCmd(`{"do":"hold","svc":"tower","on":true}`)
+	if err := a.Control.ControlCmd(`{"do":"free","key":"own","svc":"tower","order":"lineup"}`); err != nil {
+		t.Fatal(err)
+	}
+	a.Voices.HearOn("cleared for takeoff runway "+a.Own().LastRwy+", Colt 1-1", "", geo.Batumi.Freqs(station.Tower)[:1], true)
+	if p := a.Own(); !strings.Contains(p.Last, "negative, line up and wait") || p.Phase != model.PhLineup || p.Pending != "" {
+		t.Errorf("answer %q, phase %s, %s", p.Last, p.Phase, p.Pending)
+	}
+}
+
+// A suggestion waits for the person who controls: what the pilot says meanwhile does not answer it, with or
+// without voices, here or in a group.
+func TestControlWaits(t *testing.T) {
+	a := newApp(t.TempDir())
+	a.Cfg.RealFreq, a.Syn = false, nil
+	guest := &multi.Seat{Peer: srs.Peer{Name: "Bob"}, Eng: atc.New(geo.Batumi)}
+	for _, c := range []struct {
+		name string
+		x    *multi.Seat
+		e    *atc.Engine
+	}{{"text only", nil, a.E}, {"in a group", guest, guest.Eng}} {
+		if c.x != nil {
+			a.Sharing.Sh = &multi.Shared{A: a.Sharing, Net: &srs.Net{}, Grp: &srs.Friends{}, Seats: map[string]*multi.Seat{"bob": c.x}}
+		}
+		p := c.e.Pilot("own", "Colt 1-1")
+		p.Svc = station.Ground
+		c.e.Air.Held = map[string]bool{desk.SeatKey(c.e.State, station.Ground): true}
+		c.e.Out = func(p *model.Pilot, text string) { a.Control.Propose(c.x, c.e, p, text) }
+		a.Control.Forget()
+		c.e.Say(p, "taxi", "13", "taxi to holding point runway 13")
+		p.Replied = true // "roger", to something else
+		if err := a.Control.ControlCmd(fmt.Sprintf(`{"do":"say","id":%d}`, a.Control.Desk.Asks[0].Id)); err != nil {
+			t.Fatal(err)
+		}
+		if !p.Due(time.Now()) {
+			t.Errorf("%s: no readback is expected", c.name)
+		}
+	}
+}
+
 // En route, a suggestion goes out on the frequencies of its own region, even if the pilot has called another
 // one since. On an airfield, it goes with its runway, and all of them when Ogma takes control again.
 func TestControlElsewhere(t *testing.T) {
@@ -205,7 +251,7 @@ func TestControlElsewhere(t *testing.T) {
 	for _, c := range []struct {
 		rwy  string
 		left int
-	}{{dhafra.RwyA, 0}, {"", 1}} {
+	}{{dhafra.RwyA, 0}, {"", 1}, {"07", 1}} { // the last one: a runway to cross, not the one in use
 		a.E.SetField(dhafra)
 		a.E.Strips.SetStrip(dhafra.Strips[0])
 		a.Control.Forget()
@@ -213,6 +259,9 @@ func TestControlElsewhere(t *testing.T) {
 		p.Svc = station.Tower
 		a.E.Air.Held = map[string]bool{desk.SeatKey(a.E.State, station.Tower): true}
 		a.E.Say(p, "", c.rwy, "something about runway %q", c.rwy)
+		if a.Control.ControlView(""); len(a.Control.Desk.Asks) != 1 {
+			t.Errorf("runway %q: dropped without a change of strip", c.rwy)
+		}
 		a.E.Strips.SetStrip(dhafra.Strips[1])
 		if a.Control.ControlTick(time.Now()); len(a.Control.Desk.Asks) != c.left {
 			t.Errorf("runway %q: %d suggestions after a change of strip, want %d", c.rwy, len(a.Control.Desk.Asks), c.left)

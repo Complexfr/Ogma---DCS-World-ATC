@@ -31,6 +31,33 @@ func TestCorrectionEndsWithContact(t *testing.T) {
 	}
 }
 
+// The same with the same service of another region, without a handoff.
+func TestCorrectionEndsWithRegion(t *testing.T) {
+	r := toldRig(t, "far", station.Civil, model.PhEnroute, "", "", "")
+	here := geo.ZoneOf[geo.Batumi]
+	r.P.Zone = here
+	call := func(z *geo.Zone, say string) string {
+		r.Now, r.Last = r.Now.Add(6*time.Second), ""
+		if why := r.E.Receive(r.P, say, z.Freqs(station.Civil)[:1]); why != "" {
+			t.Fatal(why)
+		}
+		return r.Last
+	}
+	r.E.Say(r.P, "", "", "descend 5000 feet")
+	if s := call(here, "descend six thousand feet, Colt 1-1"); !strings.Contains(s, "negative, descend 5000 feet") {
+		t.Fatalf("not corrected: %q", s)
+	}
+	for _, z := range geo.ZonesOn("Caucase") {
+		if z != here && len(z.Freqs(station.Civil)) > 0 {
+			if s := call(z, z.Station(station.Civil)+", Colt 1-1, maintaining 7000 feet"); strings.Contains(s, "negative") {
+				t.Errorf("%s corrects the instruction of another region: %q", z.Name, s)
+			}
+			return
+		}
+	}
+	t.Fatal("a single region")
+}
+
 // An instruction is read back once. The pilot may answer before its end, or while it waits behind another
 // message: what they said then was for that one.
 func TestReadBackOnce(t *testing.T) {

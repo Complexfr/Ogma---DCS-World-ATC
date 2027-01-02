@@ -134,6 +134,9 @@ func (s *Shared) Say(x *Seat, p *model.Pilot, text string) {
 		return
 	}
 	nth := p.Msgs
+	if a.Syn == nil { // the message is only shown
+		p.Airing(nth)
+	}
 	s.speak(x.Peer.Coalition, on, text, e.Banter.VoiceOf(p), func() { p.Airing(nth) }, func() {
 		if p.LastAt = time.Now(); x.Host {
 			a.Reviews.Spoke(p)
@@ -141,14 +144,11 @@ func (s *Shared) Say(x *Seat, p *model.Pilot, text string) {
 	})
 }
 
-// speak queues a message on a frequency. begin, if any, runs when its turn comes, done at its end, both
-// with the lock held.
+// speak queues a message on a frequency. begin, if any, runs when it starts to be heard, done at its end,
+// both with the lock held.
 func (s *Shared) speak(side int, on srs.Tuning, text string, who int, begin, done func()) {
 	a := s.A
 	s.Net.Say(side, on, func() []float32 {
-		if begin != nil {
-			a.Under(begin)
-		}
 		syn, c := a.Speaks()
 		if syn == nil {
 			return nil
@@ -157,6 +157,10 @@ func (s *Shared) speak(side int, on srs.Tuning, text string, who int, begin, don
 		defer s.voice.Unlock()
 		pcm, rate := syn.Speak(text, who, float32(c.Speed))
 		return voice.Resample(pcm, rate, srs.Rate)
+	}, func() {
+		if begin != nil {
+			a.Under(begin)
+		}
 	}, func() {
 		a.Under(done)
 	})

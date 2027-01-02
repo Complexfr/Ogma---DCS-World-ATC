@@ -335,6 +335,22 @@ func SeatKey(e *State, svc string) string {
 	return e.F.Main().Name + "|" + svc
 }
 
+// Sender is position svc, when it talks to this pilot.
+func (e *State) Sender(p *model.Pilot, svc string) model.Sender {
+	s := model.Sender{Seat: SeatKey(e, svc)}
+	if station.EnRoute(svc) && p.Zone != nil {
+		s.Zone = p.Zone.Name
+	}
+	return s
+}
+
+// SaidHere tells whether the last message came from the position the pilot talks to now. Yes if nobody
+// knows: no frequencies, or a region that is over.
+func (e *State) SaidHere(p *model.Pilot) bool {
+	by, here := p.LastBy, e.Sender(p, p.Svc)
+	return by.Seat == "" || p.Svc == "" || by.Seat == here.Seat && (by.Zone == here.Zone || by.Zone == "" || here.Zone == "")
+}
+
 // ---- AI traffic on hold ----------------------------------------------------------
 
 type IaHold struct {

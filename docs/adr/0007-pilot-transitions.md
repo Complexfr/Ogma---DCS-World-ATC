@@ -22,7 +22,9 @@ with the position that asked (`Engine.tuneTo`).
 
 Two things that `LastAt` used to mean are apart. `LastAt` is when the controller last stopped talking, whatever
 the message: the timers of a quiet radio read it. `Pilot.Replied` is whether the pilot has answered the last
-message: a new one clears it, and so does the moment when that message starts to be heard (`Pilot.Airing`).
+message: a new one clears it, and so does the moment when that message starts to be heard or shown
+(`Pilot.Airing`). Every way to say a message calls it. `Pilot.LastBy` is the position that said it: a readback
+is compared only with what the position called has said, even before the first call.
 
 ## Diagram
 
@@ -48,9 +50,10 @@ An emergency or hung ordnance forgotten because the pilot called another airfiel
 
 `TestChangeField` reads the fields of `Pilot` and refuses one that is in none of its lists: stays, stays en
 route, forgotten as at the first call. `TestChangeStrip` checks the change of runway, `TestSamePilotOtherField`
-that the object is the same, `TestCorrectionEndsWithContact`, `TestReadBackOnce`, `TestSpokenTimes`,
-`TestControlLeaves` and `TestControlElsewhere` what was kept for later. They check that a decision was made, not
-that it is the right one.
+that the object is the same, `TestCorrectionEndsWithContact`, `TestCorrectionEndsWithRegion`,
+`TestControlFirstCall`, `TestControlWaits`, `TestReadBackOnce`, `TestSpokenTimes`, `TestControlLeaves` and
+`TestControlElsewhere` what was kept for later. They check that a decision was made, not that it is the right
+one.
 
 ## Consequences
 
