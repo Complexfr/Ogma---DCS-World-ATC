@@ -281,22 +281,27 @@ func TestControlElsewhere(t *testing.T) {
 
 	dhafra := geo.FieldNamed("Golfe Persique", "Al Dhafra")
 	for _, c := range []struct {
-		rwy  string
-		left int
-	}{{dhafra.RwyA, 0}, {"", 1}, {"07", 0}} { // the last one: a runway to cross, on a route forgotten with the strip
+		rwy, text string
+		left      int
+	}{
+		{dhafra.RwyA, "cleared to land", 0},
+		{"", "report runway vacated", 1},
+		{"07", "cross runway 07", 0}, // on a route forgotten with the strip
+		{"", "roger minimum fuel, you are cleared to land runway " + dhafra.RwyA, 0},
+	} {
 		a.E.SetField(dhafra)
 		a.E.Strips.SetStrip(dhafra.Strips[0])
 		a.Control.Forget()
 		p = a.Own()
 		p.Svc = station.Tower
 		a.E.Air.Held = map[string]bool{desk.SeatKey(a.E.State, station.Tower): true}
-		a.E.Say(p, "", c.rwy, "something about runway %q", c.rwy)
+		a.E.Say(p, "", c.rwy, "%s", c.text)
 		if a.Control.ControlView(""); len(a.Control.Desk.Asks) != 1 {
-			t.Errorf("runway %q: dropped without a change of strip", c.rwy)
+			t.Errorf("%s: dropped without a change of strip", c.text)
 		}
 		a.E.Strips.SetStrip(dhafra.Strips[1])
 		if a.Control.ControlTick(time.Now()); len(a.Control.Desk.Asks) != c.left {
-			t.Errorf("runway %q: %d suggestions after a change of strip, want %d", c.rwy, len(a.Control.Desk.Asks), c.left)
+			t.Errorf("%s: %d suggestions after a change of strip, want %d", c.text, len(a.Control.Desk.Asks), c.left)
 		}
 	}
 	a.Sharing.Sh = &multi.Shared{A: a.Sharing, Net: &srs.Net{}}

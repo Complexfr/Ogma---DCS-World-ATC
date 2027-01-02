@@ -14,6 +14,7 @@ import (
 	"ogma/internal/domain/atc"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
+	"ogma/internal/domain/geo"
 	"ogma/internal/domain/nlu"
 	"ogma/internal/domain/station"
 	"ogma/internal/domain/traffic"
@@ -56,7 +57,8 @@ func (a *Control) Propose(x *multi.Seat, e *atc.Engine, p *model.Pilot, text str
 	if x != nil && !x.Host {
 		key = traffic.PilotKey(x.Peer.Name)
 	}
-	k := &proposal{Id: c.n, at: time.Now(), Key: key, x: x, e: e, p: p, Svc: svc, Text: text, nth: p.Msgs, seat: desk.SeatKey(e.State, svc), strip: e.F, rwy: p.LastRwy}
+	k := &proposal{Id: c.n, at: time.Now(), Key: key, x: x, e: e, p: p, Svc: svc, Text: text, nth: p.Msgs, seat: desk.SeatKey(e.State, svc), strip: e.F,
+		rwy: p.LastRwy != "" || geo.ReRunways.MatchString(p.Last)}
 	if station.EnRoute(svc) {
 		k.zone = e.Zone(p)
 	}

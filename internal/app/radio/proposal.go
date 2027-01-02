@@ -29,7 +29,7 @@ type proposal struct {
 	// Where it was made: the pilot may be elsewhere when it is said.
 	seat string    // the position, at its airfield
 	zone *geo.Zone // en route, its region
-	rwy  string    // the runway it is about
+	rwy  bool      // it is about a runway
 
 	strip *geo.Airfield // the strip in use
 }
@@ -38,7 +38,7 @@ type proposal struct {
 // is about a runway and ATC now uses another strip: the runway has changed, or the route that crossed it is
 // forgotten.
 func (k *proposal) stale() bool {
-	return desk.SeatKey(k.e.State, k.Svc) != k.seat || k.rwy != "" && k.e.F != k.strip && !station.EnRoute(k.Svc) && !station.IsSide(k.Svc)
+	return desk.SeatKey(k.e.State, k.Svc) != k.seat || k.rwy && k.e.F != k.strip && !station.EnRoute(k.Svc) && !station.IsSide(k.Svc)
 }
 
 // last: it is still the last message to the pilot, on the position they talk to. A pilot without a frequency
