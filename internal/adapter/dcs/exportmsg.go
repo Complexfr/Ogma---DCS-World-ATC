@@ -6,6 +6,38 @@ import (
 
 // ---- UDP reception ---------------------------------------------------------
 
+// Kind says what a message is about.
+type Kind string
+
+// The letters are in the scripts of installed copies: they cannot change. Two scripts use "w" and "b",
+// each for its own purpose: see ExportMsg.Kind.
+const (
+	// OgmaExport.lua: the flight.
+	KindOwn     Kind = "o" // the player's aircraft
+	KindDenied  Kind = "s" // the server does not let it be read
+	KindWorld   Kind = "world"
+	KindWeapons Kind = "weapons"
+	KindTargets Kind = "g" // objects on the ground
+
+	// OgmaHook.lua: the game around the flight.
+	KindOverlay Kind = "h" // the subtitles are shown
+	KindChat    Kind = "c"
+	KindCrew    Kind = "y"
+	KindOrders  Kind = "x" // what OgmaMission.lua answers
+	KindRights  Kind = "e" // also from OgmaExport.lua
+	KindTheatre Kind = "t"
+	KindArea    Kind = "z"
+	KindAwacs   Kind = "a"
+	KindPresets Kind = "p"
+	KindWeather Kind = "m"
+
+	// OgmaPanel.lua: the window of Ogma in DCS.
+	KindWindow Kind = "w" // open or closed
+	KindMoved  Kind = "q"
+	KindClick  Kind = "b"
+)
+
+// ExportMsg is a message of the scripts of DCS. Each kind fills its own fields.
 type ExportMsg struct {
 	K, ID, Type, Pilot string
 	Text               string // game chat message
@@ -45,6 +77,22 @@ type ExportMsg struct {
 	Pts    [][2]float64
 }
 
+// Kind tells "w" and "b" apart: only OgmaExport.lua, for aircraft and weapons, sends a list with them,
+// even an empty one. Nothing else may read K.
+func (m ExportMsg) Kind() Kind {
+	if m.L != nil {
+		switch m.K {
+		case "w":
+			return KindWorld
+		case "b":
+			return KindWeapons
+		}
+	}
+	return Kind(m.K)
+}
+
+// Objects reads the list of a world message. An older script sends shorter rows: 6 values at first, then
+// 9 with the side, the kind and the heading, then 10 with the helicopters.
 func (m ExportMsg) Objects() (l, ships []traffic.Obs) {
 	for _, r := range m.L {
 		if len(r) < 6 {

@@ -57,18 +57,18 @@ func (a *Link) OnExport(m dcs.ExportMsg) {
 	if a.Cfg.Source != "dcs" {
 		return
 	}
-	switch m.K {
-	case "s":
+	switch m.Kind() {
+	case dcs.KindDenied:
 		a.OwnDenied = true
-	case "o":
+	case dcs.KindOwn:
 		a.ownAircraft(m, now)
-	case "b":
+	case dcs.KindWeapons:
 		a.Scores.Shots(m, now)
 		a.Wingmates.Missiles(m, now)
-	case "g":
+	case dcs.KindTargets:
 		l, _ := m.Objects()
 		a.Scores.Fire.Targets = l
-	case "w":
+	case dcs.KindWorld:
 		a.world(m, now)
 	}
 }
@@ -261,17 +261,13 @@ func (a *Link) WatchDCS() {
 	}
 }
 
-// OnOverlay handles messages from the display script; true if it was one of them.
+// OnOverlay handles what does not depend on a flight: the messages of the scripts of the game and of
+// the window in DCS. True if it was one of them.
 func (a *Link) OnOverlay(m dcs.ExportMsg) bool {
-	// "w" and "b" are also used by OgmaExport.lua, for aircraft and weapons. Only its
-	// messages carry a list, even an empty one.
-	if m.L != nil {
-		return false
-	}
-	switch m.K {
-	case "h":
+	switch m.Kind() {
+	case dcs.KindOverlay:
 		a.Under(func() { a.OverlayAt, a.OverlayOK = time.Now(), m.OK != nil && *m.OK })
-	case "c":
+	case dcs.KindChat:
 		if m.Own == nil || !*m.Own { // other players: Shared mode only
 			sh := core.Locked(a.State, func() *multi.Shared { return a.Sharing.Sh })
 			if sh != nil {
@@ -281,25 +277,25 @@ func (a *Link) OnOverlay(m dcs.ExportMsg) bool {
 		}
 		a.Under(func() { a.Radio.ChatAt, a.Radio.ChatID = time.Now(), m.ID })
 		a.Voices.Hear(strings.Join(strings.Fields(m.Text), " "), "chat du jeu")
-	case "y":
+	case dcs.KindCrew:
 		a.Under(func() { a.Sharing.OnCrew(m.Who) })
-	case "w", "q":
+	case dcs.KindWindow, dcs.KindMoved:
 		a.Under(func() { a.Panel.Window.On(m) })
-	case "b":
+	case dcs.KindClick:
 		a.Panel.PanelClick(m.ID, m.Text)
-	case "x":
+	case dcs.KindOrders:
 		a.Under(func() { a.Wingmates.Ia.State, a.Wingmates.Ia.At = m.Text, time.Now() })
-	case "e":
+	case dcs.KindRights:
 		a.Under(func() { a.Export.Set(m, time.Now()) })
-	case "t":
+	case dcs.KindTheatre:
 		a.Under(func() { a.Field.OnTheatre(m.Text) })
-	case "z":
+	case dcs.KindArea:
 		a.Under(func() { a.Areas.OnArea(m) })
-	case "a":
+	case dcs.KindAwacs:
 		a.Under(func() { a.Boards.OnAwacs(m) })
-	case "p":
+	case dcs.KindPresets:
 		a.Channels.OnPresets(m)
-	case "m":
+	case dcs.KindWeather:
 		a.Under(func() { a.Sky.OnWeather(m) })
 	default:
 		return false
