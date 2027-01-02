@@ -137,9 +137,7 @@ func (a *App) shareApply(s shareFile) (notes []string, err error) {
 		}
 		return store.ReplaceFile(p+".bak", b)
 	}
-	a.Mu.Lock()
-	a.Save()
-	a.Mu.Unlock()
+	a.Under(func() { a.Save() })
 	if err := back("config.json"); err != nil {
 		return nil, errors.New("impossible de garder une copie de tes réglages : rien n'a changé")
 	}
@@ -156,9 +154,7 @@ func (a *App) shareApply(s shareFile) (notes []string, err error) {
 		return nil, err
 	}
 	if s.Checks != "" {
-		a.Mu.Lock()
-		a.Crew.Duty.Lists = nil
-		a.Mu.Unlock()
+		a.Under(func() { a.Crew.Duty.Lists = nil })
 	}
 	if s.Procedure != "" {
 		notes = append(notes, "Les procédures locales seront lues au prochain lancement d'Ogma.")

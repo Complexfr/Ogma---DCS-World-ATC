@@ -21,15 +21,13 @@ import (
 // State is the airfield, the aircraft and the settings, common to all positions.
 type State struct {
 	Ports
+	Links
+	Options
+	Conditions
+	World
 	F       *geo.Airfield
 	Theatre geo.Theatre // mission map
 	Tr      *traffic.Traffic
-	WindDir float64 // magnetic, where the wind comes from
-	WindKt  float64
-	WindOK  bool
-	QNH     float64       // hPa, 0 if unknown
-	InHg    bool          // inches of mercury only
-	HPa     bool          // hectopascals only; otherwise both, the aircraft's own first
 	Force   string        // runway forced by the user
 	useF    *geo.Airfield // airfield and runways in use, as last chosen
 	useArr  string
@@ -38,35 +36,13 @@ type State struct {
 	Side    map[string]*model.Pilot // contacts with the AWACS and the carrier
 	Said    string                  // pilot's phrase, before translation
 	CV      model.Boat
-	French  bool            // civil positions in French
 	Did     map[string]bool // steps completed, during an exercise
-	Awacs   string          // AWACS callsign, empty: Magic
 	OnAir   bool            // the pilot transmits on known frequencies
-	Air     *AirReports     // birds and weather reported by pilots
 	Down    []Down          // ejected crews reported
 	Cas     *model.Cas
 	LastPos geo.Vec
 	IaHolds map[string]IaHold
 	Peers   []*State // engines of the other players, Shared mode
-	TOD     float64  // mission time, in seconds
-	TODAt   time.Time
-}
-
-// Ports are the only ways out of the engine: it decides, the application carries
-// out. A test replaces them with plain functions.
-type Ports struct {
-	Now   func() time.Time
-	Out   func(p *model.Pilot, text string)        // ATC speaks
-	Miss  func(p *model.Pilot, heard, norm string) // phrase not understood
-	Grade func(p *model.Pilot, g model.Grade)      // phraseology score
-
-	// Nil when nobody listens.
-	Lost  func(p *model.Pilot)                              // out of radio range
-	Teach func(p *model.Pilot, svc, norm, in string, w int) // phrase to remember
-	Light func(color, mean string)                          // light signal from the tower
-	Order func(verb string, args ...string)                 // orders to AI aircraft
-	Camp  func(e *State, bears func(geo.Vec) string) string // campaign mission, told by the AWACS
-	Human func(*traffic.Track) bool                         // a player's aircraft, never given orders
 }
 
 func (e *State) Pilot(id, callsign string) *model.Pilot {
@@ -171,30 +147,30 @@ func (e *State) Once(p *model.Pilot, key string, every time.Duration) bool {
 }
 
 // Rebase puts the positions kept here in the frame of another airfield, which becomes the
-// reference: what has not moved must stay where it is.
+// reference: what has not moved must stay where it is. It is the only place that converts them
+// (docs/adr/0006): a new position in the state is added here, or is kept in latitude and longitude.
 func (e *State) Rebase(f *geo.Airfield) {
 	old := e.F
 	conv := func(v *geo.Vec) { *v = f.Local(old.Geo(*v)) }
-	track := func(t *traffic.Track) {
-		if t == nil {
-			return
-		}
-		conv(&t.Pos)
-		for i := range t.Hist {
-			conv(&t.Hist[i].P)
-		}
-	}
-	track(e.Tr.Own)
-	for _, l := range []map[string]*traffic.Track{e.Tr.Others, e.Tr.Ships} {
-		for _, t := range l {
-			track(t)
+	e.Tr.Rebase(f)
+	for _, l := range []map[string]*model.Pilot{e.Pilots, e.Side} {
+		for _, p := range l {
+			if p.Stand != nil {
+				v := *p.Stand
+				conv(&v)
+				p.Stand = &v
+			}
+			for id, v := range p.Gone {
+				conv(&v)
+				p.Gone[id] = v
+			}
 		}
 	}
 	if e.Cas != nil {
 		conv(&e.Cas.Pos)
 	}
 	conv(&e.LastPos)
-	e.F, e.Tr.F = f, f
+	e.F = f
 }
 
 // SetField changes airfield: the air picture is converted, radio contacts start
@@ -209,18 +185,8 @@ func (e *State) SetField(f *geo.Airfield) {
 		e.WindDir = geo.Norm360(e.WindDir + old.GridVar - f.GridVar)
 	}
 	e.Force = ""
-	for id, p := range e.Pilots {
-		delete(e.Pilots, id)
-		n := e.Pilot(id, p.Callsign)
-		n.Flight, n.Names, n.Crew, n.Svc, n.IFR = p.Flight, p.Names, p.Crew, p.Svc, p.IFR
-		n.Reg, n.Rule, n.Code, n.XP, n.Told = p.Reg, p.Rule, p.Code, p.XP, p.Told
-		n.CodeBy, n.M1, n.M4, n.NoMode = p.CodeBy, p.M1, p.M4, p.NoMode
-		n.Zone, n.CodeV, n.NewZone = p.Zone, p.CodeV, p.NewZone
-		n.Next, n.Home, n.Served, n.Aside, n.Border, n.ZoneAt, n.Entered = p.Next, p.Home, p.Served, p.Aside, p.Border, p.ZoneAt, p.Entered
-		if station.EnRoute(p.Svc) { // en route, changing the reference airfield interrupts nothing
-			n.Phase, n.Greeted, n.Contacted, n.Sent, n.Want, n.Last, n.LastKind, n.LastAt, n.Confirm = p.Phase, p.Greeted, p.Contacted, p.Sent, p.Want, p.Last, p.LastKind, p.LastAt, p.Confirm
-			n.Recent = p.Recent
-		}
+	for _, p := range e.Pilots {
+		p.ChangeField(station.EnRoute(p.Svc))
 	}
 }
 
@@ -367,6 +333,33 @@ func SeatKey(e *State, svc string) string {
 		return e.F.Map + "|" + svc
 	}
 	return e.F.Main().Name + "|" + svc
+}
+
+// Sender is position svc, when it talks to this pilot. Without a frequency it is the one the pilot called;
+// empty if nobody knows.
+func (e *State) Sender(p *model.Pilot, svc string) model.Sender {
+	if svc == "" {
+		svc = p.Hail
+	}
+	if svc == "" {
+		return model.Sender{}
+	}
+	s := model.Sender{Seat: SeatKey(e, svc)}
+	if station.EnRoute(svc) {
+		z := p.Zone
+		if z == nil { // no en-route frequency yet: the region of the airfield answers
+			z = e.Zone(p)
+		}
+		s.Zone = z.Key()
+	}
+	return s
+}
+
+// SaidHere tells whether the last message came from the position the pilot talks to now. Yes if nobody
+// knows: no frequency and no name, or a region that is over.
+func (e *State) SaidHere(p *model.Pilot) bool {
+	by, here := p.LastBy, e.Sender(p, p.Svc)
+	return by.Seat == "" || here.Seat == "" || by.Seat == here.Seat && (by.Zone == here.Zone || by.Zone == "" || here.Zone == "")
 }
 
 // ---- AI traffic on hold ----------------------------------------------------------

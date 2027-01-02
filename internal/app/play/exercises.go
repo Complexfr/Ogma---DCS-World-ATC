@@ -142,18 +142,44 @@ func (a *Exercises) endExercise(now time.Time, left int) {
 	a.Session.SaveFlight()
 }
 
-func (a *Exercises) ExerciseView() map[string]any {
-	l := []map[string]string{}
+// ExerciseInfo is what the window shows of the exercises.
+type ExerciseInfo struct {
+	List []ExerciseLine `json:"list"`
+	Run  *RunInfo       `json:"run,omitempty"`
+}
+
+// ExerciseLine is an exercise that can be started.
+type ExerciseLine struct {
+	ID    string `json:"id"`
+	Title string `json:"title"`
+	About string `json:"about"`
+}
+
+// RunInfo is the exercise being flown.
+type RunInfo struct {
+	Title  string     `json:"title"`
+	Goals  []GoalInfo `json:"goals"`
+	Result string     `json:"result"`
+}
+
+// GoalInfo is a goal, reached or not.
+type GoalInfo struct {
+	Label string `json:"label"`
+	OK    bool   `json:"ok"`
+}
+
+func (a *Exercises) ExerciseView() ExerciseInfo {
+	l := []ExerciseLine{}
 	for _, x := range ExerciseList {
-		l = append(l, map[string]string{"id": x.ID, "title": x.Title, "about": x.About})
+		l = append(l, ExerciseLine{x.ID, x.Title, x.About})
 	}
-	v := map[string]any{"list": l}
+	v := ExerciseInfo{List: l}
 	if r := a.Run; r != nil {
-		g := []map[string]any{}
+		g := []GoalInfo{}
 		for _, x := range r.Ex.Goals {
-			g = append(g, map[string]any{"label": x.Label, "ok": r.Done[x.Key]})
+			g = append(g, GoalInfo{x.Label, r.Done[x.Key]})
 		}
-		v["run"] = map[string]any{"title": r.Ex.Title, "goals": g, "result": r.Result}
+		v.Run = &RunInfo{r.Ex.Title, g, r.Result}
 	}
 	return v
 }

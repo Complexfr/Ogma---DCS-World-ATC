@@ -158,7 +158,7 @@ var notWhole = []string{
 
 // Every confirmation request is said entirely in French.
 func TestFrenchConfirm(t *testing.T) {
-	for in, s := range phrase.RequestText {
+	for in, s := range phrase.Asked() {
 		if y, _ := frPart("confirm " + s); testkit.Leftover.MatchString(y) || strings.Contains(y, s) && len(s) > 7 {
 			t.Errorf("%s : %s", in, y)
 		}

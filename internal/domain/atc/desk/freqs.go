@@ -13,10 +13,9 @@ import (
 type Freqs struct {
 	*State
 
-	Presets *PresetBook // aircraft channels, nil if unknown or option off
-	Guest   bool        // player on another PC, Shared mode
-	Push    pushed
-	BadCh   map[float64]bool // channels the pilot reported as wrong
+	Guest bool // player on another PC, Shared mode
+	Push  pushed
+	BadCh map[float64]bool // channels the pilot reported as wrong
 }
 
 // Listeners finds the positions in range that listen to one of the frequencies,

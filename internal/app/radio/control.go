@@ -14,6 +14,7 @@ import (
 	"ogma/internal/domain/atc"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
+	"ogma/internal/domain/geo"
 	"ogma/internal/domain/nlu"
 	"ogma/internal/domain/station"
 	"ogma/internal/domain/traffic"
@@ -27,21 +28,6 @@ type Control struct {
 	Radio   *Radio
 
 	Desk controlState
-}
-
-// Controller screen: a person holds one or more positions, Ogma keeps the others.
-// On a held position, Ogma no longer transmits: what it would have said becomes a
-// suggestion, to say yourself on SRS or have Ogma say.
-
-type proposal struct {
-	Id   int
-	at   time.Time
-	Key  string // player: "own" or their seat
-	x    *multi.Seat
-	e    *atc.Engine
-	p    *model.Pilot
-	Svc  string
-	Text string
 }
 
 var HeldSvcs = []string{station.Ground, station.Tower, station.Approach, station.Civil, station.Military, station.Info, station.Awacs, station.Jtac, station.Range}
@@ -71,20 +57,23 @@ func (a *Control) Propose(x *multi.Seat, e *atc.Engine, p *model.Pilot, text str
 	if x != nil && !x.Host {
 		key = traffic.PilotKey(x.Peer.Name)
 	}
-	c.Asks = append(c.Asks, &proposal{c.n, time.Now(), key, x, e, p, svc, text})
+	k := &proposal{Id: c.n, at: time.Now(), Key: key, x: x, e: e, p: p, Svc: svc, Text: text, by: p.LastBy, seat: desk.SeatKey(e.State, svc), strip: e.F,
+		rwy: p.LastRwy != "" || geo.ReRunways.MatchString(p.Last)}
+	if station.EnRoute(svc) {
+		k.zone = e.Zone(p)
+	}
+	c.Asks = append(c.Asks, k)
 	if len(c.Asks) > 30 {
 		c.Asks = c.Asks[1:]
 	}
 	return true
 }
 
+// Forget drops every suggestion: their pilots are no longer followed (lock held).
+func (a *Control) Forget() { a.Desk.Asks = nil }
+
 // utter has a message spoken by Ogma's voice, without going through the screen again.
-func (a *Control) utter(x *multi.Seat, p *model.Pilot, svc, text string) {
-	if p.Svc != svc && p.Svc != "" { // they have changed frequency since
-		q := *p
-		q.Svc = svc
-		p = &q
-	}
+func (a *Control) utter(x *multi.Seat, p *model.Pilot, text string) {
 	if x != nil && !x.Host && a.Sharing.Sh != nil {
 		a.Sharing.Sh.Say(x, p, text)
 		return
@@ -96,11 +85,12 @@ func (a *Control) utter(x *multi.Seat, p *model.Pilot, svc, text string) {
 // for it (lock held).
 func (a *Control) ControlTick(now time.Time) {
 	c := &a.Desk
+	c.forget()
 	for _, k := range slices.Clone(c.Asks) {
 		switch age := now.Sub(k.at); {
 		case c.delay > 0 && age > time.Duration(c.delay)*time.Second:
 			c.drop(k.Id)
-			a.utter(k.x, k.p, k.Svc, k.Text)
+			a.utter(k.x, k.pilot(), k.Text)
 		case age > config.Radio.AskLife:
 			c.drop(k.Id)
 		}
@@ -217,7 +207,7 @@ func (a *Control) holdPosition(svc string, on bool) error {
 		return nil
 	}
 	delete(a.E.Air.Held, k)
-	a.Desk.Asks = slices.DeleteFunc(a.Desk.Asks, func(x *proposal) bool { return desk.SeatKey(x.e.State, x.Svc) == k })
+	a.Desk.Asks = slices.DeleteFunc(a.Desk.Asks, func(x *proposal) bool { return x.seat == k })
 	a.LogLine("info", "Ogma reprend la position "+a.E.Station(a.Own(), svc)+".", "")
 	return nil
 }
@@ -225,6 +215,7 @@ func (a *Control) holdPosition(svc string, on bool) error {
 // sayProposal has Ogma say a suggestion, with another text if one is given (lock held).
 func (a *Control) sayProposal(id int, text string) error {
 	s := &a.Desk
+	s.forget()
 	i := slices.IndexFunc(s.Asks, func(k *proposal) bool { return k.Id == id })
 	if i < 0 {
 		return fmt.Errorf("cette proposition a déjà été dite ou a expiré")
@@ -232,9 +223,11 @@ func (a *Control) sayProposal(id int, text string) error {
 	k := s.Asks[i]
 	s.drop(k.Id)
 	if text != "" && text != k.Text {
-		k.Text, k.p.Last = text, noCall(text, k.p.Callsign)
+		if k.Text = text; k.hears() { // whatever was suggested since, this is what the pilot hears last
+			k.p.Last, k.p.LastBy = noCall(text, k.p.Callsign), k.by
+		}
 	}
-	a.utter(k.x, k.p, k.Svc, k.Text)
+	a.utter(k.x, k.pilot(), k.Text)
 	return nil
 }
 
@@ -270,7 +263,13 @@ func (a *Control) sayMessage(c controlAsk) error {
 		}
 	}
 	p.LastKind, p.LastAt = kind, e.Now()
-	a.utter(x, p, c.Svc, text)
+	p.Telling(e.Sender(p, c.Svc))
+	if p.Svc != c.Svc && p.Svc != "" { // said from a position they are not talking to
+		q := *p
+		q.Svc = c.Svc
+		p = &q
+	}
+	a.utter(x, p, text)
 	return nil
 }
 

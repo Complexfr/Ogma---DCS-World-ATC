@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"compress/gzip"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -88,26 +89,27 @@ type report struct {
 
 // makeReport gathers everything (takes the lock).
 func (a *Reports) makeReport() report {
-	a.Mu.Lock()
-	a.Session.SaveFlight()
-	a.Session.RecSave()
-	a.Mu.Unlock()
+	a.Under(func() {
+		a.Session.SaveFlight()
+		a.Session.RecSave()
+	})
 	recs, known := a.recordings()
-	a.Mu.Lock()
-	r := &draft{dir: a.Dir, s: a.newScrubber(known), files: map[string][]byte{}, recs: recs, want: map[string]bool{}}
-	list := slices.Clone(a.Defects.List)
-	set := a.reportSettings()
-	plane, link := aircraft.Of(a.Plane).Name, a.LinkV
-	_, dcs, _ := a.Rights.DcsState()
-	field, m := a.E.F.Name, a.E.F.Map
-	a.Mu.Unlock()
+	r := &draft{dir: a.Dir, files: map[string][]byte{}, recs: recs, want: map[string]bool{}}
+	var list []logs.Defect
+	var set map[string]any
+	var state string
+	a.Under(func() {
+		r.s, list, set = a.newScrubber(known), slices.Clone(a.Defects.List), a.reportSettings()
+		_, dcs, _ := a.Rights.DcsState()
+		state = fmt.Sprintf("DCS: %s. Aircraft: %s. Link: %d. Airfield: %s (%s).", logs.StatusEnglish(dcs), phrase.Or(aircraft.Of(a.Plane).Name, "unknown"), a.LinkV, a.E.F.Name, a.E.F.Map)
+	})
 
 	r.p("Ogma %s report, %s", online.Version, time.Now().Format("02/01/2006 15:04"))
 	r.p("Contents: reported faults, latest flights, phrases not understood, last crash, useful settings.")
 	r.p("Removed: names, nicknames, addresses, codes, folders. No voice recording.")
 	r.p("What you said on the radio is included, as text.")
 	r.p("")
-	r.p("DCS: %s. Aircraft: %s. Link: %d. Airfield: %s (%s).", logs.StatusEnglish(dcs), phrase.Or(plane, "unknown"), link, field, m)
+	r.p("%s", state)
 	r.settings(set)
 	r.faults(list)
 	r.flights()

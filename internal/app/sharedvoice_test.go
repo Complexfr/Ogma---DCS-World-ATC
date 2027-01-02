@@ -47,11 +47,16 @@ func TestSharedVoice(t *testing.T) {
 		seen()
 		u.text = text
 		done := make(chan bool)
-		bob.Say(2, on, func() []float32 { return make([]float32, srs.Rate) }, func() { close(done) })
+		var steps []string // in the order of the queue, one at a time
+		bob.Say(2, on, func() []float32 { steps = append(steps, "ready"); return make([]float32, srs.Rate) },
+			func() { steps = append(steps, "heard") }, func() { steps = append(steps, "over"); close(done) })
 		select {
 		case <-done:
 		case <-time.After(20 * time.Second):
 			t.Fatal("the message does not leave")
+		}
+		if s := strings.Join(steps, " "); s != "ready heard over" {
+			t.Errorf("order: %s", s)
 		}
 	}
 	say(private, "fox two, splash one bandit")

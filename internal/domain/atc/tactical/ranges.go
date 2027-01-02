@@ -25,8 +25,6 @@ type Ranges struct {
 	Transponder *flightdata.Transponder
 	Regimes     *civil.Regimes
 	Zones       *Zones
-
-	Book *model.Book
 }
 
 // Range scoring: bombs and rockets followed down to the ground, when DCS or the

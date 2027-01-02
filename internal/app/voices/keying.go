@@ -28,9 +28,15 @@ type Keying struct {
 // look reads the keys.
 func (k *Keying) look() {
 	a := k.A
-	a.Mu.Lock()
-	key, joy, m, busy, rec, prof := a.Cfg.PTT, a.Cfg.JoyPTT, a.Mic, a.Capture != "" || a.CalibRec > 0 || !a.Alone(), a.Rec, a.SrsProfile()
-	a.Mu.Unlock()
+	var key, joy desktop.PTT
+	var m core.Microphone
+	var busy bool
+	var rec core.Recogniser
+	var prof *srs.Profile
+	a.Under(func() {
+		key, joy, m, rec = a.Cfg.PTT, a.Cfg.JoyPTT, a.Mic, a.Rec
+		busy, prof = a.Capture != "" || a.CalibRec > 0 || !a.Alone(), a.SrsProfile()
+	})
 	if busy || m == nil {
 		return
 	}

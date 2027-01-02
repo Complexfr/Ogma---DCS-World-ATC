@@ -62,12 +62,13 @@ func (a *Radio) Emit(p *model.Pilot, text string) {
 	}
 	who := a.E.Shown(p, svc)
 	if a.Syn == nil { // without the voices, the subtitle is enough
+		p.Airing(p.Msgs)
 		a.Subtitle(who, text, 'a', core.ReadTime(text))
 		p.LastAt = a.E.Now()
 		a.Reviews.Spoke(p)
 	}
 	select {
-	case a.Speech <- core.Speech{P: p, Who: who, Text: text, Epoch: a.Epoch}:
+	case a.Speech <- core.Speech{P: p, Nth: p.Msgs, Who: who, Text: text, Epoch: a.Epoch}:
 	default:
 	}
 }

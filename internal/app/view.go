@@ -1,6 +1,7 @@
 package app
 
 import (
+	"errors"
 	"strings"
 	"time"
 
@@ -8,7 +9,12 @@ import (
 	"ogma/internal/adapter/desktop"
 	"ogma/internal/adapter/online"
 	"ogma/internal/adapter/voice"
+	"ogma/internal/app/cockpit"
 	"ogma/internal/app/core"
+	"ogma/internal/app/multi"
+	"ogma/internal/app/play"
+	"ogma/internal/app/update"
+	"ogma/internal/app/web"
 	"ogma/internal/config"
 	"ogma/internal/domain/atc"
 	"ogma/internal/domain/atc/model"
@@ -17,9 +23,73 @@ import (
 	"ogma/internal/domain/station"
 )
 
-func (a *App) state(since int) map[string]any {
+// windowState is what the window asks for several times a second.
+type windowState struct {
+	web.Shown
+	Version string              `json:"version"`
+	DCSHelp string              `json:"dcsHelp"`
+	Hooked  bool                `json:"hooked"`
+	Sees    bool                `json:"sees"`
+	Tacview string              `json:"tacview"`
+	Online  update.OnlineInfo   `json:"online"`
+	Phone   web.PhoneInfo       `json:"phone"`
+	Copilot string              `json:"copilot"`
+	Awacs   string              `json:"awacs"`
+	Mission *play.MissionMark   `json:"mission"`
+	Subs    string              `json:"subs"`
+	IA      string              `json:"ia"`
+	Ex      play.ExerciseInfo   `json:"ex"`
+	Shared  *multi.SharedState  `json:"shared"`
+	Voice   string              `json:"voice"`
+	Dl      *core.Download      `json:"dl"`
+	Mic     string              `json:"mic"`
+	Level   float64             `json:"level"`
+	Talking bool                `json:"talking"`
+	PTT     string              `json:"ptt"`
+	Joy     string              `json:"joy"`
+	Joys    []string            `json:"joys"`
+	Capture string              `json:"capture"`
+	Phase   string              `json:"phase"`
+	Rwy     string              `json:"rwy"`
+	Tac     play.Tactical       `json:"tac"`
+	Shut    string              `json:"shut"`
+	Trans   string              `json:"trans"`
+	Rights  *cockpit.RightsInfo `json:"rights"`
+	Source  string              `json:"source"`
+	Look    map[string]string   `json:"look"`
+	Radio   core.RadioInfo      `json:"radio"`
+	Defects int                 `json:"defects"`
+	Learned string              `json:"learned"`
+	Diag    any                 `json:"diag"`
+}
+
+// state is the state of the window; since is the last message it has.
+func (a *App) state(since int) windowState {
 	a.Mu.Lock()
 	defer a.Mu.Unlock()
+	_, _, help := a.Rights.DcsState()
+	_, rights := a.Rights.Sight(time.Now())
+	p := a.Own()
+	lvl := 0.0
+	if a.Mic != nil {
+		lvl = a.Mic.Level()
+	}
+	return windowState{
+		Shown:   a.shown(since),
+		Version: online.Version, Online: a.Updates.OnlineView(),
+		DCSHelp: help, Hooked: a.Hooked, Sees: a.E.Tr.SeesOthers, Tacview: a.Link.TacStatus, Rights: rights, Source: a.Cfg.Source,
+		Phone: a.Phone.PhoneView(), Shared: a.Sharing.SharedView(), Radio: a.RadioView(), Look: a.Field.LookView(),
+		Copilot: a.Cfg.Copilot, Awacs: a.E.SideName(station.Awacs), IA: a.Wingmates.IaText(), Subs: a.OverlayText(),
+		Mission: a.Campaigns.MissionView(), Ex: a.Exercises.ExerciseView(), Tac: a.Raid.TacView(),
+		Voice: a.VoiceOK, Dl: a.Dl, Mic: a.MicErr, Level: lvl, Talking: a.Talking,
+		PTT: a.Settings.PttName, Joy: a.Settings.JoyName, Joys: desktop.Joys.Names(), Capture: a.Voices.Capture,
+		Phase: p.Phase, Rwy: p.Rwy, Shut: a.E.ShutView(), Trans: a.E.TransView(),
+		Defects: len(a.Defects.List), Learned: nlu.Learned.Count(), Diag: a.Reports.Diagnose(time.Now()),
+	}
+}
+
+// shown is the part of the state that the phone shows too (lock held).
+func (a *App) shown(since int) web.Shown {
 	var l []core.Entry
 	for _, x := range a.Log {
 		if x.N > since {
@@ -36,26 +106,22 @@ func (a *App) state(since int) map[string]any {
 			ships = append(ships, core.ToPoint(t, strings.ReplaceAll(t.Type, "_", "-")))
 		}
 	}
-	var own any
+	var own *core.Point
 	if a.E.Tr.Own != nil {
-		own = core.ToPoint(a.E.Tr.Own, a.Cfg.Callsign)
+		own = new(core.ToPoint(a.E.Tr.Own, a.Cfg.Callsign))
 	}
-	color, dcs, help := a.Rights.DcsState()
-	_, rights := a.Rights.Sight(time.Now())
-	p := a.Own()
+	color, dcs, _ := a.Rights.DcsState()
 	arr, dep := a.E.Runways()
-	lvl := 0.0
-	if a.Mic != nil {
-		lvl = a.Mic.Level()
+	return web.Shown{
+		Log: l, Last: a.N, Traffic: tr, Ships: ships, Own: own, DCS: dcs, DCSColor: color, Hint: a.hint,
+		Zones: a.Areas.ZoneView(), Path: a.pathView(), Arr: arr, Dep: dep,
+		Wind: model.Trim(a.E.WindText()), QNH: model.Trim(a.E.QnhText()), Wx: model.Trim(a.E.WxText()),
+		Field: core.FieldView(a.E, a.E.F, a.Own()), Check: a.Crew.CheckView(),
 	}
-	return map[string]any{"version": online.Version, "log": l, "last": a.N, "traffic": tr, "ships": ships, "own": own, "dcs": dcs, "dcsColor": color, "dcsHelp": help, "hooked": a.Hooked, "sees": a.E.Tr.SeesOthers, "tacview": a.Link.TacStatus,
-		"online": a.Updates.OnlineView(), "phone": a.Phone.PhoneView(), "check": a.Crew.CheckView(), "copilot": a.Cfg.Copilot, "awacs": a.E.SideName(station.Awacs), "mission": a.Campaigns.MissionView(), "subs": a.OverlayText(), "ia": a.Wingmates.IaText(), "hint": a.hint, "zones": a.Areas.ZoneView(), "ex": a.Exercises.ExerciseView(), "path": a.pathView(), "shared": a.Sharing.SharedView(), "voice": a.VoiceOK, "dl": a.Dl, "mic": a.MicErr, "level": lvl, "talking": a.Talking, "ptt": a.Settings.PttName, "joy": a.Settings.JoyName, "joys": desktop.Joys.Names(), "capture": a.Voices.Capture, "phase": p.Phase, "rwy": p.Rwy,
-		"tac": a.Raid.TacView(), "shut": a.E.ShutView(), "arr": arr, "dep": dep, "wind": model.Trim(a.E.WindText()), "qnh": model.Trim(a.E.QnhText()), "trans": a.E.TransView(), "rights": rights, "wx": model.Trim(a.E.WxText()), "source": a.Cfg.Source, "field": core.FieldView(a.E, a.E.F, p), "look": a.Field.LookView(), "radio": a.RadioView(), "defects": len(a.Defects.List), "learned": nlu.Learned.Count(), "diag": a.Reports.Diagnose(time.Now())}
 }
 
-// fieldView describes the active airfield for the interface map. pathView is the
-// route given by ATC: taxi route on the ground or heading in flight.
-func (a *App) pathView() map[string]any {
+// pathView is the route given by ATC: taxi route on the ground or heading in flight.
+func (a *App) pathView() web.Path {
 	e := a.E
 	p, o := e.Pilots["own"], e.Tr.Own
 	l := [][2]float64{}
@@ -74,23 +140,23 @@ func (a *App) pathView() map[string]any {
 			at(e.F.Point(p.Via).Pos)
 		}
 	}
-	near := []map[string]any{}
+	near := []web.Place{}
 	for _, f := range geo.Fields {
 		if f.Map == e.F.Map && f != e.F.Main() {
 			if v := e.FieldPos(f); v.Len() < config.Maps.Edge {
-				near = append(near, map[string]any{"name": f.Name, "x": v.X / geo.Nm, "y": v.Y / geo.Nm})
+				near = append(near, web.Place{Name: f.Name, X: v.X / geo.Nm, Y: v.Y / geo.Nm})
 			}
 		}
 	}
-	return map[string]any{"l": l, "fields": near}
+	return web.Path{L: l, Fields: near}
 }
 
 // lookField shows another airfield without touching the one ATC follows.
-func (a *App) lookField(id string) map[string]any {
+func (a *App) lookField(id string) (v core.FieldInfo, err error) {
 	m, n, _ := strings.Cut(id, "|")
 	f := geo.FieldNamed(m, n)
 	if f == nil {
-		return map[string]any{"error": "terrain inconnu"}
+		return v, errors.New("terrain inconnu")
 	}
 	a.Mu.Lock()
 	defer a.Mu.Unlock()
@@ -98,7 +164,7 @@ func (a *App) lookField(id string) map[string]any {
 	if f != e.F {
 		e = atc.New(f)
 	}
-	v := core.FieldView(e, f, &model.Pilot{})
+	v = core.FieldView(e, f, &model.Pilot{})
 	ils := []string{}
 	for _, s := range f.Strips {
 		for _, r := range []string{s.RwyA, s.RwyB} {
@@ -109,8 +175,8 @@ func (a *App) lookField(id string) map[string]any {
 			ils = append(ils, x)
 		}
 	}
-	v["ilsText"] = strings.Join(ils, ", ")
-	return v
+	v.ILSText = new(strings.Join(ils, ", "))
+	return v, nil
 }
 
 func (a *App) setup() map[string]any {

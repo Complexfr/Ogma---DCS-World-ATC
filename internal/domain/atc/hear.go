@@ -38,7 +38,7 @@ func (e *Engine) Prior(p *model.Pilot) map[string]float64 {
 	// Sound distance tolerated depending on the phase ("~" keys): what is expected
 	// gets through more easily, what would be absurd almost never does.
 	near := func(in ...string) {
-		for in := range phrase.RequestText {
+		for in := range phrase.Asked() {
 			m["~"+in] = -0.5
 		}
 		for _, x := range []string{"negative", "sayagain"} {
@@ -82,7 +82,7 @@ func (e *Engine) Hear(p *model.Pilot, text string) nlu.Parsed {
 		last = p.Last
 	}
 	q := nlu.Parse(text, p.Accepted(), e.Prior(p), e.F)
-	p.TalkAt, p.Said = e.Now(), text
+	p.TalkAt, p.Said, p.Replied = e.Now(), text, true
 	p.Hail = q.Svc
 	g := p.Grade(text, q, last, first)
 	for i := range g.Tips {

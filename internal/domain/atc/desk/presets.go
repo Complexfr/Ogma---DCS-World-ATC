@@ -277,9 +277,18 @@ func SaidChannel(text string) int {
 	return 0
 }
 
+// Channel is a preset channel, as the window shows it.
+type Channel struct {
+	Radio int    `json:"radio"`
+	Ch    int    `json:"ch"`
+	Freq  string `json:"freq"`
+	Heard string `json:"heard"`
+	Bad   bool   `json:"bad"`
+}
+
 // ChannelList shows in the window the channels where a station is listening.
-func (e *Freqs) ChannelList() []map[string]any {
-	out, pre := []map[string]any{}, e.Channels()
+func (e *Freqs) ChannelList() []Channel {
+	out, pre := []Channel{}, e.Channels()
 	if pre == nil {
 		return out
 	}
@@ -295,7 +304,7 @@ func (e *Freqs) ChannelList() []map[string]any {
 				}
 				who += e.HeardName(h)
 			}
-			out = append(out, map[string]any{"radio": r + 1, "ch": i + 1, "freq": fmt.Sprintf("%.3f", x), "heard": who, "bad": e.BadCh[x]})
+			out = append(out, Channel{r + 1, i + 1, fmt.Sprintf("%.3f", x), who, e.BadCh[x]})
 		}
 	}
 	return out

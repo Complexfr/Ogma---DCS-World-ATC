@@ -120,6 +120,9 @@ func (e *Engine) tuneTo(p *model.Pilot, h phrase.Heard) {
 	if p.Svc != h.Svc {
 		e.changePosition(p, h.Svc)
 	}
+	if !e.SaidHere(p) { // the same position may only have become known, with the radios of the cockpit
+		p.Wrong = nil
+	}
 }
 
 // changePosition forgets what only concerned the previous position.

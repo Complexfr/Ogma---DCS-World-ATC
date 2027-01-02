@@ -40,6 +40,11 @@ func sendJSON(w http.ResponseWriter, v any) {
 	json.NewEncoder(w).Encode(v)
 }
 
+// failed is the answer to a request that could not be done: the page shows the reason.
+func failed(err error) map[string]string {
+	return map[string]string{"error": err.Error()}
+}
+
 // page serves a page of the window.
 func (a *App) page(b []byte) http.HandlerFunc {
 	return guard(func(w http.ResponseWriter, r *http.Request) {
@@ -128,7 +133,14 @@ func (a *App) stateRoutes(mux *http.ServeMux) {
 		sendJSON(w, core.Locked(a.State, a.News))
 	}))
 	mux.HandleFunc("GET /api/planches", guard(func(w http.ResponseWriter, r *http.Request) { sendJSON(w, dcs.BoardsView()) }))
-	mux.HandleFunc("GET /api/terrain", guard(func(w http.ResponseWriter, r *http.Request) { sendJSON(w, a.lookField(r.URL.Query().Get("f"))) }))
+	mux.HandleFunc("GET /api/terrain", guard(func(w http.ResponseWriter, r *http.Request) {
+		v, err := a.lookField(r.URL.Query().Get("f"))
+		if err != nil {
+			sendJSON(w, failed(err))
+			return
+		}
+		sendJSON(w, v)
+	}))
 	mux.HandleFunc("POST /api/cmd", guard(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Content-Type") != "application/json" {
 			http.Error(w, "refusé", 415)
@@ -139,7 +151,7 @@ func (a *App) stateRoutes(mux *http.ServeMux) {
 			err = a.command(b)
 		}
 		if err != nil {
-			sendJSON(w, map[string]string{"error": err.Error()})
+			sendJSON(w, failed(err))
 			return
 		}
 		sendJSON(w, map[string]bool{"ok": true})
@@ -172,7 +184,8 @@ func (a *App) missionRoutes(mux *http.ServeMux) {
 		}
 		v, err := a.Campaigns.CreateMission(q)
 		if err != nil {
-			v = map[string]any{"error": err.Error()}
+			sendJSON(w, failed(err))
+			return
 		}
 		sendJSON(w, v)
 	}))
@@ -222,7 +235,7 @@ func (a *App) airspaceRoutes(mux *http.ServeMux) {
 			err = a.Airspaces.Drop(c.I)
 		}
 		if err != nil {
-			sendJSON(w, map[string]string{"error": err.Error()})
+			sendJSON(w, failed(err))
 			return
 		}
 		sendJSON(w, a.Airspaces.View())
@@ -249,7 +262,7 @@ func (a *App) planRoutes(mux *http.ServeMux) {
 		var err error
 		a.Under(func() { t, err = a.Plans.PlanCmd(string(b)) })
 		if err != nil {
-			sendJSON(w, map[string]string{"error": err.Error()})
+			sendJSON(w, failed(err))
 			return
 		}
 		sendJSON(w, map[string]string{"ok": t})
@@ -273,11 +286,12 @@ func (a *App) campaignRoutes(mux *http.ServeMux) {
 		}
 		v, err := a.Campaigns.CampDo(c.Do, c.Arg)
 		if err != nil {
-			sendJSON(w, map[string]string{"error": err.Error()})
+			sendJSON(w, failed(err))
 			return
 		}
 		if v == nil {
-			v = map[string]any{}
+			sendJSON(w, struct{}{})
+			return
 		}
 		sendJSON(w, v)
 	}))
@@ -293,7 +307,7 @@ func (a *App) campaignRoutes(mux *http.ServeMux) {
 		}
 		err := core.Locked(a.State, func() error { return a.Squads.SquadDo(c.Do, c.Arg, time.Now()) })
 		if err != nil {
-			sendJSON(w, map[string]string{"error": err.Error()})
+			sendJSON(w, failed(err))
 			return
 		}
 		sendJSON(w, map[string]bool{"ok": true})
@@ -327,7 +341,7 @@ func (a *App) shareRoutes(mux *http.ServeMux) {
 			}
 		}
 		if err != nil {
-			sendJSON(w, map[string]string{"error": err.Error()})
+			sendJSON(w, failed(err))
 			return
 		}
 		sendJSON(w, map[string]any{"version": s.Version, "parts": s.parts()})

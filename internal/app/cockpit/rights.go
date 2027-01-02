@@ -43,15 +43,24 @@ func (a *Rights) DcsState() (color, text, help string) {
 
 // Sight is what ATC sees of the sky on a server.
 type Sight struct {
-	Level string // "none", "others" (not the player), "own", "friends" (and the player), "all"
-	Brief string // what ATC can do, in a few words
-	Title string
-	Note  string
+	Level string `json:"level"` // "none", "others" (not the player), "own", "friends" (and the player), "all"
+	Brief string `json:"brief"` // what ATC can do, in a few words
+	Title string `json:"title"`
+	Note  string `json:"note"`
+}
+
+// RightsInfo says in the window what the server allows.
+type RightsInfo struct {
+	Sight
+	Who  string `json:"who"`
+	Own  bool   `json:"own"`
+	Obj  bool   `json:"obj"`
+	Pals string `json:"pals"`
 }
 
 // Sight tells whom ATC can keep apart (lock held). Empty when DCS has not said what the server
 // allows, and when nothing is missing in single player.
-func (a *Rights) Sight(now time.Time) (s Sight, v map[string]any) {
+func (a *Rights) Sight(now time.Time) (s Sight, v *RightsInfo) {
 	own, k1 := a.Export.Own.Get(now)
 	obj, k2 := a.Export.Obj.Get(now)
 	if a.Cfg.Source != "dcs" || !k1 || !k2 {
@@ -66,7 +75,7 @@ func (a *Rights) Sight(now time.Time) (s Sight, v map[string]any) {
 	if tac && !(own && obj) {
 		s.Note = "Tacview fournit les positions que le serveur n'exporte pas."
 	}
-	return s, map[string]any{"who": who, "own": own, "obj": obj, "level": s.Level, "brief": s.Brief, "title": s.Title, "note": s.Note, "pals": a.pals()}
+	return s, &RightsInfo{Sight: s, Who: who, Own: own, Obj: obj, Pals: a.pals()}
 }
 
 // pals names the other players whose position Ogma can receive: the friends, or the linked players.

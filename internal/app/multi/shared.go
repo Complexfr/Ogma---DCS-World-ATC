@@ -80,19 +80,6 @@ func (s *Shared) Put(o traffic.Obs, now time.Time, ship bool) {
 	}
 }
 
-// weather copies the wind and pressure known by the host.
-func (s *Shared) weather(e *atc.Engine) {
-	m := s.A.E
-	e.Tasks.Missions, e.Slips, e.Relief = m.Tasks.Missions, m.Slips, m.Relief
-	e.Surprises.Surprise, e.Surprises.Often, e.Camp = m.Surprises.Surprise, m.Surprises.Often, m.Camp
-	e.French, e.Zones.NoFly, e.Air, e.Ranges.Book, e.Codes.Auth = m.French, m.Zones.NoFly, m.Air, m.Ranges.Book, m.Codes.Auth
-	e.Wx, e.Presets, e.Guest = m.Wx, m.Presets, true
-	e.Awacs = m.Awacs
-	e.InHg, e.HPa = m.InHg, m.HPa
-	e.WindOK, e.WindKt, e.QNH, e.TOD, e.TODAt = m.WindOK, m.WindKt, m.QNH, m.TOD, m.TODAt
-	e.WindDir = geo.Norm360(m.WindDir + m.F.GridVar - e.F.GridVar)
-}
-
 // Tick keeps the engines running, once a second (lock held).
 func (s *Shared) Tick(now time.Time) {
 	a := s.A
@@ -180,7 +167,7 @@ func (s *Shared) followPlayers() {
 // seatTick keeps a player's engine running; all are the engines of the players (lock held).
 func (s *Shared) seatTick(x *Seat, all []*desk.State) {
 	a, e := s.A, s.engine(x)
-	e.Peers, e.Slotter.Slots = all, s.A.Cfg.Slots
+	e.Peers = all
 	s.IaSeat(x, e)
 	if i := x.iff(); i != nil && e.Regimes.WantXP() {
 		code := i.Mode3
@@ -192,7 +179,7 @@ func (s *Shared) seatTick(x *Seat, all []*desk.State) {
 	if x.Host {
 		return
 	}
-	s.weather(e)
+	e.Share(a.E)
 	e.Plans.Plan = model.FlightPlan{}
 	if f := a.Plans.Book.PlanOf(e.F.Map, x.named(e.Pilots["own"])); f != nil {
 		e.Plans.Plan = a.Plans.EnginePlan(f)
@@ -218,19 +205,40 @@ func (s *Shared) IaSeat(x *Seat, e *atc.Engine) {
 	}
 }
 
+// SharedInfo is Shared mode in the window.
+type SharedInfo struct {
+	OK      bool                  `json:"ok"`
+	Err     string                `json:"err"`
+	Players []PlayerInfo          `json:"players"`
+	Slots   []flightdata.SlotView `json:"slots"`
+	Link    LinkInfo              `json:"link"`
+	Group   bool                  `json:"group"`
+	At      *string               `json:"at,omitempty"`    // SRS server, not for a group that has its own
+	Other   string                `json:"other,omitempty"` // server of DCS, if it is not this one
+}
+
+// SharedState is Shared mode once connected, or what it waits for: a code of the group, or SRS.
+type SharedState struct {
+	*SharedInfo
+	Code bool `json:"code,omitempty"`
+	Wait bool `json:"wait,omitempty"`
+}
+
+// PlayerInfo is a player on the radio.
+type PlayerInfo struct {
+	Name string `json:"name"`
+	On   string `json:"on"`             // stations listening to their radios
+	Seen bool   `json:"seen"`           // aircraft found in DCS
+	Hot  bool   `json:"hot"`            // in contact
+	With string `json:"with,omitempty"` // same aircraft as
+}
+
 // View describes Shared mode for the window (lock held).
-func (s *Shared) View() map[string]any {
+func (s *Shared) View() *SharedInfo {
 	ok, err := s.Net.State()
-	type pl struct {
-		Name string `json:"name"`
-		On   string `json:"on"`             // stations listening to their radios
-		Seen bool   `json:"seen"`           // aircraft found in DCS
-		Hot  bool   `json:"hot"`            // in contact
-		With string `json:"with,omitempty"` // same aircraft as
-	}
-	l := []pl{}
+	l := []PlayerInfo{}
 	for _, p := range s.Peers() {
-		v := pl{Name: p.Name}
+		v := PlayerInfo{Name: p.Name}
 		var st []string
 		e := s.A.E
 		x := s.Seats[s.Key(p)]
@@ -259,7 +267,7 @@ func (s *Shared) View() map[string]any {
 		v.On = strings.Join(st, ", ")
 		l = append(l, v)
 	}
-	return map[string]any{"ok": ok, "err": err, "players": l, "slots": s.slots(), "link": s.LinkView(), "group": s.Grp != nil}
+	return &SharedInfo{OK: ok, Err: err, Players: l, Slots: s.slots(), Link: s.LinkView(), Group: s.Grp != nil}
 }
 
 // slots lists the slots of all players (lock held).
@@ -268,7 +276,7 @@ func (s *Shared) slots() []flightdata.SlotView {
 	for _, x := range s.Seats {
 		e := s.engine(x)
 		for _, p := range e.Pilots {
-			if e.Slotter.Slots && e.Slotted(p) {
+			if e.Slots && e.Slotted(p) {
 				l = append(l, flightdata.SlotView{Name: p.Callsign, At: e.Clock(p.Slot.At).Format("15:04"), Arr: p.Slot.Arr, Hot: p.Phase == model.PhHold && p.Pending != "", In: int(math.Ceil(p.Slot.At.Sub(e.Now()).Minutes())), At0: e.F.Name, T: p.Slot.At})
 			}
 		}

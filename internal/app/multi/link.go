@@ -127,6 +127,7 @@ func (s *Shared) Begin(relay bool) {
 	a := s.A
 	s.Seats = map[string]*Seat{}
 	delete(a.E.Pilots, "own")
+	a.Above.Forget()
 	a.Own()
 	s.runs = map[srs.Tuning]*atisRun{}
 	if !relay {
@@ -153,14 +154,22 @@ func (s *Shared) Begin(relay bool) {
 				done[t] = true
 				text := "all stations, controller change, say again your last request"
 				a.LogLine("atc", text, station.Mhz([]float64{t.MHz()}))
-				s.speak(p.Coalition, t, a.E.InFrench(station.Tower, text, ""), 0, func() {})
+				s.speak(p.Coalition, t, a.E.InFrench(station.Tower, text, ""), 0, nil, func() {})
 			}
 		}
 	}
 }
 
+// LinkInfo tells the window which Ogma controls.
+type LinkInfo struct {
+	Text      string   `json:"text"`
+	Role      string   `json:"role"`
+	Others    []string `json:"others"`
+	Positions int      `json:"positions"`
+}
+
 // LinkView summarises the link for the window (lock held).
-func (s *Shared) LinkView() map[string]any {
+func (s *Shared) LinkView() LinkInfo {
 	l, _ := s.mates(time.Now())
 	names := []string{}
 	for _, m := range l {
@@ -192,5 +201,5 @@ func (s *Shared) LinkView() map[string]any {
 	if g := s.Grp; g != nil && len(names) == 0 && g.Foreign > 0 {
 		text += " Un autre groupe est aussi sur ce serveur : si c'est le tien, vérifiez que vous avez le même code."
 	}
-	return map[string]any{"text": text, "role": s.Vote.Role, "others": names, "positions": s.Shared}
+	return LinkInfo{text, s.Vote.Role, names, s.Shared}
 }

@@ -260,14 +260,14 @@ func TestCommands(t *testing.T) {
 		{"raid", "10,20,1", "entre 3 et 180", nil},
 		{"raid", "10,20,30", "", func() bool {
 			a.E.Air.Raid.Slots = []*desk.RaidSlot{{E: a.E.State, Role: "strike"}} // a flight joins
-			return a.Raid.TacView()["raid"] != nil
+			return a.Raid.TacView().Raid != nil
 		}},
 		{"raid", "10,20,45", "", func() bool { // later: the flight stays, with a new time
 			r := a.E.Air.Raid
 			in := time.Until(r.TOT) // rounded up to a whole minute
 			return len(r.Slots) == 1 && r.Slots[0].Tot.Equal(r.TOT) && in > 44*time.Minute && in <= 46*time.Minute
 		}},
-		{"raid", "stop", "", func() bool { return a.Raid.TacView()["raid"] == nil }},
+		{"raid", "stop", "", func() bool { return a.Raid.TacView().Raid == nil }},
 		{"codes-nouveaux", "", "", func() bool { return a.Cfg.Auth.Table != "" && a.Codes.AuthView()["ask"] != "" }},
 		{"codes-planche", "", "liaison DCS", nil},
 		{"install", "nowhere", "introuvable", nil},

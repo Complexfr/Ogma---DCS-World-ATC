@@ -129,6 +129,7 @@ type atisRun struct {
 type deciders interface {
 	Controls() bool
 	Propose(x *Seat, e *atc.Engine, p *model.Pilot, text string) bool
+	Forget()
 	ControlSaid(text string, l []float64) bool
 	HearVoice(text, note string, tuned []float64, on bool, m *analysis.VoiceMeta)
 	Transmit(text string, tuned []float64, on bool)
@@ -266,23 +267,24 @@ func later(a, b time.Time) time.Time {
 	return b
 }
 
-func (a *Sharing) SharedView() any {
+// SharedView is nil when Shared mode is off.
+func (a *Sharing) SharedView() *SharedState {
 	if a.Sh == nil {
 		if a.Cfg.Group && !srs.GroupReady(a.Cfg.GroupCode) {
-			return map[string]any{"code": true}
+			return &SharedState{Code: true}
 		}
 		if a.Joining {
-			return map[string]any{"wait": true}
+			return &SharedState{Wait: true}
 		}
 		return nil
 	}
 	v := a.Sh.View()
 	if a.Cfg.Group && a.Cfg.GroupAddr != "" {
-		return v
+		return &SharedState{SharedInfo: v}
 	}
-	v["at"] = a.Cfg.SrsAddr
+	v.At = new(a.Cfg.SrsAddr)
 	if a.Found != "" && a.Found != a.Cfg.SrsAddr && !a.Cfg.SrsManual {
-		v["other"] = a.Found
+		v.Other = a.Found
 	}
-	return v
+	return &SharedState{SharedInfo: v}
 }

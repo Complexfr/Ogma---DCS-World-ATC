@@ -62,21 +62,19 @@ func (a *Chat) nextTalk(wait []*model.Talk) (left []*model.Talk, l []model.Line,
 
 // playTalk plays a conversation, and stops as soon as the frequency is busy.
 func (a *Chat) playTalk(l []model.Line, busy func() bool) {
-	a.Mu.Lock()
-	syn, c := a.Syn, a.Cfg
-	a.Mu.Unlock()
+	syn, c := a.Speaks()
 	if syn == nil {
 		return
 	}
 	for _, x := range l {
 		pcm, rate := syn.Speak(x.Text, x.Voice, float32(c.Speed)*1.05)
-		a.Mu.Lock()
-		stop := busy()
-		if !stop {
+		if stop := core.Locked(a.State, func() bool {
+			if busy() {
+				return true
+			}
 			a.LogLine("autre", x.Text, x.Who)
-		}
-		a.Mu.Unlock()
-		if stop {
+			return false
+		}); stop {
 			return
 		}
 		cut := false

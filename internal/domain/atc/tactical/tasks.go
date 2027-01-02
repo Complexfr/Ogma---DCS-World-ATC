@@ -17,10 +17,9 @@ import (
 type Tasks struct {
 	*desk.Desk
 
-	Missions bool
-	Mission  *Mission
-	offerAt  time.Time
-	CampSay  string // announcement for the AWACS to make
+	Mission *Mission
+	offerAt time.Time
+	CampSay string // announcement for the AWACS to make
 }
 
 func (e *Tasks) rnd(n int) int {

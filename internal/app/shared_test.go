@@ -76,7 +76,7 @@ func TestSharedSRS(t *testing.T) {
 	time.Sleep(4 * time.Second)
 	say := func(p *player, side int, f float64, text string) {
 		pcm, rate := syn.Say(text, 30, 1)
-		p.n.Say(side, srs.Tuning{Hz: f * 1e6, Mod: 0}, func() []float32 { return voice.Resample(pcm, rate, srs.Rate) }, func() {})
+		p.n.Say(side, srs.Tuning{Hz: f * 1e6, Mod: 0}, func() []float32 { return voice.Resample(pcm, rate, srs.Rate) }, func() {}, func() {})
 	}
 	wait := func(p *player, want string) {
 		t.Helper()

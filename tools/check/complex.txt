@@ -15,7 +15,7 @@
 19 internal/app/cockpit Areas.SetAreas
 21 internal/app/cockpit Channels.OnPresets
 20 internal/app/core Radios.RadioView
-18 internal/app/link Link.OnOverlay
+17 internal/app/link Link.OnOverlay
 20 internal/app/link Link.StartTacview
 24 internal/app/logs Defects.NoteDefect
 22 internal/app/logs Logbooks.LogTanker
@@ -28,7 +28,7 @@
 16 internal/app/multi Shared.AirTalk
 18 internal/app/multi Shared.GroupHear
 16 internal/app/multi Shared.LinkView
-19 internal/app/multi Shared.Seat
+18 internal/app/multi Shared.Seat
 19 internal/app/multi Shared.groupSend
 19 internal/app/multi Shared.linkPlanes
 16 internal/app/party Plans.PlanHear
@@ -42,7 +42,7 @@
 17 internal/app/radio Crew.checks
 16 internal/app/radio Crew.chiefAsk
 18 internal/app/radio Scores.ScoreTick
-25 internal/app/voices Voices.Voices
+22 internal/app/voices Voices.Voices
 23 internal/domain/atc Engine.Addressed
 19 internal/domain/atc Engine.Prior
 24 internal/domain/atc Engine.cable

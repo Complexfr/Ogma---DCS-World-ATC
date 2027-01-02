@@ -37,7 +37,7 @@ func LoadPanel(dir string) PanelState {
 
 // On remembers the window's position (lock held).
 func (s *PanelState) On(m ExportMsg) {
-	if m.K == "q" {
+	if m.Kind() == KindMoved {
 		s.X, s.Y, s.Dirty = int(m.X), int(m.Y), time.Now()
 	}
 }

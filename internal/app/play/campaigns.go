@@ -178,22 +178,45 @@ func (a *Campaigns) campRadio(m *campMission, w *campWatch, now time.Time) {
 
 // ---- Page --------------------------------------------------------------------------
 
-func (a *Campaigns) CampView() map[string]any {
+// CampInfo is what the page of the campaign shows.
+type CampInfo struct {
+	On bool `json:"on"`
+	*CampState
+}
+
+// CampState is the campaign being flown.
+type CampState struct {
+	C     *Campaign `json:"c"`
+	Guess string    `json:"guess"`
+	Voice string    `json:"voice"`
+	Plane string    `json:"plane"`
+	Speak *string   `json:"speak,omitempty"` // briefing of a mission that is ready
+}
+
+func (a *Campaigns) CampView() CampInfo {
 	c := a.Current
-	v := map[string]any{"on": c.ID != ""}
 	if c.ID == "" {
-		return v
+		return CampInfo{}
 	}
-	v["c"], v["guess"], v["voice"] = c, c.Next.Guess(), a.VoiceOK
-	v["plane"] = aircraft.Of(c.Ask.Plane).Name
+	v := CampInfo{true, &CampState{C: c, Guess: c.Next.Guess(), Voice: a.VoiceOK, Plane: aircraft.Of(c.Ask.Plane).Name}}
 	if c.On() && c.Next.Made {
-		v["speak"] = a.campSpoken(&c.Next)
+		v.Speak = new(a.campSpoken(&c.Next))
 	}
 	return v
 }
 
+// target is the mission to create next, number n of the campaign id; on is false without a campaign.
+func (a *Campaigns) target() (q mission.Ask, id string, n int, on bool) {
+	a.Mu.Lock()
+	defer a.Mu.Unlock()
+	if !a.Current.On() {
+		return
+	}
+	return a.Current.Target(), a.Current.ID, a.Current.Next.N, true
+}
+
 // CampDo runs a page action (without the lock).
-func (a *Campaigns) CampDo(do, arg string) (map[string]any, error) {
+func (a *Campaigns) CampDo(do, arg string) (*NewMission, error) {
 	switch do {
 	case "new":
 		var q CampAsk
@@ -221,13 +244,10 @@ func (a *Campaigns) CampDo(do, arg string) (map[string]any, error) {
 		defer a.Mu.Unlock()
 		return nil, a.Current.Settle(arg)
 	case "make":
-		a.Mu.Lock()
-		if !a.Current.On() {
-			a.Mu.Unlock()
+		q, id, n, on := a.target()
+		if !on {
 			return nil, errors.New("Aucune campagne en cours.")
 		}
-		q, id, n := a.Current.Target(), a.Current.ID, a.Current.Next.N
-		a.Mu.Unlock()
 		v, err := a.CreateMission(q)
 		if err != nil {
 			return nil, err
@@ -236,8 +256,8 @@ func (a *Campaigns) CampDo(do, arg string) (map[string]any, error) {
 		defer a.Mu.Unlock()
 		if c := a.Current; c.ID == id && c.Next.N == n {
 			m := &c.Next
-			m.Made, m.Brief = true, v["brief"].(string)
-			m.Path, _ = v["path"].(string)
+			m.Made, m.Brief = true, v.Brief
+			m.Path = v.Path
 			m.Seen, c.watch = CampSeen{}, campWatch{}
 			if q.Strike != nil {
 				m.Lat, m.Lon = q.Strike.Lat, q.Strike.Lon
@@ -251,7 +271,15 @@ func (a *Campaigns) CampDo(do, arg string) (map[string]any, error) {
 	return nil, nil
 }
 
-func (a *Campaigns) MissionView() map[string]any {
+// MissionMark is the mission in progress on the map.
+type MissionMark struct {
+	Text string  `json:"text"`
+	On   bool    `json:"on"`
+	X    float64 `json:"x"`
+	Y    float64 `json:"y"`
+}
+
+func (a *Campaigns) MissionView() *MissionMark {
 	e := a.E
 	m := e.Tasks.Mission
 	if m == nil || e.Tr.Own == nil {
@@ -271,15 +299,22 @@ func (a *Campaigns) MissionView() map[string]any {
 	}
 	v := at.Sub(e.Tr.Own.Pos)
 	t += fmt.Sprintf(", cap %s, %.0f NM", strings.TrimSpace(e.Mag(v.Hdg())), v.Len()/geo.Nm)
-	return map[string]any{"text": t, "on": m.Step > 0, "x": at.X / geo.Nm, "y": at.Y / geo.Nm}
+	return &MissionMark{t, m.Step > 0, at.X / geo.Nm, at.Y / geo.Nm}
+}
+
+// NewMission is a mission just written.
+type NewMission struct {
+	Brief  string   `json:"brief"`
+	Notes  []string `json:"notes"`
+	File   string   `json:"file"`
+	Path   string   `json:"path,omitempty"`   // not without DCS on this PC
+	Server string   `json:"server,omitempty"` // copy for the dedicated server
 }
 
 // CreateMission builds the mission and stores it in Saved Games, never replacing a
 // file.
-func (a *Campaigns) CreateMission(q mission.Ask) (map[string]any, error) {
-	a.Mu.Lock()
-	lang := a.UiLang()
-	a.Mu.Unlock()
+func (a *Campaigns) CreateMission(q mission.Ask) (*NewMission, error) {
+	lang := core.Locked(a.State, a.UiLang)
 	b, brief, notes, err := mission.Make(q, func(s string) string { return core.TrText(lang, s) })
 	if err != nil {
 		return nil, err
@@ -289,7 +324,7 @@ func (a *Campaigns) CreateMission(q mission.Ask) (map[string]any, error) {
 		n = q.From + " " + q.Plane
 	}
 	base := mission.File(n)
-	v := map[string]any{"brief": brief, "notes": notes, "file": base + ".miz"}
+	v := &NewMission{Brief: brief, Notes: notes, File: base + ".miz"}
 	l := dcs.DcsProfiles()
 	sort.SliceStable(l, func(i, j int) bool {
 		if a, b := mission.Dedicated(l[i]), mission.Dedicated(l[j]); a != b {
@@ -302,20 +337,18 @@ func (a *Campaigns) CreateMission(q mission.Ask) (map[string]any, error) {
 		if err != nil {
 			return nil, err
 		}
-		v["path"], v["file"] = path, filepath.Base(path)
+		v.Path, v.File = path, filepath.Base(path)
 		// Dedicated server on this PC: it reads its own missions folder.
 		if q.Host || q.Seats > 1 {
 			for _, d := range l[1:] {
 				if mission.Dedicated(d) {
 					if p, err := mission.WriteMission(d, base, b); err == nil {
-						v["server"] = p
+						v.Server = p
 					}
 				}
 			}
 		}
 	}
-	a.Mu.Lock()
-	a.Miz = mission.Made{Name: v["file"].(string), B: b}
-	a.Mu.Unlock()
+	a.Under(func() { a.Miz = mission.Made{Name: v.File, B: b} })
 	return v, nil
 }

@@ -133,7 +133,11 @@ func static() {
 	rule("comments are in English", french())
 	shape()
 	rule("values are in assets/config, not in the code", written())
-	rule("the layers are respected (see Architecture in AGENTS.md)", layers())
+	locks, work := threads()
+	rule("a lock is always released (see docs/adr/0004)", locks)
+	rule("background work goes through Life (see docs/adr/0005)", work)
+	rule("the layers are respected (see docs/adr/0002)", layers())
+	rule("the decisions are listed and complete (see docs/adr/0001)", records())
 	rule(".claude/skills matches .agents/skills (go run ./tools/check sync)", stale())
 }
 

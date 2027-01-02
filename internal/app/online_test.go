@@ -63,7 +63,7 @@ func TestBranchUpdate(t *testing.T) {
 		if a.Updates.LookOnline() == nil || !strings.Contains(a.Updates.UpErr, "99.0.0 existe") {
 			t.Errorf("%q : %q", bad, a.Updates.UpErr)
 		}
-		if l, _ := a.Updates.OnlineView()["link"].(string); !strings.HasSuffix(l, "/raw/telechargement/Ogma.exe") {
+		if l := a.Updates.OnlineView().Link; !strings.HasSuffix(l, "/raw/telechargement/Ogma.exe") {
 			t.Error("direct link", l)
 		}
 	}

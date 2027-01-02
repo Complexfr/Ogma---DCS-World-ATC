@@ -53,9 +53,9 @@ func rmsOf(pcm []float32) float64 {
 }
 
 func (a *Voices) Hear(text, note string) {
-	a.Mu.Lock()
-	l, on := a.Tuned()
-	a.Mu.Unlock()
+	var l []float64
+	var on bool
+	a.Under(func() { l, on = a.Tuned() })
 	a.HearOn(text, note, l, on)
 }
 
@@ -141,10 +141,15 @@ func (a *Voices) SpeakLoop() {
 
 // speak says a message, and shows it in the game for as long as it lasts.
 func (a *Voices) speak(s core.Speech) {
-	a.Mu.Lock()
-	syn, c, ok := a.Syn, a.Cfg, s.Epoch == a.Epoch
-	voice, mood := a.E.Banter.VoiceOf(s.P), a.E.Persona(s.P).Speed
-	a.Mu.Unlock()
+	var syn core.Speaker
+	var c core.Config
+	var ok bool
+	var voice int
+	var mood float32
+	a.Under(func() {
+		syn, c, ok = a.Syn, a.Cfg, s.Epoch == a.Epoch
+		voice, mood = a.E.Banter.VoiceOf(s.P), a.E.Persona(s.P).Speed
+	})
 	if syn == nil || !ok {
 		return
 	}
@@ -159,13 +164,13 @@ func (a *Voices) speak(s core.Speech) {
 		c.Radio = c.Radio && s.Radio
 	}
 	pcm, rate := syn.Speak(s.Text, voice, float32(c.Speed)*mood)
-	a.Mu.Lock()
-	a.speaking(s, time.Duration(float64(len(pcm))/float64(max(rate, 1))*1e9))
 	q := 1.0
-	if s.P != nil && c.Radio && a.E.Range && a.E.OnAir {
-		q = a.E.Signal(s.P.Svc)
-	}
-	a.Mu.Unlock()
+	a.Under(func() {
+		a.speaking(s, time.Duration(float64(len(pcm))/float64(max(rate, 1))*1e9))
+		if s.P != nil && c.Radio && a.E.Range && a.E.OnAir {
+			q = a.E.Signal(s.P.Svc)
+		}
+	})
 	err := desktop.PlayPCM(c.Out, desk.Weaken(desktop.Radio(pcm, max(rate, 1), c.Volume, c.Radio), rate, q, c.Volume), rate, func() bool {
 		a.Mu.Lock()
 		defer a.Mu.Unlock()
@@ -184,6 +189,7 @@ func (a *Voices) speaking(s core.Speech, lasts time.Duration) {
 		}
 	}
 	if s.P != nil {
+		s.P.Airing(s.Nth)
 		a.RxSvc = s.P.Svc
 		a.Subtitle(s.Who, s.Text, 'a', lasts+config.Subtitles.AfterVoice)
 	}
@@ -202,7 +208,7 @@ func (a *Voices) spoken(s core.Speech, err error) {
 		a.Add("info", "Son : "+err.Error(), "")
 	}
 	a.RxSvc = ""
-	// The readback delay starts at the end of the message.
+	// The radio is quiet again, and the readback delay starts, at the end of the message.
 	if s.P != nil {
 		s.P.LastAt = time.Now()
 		if s.Epoch == a.Epoch {
@@ -216,17 +222,15 @@ func (a *Voices) spoken(s core.Speech, err error) {
 // Listen plays a phrase from the guide, spoken like a pilot.
 func (a *Voices) Listen(text string) error {
 	a.Mu.Lock()
-	ok, epoch := a.Syn != nil, a.Epoch
-	mute := ok && !a.Syn.HasFrench() && french.IsFrench(text)
-	a.Mu.Unlock()
-	if mute {
-		return fmt.Errorf("choisis d'abord le français dans les réglages, pour charger sa voix")
-	}
-	if !ok {
+	defer a.Mu.Unlock()
+	if a.Syn == nil {
 		return fmt.Errorf("les voix ne sont pas encore téléchargées")
 	}
+	if !a.Syn.HasFrench() && french.IsFrench(text) {
+		return fmt.Errorf("choisis d'abord le français dans les réglages, pour charger sa voix")
+	}
 	select {
-	case a.Speech <- core.Speech{Text: text[:min(len(text), 300)], Epoch: epoch}:
+	case a.Speech <- core.Speech{Text: text[:min(len(text), 300)], Epoch: a.Epoch}:
 	default:
 	}
 	return nil
@@ -241,10 +245,9 @@ func (a *Voices) PttLoop() {
 }
 
 func (a *Voices) OpenMic() {
-	a.Mu.Lock()
-	old, name := a.Mic, a.Cfg.Mic
-	a.Mic = nil
-	a.Mu.Unlock()
+	var old core.Microphone
+	var name string
+	a.Under(func() { old, name, a.Mic = a.Mic, a.Cfg.Mic, nil })
 	if old != nil {
 		old.Close()
 	}
@@ -281,28 +284,43 @@ func OpenPC(name string) (core.Microphone, error) {
 	return m, nil
 }
 
-// Voices downloads if asked to, then loads the models.
-func (a *Voices) Voices(download bool) {
+// wanted is what to load for the settings.
+type wanted struct {
+	model       string
+	tune        voice.Tune
+	threads     int
+	french      bool
+	voices, rec bool // already loaded
+}
+
+// begin says what to load; ok is false if it is already being loaded.
+func (a *Voices) begin() (w wanted, ok bool) {
 	a.Mu.Lock()
+	defer a.Mu.Unlock()
 	if a.Busy {
-		a.Mu.Unlock()
 		return
 	}
 	a.Busy = true
-	model, threads, haveSyn, same := a.Cfg.Model, a.Cfg.Threads, a.Syn != nil, false
-	fr := a.Cfg.Lang == "fr"
-	if fr {
-		model = "francais"
+	w = wanted{model: a.Cfg.Model, tune: a.Cfg.Tune, threads: a.Cfg.Threads, french: a.Cfg.Lang == "fr", voices: a.Syn != nil}
+	if w.french {
+		w.model = "francais"
 	}
-	tune := a.Cfg.Tune
-	if tune.Model != model {
-		tune = voice.Tune{}
+	if w.tune.Model != w.model {
+		w.tune = voice.Tune{}
 	}
-	same = a.RecName == model && a.recTune == tune
-	a.Mu.Unlock()
-	set := func(s string) { a.Mu.Lock(); a.VoiceOK = s; a.Mu.Unlock() }
-	defer func() { a.Mu.Lock(); a.Busy, a.Dl = false, nil; a.Mu.Unlock() }()
-	need := voice.VoicePacks(model)
+	w.rec = a.RecName == w.model && a.recTune == w.tune
+	return w, true
+}
+
+// Voices downloads if asked to, then loads the models.
+func (a *Voices) Voices(download bool) {
+	w, ok := a.begin()
+	if !ok {
+		return
+	}
+	set := func(s string) { a.Under(func() { a.VoiceOK = s }) }
+	defer a.Under(func() { a.Busy, a.Dl = false, nil })
+	need := voice.VoicePacks(w.model)
 	var total, base int64
 	for _, k := range need {
 		if !voice.Packs[k].Ready(a.Dir) {
@@ -310,7 +328,7 @@ func (a *Voices) Voices(download bool) {
 		}
 	}
 	if total > 0 && !download {
-		if haveSyn {
+		if w.voices {
 			set("à télécharger")
 		} else {
 			set("absente")
@@ -325,17 +343,15 @@ func (a *Voices) Voices(download bool) {
 		p = p.Current(k)
 		set("téléchargement")
 		err := p.Fetch(a.Dir, func(n int64, step string) {
-			a.Mu.Lock()
-			a.Dl = map[string]any{"done": base + n, "total": total, "step": step}
-			a.Mu.Unlock()
+			a.Under(func() { a.Dl = &core.Download{Done: base + n, Total: total, Step: step} })
 		})
 		if err == voice.ErrReplaced && k == "precis" {
 			log.Print("models: \"Accurate\" replaced online, switching to \"Light\"")
-			a.Mu.Lock()
-			a.Cfg.Model, a.Busy, a.Dl = "leger", false, nil
-			a.Save()
-			a.Add("info", "Le modèle « Précise » a changé chez son éditeur. Ogma prend « Légère » en attendant sa mise à jour.", "")
-			a.Mu.Unlock()
+			a.Under(func() {
+				a.Cfg.Model, a.Busy, a.Dl = "leger", false, nil
+				a.Save()
+				a.Add("info", "Le modèle « Précise » a changé chez son éditeur. Ogma prend « Légère » en attendant sa mise à jour.", "")
+			})
 			a.Voices(true)
 			return
 		}
@@ -351,58 +367,52 @@ func (a *Voices) Voices(download bool) {
 		set("erreur : " + err.Error())
 		return
 	}
-	if !haveSyn {
-		s, err := voice.NewSynth(voice.Packs["tts"].Path(a.Dir), min(threads, 2))
+	if !w.voices {
+		s, err := voice.NewSynth(voice.Packs["tts"].Path(a.Dir), min(w.threads, 2))
 		if err != nil {
 			set("erreur : " + err.Error())
 			return
 		}
-		a.Mu.Lock()
-		a.Syn = s
-		a.Mu.Unlock()
+		a.Under(func() { a.Syn = s })
 	}
-	if fr && !a.Syn.HasFrench() {
-		s, err := voice.NewSynth(voice.Packs["voix-fr"].Path(a.Dir), min(threads, 2))
+	if w.french && !a.Syn.HasFrench() {
+		s, err := voice.NewSynth(voice.Packs["voix-fr"].Path(a.Dir), min(w.threads, 2))
 		if err != nil {
 			set("erreur : " + err.Error())
 			return
 		}
-		a.Mu.Lock()
-		a.Syn.AddFrench(s)
-		a.Mu.Unlock()
+		a.Under(func() { a.Syn.AddFrench(s) })
 	}
-	if !same {
+	if !w.rec {
 		blank := voice.BenchBlank
-		if tune.Model != "" {
-			blank = float32(tune.Blank)
+		if w.tune.Model != "" {
+			blank = float32(w.tune.Blank)
 		}
-		r, err := voice.NewTuned(voice.Packs[model].Path(a.Dir), threads, blank)
+		r, err := voice.NewTuned(voice.Packs[w.model].Path(a.Dir), w.threads, blank)
 		if err != nil {
 			set("erreur : " + err.Error())
 			return
 		}
-		a.Mu.Lock()
-		old := a.Rec
-		r.Tune = tune
-		a.Rec, a.RecName, a.recTune = r, model, tune
-		a.Rec.Expect(a.E.Words())
-		a.Mu.Unlock()
+		r.Tune = w.tune
+		var old core.Recogniser
+		a.Under(func() {
+			old, a.Rec, a.RecName, a.recTune = a.Rec, r, w.model, w.tune
+			a.Rec.Expect(a.E.Words())
+		})
 		if old != nil {
 			old.Retire()
 		}
 	}
-	a.Mu.Lock()
-	a.E.French = a.FrenchOn()
-	phrase.UsPoint.Store(a.E.Us())
-	a.Mu.Unlock()
+	a.Under(func() {
+		a.E.French = a.FrenchOn()
+		phrase.UsPoint.Store(a.E.Us())
+	})
 	set("prête")
 }
 
 // keepVoice keeps the last microphone messages on this PC, if the option is ticked.
 func (a *Voices) keepVoice(pcm []float32, text string) {
-	a.Mu.Lock()
-	on := a.Cfg.KeepVoice
-	a.Mu.Unlock()
+	on := core.Locked(a.State, func() bool { return a.Cfg.KeepVoice })
 	if !on {
 		return
 	}

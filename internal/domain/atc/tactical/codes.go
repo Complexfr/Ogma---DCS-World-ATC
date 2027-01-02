@@ -17,7 +17,6 @@ import (
 type Codes struct {
 	*desk.Desk
 
-	Auth      model.Auth // military authentication
 	AuthState model.AuthState
 }
 

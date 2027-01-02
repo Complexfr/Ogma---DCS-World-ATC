@@ -14,8 +14,6 @@ import (
 type Met struct {
 	*State
 	Radio *Radio
-
-	Wx model.Weather
 }
 
 func (e *Met) QnhText() string {

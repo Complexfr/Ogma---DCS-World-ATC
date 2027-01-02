@@ -21,7 +21,6 @@ import (
 type Zones struct {
 	*desk.Desk
 
-	NoFly    []model.NoFly
 	zoneHome map[string]bool // zones we took off from
 	zoneIn   time.Time       // entry into a prohibited zone
 }

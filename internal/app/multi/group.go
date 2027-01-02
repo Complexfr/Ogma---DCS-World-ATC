@@ -137,6 +137,7 @@ func (s *Shared) GroupSay(x *Seat, p *model.Pilot, text string) {
 	m.To, m.Name = x.Peer.ClientGuid, x.Peer.Name
 	s.cast(m)
 	// The readback delay starts at the end of the message.
+	p.Airing(p.Msgs)
 	p.LastAt = time.Now().Add(time.Duration(len(text)) * 65 * time.Millisecond)
 	if l, on := s.A.Tuned(); on && len(l) > 0 {
 		s.groupPlay(m, false)
@@ -307,11 +308,11 @@ func (s *Shared) groupLoop() {
 		case <-s.Net.Stop:
 			return
 		case <-s.Net.Kick:
-			s.A.Mu.Lock()
-			if s.A.Sh == s {
-				s.groupRead()
-			}
-			s.A.Mu.Unlock()
+			s.A.Under(func() {
+				if s.A.Sh == s {
+					s.groupRead()
+				}
+			})
 		}
 	}
 }

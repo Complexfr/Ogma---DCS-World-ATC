@@ -99,9 +99,7 @@ func readFlight(p string) *analysis.Flight {
 
 // Report returns the review of a flight, compared with the previous ones.
 func (a *Reviews) Report(id string) any {
-	a.Mu.Lock()
-	a.Session.SaveFlight()
-	a.Mu.Unlock()
+	a.Under(func() { a.Session.SaveFlight() })
 	l := store.FlightFiles(a.Dir, ".json")
 	i := slices.IndexFunc(l, func(p string) bool { return strings.TrimSuffix(filepath.Base(p), ".json") == id })
 	if i < 0 {

@@ -93,7 +93,7 @@ func (s *Shared) airLine(k *model.Talk, peers []srs.Peer, now time.Time) {
 	k.Busy = true
 	left := len(to)
 	for _, c := range to {
-		s.speak(c.side, c.on, x.Text, x.Voice, func() {
+		s.speak(c.side, c.on, x.Text, x.Voice, nil, func() {
 			if left--; left == 0 {
 				k.Busy, k.Next = false, time.Now().Add(config.Multi.Next)
 			}
@@ -133,31 +133,40 @@ func (s *Shared) Say(x *Seat, p *model.Pilot, text string) {
 		}
 		return
 	}
-	s.speak(x.Peer.Coalition, on, text, e.Banter.VoiceOf(p), func() {
+	nth := p.Msgs
+	if a.Syn == nil { // the message is only shown
+		p.Airing(nth)
+	}
+	s.speak(x.Peer.Coalition, on, text, e.Banter.VoiceOf(p), func() { p.Airing(nth) }, func() {
 		if p.LastAt = time.Now(); x.Host {
 			a.Reviews.Spoke(p)
 		}
 	})
 }
 
-// speak queues a message on a frequency. done runs with the lock held.
-func (s *Shared) speak(side int, on srs.Tuning, text string, who int, done func()) {
+// speak queues a message on a frequency. begin, if any, runs when it starts to be heard, done at its end,
+// both with the lock held.
+func (s *Shared) speak(side int, on srs.Tuning, text string, who int, begin, done func()) {
 	a := s.A
 	s.Net.Say(side, on, func() []float32 {
-		a.Mu.Lock()
-		syn, speed := a.Syn, float32(a.Cfg.Speed)
-		a.Mu.Unlock()
+		syn, c := a.Speaks()
 		if syn == nil {
 			return nil
 		}
 		s.voice.Lock()
 		defer s.voice.Unlock()
-		pcm, rate := syn.Speak(text, who, speed)
+		pcm, rate := syn.Speak(text, who, float32(c.Speed))
 		return voice.Resample(pcm, rate, srs.Rate)
 	}, func() {
-		a.Mu.Lock()
-		done()
-		a.Mu.Unlock()
+		if begin != nil {
+			a.Under(func() {
+				if a.Sh == s { // not left while it waited for the lock
+					begin()
+				}
+			})
+		}
+	}, func() {
+		a.Under(done)
 	})
 }
 
@@ -178,9 +187,9 @@ func (s *Shared) atisOn(t srs.Tuning, side int, now time.Time) {
 			e = atc.New(f)
 			s.atis[f] = e
 		}
-		s.weather(e)
+		e.Share(s.A.E)
 	}
 	_, text := e.CurrentAtis()
 	r.busy = true
-	s.speak(side, t, text, e.Banter.VoiceOf(&model.Pilot{Svc: "atis"}), func() { r.busy, r.next = false, time.Now().Add(config.Multi.AtisGap) })
+	s.speak(side, t, text, e.Banter.VoiceOf(&model.Pilot{Svc: "atis"}), nil, func() { r.busy, r.next = false, time.Now().Add(config.Multi.AtisGap) })
 }

@@ -75,6 +75,17 @@ var ZoneOf = func() map[*Airfield]*Zone {
 	return m
 }()
 
+// Key names the region, if any; a sector of the player may have the name of a country.
+func (z *Zone) Key() string {
+	if z == nil {
+		return ""
+	}
+	if z.Drawn {
+		return "sector " + z.Name
+	}
+	return z.Name
+}
+
 func (z *Zone) Freqs(svc string) []float64 {
 	switch svc {
 	case station.Military:

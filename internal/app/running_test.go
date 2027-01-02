@@ -418,7 +418,7 @@ func TestPhoneClosing(t *testing.T) {
 // phones already connected.
 func TestPhoneServer(t *testing.T) {
 	r := runApp(t, func(c *core.Config) { c.Phone, c.PhoneKey = true, "abcdefghjkmn" })
-	if s := core.Locked(r.State, r.Phone.PhoneView); s["err"] == "port 47813 déjà utilisé" {
+	if s := core.Locked(r.State, r.Phone.PhoneView); s.Err == "port 47813 déjà utilisé" {
 		taken(t, "port 47813 is taken")
 	}
 	ask := func(method, path, body string) (int, string) {

@@ -35,7 +35,7 @@ func TestSRSFollow(t *testing.T) {
 		t.Fatal(a.Cfg.SrsAddr)
 	}
 	was := a.Sharing.Sh
-	if a.Finder.SrsFound("192.0.2.1:5002"); a.Sharing.Sh != was || a.Cfg.SrsAddr != "127.0.0.1:5993" || a.Sharing.SharedView().(map[string]any)["other"] == nil {
+	if a.Finder.SrsFound("192.0.2.1:5002"); a.Sharing.Sh != was || a.Cfg.SrsAddr != "127.0.0.1:5993" || a.Sharing.SharedView().Other == "" {
 		t.Error("followed SRS without being asked")
 	}
 	click()

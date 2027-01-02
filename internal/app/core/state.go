@@ -6,7 +6,6 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
-	"slices"
 	"sync"
 	"time"
 
@@ -22,7 +21,6 @@ import (
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/phrase"
 	"ogma/internal/domain/sim"
-	"ogma/internal/domain/station"
 	"ogma/internal/domain/traffic"
 )
 
@@ -46,7 +44,7 @@ type State struct {
 	MicErr                      string
 	VoiceOK                     string // "absente", "téléchargement", "chargement", "prête", or an error
 	Busy                        bool
-	Dl                          map[string]any
+	Dl                          *Download
 	Rec                         Recogniser
 	Syn                         Speaker
 	RecName                     string
@@ -189,6 +187,7 @@ type Entry struct {
 
 type Speech struct {
 	P     *model.Pilot
+	Nth   int    // P.Msgs when it was said
 	Who   string // station talking, for the subtitles
 	Text  string
 	Epoch int
@@ -246,6 +245,13 @@ var Exit = func() { os.Exit(0) }
 
 // ---- Interface ----------------------------------------------------------------
 
+// Download is how far the download of the voices has gone.
+type Download struct {
+	Done  int64  `json:"done"`
+	Total int64  `json:"total"`
+	Step  string `json:"step"`
+}
+
 type Point struct {
 	X    float64 `json:"x"`
 	Y    float64 `json:"y"`
@@ -259,82 +265,19 @@ func ToPoint(t *traffic.Track, name string) Point {
 	return Point{t.Pos.X / geo.Nm, t.Pos.Y / geo.Nm, phrase.Round(t.AltFt, 10), int(t.GS), t.Trk, name}
 }
 
-func FieldView(e *atc.Engine, f *geo.Airfield, p *model.Pilot) map[string]any {
-	type pt struct {
-		Name string  `json:"name"`
-		X    float64 `json:"x"`
-		Y    float64 `json:"y"`
-		Rwy  string  `json:"rwy"`
-		Next bool    `json:"next"`
-	}
-	pts := []pt{}
-	for _, x := range f.Points {
-		r := map[string]string{"A": f.RwyA, "B": f.RwyB, "-": "sortie"}[x.Rwy]
-		pts = append(pts, pt{x.Name, x.Pos.X / geo.Nm, x.Pos.Y / geo.Nm, r, x.Key == p.Via})
-	}
-	end := geo.DirVec(f.Course).Mul(f.Length / geo.Nm)
-	arr := 1.0
-	if f.ArrCalm == f.RwyB {
-		arr = -1
-	}
-	freqs := []map[string]any{{"svc": station.Ground, "l": f.Freqs(station.Ground)}, {"svc": station.Tower, "l": f.Freqs(station.Tower)}, {"svc": station.Approach, "l": f.Freqs(station.Approach)}, {"svc": "atis", "l": f.AtisFreqs()}}
-	if z := geo.ZoneOf[f]; !z.Old {
-		freqs = append(freqs, map[string]any{"svc": station.Civil, "l": z.FreqC, "n": z.Civil}, map[string]any{"svc": station.Military, "l": e.ZoneFreqs(z, station.Military), "n": z.Military}, map[string]any{"svc": station.Info, "l": z.FreqI, "n": z.Info})
-	}
-	freqs = append(freqs, map[string]any{"svc": station.Auto, "l": geo.ZoneOf[f].FreqA})
-	for _, s := range geo.Sectors() {
-		if s.Map == f.Map && s.Zone != nil {
-			freqs = append(freqs, map[string]any{"svc": s.Kind, "l": s.Freqs, "n": s.Zone.Station(s.Kind)})
-		}
-	}
-	if s := geo.SideFreqs[f.Map]; s != nil {
-		for _, svc := range append(slices.Clip(station.Sides), station.Guard) {
-			freqs = append(freqs, map[string]any{"svc": svc, "l": e.StationFreqs(svc), "n": e.SideName(svc)})
-		}
-	}
-	return map[string]any{"map": f.Map, "name": f.Name, "nav": f.NavText(), "freqs": freqs, "route": routeView(e, f), "elev": f.ElevFt, "rwys": f.RunwayNames(), "rwy": [2]float64{end.X, end.Y}, "ils": arr, "points": pts}
-}
-
-// routeView lists the frequencies that are common to the whole map: the controls, the flight information and
-// the self-announce of each country, the one of the airfield first, then the zones of the player.
-func routeView(e *atc.Engine, f *geo.Airfield) []map[string]any {
-	home := geo.ZoneOf[f]
-	here, far := []map[string]any{}, []map[string]any{}
-	for _, z := range geo.Zones {
-		if z.Map != f.Map {
-			continue
-		}
-		v := []map[string]any{}
-		if !z.Old {
-			for _, svc := range []string{station.Civil, station.Info, station.Military} {
-				v = append(v, map[string]any{"svc": svc, "n": z.Station(svc), "l": e.ZoneFreqs(z, svc)})
-			}
-		}
-		v = append(v, map[string]any{"svc": station.Auto, "l": z.FreqA})
-		if c := (map[string]any{"land": z.Name, "here": z == home, "l": v}); z == home {
-			here = append(here, c)
-		} else {
-			far = append(far, c)
-		}
-	}
-	mine := []map[string]any{}
-	for _, s := range geo.Sectors() {
-		if s.Map == f.Map && s.Zone != nil {
-			mine = append(mine, map[string]any{"svc": s.Kind, "n": s.Zone.Station(s.Kind), "l": s.Freqs})
-		}
-	}
-	if len(mine) > 0 {
-		far = append(far, map[string]any{"land": "", "here": false, "l": mine})
-	}
-	return append(here, far...)
-}
-
 // Under runs f under the lock, and releases it even if f panics: net/http recovers
 // from a page's panics, and a lock never released would freeze all of Ogma.
 func (a *State) Under(f func()) {
 	a.Mu.Lock()
 	defer a.Mu.Unlock()
 	f()
+}
+
+// Speaks gives the voices, nil if they are not loaded, and the settings to speak with.
+func (a *State) Speaks() (Speaker, Config) {
+	a.Mu.Lock()
+	defer a.Mu.Unlock()
+	return a.Syn, a.Cfg
 }
 
 // Locked reads a value under the lock, with the same guarantee.

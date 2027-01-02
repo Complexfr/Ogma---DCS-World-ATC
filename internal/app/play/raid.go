@@ -51,12 +51,36 @@ func (a *Raid) RaidCmd(arg string) error {
 	return nil
 }
 
+// Tactical is what the map shows of the war.
+type Tactical struct {
+	Sams  []SamSite    `json:"sams"`
+	Route [][2]float64 `json:"route"`
+	Raid  *RaidMark    `json:"raid"`
+}
+
+// SamSite is a site and its reach, in NM.
+type SamSite struct {
+	Name string  `json:"name"`
+	X    float64 `json:"x"`
+	Y    float64 `json:"y"`
+	R    float64 `json:"r"`
+}
+
+// RaidMark is the target of the raid, its time and the flights.
+type RaidMark struct {
+	X     float64  `json:"x"`
+	Y     float64  `json:"y"`
+	TOT   string   `json:"tot"`
+	In    int      `json:"in"` // minutes left
+	Slots []string `json:"slots"`
+}
+
 // TacView gives the map the SAM sites, the safe route and the raid.
-func (a *Raid) TacView() map[string]any {
+func (a *Raid) TacView() Tactical {
 	e := a.E
-	sams := []map[string]any{}
+	sams := []SamSite{}
 	for _, s := range e.Raids.Sams() {
-		sams = append(sams, map[string]any{"name": s.Name, "x": s.Pos.X / geo.Nm, "y": s.Pos.Y / geo.Nm, "r": s.Reach / geo.Nm})
+		sams = append(sams, SamSite{s.Name, s.Pos.X / geo.Nm, s.Pos.Y / geo.Nm, s.Reach / geo.Nm})
 	}
 	route := [][2]float64{}
 	if e.Raids.RouteMap == e.F.Map {
@@ -65,7 +89,7 @@ func (a *Raid) TacView() map[string]any {
 			route = append(route, [2]float64{v.X / geo.Nm, v.Y / geo.Nm})
 		}
 	}
-	var raid any
+	var raid *RaidMark
 	if r := e.Air.Raid; r != nil && !r.Over && r.Map == e.F.Map {
 		v := e.F.Local(r.Lat, r.Lon)
 		l := []string{}
@@ -77,7 +101,7 @@ func (a *Raid) TacView() map[string]any {
 			role := map[string]string{"escort": "escorte", "suppression": "suppression", "strike": "attaque"}[s.Role]
 			l = append(l, fmt.Sprintf("%s, %s, %s, %d à %d 000 pieds", who, role, e.Clock(s.Tot).Format("15:04:05"), s.Block, s.Block+1))
 		}
-		raid = map[string]any{"x": v.X / geo.Nm, "y": v.Y / geo.Nm, "tot": e.Clock(r.TOT).Format("15:04"), "in": int(math.Ceil(r.TOT.Sub(e.Now()).Minutes())), "slots": l}
+		raid = &RaidMark{v.X / geo.Nm, v.Y / geo.Nm, e.Clock(r.TOT).Format("15:04"), int(math.Ceil(r.TOT.Sub(e.Now()).Minutes())), l}
 	}
-	return map[string]any{"sams": sams, "route": route, "raid": raid}
+	return Tactical{sams, route, raid}
 }
