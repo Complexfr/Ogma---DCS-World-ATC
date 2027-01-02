@@ -64,9 +64,11 @@ type App struct {
 	Control     *radio.Control
 	Chat        *radio.Chat
 	Crew        *radio.Crew
+	Aid         *radio.Aid
 	Coach       *radio.Coach
 	Updates     *update.Updates
 	Voices      *voices.Voices
+	Bridge      *voices.Bridge
 	Calibration *voices.Calibration
 	Settings    *play.Settings
 	Codes       *play.Codes
@@ -117,16 +119,18 @@ func wire(s *core.State) *App {
 	e.Control = &radio.Control{Base: d, Plans: e.Plans, Sharing: e.Sharing, Radio: e.Radio}
 	e.Chat = &radio.Chat{Base: d, Sharing: e.Sharing}
 	e.Crew = &radio.Crew{Base: d, Wingmates: e.Wingmates, Radio: e.Radio}
+	e.Aid = &radio.Aid{Base: d, Recorder: e.Recorder, Crew: e.Crew, Make: radio.MakeInterpreter}
 	e.Coach = &radio.Coach{Base: d, Session: e.Session, Reviews: e.Reviews, Scores: e.Scores}
 	e.Updates = &update.Updates{Base: d}
 	e.Voices = &voices.Voices{Base: d, Open: voices.OpenPC, Pressed: desktop.Pressed, Scan: voices.ScanPC, Reviews: e.Reviews, Defects: e.Defects, Field: e.Field, Sharing: e.Sharing, Radio: e.Radio, Crew: e.Crew}
+	e.Bridge = &voices.Bridge{Base: d, Voices: e.Voices}
 	e.Calibration = &voices.Calibration{Base: d, Voices: e.Voices}
 	e.Settings = &play.Settings{Base: d, Session: e.Session, Reviews: e.Reviews, Boards: e.Boards, Areas: e.Areas, Channels: e.Channels, Field: e.Field, Plans: e.Plans, Scores: e.Scores, Control: e.Control}
 	e.Codes = &play.Codes{Base: d, Settings: e.Settings}
 	e.Raid = &play.Raid{Base: d}
 	e.Exercises = &play.Exercises{Base: d, Session: e.Session, Settings: e.Settings}
 	e.Campaigns = &play.Campaigns{Base: d}
-	e.Reports = &reports.Reports{Base: d, Session: e.Session, Defects: e.Defects, Rights: e.Rights, Sharing: e.Sharing, Voices: e.Voices}
+	e.Reports = &reports.Reports{Base: d, Session: e.Session, Defects: e.Defects, Rights: e.Rights, Sharing: e.Sharing, Voices: e.Voices, Aid: e.Aid}
 	e.Lessons = &reports.Lessons{Base: d, Crew: e.Crew, Reports: e.Reports}
 	e.Panel = &web.Panel{Base: d, Rights: e.Rights, Defects: e.Defects, Field: e.Field, Voices: e.Voices}
 	e.Phone = &web.Phone{Base: d, Control: e.Control}
@@ -180,6 +184,7 @@ func newApp(dir string) *App {
 	a.Plans.LoadPlans()
 	a.LoadSeen()
 	a.Settings.Load()
+	a.Aid.Load()
 	a.Calibration.LoadCalib()
 	a.Sim = sim.New(a.E.F)
 	a.Field.Shown = a.E.F
@@ -188,7 +193,7 @@ func newApp(dir string) *App {
 
 // ports connects the engine to the program: what it says, and what it reports.
 func (a *App) ports() desk.Ports {
-	to := desk.Ports{Teach: a.Lessons.TaughtBy}
+	to := desk.Ports{Teach: a.Lessons.TaughtBy, Doubt: a.Aid.Ask}
 	to.Light = func(color, mean string) {
 		text := "Signal de la tour : " + color + ", " + mean + "."
 		a.Add("info", text, "")

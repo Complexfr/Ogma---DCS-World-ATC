@@ -1,7 +1,6 @@
 package voices
 
 import (
-	"log"
 	"time"
 
 	"ogma/internal/adapter/desktop"
@@ -30,14 +29,15 @@ func (k *Keying) look() {
 	a := k.A
 	var key, joy desktop.PTT
 	var m core.Microphone
-	var busy bool
+	var busy, lent bool
 	var rec core.Recogniser
 	var prof *srs.Profile
 	a.Under(func() {
 		key, joy, m, rec = a.Cfg.PTT, a.Cfg.JoyPTT, a.Mic, a.Rec
 		busy, prof = a.Capture != "" || a.CalibRec > 0 || !a.Alone(), a.SrsProfile()
+		lent = a.Cfg.Bridge && time.Now().Before(a.Lent)
 	})
-	if busy || m == nil {
+	if busy || m == nil || lent && !k.down { // a message already started is finished
 		return
 	}
 	radio, on := prof.Keyed(srs.Down)
@@ -88,9 +88,7 @@ func (k *Keying) start(radio int, m core.Microphone) {
 			return
 		}
 		a.Last = core.Attempt{Press: time.Now(), Why: why}
-		a.HeardNote, a.HeardAt = why, time.Now()
-		a.Subtitle("", "Non reçu : "+why, 'r', config.Subtitles.Short)
-		log.Print("transmission with no recipient: ", why)
+		a.noRecipient(why)
 	})
 	if k.sending {
 		m.Start()

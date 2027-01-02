@@ -193,9 +193,10 @@ func (s *Shared) crewSaid(p srs.Peer, text, note string, l []float64, on bool) (
 	a := s.A
 	a.LogLine("joueur", text, p.Name+" · "+note)
 	n := a.N
-	teach, miss := a.E.Teach, a.E.Miss
+	teach, miss, doubt := a.E.Teach, a.E.Miss, a.E.Doubt
 	a.E.Teach, a.E.Miss = func(*model.Pilot, string, string, string, int) {}, func(*model.Pilot, string, string) {}
-	defer func() { a.E.Teach, a.E.Miss = teach, miss }()
+	a.E.Doubt = nil // their words do not leave this PC without their agreement
+	defer func() { a.E.Teach, a.E.Miss, a.E.Doubt = teach, miss, doubt }()
 	a.Above.Transmit(text, l, on)
 	for _, x := range a.Log {
 		if x.N == n {

@@ -203,5 +203,5 @@ func (a *App) setup() map[string]any {
 	}
 	a.Mu.Lock()
 	defer a.Mu.Unlock()
-	return map[string]any{"config": a.Cfg, "in": in, "out": out, "profiles": prof, "download": size, "fields": list, "dir": a.Dir}
+	return map[string]any{"config": a.Cfg, "in": in, "out": out, "profiles": prof, "download": size, "fields": list, "dir": a.Dir, "aid": a.Aid.View()}
 }

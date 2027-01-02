@@ -481,7 +481,7 @@ Warte auf „Verbunden“. „Ogma ATC“ erscheint in der Liste der SRS-Clients
 Jeder stellt sein Funkgerät auf die von Ogma angezeigte ATC-Frequenz und spricht mit seiner gewohnten SRS-Taste.
 Das Rufzeichen ist der SRS-Name. „Viper 2-1 | Bob“ wird in beiden Formen akzeptiert, und ein über Funk genanntes DCS-Rufzeichen wird gemerkt.
 Der ATC staffelt die Spieler untereinander und vergibt keine Piste, die schon einem anderen versprochen ist.
-Ogma schreibt nur mit, was auf seinen Frequenzen gesagt wird, und nichts verlässt deinen PC.
+Ogma schreibt nur mit, was auf seinen Frequenzen gesagt wird, und der Ton verlässt deinen PC nicht.
 Die Positionen kommen vom DCS des Hosts. Verbirgt der Server sie, wird jeder geführt, als wäre er allein.
 Ist die Verbindung beim Host installiert, kann ein Spieler ohne SRS „atc request taxi“ in den Spielchat schreiben.
 Eine verschlüsselte SRS-Taste (KY-58) wird nicht gehört.
@@ -2615,3 +2615,41 @@ Der zurückgelesene Steuerkurs war falsch: Sag nur noch einmal „heading two se
 Neu: Der ATC vergleicht jeden zurückgelesenen Wert: Steuerkurs, Kurvenrichtung, Höhe oder Flugfläche, QNH, Frequenz, Code und Rollhalt. Den falschen wiederholt er, bis er stimmt.
 Neu: Er berichtigt dich, wenn du Freigaben verwechselst, etwa „cleared for takeoff“ nach „line up and wait“.
 Entfernt: der Rechtsklick auf die Karte im Fenster, der nach einer Zeit über dem Ziel fragte. Das Mausrad zoomt weiterhin, und ein Angriff wird per Funk angefragt.
+Mit VAIVOX mit der ATC sprechen
+Eine Taste und ein Mikrofon: VAIVOX hört zu und schreibt mit, die ATC nimmt die Meldungen, die für sie sind. Solange VAIVOX läuft, ignoriert Ogma seine eigenen Tasten.
+Hilfe einer KI, im Test
+Eine KI fragen, wenn die ATC nicht sicher ist, verstanden zu haben
+Sie schlägt eine Bedeutung vor und die ATC fragt „confirm…“. Ohne dein „affirm“ geschieht nichts.
+Dienst
+Andere Adresse oder ein Modell auf diesem PC
+Adresse des Dienstes
+Name des Modells
+Schlüssel des Dienstes
+Schlüssel behalten
+Schlüssel vergessen
+Ein Onlinedienst erhält den Text des Satzes samt Rufzeichen, die Flugphase, die gerufene Stelle und die möglichen Anfragen. Nie deine Stimme oder deine Position. Er kann dir Kosten berechnen.
+KI-Hilfe: %s.
+Das Modell ist auf diesem PC: nichts verlässt ihn.
+Die KI-Hilfe ist bereit.
+Schlüssel fehlt
+der Dienst lehnt den Schlüssel ab
+Modell nicht gefunden, prüfe seinen Namen
+Kontingent oder Guthaben aufgebraucht
+Adresse abgelehnt, https ist nötig, außer für ein Modell auf diesem PC
+Antwort zu langsam
+Dienst nicht erreichbar
+der Dienst lehnt die Anfrage ab
+unbrauchbare Antwort
+gib zuerst die Adresse des Dienstes an
+dieser Schlüssel ist ungültig
+der Schlüssel konnte nicht gespeichert werden: gib ihn über die Variable %s an
+Die Hilfe einer KI, im Test
+Anfangs aus. Kreuze sie unter „Lernen“ an und gib dann den Schlüssel eines Dienstes oder die Adresse eines auf deinem PC installierten Modells an.
+Sie wird nur genutzt, wenn die ATC nicht sicher ist, verstanden zu haben. Die ATC schweigt höchstens drei Sekunden und fragt dann „confirm…“: antworte „affirm“ oder „negative“.
+Ein Notfall, eine Ablehnung oder ein Widerruf wird ihr nie geschickt.
+Ein Onlinedienst erhält den Text des Satzes, die Flugphase und die gerufene Stelle, nie deine Stimme oder deine Position.
+Mit VAIVOX
+Kreuze „Mit VAIVOX mit der ATC sprechen“ unter „Stimme, Mikro und Tasten“ an, und die Option Ogma in VAIVOX.
+VAIVOX hört zu und schreibt mit. Die ATC nimmt, was für sie ist, und überlässt den Rest deinen VAIVOX-Befehlen.
+Nenne die Stelle, wenn die ATC eine Meldung nicht nimmt: „Batumi Tower, Colt 1-1...“.
+Wenn VAIVOX endet, hört Ogma nach einigen Sekunden wieder auf seine eigenen Tasten.

@@ -237,6 +237,14 @@ func (a *Recorder) RecReply(text string) {
 	}
 }
 
+// RecAid keeps what a language model proposed, empty if nothing. settled is false if the answer was
+// dropped, because the pilot had moved on. The replay reads it instead of asking again.
+func (a *Recorder) RecAid(in string, settled bool) {
+	if r := a.recording(); r != nil {
+		r.Put(RecEvent{K: "ai", T: r.at(a.E.Now()), Text: in, On: settled})
+	}
+}
+
 // ReadRec reads a recording, even a truncated one.
 func ReadRec(f string) ([]RecEvent, error) {
 	b, err := os.ReadFile(f)
@@ -304,6 +312,7 @@ func kindOf(got []string) string {
 // Flown returns the answers received in flight, in the same form.
 func Flown(l []RecEvent) recResult {
 	res := recResult{}
+	from := math.Inf(-1) // an answer comes soon after this: the message, or what was proposed for it
 	for _, x := range l {
 		switch x.K {
 		case "env":
@@ -311,9 +320,13 @@ func Flown(l []RecEvent) recResult {
 				res.Version = x.Env.V
 			}
 		case "m":
-			res.Msgs = append(res.Msgs, RecMsg{T: x.T, Said: x.Text})
+			res.Msgs, from = append(res.Msgs, RecMsg{T: x.T, Said: x.Text}), x.T
+		case "ai":
+			if x.On {
+				from = x.T
+			}
 		case "r":
-			if n := len(res.Msgs); n > 0 && x.T-res.Msgs[n-1].T < 1.5 {
+			if n := len(res.Msgs); n > 0 && x.T-from < 1.5 {
 				res.Msgs[n-1].Got = append(res.Msgs[n-1].Got, x.Text)
 			} else {
 				res.Auto = append(res.Auto, x.Text)

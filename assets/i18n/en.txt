@@ -481,7 +481,7 @@ Wait for “Connected”. “Ogma ATC” appears in the SRS client list.
 Everyone sets their radio to the ATC frequency shown by Ogma, and speaks with their usual SRS key.
 The callsign is the SRS name. “Viper 2-1 | Bob” is accepted both ways, and a DCS callsign said on the radio is remembered.
 ATC spaces players from one another and does not give a runway already promised to someone else.
-Ogma only transcribes what is said on its frequencies, and nothing leaves your PC.
+Ogma only transcribes what is said on its frequencies, and the sound never leaves your PC.
 Positions come from the host's DCS. If the server hides them, everyone is guided as if they were alone.
 With the link installed on the host, a player without SRS can write “atc request taxi” in the game chat.
 An encrypted SRS key (KY-58) is not heard.
@@ -2615,3 +2615,41 @@ The heading read back was wrong: only say "heading two seven zero" again
 New: ATC compares each value you read back: heading, side of the turn, altitude or level, QNH, frequency, code and holding point. It says the wrong one again until it is right.
 New: it corrects you if you mix up clearances, such as "cleared for takeoff" after "line up and wait".
 Removed: the right-click on the map of the window, which asked for a time on target. The wheel still zooms, and a raid is requested by radio.
+Talk to ATC with VAIVOX
+One key and one microphone: VAIVOX listens and transcribes, ATC takes the messages meant for it. While VAIVOX runs, Ogma ignores its own keys.
+Help from an AI, experimental
+Ask an AI when ATC is not sure it understood
+It proposes a meaning and ATC asks “confirm…”. Nothing happens without your “affirm”.
+Service
+Another address, or a model on this PC
+Service address
+Model name
+Service key
+Keep the key
+Forget the key
+An online service receives the text of the sentence, callsign included, the flight phase, the station called and the possible requests. Never your voice or your position. It may charge you.
+AI help: %s.
+The model is on this PC: nothing leaves it.
+The AI help is ready.
+no key
+the service refuses the key
+model not found, check its name
+quota or credit used up
+address refused, https is required, except for a model on this PC
+answer too slow
+service unreachable
+the service refuses the request
+unusable answer
+give the address of the service first
+this key is not valid
+the key could not be kept: give it through the variable %s
+Help from an AI, experimental
+Off at first. Tick it in “Learning”, then give the key of a service, or the address of a model installed on your PC.
+It is only used when ATC is not sure it understood. ATC stays silent for three seconds at most, then asks “confirm…”: answer “affirm” or “negative”.
+An emergency, a refusal or a cancellation is never sent to it.
+An online service receives the text of the sentence, the flight phase and the station called, never your voice or your position.
+With VAIVOX
+Tick “Talk to ATC with VAIVOX” in “Voice, mic and keys”, and the Ogma option in VAIVOX.
+VAIVOX listens and transcribes. ATC takes what is meant for it, and leaves the rest to your VAIVOX commands.
+Name the station if ATC does not take a message: “Batumi Tower, Colt 1-1...”.
+If VAIVOX stops, Ogma listens to its own keys again after a few seconds.

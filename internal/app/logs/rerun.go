@@ -18,7 +18,9 @@ type rerun struct {
 	e          *atc.Engine // nil before the first situation
 	t0, now    time.Time
 	sec        int     // seconds already played
-	last       float64 // last message from the pilot
+	last       float64 // last message from the pilot, or what was proposed for it
+	aided      bool    // something was proposed in flight for this message
+	doubt      *desk.Doubt
 	call       string
 	lock, sees bool
 }
@@ -27,13 +29,26 @@ type rerun struct {
 func Rerun(l []RecEvent) recResult {
 	t0 := time.Date(2001, 1, 1, 12, 0, 0, 0, time.UTC)
 	r := &rerun{res: recResult{Version: online.Version, Msgs: []RecMsg{}, Auto: []string{}}, t0: t0, now: t0, last: math.Inf(-1)}
-	for _, x := range l {
+	for i, x := range l {
+		if x.K == "m" {
+			r.aided, r.doubt = aidedAfter(l[i+1:]), nil
+		}
 		r.play(x)
 	}
 	for i := range r.res.Msgs {
 		r.res.Msgs[i].Kind = kindOf(r.res.Msgs[i].Got)
 	}
 	return r.res
+}
+
+// aidedAfter tells whether something was proposed for a message before the next one.
+func aidedAfter(l []RecEvent) bool {
+	for _, x := range l {
+		if x.K == "ai" || x.K == "m" {
+			return x.K == "ai"
+		}
+	}
+	return false
 }
 
 func (r *rerun) at(t float64) time.Time { return r.t0.Add(time.Duration(t * float64(time.Second))) }
@@ -69,7 +84,28 @@ func (r *rerun) play(x RecEvent) {
 		r.move(x)
 	case "m":
 		r.say(x)
+	case "ai":
+		r.settle(x)
 	}
+}
+
+// doubtful waits for what was proposed in flight, if this version does not understand the message either.
+// The replay never asks a language model.
+func (r *rerun) doubtful(d desk.Doubt) bool {
+	if r.aided {
+		r.doubt = &d
+	}
+	return r.aided
+}
+
+// settle gives the engine what was proposed in flight.
+func (r *rerun) settle(x RecEvent) {
+	if r.doubt == nil || !x.On {
+		return
+	}
+	r.last = x.T
+	r.e.Settle(*r.doubt, x.Text)
+	r.doubt = nil
 }
 
 // answer keeps what ATC says: with the pilot's message if it comes right after it.
@@ -90,7 +126,7 @@ func (r *rerun) situation(v *RecEnv) {
 	if r.e == nil {
 		r.e = atc.New(f)
 		r.e.Now = func() time.Time { return r.now }
-		r.e.Out = r.answer
+		r.e.Out, r.e.Doubt = r.answer, r.doubtful
 	} else if v.Lock && f != r.e.F.Main() {
 		r.e.SetField(f)
 	}

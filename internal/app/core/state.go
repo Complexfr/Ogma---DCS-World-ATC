@@ -1,6 +1,7 @@
 package core
 
 import (
+	"context"
 	"encoding/json"
 	"log"
 	"os"
@@ -11,6 +12,7 @@ import (
 
 	"ogma/internal/adapter/dcs"
 	"ogma/internal/adapter/desktop"
+	"ogma/internal/adapter/llm"
 	"ogma/internal/adapter/srs"
 	"ogma/internal/adapter/store"
 	"ogma/internal/adapter/voice"
@@ -171,6 +173,11 @@ type Config struct {
 	Common    bool        `json:"common"`    // shared list, read again every day
 	Updates   bool        `json:"updates"`   // check for a new version every day
 	School    bool        `json:"school"`    // prompt the next phrase
+	Aid       bool        `json:"aid"`       // a language model proposes what a message means
+	AidVia    string      `json:"aidVia"`    // who runs it: "anthropic" or "custom"
+	AidModel  string      `json:"aidModel"`  // its name, empty: the usual one
+	AidURL    string      `json:"aidUrl"`    // address of the custom one
+	Bridge    bool        `json:"bridge"`    // another program of this PC may bring the messages
 }
 
 type Entry struct {
@@ -286,8 +293,8 @@ func Locked[T any](a *State, f func() T) (v T) {
 	return
 }
 
-// What the program asks of the voice and of the microphone. The packages voice and
-// desktop provide it; a test may provide something else.
+// What the program asks of the voice, of the microphone and of a language model. The packages voice,
+// desktop and llm provide it; a test may provide something else.
 type (
 	Recogniser interface {
 		Expect(words []string)                     // words to favour
@@ -306,5 +313,8 @@ type (
 		Stop() []float32
 		Level() float64
 		Close()
+	}
+	Interpreter interface {
+		Choose(ctx context.Context, q llm.Question) (string, error) // a request of the list, or empty
 	}
 )

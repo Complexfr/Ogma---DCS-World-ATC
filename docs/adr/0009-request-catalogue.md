@@ -43,4 +43,5 @@ request.
 - A new request starts with its line in the catalogue.
 - "Cancel mayday" is still heard as a new mayday, and the test says so: what ATC should answer is an open
   question.
+- `Aid` says whether a model may propose the request ([0012](0012-model-proposes.md)). It is off unless written.
 - The stations without an airfield keep their own orders, in `nlu.OrdersOf`.

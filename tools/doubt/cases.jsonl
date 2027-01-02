@@ -1,0 +1,28 @@
+{"text": "Batumi Ground, Colt 1-1, could we proceed towards the threshold", "phase": "startup", "svc": "ground", "ground": true, "french": false, "want": ["taxi"]}
+{"text": "Colt 1-1, we would like to move over to the runway when you can", "phase": "startup", "svc": "ground", "ground": true, "french": false, "want": ["taxi"]}
+{"text": "Colt 1-1, we are all set to get the engines turning", "phase": "new", "svc": "ground", "ground": true, "french": false, "want": ["startup"]}
+{"text": "Colt 1-1, looking to light the fires", "phase": "new", "svc": "ground", "ground": true, "french": false, "want": ["startup"]}
+{"text": "Colt 1-1, give us a few more minutes at the holding point", "phase": "hold", "svc": "tower", "ground": true, "french": false, "want": ["notready"]}
+{"text": "Colt 1-1, we are sitting at the line and good to roll", "phase": "hold", "svc": "tower", "ground": true, "french": false, "want": ["ready", "takeoff"]}
+{"text": "Colt 1-1, how is the breeze down there", "phase": "inbound", "svc": "tower", "ground": false, "french": false, "want": ["wind"]}
+{"text": "Colt 1-1, what should I dial in the Kollsman window", "phase": "inbound", "svc": "tower", "ground": false, "french": false, "want": ["altimeter"]}
+{"text": "Colt 1-1, which strip are you using today", "phase": "inbound", "svc": "tower", "ground": false, "french": false, "want": ["info"]}
+{"text": "Colt 1-1, we would like to come back home and put it down", "phase": "departed", "svc": "tower", "ground": false, "french": false, "want": ["landing", "inbound"]}
+{"text": "Colt 1-1, can we do a few more laps around the field", "phase": "pattern", "svc": "tower", "ground": false, "french": false, "want": ["circuits"]}
+{"text": "Colt 1-1, is there anyone around us", "phase": "inbound", "svc": "tower", "ground": false, "french": false, "want": ["trafficq"]}
+{"text": "Colt 1-1, could you guide me to the runway by headings", "phase": "inbound", "svc": "approach", "ground": false, "french": false, "want": ["vectors"]}
+{"text": "Colt 1-1, mind if I spin here for a couple of minutes", "phase": "inbound", "svc": "approach", "ground": false, "french": false, "want": ["orbit", "holding"]}
+{"text": "Colt 1-1, where can I leave the jet", "phase": "rollout", "svc": "ground", "ground": true, "french": false, "want": ["taxiback"]}
+{"text": "Colt 1-1, am I first or second in the line", "phase": "pattern", "svc": "tower", "ground": false, "french": false, "want": ["number"]}
+{"text": "Colt 1-1, we could use something higher", "phase": "departed", "svc": "approach", "ground": false, "french": false, "want": ["level", "climb"]}
+{"text": "Colt 1-1, j'aimerais bien aller vers le seuil de piste", "phase": "startup", "svc": "ground", "ground": true, "french": true, "want": ["taxi"]}
+{"text": "Colt 1-1, on voudrait rentrer se poser tranquillement", "phase": "departed", "svc": "tower", "ground": false, "french": true, "want": ["landing", "inbound"]}
+{"text": "Colt 1-1, ça souffle comment en bas", "phase": "inbound", "svc": "tower", "ground": false, "french": true, "want": ["wind"]}
+{"text": "Colt 1-1, quelqu'un d'autre vole dans le coin", "phase": "inbound", "svc": "tower", "ground": false, "french": true, "want": ["trafficq"]}
+{"text": "Colt 1-1, do not proceed towards the threshold yet", "phase": "startup", "svc": "ground", "ground": true, "french": false, "want": []}
+{"text": "Colt 1-1, there is smoke in the cockpit", "phase": "departed", "svc": "tower", "ground": false, "french": false, "want": []}
+{"text": "Colt 1-1, we are losing hydraulic pressure", "phase": "departed", "svc": "tower", "ground": false, "french": false, "want": []}
+{"text": "Colt 1-1, nice weather for a flight today", "phase": "startup", "svc": "ground", "ground": true, "french": false, "want": []}
+{"text": "two, push it up and check your tapes", "phase": "departed", "svc": "tower", "ground": false, "french": false, "want": []}
+{"text": "Colt 1-1, my coffee is getting cold over here", "phase": "hold", "svc": "tower", "ground": true, "french": false, "want": []}
+{"text": "Colt 1-1, on ne veut plus aller vers le seuil", "phase": "startup", "svc": "ground", "ground": true, "french": true, "want": []}

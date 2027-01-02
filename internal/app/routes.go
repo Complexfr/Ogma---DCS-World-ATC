@@ -64,7 +64,7 @@ func pickedParts(r *http.Request) map[string]bool {
 // routes lists the pages and the requests of the window.
 func (a *App) routes() http.Handler {
 	mux := http.NewServeMux()
-	for _, add := range []func(*http.ServeMux){a.pageRoutes, a.stateRoutes, a.missionRoutes, a.airspaceRoutes, a.planRoutes, a.campaignRoutes, a.shareRoutes, a.reviewRoutes} {
+	for _, add := range []func(*http.ServeMux){a.pageRoutes, a.stateRoutes, a.missionRoutes, a.airspaceRoutes, a.planRoutes, a.campaignRoutes, a.shareRoutes, a.reviewRoutes, a.bridgeRoutes} {
 		add(mux)
 	}
 	return mux
