@@ -10,6 +10,7 @@ import (
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
+	"ogma/internal/domain/nlu"
 	"ogma/internal/domain/phrase"
 	"ogma/internal/domain/station"
 	"ogma/internal/domain/traffic"
@@ -31,7 +32,7 @@ func newDoubting(ground bool) *doubting {
 	d := &doubting{now: time.Now(), taught: map[string]int{}}
 	d.Engine = Open(geo.Batumi, desk.Ports{
 		Now:   func() time.Time { return d.now },
-		Out:   func(_ *model.Pilot, s string) { d.said = append(d.said, s) },
+		Out:   func(p *model.Pilot, s string) { d.said = append(d.said, s); p.Airing(p.Msgs, d.now); p.Aired(p.Msgs, d.now) },
 		Doubt: func(x desk.Doubt) bool { d.doubts = append(d.doubts, x); return true },
 		Teach: func(_ *model.Pilot, _, norm, in string, w int) { d.taught[in] += w },
 	})
@@ -204,7 +205,114 @@ func TestDoubtChoices(t *testing.T) {
 			}
 		}
 	}
+	for _, in := range []string{"startup", "shutdown", "lineup", "takeoff", "intersection"} {
+		if slices.Contains(a, in) {
+			t.Errorf("%s may be proposed in flight", in)
+		}
+	}
 	if slices.Contains(g, "goaround") || !slices.Contains(g, "taxi") || slices.Contains(a, "taxi") || !slices.Contains(a, "goaround") {
 		t.Errorf("on the ground %v, in flight %v", g, a)
+	}
+}
+
+// Only a plain yes, in answer to the question, carries out what a model proposed.
+func TestDoubtPlainYes(t *testing.T) {
+	const taxi, again, other = "holding point", "confirm taxi", "roger, say your request"
+	later := func(d *doubting) { d.now = d.now.Add(time.Minute) }
+	for _, c := range []struct {
+		say, want string
+		before    func(d *doubting)
+	}{
+		{say: "affirm", want: taxi},
+		{say: "affirmative, Colt 1-1", want: taxi},
+		{say: "yes", want: taxi},
+		{say: "confirm", want: taxi},
+		{say: "request taxi", want: taxi}, // asked for in clear words
+		{say: "negative", want: other},
+		{say: "unable to taxi", want: other},
+		{say: "cancel taxi", want: other},
+		{say: "not correct", want: other},
+		{say: "no, not affirm", want: other},
+		{say: "roger", want: again},
+		{say: "yes sir", want: taxi},
+		{say: "affirm, taxi", want: taxi},
+		{say: "roger mayday", want: "mayday"},
+		{say: "affirm, pan pan, bird strike", want: "bird strike"},
+		{say: "affirm, both engines out", want: "say your request"},
+		{say: "confirm QNH", want: "pressure"},
+		{say: "confirm frequency", want: "say again the station"},
+		{say: "cancel startup", want: "roger."},
+		{say: "not ready to taxi", want: other},
+		{say: "roger", before: func(d *doubting) { d.Say(d.p, "", "", "hold position") }, want: "hold position"},
+		{say: "affirm", before: func(d *doubting) { d.Say(d.p, "", "", "hold position") }, want: "hold position"},
+		{say: "affirm", before: later},
+		{say: "cancel taxi", before: later, want: "roger"},
+		{say: "unable to taxi", before: later, want: "roger"},
+		{say: "affirm", before: func(d *doubting) { d.ByCrew = true }, want: again},
+		{say: "request confirm runway", before: func(d *doubting) { d.ByCrew = true }, want: "runway"},
+		{say: "affirm", before: func(d *doubting) { d.p.Airs = nil }, want: again},
+		{say: "affirm", before: func(d *doubting) { d.Began = d.now.Add(-time.Second) }, want: again},
+		{say: "affirm", before: func(d *doubting) { d.Began = d.now.Add(time.Second) }, want: taxi},
+	} {
+		d := newDoubting(true)
+		d.Hear(d.p, unclearTaxi)
+		d.Settle(d.doubts[0], "taxi")
+		if c.before != nil {
+			c.before(d)
+		}
+		if d.Hear(d.p, c.say); !strings.Contains(d.last(), c.want) || c.want != taxi && (d.taught["taxi"] > 0 || strings.Contains(d.last(), taxi)) {
+			t.Errorf("%q: ATC said %q, taught %v", c.say, d.said, d.taught)
+		}
+	}
+}
+
+// The aircraft has taken off between the question and the answer: the request makes no sense any more.
+func TestDoubtTakenOff(t *testing.T) {
+	d := newDoubting(true)
+	d.Hear(d.p, unclearTaxi)
+	d.Settle(d.doubts[0], "taxi")
+	for range 5 {
+		d.now = d.now.Add(time.Second)
+		d.Tr.SetOwn(traffic.Obs{ID: "1", Type: "F-16C_50", Lat: geo.Batumi.Lat, Lon: geo.Batumi.Lon + 0.01, AltM: 900, AGLm: 890}, d.now)
+	}
+	if d.Hear(d.p, "affirm"); d.last() != "Colt 1-1, say your request." || d.taught["taxi"] != 0 {
+		t.Errorf("ATC said %q, taught %v", d.said, d.taught)
+	}
+}
+
+// Even if nothing is learned, because the phrase is too long or the player does not want it.
+func TestDoubtOnce(t *testing.T) {
+	const long = "Colt 1-1, could we slowly proceed towards that distant threshold using those bright yellow markings"
+	d := newDoubting(true)
+	for _, answer := range []string{"affirm", "negative"} {
+		d.Hear(d.p, long)
+		if len(d.doubts) == 1 && answer == "affirm" {
+			d.Settle(d.doubts[0], "taxi")
+		}
+		if len(d.doubts) != 1 || !strings.Contains(d.last(), "confirm taxi") {
+			t.Fatalf("%d doubts, ATC said %q", len(d.doubts), d.said)
+		}
+		d.now = d.now.Add(time.Second)
+		d.Hear(d.p, answer)
+		d.p.Phase = model.PhNew // the same request makes sense again
+	}
+	if d.Hear(d.p, long); len(d.doubts) != 2 {
+		t.Errorf("after a refusal: %d doubts, ATC said %q", len(d.doubts), d.said)
+	}
+}
+
+// A phrase whose meaning the pilot has confirmed once is not asked elsewhere again.
+func TestDoubtLearned(t *testing.T) {
+	old := nlu.Learned
+	nlu.Learned = &nlu.Lessons{Mine: map[string]*nlu.Lesson{}, Common: map[string]string{}, Own: true}
+	t.Cleanup(func() { nlu.Learned = old })
+	d := newDoubting(true)
+	d.Teach = func(_ *model.Pilot, _, norm, in string, w int) { nlu.Learned.Teach("", norm, in, "", "", w) }
+	d.Hear(d.p, unclearTaxi)
+	d.Settle(d.doubts[0], "taxi")
+	d.Hear(d.p, "affirm")
+	d = newDoubting(true)
+	if d.Hear(d.p, unclearTaxi); len(d.doubts) != 0 || !strings.Contains(d.last(), "confirm taxi") {
+		t.Errorf("%d doubts, ATC said %q", len(d.doubts), d.said)
 	}
 }

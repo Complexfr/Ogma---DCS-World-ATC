@@ -68,6 +68,7 @@ type State struct {
 	GroundWind                  bool // surface wind given by the mission
 	LastTac                     time.Time
 	Epoch                       int
+	Lease                       Lease // another program owns the voice of the player
 }
 
 // "Why doesn't ATC answer" diagnosis: Ogma follows your last transmission from the
@@ -97,6 +98,9 @@ func (a *State) Grouped() bool { _, _, group := a.Mode(); return group }
 
 // Standby tells whether another Ogma controls in our place (lock held).
 func (a *State) Standby() bool { shared, active, _ := a.Mode(); return shared && !active }
+
+// Lent tells whether another program owned the voice of the player then (lock held).
+func (a *State) Lent(at time.Time) bool { return a.Cfg.Bridge && a.Lease.At(at) }
 
 // AirBusy tells whether something is heard or said on the radio, or Ogma is closing (lock held).
 func (a *State) AirBusy() bool {

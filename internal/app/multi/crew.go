@@ -196,7 +196,8 @@ func (s *Shared) crewSaid(p srs.Peer, text, note string, l []float64, on bool) (
 	teach, miss, doubt := a.E.Teach, a.E.Miss, a.E.Doubt
 	a.E.Teach, a.E.Miss = func(*model.Pilot, string, string, string, int) {}, func(*model.Pilot, string, string) {}
 	a.E.Doubt = nil // their words do not leave this PC without their agreement
-	defer func() { a.E.Teach, a.E.Miss, a.E.Doubt = teach, miss, doubt }()
+	a.E.ByCrew = true
+	defer func() { a.E.Teach, a.E.Miss, a.E.Doubt, a.E.ByCrew = teach, miss, doubt, false }()
 	a.Above.Transmit(text, l, on)
 	for _, x := range a.Log {
 		if x.N == n {

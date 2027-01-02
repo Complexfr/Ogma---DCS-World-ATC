@@ -2646,10 +2646,16 @@ la clé n'a pas pu être gardée : donne-la par la variable %s
 L'aide d'une IA, à l'essai
 Éteinte au départ. Coche-la dans « Apprentissage », puis donne la clé d'un service, ou l'adresse d'un modèle installé sur ton PC.
 Elle ne sert que si l'ATC n'est pas sûr d'avoir compris. Il se tait trois secondes au plus, puis demande « confirm… » : réponds « affirm » ou « negative ».
-Une urgence, un refus ou une annulation ne lui sont jamais envoyés.
+Ce qu'Ogma reconnaît comme une urgence, un refus ou une annulation ne lui est jamais envoyé.
 Un service en ligne reçoit le texte de la phrase, la phase de vol et la station appelée, jamais ta voix ni ta position.
 Avec VAIVOX
 Coche « Parler à l'ATC avec VAIVOX » dans « Voix, micro et touches », et l'option Ogma dans VAIVOX.
 VAIVOX écoute et transcrit. L'ATC prend ce qui est pour lui, et laisse le reste à tes commandes VAIVOX.
 Nomme la station si l'ATC ne prend pas un message : « Batumi Tower, Colt 1-1... ».
 Si VAIVOX s'arrête, Ogma écoute de nouveau ses propres touches après quelques secondes.
+la clé n'a pas pu être gardée
+impossible de savoir si SRS a transmis ce message. Vérifie tes touches radio dans SRS
+SRS n'a pas transmis ce message à l'ATC
+message reçu trop tard. Redis-le
+VAIVOX est trop ancien pour cette version d'Ogma : mets-le à jour.
+Si une IA est réglée dans VAIVOX, elle dit à l'ATC ce que veut dire ta phrase. Elle part alors vers le service choisi dans VAIVOX. Sans réponse, l'ATC décide seul.

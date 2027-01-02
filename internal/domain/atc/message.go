@@ -12,13 +12,13 @@ import (
 	"ogma/internal/domain/station"
 )
 
-var reYes = phrase.RegexpMust(`\b(?:affirm\w*|confirm\w*|agreed?|yes|yeah|yep|correct|that is right|roger)\b`)
-
 // message is a transmission being understood: the steps of hear complete it.
 type message struct {
 	p    *model.Pilot
 	text string
 	q    nlu.Parsed
+	as   nlu.Act // what another program says it does, if that is not in q
+	wary bool    // a request found in it has to be confirmed
 }
 
 // hear understands a transmission and answers it.
@@ -34,6 +34,7 @@ func (e *Engine) hear(p *model.Pilot, text string) nlu.Parsed {
 		return m.q
 	}
 	e.settle(m)
+	e.readAs(m)
 	enroute(m)
 	if e.heardAside(m) {
 		return m.q
@@ -51,9 +52,10 @@ func (e *Engine) hear(p *model.Pilot, text string) nlu.Parsed {
 	if m.p.Confirm != nil && e.confirmed(m) {
 		return m.q
 	}
-	if e.readBackOnly(m) || e.staysSilent(m) || e.asksAgain(m) {
+	if e.readBackOnly(m) || e.staysSilent(m) || e.asksAgain(m) || e.readsBackAll(m) || e.guarded(m) {
 		return m.q
 	}
+	e.understood(m)
 	e.carryOut(m)
 	return m.q
 }
@@ -111,9 +113,9 @@ func enroute(m *message) {
 	_, rule := model.RegimeOf(m.q.Norm)
 	switch {
 	case m.p.Svc == station.Info && m.p.Served != m.p.Zone && m.p.Zone != nil && m.q.Norm != "":
-		m.q.Intent, m.q.Score = "fis", 1
+		m.q.Intent, m.q.Score, m.q.Plain = "fis", 1, true
 	case station.EnRoute(m.p.Svc) && rule != "":
-		m.q.Intent, m.q.Score = "regime", 1
+		m.q.Intent, m.q.Score, m.q.Plain = "regime", 1, true
 	}
 }
 
@@ -138,60 +140,6 @@ func (e *Engine) heardAside(m *message) bool {
 	return e.Caught(p, m.q.Norm)
 }
 
-// confirmed handles the answer to "confirm ...?". False if there is still a request to
-// handle: the one just confirmed, or a new one.
-func (e *Engine) confirmed(m *message) bool {
-	p, q := m.p, &m.q
-	c := *p.Confirm
-	p.Confirm = nil
-	yes := e.saysYes(p, c, *q)
-	if q.Intent == "sayagain" || !yes && q.Score < config.Hearing.Heard && !q.Request && p.Misses < 2 && phrase.Intents[c.Intent].Ask != "" {
-		p.Misses++
-		p.Confirm = &c // question still pending
-		e.Say(p, "", "", "confirm %s", phrase.Intents[c.Intent].Ask)
-		return true
-	}
-	if yes {
-		m.q = e.agreed(p, c, q.Intent)
-		return false
-	}
-	if q.Intent == "negative" {
-		if !c.Guess {
-			e.Learn(p, c.Norm, c.Intent, -config.Hearing.LessonSure)
-		}
-		e.Say(p, "", "", "roger, say your request")
-		return true
-	}
-	return false
-}
-
-// saysYes: the message confirms the request c, maybe with something more: "confirm overhead break, say
-// altitude".
-func (e *Engine) saysYes(p *model.Pilot, c, q nlu.Parsed) bool {
-	if strings.HasPrefix(q.Norm, "confirm ") && phrase.Intents[c.Intent].Ask != "" && strings.Contains(q.Norm, phrase.Intents[c.Intent].Ask) {
-		if q.Intent == "altq" {
-			p.Pre = e.circuitHeight() + ", "
-		}
-		return true
-	}
-	return oneOf(q.Intent, "affirm", "ack", c.Intent) || len(strings.Fields(q.Norm)) < 5 && reYes.MatchString(q.Norm)
-}
-
-// agreed learns from a yes, and returns the request it confirms.
-func (e *Engine) agreed(p *model.Pilot, c nlu.Parsed, answer string) nlu.Parsed {
-	w := config.Hearing.LessonSure
-	if answer == "ack" || c.Guess || c.Aided {
-		w = 1 // vague answer, or question that does not come from the words understood
-	}
-	e.Learn(p, c.Norm, c.Intent, w)
-	p.Unclear = nil
-	if c.Guess {
-		c.Norm = "" // the misheard words say nothing about the request
-	}
-	c.Score = 1
-	return c
-}
-
 // readBackOnly recognises a readback of the last instruction: nothing to answer, or
 // just a correction.
 func (e *Engine) readBackOnly(m *message) bool {
@@ -205,7 +153,11 @@ func (e *Engine) readBackOnly(m *message) bool {
 	if e.Strips.Waits(p, m.q) {
 		return true
 	}
-	if e.repeated(p, &m.q) {
+	back := m.as == nlu.Readback && p.Expects(e.Now())
+	if back && e.readback(p, &m.q) {
+		return true
+	}
+	if back || e.repeated(p, &m.q) {
 		p.Misses, p.Contacted = 0, true
 		return true // readback: nothing to answer
 	}
@@ -244,18 +196,10 @@ func (e *Engine) asksAgain(m *message) bool {
 	}
 	if q.Score < config.Hearing.Sure && phrase.Intents[q.Intent].Ask != "" {
 		e.Miss(p, m.text, q.Norm)
-		if !e.doubtful(m) {
-			e.confirm(p, q)
-		}
+		e.doubt(m)
 		return true
 	}
 	return false
-}
-
-// confirm asks the pilot whether the request q is the right one.
-func (e *Engine) confirm(p *model.Pilot, q nlu.Parsed) {
-	p.Confirm = &q
-	e.Say(p, "", "", "confirm %s", phrase.Intents[q.Intent].Ask)
 }
 
 // unclear handles a message that was not understood. ATC stays silent while somebody else looks for its
@@ -265,7 +209,7 @@ func (e *Engine) unclear(m *message) {
 	p.Misses++
 	e.Miss(p, m.text, q.Norm)
 	e.NotGot(p, q.Norm)
-	if !e.doubtful(m) {
+	if !e.reproposed(p, q) && !e.doubtful(m) {
 		e.askAgain(p, q)
 	}
 }
@@ -279,10 +223,10 @@ func (e *Engine) askAgain(p *model.Pilot, q nlu.Parsed) {
 	case p.LastKind != "" && e.Now().Sub(p.LastAt) < config.Talk.Silent && q.Norm == "":
 		// callsign alone after a clearance: acknowledgement
 	case ask != "" && p.Misses < 3:
-		if guess != "" {
-			p.Confirm = &nlu.Parsed{Intent: guess, Score: 1, Callsign: q.Callsign, Runway: q.Runway, Kind: q.Kind, Norm: q.Norm, Guess: true}
-		}
 		e.Say(p, "", "", "%s", ask)
+		if guess != "" {
+			p.Confirm = &nlu.Parsed{Intent: guess, Score: 1, Callsign: q.Callsign, Runway: q.Runway, Kind: q.Kind, Norm: q.Norm, Guess: true, Asked: p.Msgs}
+		}
 	case p.Misses > 1:
 		e.Say(p, "", "", "I did not understand your request, use short phrases and say again")
 	default:
@@ -290,8 +234,17 @@ func (e *Engine) askAgain(p *model.Pilot, q nlu.Parsed) {
 	}
 }
 
-// carryOut answers an understood message.
-func (e *Engine) carryOut(m *message) {
+// readsBackAll recognises the readback of an instruction whose words are clear: nothing to answer, or a correction.
+func (e *Engine) readsBackAll(m *message) bool {
+	if !e.readback(m.p, &m.q) {
+		return false
+	}
+	e.understood(m)
+	return true
+}
+
+// understood notes that the message has been understood, and learns from it.
+func (e *Engine) understood(m *message) {
 	p, q := m.p, &m.q
 	p.Misses = 0
 	p.Contacted = true
@@ -300,9 +253,11 @@ func (e *Engine) carryOut(m *message) {
 	} else if q.Intent != "hello" && q.Intent != "ack" {
 		e.Understood(p, q.Intent)
 	}
-	if e.readback(p, q) {
-		return
-	}
+}
+
+// carryOut answers an understood message.
+func (e *Engine) carryOut(m *message) {
+	p, q := m.p, &m.q
 	if p.Svc == station.Tower && p.From == station.Approach && arriving(p, q.Intent) {
 		e.Vectors.Arrival(p, *q) // tower takes over, without sending back to approach
 		return

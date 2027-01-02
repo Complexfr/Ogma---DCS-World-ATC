@@ -59,7 +59,7 @@ func (e *Coach) fieldHint(p *model.Pilot) model.Hint {
 // the next position. False if it calls for nothing.
 func (e *Coach) replyHint(p *model.Pilot) (model.Hint, bool) {
 	cs, now := p.Callsign, e.Now()
-	if p.Confirm != nil && now.Sub(p.LastAt) < config.Talk.Answer {
+	if p.Asks(now) != nil {
 		return model.Hint{Say: "Affirm, " + cs, Why: "Il demande une confirmation. Sinon : « negative », puis ta demande."}, true
 	}
 	if p.IFR.Talk && p.IFR.App == model.AppRadar {

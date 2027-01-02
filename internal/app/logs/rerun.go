@@ -20,6 +20,7 @@ type rerun struct {
 	sec        int     // seconds already played
 	last       float64 // last message from the pilot, or what was proposed for it
 	aided      bool    // something was proposed in flight for this message
+	n          int     // number of this message, 0 in older recordings
 	doubt      *desk.Doubt
 	call       string
 	lock, sees bool
@@ -31,7 +32,7 @@ func Rerun(l []RecEvent) recResult {
 	r := &rerun{res: recResult{Version: online.Version, Msgs: []RecMsg{}, Auto: []string{}}, t0: t0, now: t0, last: math.Inf(-1)}
 	for i, x := range l {
 		if x.K == "m" {
-			r.aided, r.doubt = aidedAfter(l[i+1:]), nil
+			r.aided, r.n, r.doubt = aidedAfter(l[i+1:], x.N), x.N, nil
 		}
 		r.play(x)
 	}
@@ -41,11 +42,15 @@ func Rerun(l []RecEvent) recResult {
 	return r.res
 }
 
-// aidedAfter tells whether something was proposed for a message before the next one.
-func aidedAfter(l []RecEvent) bool {
+// aidedAfter tells whether a model was asked about message n: its answer is in l, the events that follow, even
+// after another message. In an older recording, without numbers, it is the one that comes before the next message.
+func aidedAfter(l []RecEvent, n int) bool {
 	for _, x := range l {
-		if x.K == "ai" || x.K == "m" {
-			return x.K == "ai"
+		if x.K == "ai" && x.N == n {
+			return true
+		}
+		if n == 0 && x.K == "m" {
+			return false
 		}
 	}
 	return false
@@ -100,7 +105,7 @@ func (r *rerun) doubtful(d desk.Doubt) bool {
 
 // settle gives the engine what was proposed in flight.
 func (r *rerun) settle(x RecEvent) {
-	if r.doubt == nil || !x.On {
+	if r.doubt == nil || !x.On || x.N != r.n {
 		return
 	}
 	r.last = x.T
@@ -108,8 +113,11 @@ func (r *rerun) settle(x RecEvent) {
 	r.doubt = nil
 }
 
-// answer keeps what ATC says: with the pilot's message if it comes right after it.
-func (r *rerun) answer(_ *model.Pilot, s string) {
+// answer keeps what ATC says: with the pilot's message if it comes right after it. The pilot hears it at once, and
+// what they say afterwards may answer it.
+func (r *rerun) answer(p *model.Pilot, s string) {
+	p.Airing(p.Msgs, r.now)
+	p.Aired(p.Msgs, r.now)
 	if n := len(r.res.Msgs); n > 0 && r.now.Sub(r.t0).Seconds()-r.last < 1.5 {
 		r.res.Msgs[n-1].Got = append(r.res.Msgs[n-1].Got, s)
 	} else {
@@ -170,6 +178,13 @@ func (r *rerun) say(x RecEvent) {
 	r.res.Msgs = append(r.res.Msgs, RecMsg{T: x.T, Said: x.Text})
 	e := r.e
 	p, text := r.own(), e.English(x.Text)
+	if x.Ago > 0 {
+		e.Began = r.at(x.T - x.Ago)
+	}
+	if x.Read != nil {
+		e.Read = &desk.Reading{Act: x.Read.Act, Intent: x.Read.Intent, Sure: x.Read.Sure}
+	}
+	defer func() { e.Began, e.Read = time.Time{}, nil }()
 	switch {
 	case !x.On:
 		e.OnAir = false

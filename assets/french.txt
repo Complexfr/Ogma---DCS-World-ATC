@@ -9,6 +9,10 @@ emergency services will meet you on the runway | les secours vous attendront sur
 vacate at your discretion | dégagez à votre convenance
 full length available runway # | longueur totale disponible piste #
 confirm to vacate the runway | confirmez que vous demandez à dégager
+confirm to cross the runway | confirmez que vous demandez à traverser la piste
+confirm high key | confirmez verticale
+confirm low key | confirmez travers
+confirm a position report | confirmez un compte rendu de position
 confirm full length | confirmez la longueur totale
 confirm your altitude report | confirmez votre altitude
 confirm persons on board | confirmez le nombre de personnes à bord
@@ -87,6 +91,7 @@ no speed restriction | sans restriction de vitesse
 speed at your discretion | vitesse à votre discrétion
 estimated @ in # minutes | arrivée à @ estimée dans # minutes
 low level route approved | itinéraire basse altitude approuvé
+your position is # mile $ of @ | vous êtes à # mille $ de @
 your position is # miles $ of @ | vous êtes à # milles $ de @
 airfield colour not available | couleur du terrain non disponible
 airfield colour blue | couleur du terrain bleu

@@ -18,6 +18,7 @@ import (
 	"ogma/internal/domain/atc/carrier"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
+	"ogma/internal/domain/nlu"
 	"ogma/internal/domain/station"
 	"ogma/internal/domain/traffic"
 )
@@ -183,7 +184,17 @@ type RecEvent struct {
 	Text string    `json:"text,omitempty"`
 	F    []float64 `json:"f,omitempty"` // transmitted frequencies
 	On   bool      `json:"on,omitempty"`
+	N    int       `json:"n,omitempty"` // number of the message, and for "ai" of the one it is about; 0 in older recordings
 	Env  *RecEnv   `json:"env,omitempty"`
+	Ago  float64   `json:"ago,omitempty"`  // for "m": how long before the pilot began to say it, in seconds, if known
+	Read *RecRead  `json:"read,omitempty"` // for "m": what another program had understood
+}
+
+// RecRead is what another program had understood of a message, see desk.Reading.
+type RecRead struct {
+	Act    nlu.Act `json:"act,omitempty"`
+	Intent string  `json:"intent,omitempty"`
+	Sure   bool    `json:"sure,omitempty"`
 }
 
 // RecEnv is the general situation, written when it changes.

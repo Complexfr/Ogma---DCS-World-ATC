@@ -132,6 +132,12 @@ func (l *Lessons) Find(svc, norm string) (in string, sure bool) {
 	return "", false
 }
 
+// Knows tells whether these words have been learned for this request, for sure.
+func Knows(norm, in string) bool {
+	known, sure := Learned.Find("", norm)
+	return sure && known == in
+}
+
 // Teach adds an example; a negative weight corrects.
 func (l *Lessons) Teach(svc, norm, in, phase, lang string, w int) bool {
 	k := lessonKey(svc, norm)

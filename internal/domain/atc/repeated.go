@@ -40,7 +40,7 @@ func (e *Engine) asks(p *model.Pilot, q *nlu.Parsed) bool {
 // repeatedInPart: some words come from the last instruction, or from an earlier one.
 func (e *Engine) repeatedInPart(p *model.Pilot, q *nlu.Parsed) bool {
 	switch q.Intent {
-	case "negative", "sayagain", "mayday", "pan", "minfuel", "unable", "goaround", "standby", "cancel", "abortapp", "radiocheck", "hello":
+	case "negative", "sayagain", "mayday", "pan", "minfuel", "unable", "disregard", "notready", "goaround", "standby", "cancel", "abortapp", "radiocheck", "hello":
 		return false
 	}
 	if q.Intent == "squawking" && p.XP.Wait {

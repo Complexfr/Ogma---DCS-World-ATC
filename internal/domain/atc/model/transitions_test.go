@@ -16,7 +16,7 @@ import (
 // and in Pilot.ChangeField if it stays.
 var (
 	// True of the aircraft and of its flight, whoever it talks to.
-	stays = strings.Fields(`ID Callsign Names Crew Flight Svc Told Msgs UrgentAt Hung IFR Reg Rule Code CodeBy CodeV M1 M4
+	stays = strings.Fields(`ID Callsign Names Crew Flight Svc Told Msgs Airs UrgentAt Hung IFR Reg Rule Code CodeBy CodeV M1 M4
 		NoMode XP Zone NewZone Next Home Served Aside Border ZoneAt Entered`)
 	// The conversation under way: it goes on with an en-route controller.
 	staysEnRoute = strings.Fields(`Phase Greeted Contacted Sent Want Confirm Wrong Last LastKind LastAt Recent Replied LastBy`)

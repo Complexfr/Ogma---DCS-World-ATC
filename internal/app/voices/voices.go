@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"ogma/internal/adapter/desktop"
@@ -19,7 +20,6 @@ import (
 	"ogma/internal/config"
 	"ogma/internal/domain/analysis"
 	"ogma/internal/domain/atc/desk"
-	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/french"
 	"ogma/internal/domain/phrase"
 	"ogma/internal/domain/station"
@@ -30,6 +30,7 @@ type Voices struct {
 	*core.Base
 	Open    func(name string) (core.Microphone, error)                 // opens a microphone of the PC
 	Pressed func(desktop.PTT) bool                                     // tells whether a key or a joystick button is held
+	Keys    func() (radio int, on bool)                                // radio selected by the SRS keys held, 0 if none, and whether they transmit
 	Scan    func(kind string, on func() bool) (p desktop.PTT, ok bool) // waits for one, "key" or "joy", while on
 	Reviews *logs.Reviews
 	Defects *logs.Defects
@@ -38,7 +39,10 @@ type Voices struct {
 	Radio   *radio.Radio
 	Crew    *radio.Crew
 
-	Lent     time.Time // until then, another program listens to the pilot instead of the keys of Ogma
+	reading  sync.Mutex // one reader of the SRS keys at a time, taken before the lock of the state
+	selected int        // last radio selected by an SRS key, 0: the first
+	radios   radioLog
+	own      captures
 	recTune  voice.Tune
 	Capture  string // "key", "joy" or ""
 	SoundErr string
@@ -72,15 +76,19 @@ func (a *Voices) HearVoice(text, note string, tuned []float64, on bool, m *analy
 	defer a.Mu.Unlock()
 	if m == nil {
 		a.Last = core.Attempt{Press: time.Now()} // written message
+	} else {
+		a.E.Began = m.At
 	}
 	a.heard(text, note, tuned, on, m)
 }
 
-// heard hands a message to whoever it is for, and tells why it was lost, if it was (lock held).
+// heard hands a message to whoever it is for, and tells why it was lost, if it was. E.Began is when the pilot
+// began to say it, E.Read what another program has understood of it (lock held).
 func (a *Voices) heard(text, note string, tuned []float64, on bool, m *analysis.VoiceMeta) (why string) {
 	a.Add("moi", text, note)
 	a.Last.Heard = text
 	defer func() {
+		a.E.Began, a.E.Read = time.Time{}, nil
 		if x := a.Log[len(a.Log)-1]; x.Who == "moi" && x.Lost != "" {
 			a.Last.Why, why = x.Lost, x.Lost
 		}
@@ -104,41 +112,6 @@ func (a *Voices) noRecipient(why string) {
 	a.HeardNote, a.HeardAt = why, time.Now()
 	a.Subtitle("", "Non reçu : "+why, 'r', config.Subtitles.Short)
 	log.Print("transmission with no recipient: ", why)
-}
-
-// KeyRadio returns the frequencies of a key. radio is the radio's number, or 0 for
-// Ogma's keys, which transmit on all of them. why explains why nobody can hear
-// (lock held).
-func (a *Voices) KeyRadio(radio int) (l []float64, on bool, why string) {
-	if l, on = a.Tuned(); !on {
-		return
-	}
-	if radio > 0 && a.Cockpit() {
-		if radio > len(a.Sets) {
-			return nil, true, fmt.Sprintf("pas de radio %d dans cet avion", radio)
-		}
-		r := a.Sets[radio-1]
-		switch {
-		case r.None:
-			return nil, true, r.Name + " ne joint pas l'ATC"
-		case !r.On || r.MHz <= 1:
-			return nil, true, r.Name + " est éteinte"
-		}
-		l = []float64{r.MHz}
-	}
-	if len(l) == 0 {
-		return nil, true, "radio du cockpit éteinte"
-	}
-	a.Field.Remap(l)
-	if len(a.E.Listeners(l)) == 0 {
-		why = a.E.Deaf(l)
-		if c := &a.E.Push; c.Ch > 0 && a.E.Now().Sub(c.At) < config.Radio.PresetLife {
-			why += fmt.Sprintf(" : le canal %d devait donner %s. Reviens sur la fréquence d'avant et dis « wrong preset, say frequency »", c.Ch, model.FreqWords(c.Mhz))
-		} else {
-			why += a.Field.DeafHelp(l)
-		}
-	}
-	return
 }
 
 func (a *Voices) SpeakLoop() {
@@ -202,7 +175,7 @@ func (a *Voices) speaking(s core.Speech, lasts time.Duration) {
 		}
 	}
 	if s.P != nil {
-		s.P.Airing(s.Nth)
+		s.P.Airing(s.Nth, time.Now())
 		a.RxSvc = s.P.Svc
 		a.Subtitle(s.Who, s.Text, 'a', lasts+config.Subtitles.AfterVoice)
 	}
@@ -224,6 +197,7 @@ func (a *Voices) spoken(s core.Speech, err error) {
 	// The radio is quiet again, and the readback delay starts, at the end of the message.
 	if s.P != nil {
 		s.P.LastAt = time.Now()
+		s.P.Aired(s.Nth, s.P.LastAt)
 		if s.Epoch == a.Epoch {
 			a.Reviews.Spoke(s.P)
 		}

@@ -12,6 +12,7 @@ import (
 
 // How Concerns recognised that a message is for the controllers.
 const (
+	ByEmergency = "emergency" // it is a mayday or a pan pan, unless nobody listens to the radio used
 	ByQuestion  = "question"  // it answers the question ATC has just asked
 	ByName      = "name"      // it names an airfield or a position
 	ByReadback  = "readback"  // it reads back the last instruction
@@ -28,7 +29,9 @@ func (e *Engine) Concerns(p *model.Pilot, text string, tuned []float64, exact bo
 	text = e.English(text)
 	q := nlu.Parse(text, p.Accepted(), e.Prior(p), e.F)
 	switch {
-	case p.Confirm != nil && e.Now().Sub(p.LastAt) < config.Talk.Answer && answers(*p.Confirm, q, exact):
+	case e.calls(q, text, exact) && e.mayHear(tuned):
+		return ByEmergency
+	case e.answers(p, q, exact):
 		return ByQuestion
 	case namesUs(q, text, exact):
 		return ByName
@@ -44,12 +47,31 @@ func (e *Engine) Concerns(p *model.Pilot, text string, tuned []float64, exact bo
 	return ""
 }
 
-// answers tells whether a message answers "confirm ...?". exact: a plain yes or no only.
-func answers(c, q nlu.Parsed, exact bool) bool {
-	if oneOf(q.Intent, "affirm", "negative") || len(strings.Fields(q.Norm)) < 5 && reYes.MatchString(q.Norm) {
+// calls tells whether a message is an emergency for ATC. The word repaired by ear, or the name of a command,
+// "eject flares", is not enough to take the words of another program.
+func (e *Engine) calls(q nlu.Parsed, text string, exact bool) bool {
+	return nlu.Declares(text) || !exact && urgent(q) && q.Repaired == ""
+}
+
+// urgent tells whether a message is a mayday or a pan pan.
+func urgent(q nlu.Parsed) bool {
+	return oneOf(q.Intent, "mayday", "pan") && q.Score >= config.Hearing.Heard
+}
+
+// mayHear tells whether a position listens to one of these frequencies, or may do so if they are unknown.
+func (e *Engine) mayHear(tuned []float64) bool { return tuned == nil || len(e.Listeners(tuned)) > 0 }
+
+// answers tells whether a message answers the question ATC has asked, and that was heard before it began. exact: a
+// plain yes or no only.
+func (e *Engine) answers(p *model.Pilot, q nlu.Parsed, exact bool) bool {
+	c := p.Asks(e.Now())
+	if c == nil || !e.Began.IsZero() && !p.Answers(*c, e.Began) {
+		return false
+	}
+	if nlu.SaysYes(q, c.Intent) || nlu.SaysNo(q, c.Intent) {
 		return true
 	}
-	return !exact && oneOf(q.Intent, "ack", "sayagain", c.Intent)
+	return !exact && (oneOf(q.Intent, "affirm", "negative", "ack", "sayagain", c.Intent))
 }
 
 // namesUs tells whether a message calls an airfield or a position. "Ground" alone is not enough: the

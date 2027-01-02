@@ -16,6 +16,9 @@ import (
 
 // ---- Pilot messages --------------------------------------------------
 
+// Absurd is the tolerance of what makes no sense where the aircraft is: nothing misheard, or learned, becomes it.
+const Absurd = -1
+
 func (e *Engine) Prior(p *model.Pilot) map[string]float64 {
 	m := map[string]float64{}
 	add := func(v float64, in ...string) {
@@ -35,8 +38,23 @@ func (e *Engine) Prior(p *model.Pilot) map[string]float64 {
 	case model.PhRollout:
 		add(0.08, "vacated", "taxiback")
 	}
-	// Sound distance tolerated depending on the phase ("~" keys): what is expected
-	// gets through more easily, what would be absurd almost never does.
+	e.tolerate(p, m)
+	if o := e.Track(p); o != nil {
+		if o.Ground {
+			add(-0.3, "goaround", "downwind", "base", "airborne")
+			if p.Phase == model.PhNew {
+				add(-0.1, "inbound")
+			}
+		} else {
+			add(-0.25, "taxi", "startup", "taxiback", "vacated", "ready")
+		}
+	}
+	return m
+}
+
+// tolerate notes the sound distance tolerated depending on the phase ("~" keys): what is expected gets through more
+// easily, what would be absurd never does.
+func (e *Engine) tolerate(p *model.Pilot, m map[string]float64) {
 	near := func(in ...string) {
 		for in := range phrase.Asked() {
 			m["~"+in] = -0.5
@@ -62,17 +80,11 @@ func (e *Engine) Prior(p *model.Pilot) map[string]float64 {
 	case model.PhRollout:
 		near("vacated", "taxiback", "taxi")
 	}
-	if o := e.Track(p); o != nil {
-		if o.Ground {
-			add(-0.3, "goaround", "downwind", "base", "airborne")
-			if p.Phase == model.PhNew {
-				add(-0.1, "inbound")
-			}
-		} else {
-			add(-0.25, "taxi", "startup", "taxiback", "vacated", "ready")
+	for in := range phrase.Asked() {
+		if !e.fits(p, in) {
+			m["~"+in] = Absurd
 		}
 	}
-	return m
 }
 
 // Hear handles a pilot transmission, then has it graded.

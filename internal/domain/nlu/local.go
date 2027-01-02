@@ -45,6 +45,15 @@ func UseLocal(text string) (bad []string) {
 
 func init() { UseLocal(assets.Procedures) }
 
+// localWords gives the words in which LocalAsk finds its answer.
+func localWords(f *geo.Airfield, norm string) string {
+	s := reLocalList.FindString(norm)
+	if re := reLocal[f.Map+f.Name]; re != nil {
+		s += " " + re.FindString(strings.ReplaceAll(norm, "point_", ""))
+	}
+	return s
+}
+
 // LocalAsk looks for a named procedure in a message.
 func LocalAsk(f *geo.Airfield, norm string) (name string, rec, ok bool) {
 	if f == nil {

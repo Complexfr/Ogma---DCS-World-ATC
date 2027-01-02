@@ -57,7 +57,8 @@ type Pilot struct {
 	LastKind  string
 	LastRwy   string
 	LastAt    time.Time
-	Msgs      int  // messages said to the pilot: tells whether one being spoken is still the last
+	Msgs      int // messages said to the pilot: tells whether one being spoken is still the last
+	Airs      []Air // last of them that were heard, the newest last
 	Replied   bool // the pilot has spoken since the last message
 	LastBy    Sender
 	Misses    int
@@ -147,8 +148,17 @@ func (p *Pilot) StopIFR(keep bool) {
 }
 
 // Due is true when the last ATC message expects a readback.
-func (p *Pilot) Due(now time.Time) bool {
-	return p.LastKind != "" && !p.Replied && now.Sub(p.LastAt) < config.Talk.Readback && ReadbackText(p.Last) != ""
+func (p *Pilot) Due(now time.Time) bool { return !p.Replied && p.Expects(now) }
+
+// Expects is the same, whatever the pilot has answered since.
+func (p *Pilot) Expects(now time.Time) bool {
+	return p.LastKind != "" && now.Sub(p.LastAt) < config.Talk.Readback && ReadbackText(p.Last) != ""
+}
+
+// Air is when a message of ATC was heard; To is zero as long as it is not over.
+type Air struct {
+	Nth      int
+	From, To time.Time
 }
 
 // Sender is the position that said a message: its seat, and its region en route.
@@ -158,11 +168,55 @@ type Sender struct{ Seat, Zone string }
 func (p *Pilot) Telling(by Sender) { p.Msgs, p.Replied, p.LastBy = p.Msgs+1, false, by }
 
 // Airing notes that message number nth starts to be heard, or shown if there is no voice. Every way to say
-// a message calls it: one held for the person who controls, or queued, comes out long after Telling. What the pilot said meanwhile answered an earlier one.
-func (p *Pilot) Airing(nth int) {
+// a message calls it, then Aired: one held for the person who controls, or queued, comes out long after Telling.
+// What the pilot said meanwhile answered an earlier one.
+func (p *Pilot) Airing(nth int, now time.Time) {
+	p.Airs = append(p.Airs[max(0, len(p.Airs)-config.Talk.Recalled+1):], Air{Nth: nth, From: now})
 	if nth == p.Msgs {
 		p.Replied = false
 	}
+}
+
+// Aired notes that message number nth is over.
+func (p *Pilot) Aired(nth int, now time.Time) {
+	for i := range p.Airs {
+		if x := &p.Airs[i]; x.Nth == nth && x.To.IsZero() {
+			x.To = now
+		}
+	}
+}
+
+// heard tells when message number nth was last on the air.
+func (p *Pilot) heard(nth int) (x Air, ok bool) {
+	for _, a := range p.Airs {
+		if a.Nth == nth {
+			x, ok = a, true
+		}
+	}
+	return
+}
+
+// Asks gives the request that ATC waits to have confirmed, nil if there is none, or if it is too late. The
+// proposal of a model is also over once ATC has said something else: a yes would answer that.
+func (p *Pilot) Asks(now time.Time) *nlu.Parsed {
+	c := p.Confirm
+	if c == nil || now.Sub(p.LastAt) >= config.Talk.Answer || c.Aided && c.Asked != p.Msgs {
+		return nil
+	}
+	return c
+}
+
+// Answers tells whether a message that began then may answer the question c: what the pilot said before the end of
+// it answers something else (docs/adr/0014). began is zero if it is unknown.
+func (p *Pilot) Answers(c nlu.Parsed, began time.Time) bool {
+	x, ok := p.heard(c.Asked)
+	return ok && (began.IsZero() || !x.To.IsZero() && !began.Before(x.To))
+}
+
+// Began tells whether the question c has been heard, or is being heard.
+func (p *Pilot) Began(c nlu.Parsed) bool {
+	_, ok := p.heard(c.Asked)
+	return ok
 }
 
 // Grade marks text; last is the instruction to read back, empty if there is none.
