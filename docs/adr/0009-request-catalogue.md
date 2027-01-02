@@ -32,10 +32,11 @@ A request that is understood and never answered, or that ATC asks to confirm wit
 ## Guard
 
 `TestIntentsAnswered`: every request of the catalogue has an answer; `TestAnsweredElsewhere` asks for those that
-are not in `actions`. `TestIntentNames`: the names written in the code of `nlu` and `atc` are in the catalogue.
-It knows the places where a name is written (`intentsIn`): a new kind of table is added there. A name stays a
-plain text for the compiler. `TestEmergencyOrder` freezes the order for a distress call. They do not see a name
-built while the program runs, nor a phrase understood as the wrong request.
+are not in `actions`, `TestGuessCarriedOut` for those ATC guesses. `TestIntentNames`: the names written in the
+code of `nlu` and `atc` are in the catalogue. It knows the places where a name is written (`intentsIn`): a new
+kind of table is added there. A name stays a plain text for the compiler. `TestEmergencyOrder` freezes the order
+for a distress call. They do not see a name built while the program runs, nor a phrase understood as the wrong
+request.
 
 ## Consequences
 

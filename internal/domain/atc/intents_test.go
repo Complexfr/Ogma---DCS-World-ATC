@@ -15,6 +15,7 @@ import (
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/phrase"
+	"ogma/internal/domain/station"
 	"ogma/internal/domain/traffic"
 )
 
@@ -84,11 +85,33 @@ func TestAnsweredElsewhere(t *testing.T) {
 	}
 }
 
+// A request guessed from a message that is not clear is carried out once the pilot says "affirm".
+func TestGuessCarriedOut(t *testing.T) {
+	for _, c := range []struct{ phase, ask, want string }{
+		{model.PhHold, "confirm ready for line-up", "line up and wait"},
+		{model.PhRollout, "confirm runway vacated", "contact Batumi Ground"},
+	} {
+		e, said := New(geo.Batumi), ""
+		e.Out = func(_ *model.Pilot, s string) { said = s }
+		f := geo.Batumi
+		e.Tr.SetOwn(traffic.Obs{ID: "1", Type: "F-16C_50", Lat: f.Lat, Lon: f.Lon + 0.01, AltM: 10}, time.Now())
+		p := e.Pilot("own", "Colt 1-1")
+		p.Phase, p.Svc, p.Rwy, p.Contacted, p.Greeted = c.phase, station.Tower, "13", true, true
+		if e.Hear(p, "Colt 1-1, zorglub gloubi"); !strings.Contains(said, c.ask) {
+			t.Errorf("%s: %q, want %q", c.phase, said, c.ask)
+		}
+		said = ""
+		if e.Hear(p, "affirm"); !strings.Contains(said, c.want) {
+			t.Errorf("%s: %q after affirm, want %q", c.phase, said, c.want)
+		}
+	}
+}
+
 // Every name of a request written in the code is in the catalogue: a mistyped one would never match, and
 // nothing would say so. Every request of the catalogue has a sentence that asks for it.
 func TestIntentNames(t *testing.T) {
 	ruled := map[string]bool{}
-	err := filepath.WalkDir("..", func(f string, d os.DirEntry, err error) error {
+	read := func(f string, d os.DirEntry, err error) error {
 		if err != nil || filepath.Ext(f) != ".go" || strings.HasSuffix(f, "_test.go") {
 			return err
 		}
@@ -100,12 +123,12 @@ func TestIntentNames(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		likely := false // in Engine.Prior, whose helpers add and near take names
+		within := ""
 		ast.Inspect(file, func(n ast.Node) bool {
 			if d, ok := n.(*ast.FuncDecl); ok {
-				likely = d.Name.Name == "Prior"
+				within = d.Name.Name
 			}
-			for _, x := range intentsIn(n, likely) {
+			for _, x := range intentsIn(n, within) {
 				in, _ := strconv.Unquote(x.Value)
 				if _, ok := phrase.Intents[in]; !ok && in != "" {
 					t.Errorf("%s: %q is not in phrase.Intents", set.Position(x.Pos()), in)
@@ -117,9 +140,11 @@ func TestIntentNames(t *testing.T) {
 			return true
 		})
 		return nil
-	})
-	if err != nil {
-		t.Fatal(err)
+	}
+	for _, dir := range []string{".", "../nlu"} { // the code that names requests
+		if err := filepath.WalkDir(dir, read); err != nil {
+			t.Fatal(err)
+		}
 	}
 	for in := range phrase.Intents {
 		if !ruled[in] && in != "local" { // found by its point, not by a sentence: nlu.localReader
@@ -142,8 +167,9 @@ func called(c *ast.CallExpr) string {
 // intentTables are the tables whose keys are names of requests.
 var intentTables = []string{"replaces", "actions", "examples", "reportable", "InfoAsk"}
 
-// intentsIn gives the texts that n uses as the name of a request; likely: in Engine.Prior.
-func intentsIn(n ast.Node, likely bool) (l []*ast.BasicLit) {
+// intentsIn gives the texts that n uses as the name of a request. Two functions write them in their own way:
+// Engine.Prior, with its helpers add and near, and Engine.question, which returns a question and a name.
+func intentsIn(n ast.Node, within string) (l []*ast.BasicLit) {
 	add := func(xs ...ast.Expr) {
 		for _, x := range xs {
 			if s, ok := x.(*ast.BasicLit); ok && s.Kind == token.STRING {
@@ -193,7 +219,7 @@ func intentsIn(n ast.Node, likely bool) (l []*ast.BasicLit) {
 		case "rl":
 			add(n.Args[0])
 		case "add", "near":
-			if likely {
+			if within == "Prior" {
 				add(n.Args...)
 			}
 		case "delete":
@@ -204,6 +230,10 @@ func intentsIn(n ast.Node, likely bool) (l []*ast.BasicLit) {
 			if intent(n.Args[0]) {
 				add(n.Args[1:]...)
 			}
+		}
+	case *ast.ReturnStmt:
+		if within == "question" && len(n.Results) == 2 {
+			add(n.Results[1])
 		}
 	case *ast.IndexExpr:
 		if named(n.X, "score") || named(n.X, "prior") {
@@ -238,6 +268,8 @@ func TestIntentsIn(t *testing.T) {
 		`func f() { q.Intent = "taxi" }`:                                 1,
 		`func f() { oneOf(q.Intent, "taxi", "ready") }`:                  2,
 		`func Prior() { near("taxi"); add(0.1, "ready") }`:               2,
+		`func question() { return "confirm taxi", "taxi" }`:              1,
+		`func f() { return "confirm taxi", "taxi" }`:                     0,
 		`func f() { near("Batumi"); add(0.1, "Batumi") }`:                0,
 		`func f() { q.Norm = "taxi"; oneOf(p.LastKind, "taxi") }`:        0,
 		`var reportable = map[string]bool{"taxi": true}`:                 1,
@@ -247,8 +279,8 @@ func TestIntentsIn(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		n, likely := 0, strings.Contains(code, "Prior")
-		ast.Inspect(file, func(x ast.Node) bool { n += len(intentsIn(x, likely)); return true })
+		n, within := 0, strings.TrimSuffix(strings.Fields(code)[1], "()")
+		ast.Inspect(file, func(x ast.Node) bool { n += len(intentsIn(x, within)); return true })
 		if n != want {
 			t.Errorf("%s: %d names, want %d", code, n, want)
 		}
