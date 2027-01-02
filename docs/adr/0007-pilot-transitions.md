@@ -15,10 +15,14 @@ A pilot is one object for as long as they are followed by the same Ogma. Each ch
 `Rebase` (0006), before. An Ogma that takes control of a shared server makes its pilots again: everybody calls
 again (`Shared.Begin`).
 
-Who keeps a pilot for later keeps with it what it was about: `Pilot.Msgs` numbers the messages, so that the end
-of an older one does not touch the last one, and a suggestion of the controller screen is dropped once the
-pilot is with another airfield. What waits for an answer, a question or a correction, ends with the position
-that asked (`Engine.tuneTo`).
+Who keeps a pilot for later keeps with it what it was about. A suggestion of the controller screen notes its
+airfield, runway, en-route region and message number: it is dropped with the airfield or the runway, and goes
+out on the frequency of its own region. What waits for an answer, a question, a correction or a readback, ends
+with the position that asked (`Engine.tuneTo`).
+
+Two things that `LastAt` used to mean are apart. `LastAt` is when the controller last stopped talking, whatever
+the message: the timers of a quiet radio read it. `Pilot.Replied` is whether the pilot has answered the last
+message: a new one clears it, and so does the moment when that message starts to be heard (`Pilot.Airing`).
 
 ## Diagram
 
@@ -43,10 +47,10 @@ An emergency or hung ordnance forgotten because the pilot called another airfiel
 ## Guard
 
 `TestChangeField` reads the fields of `Pilot` and refuses one that is in none of its lists: stays, stays en
-route, forgotten as at the first call. `TestChangeStrip` checks the change of runway,
-`TestSamePilotOtherField` that the object is the same, `TestCorrectionEndsWithContact`, `TestSpokenLate` and
-`TestControlLeaves` what was kept for later. They check that a decision was
-made, not that it is the right one.
+route, forgotten as at the first call. `TestChangeStrip` checks the change of runway, `TestSamePilotOtherField`
+that the object is the same, `TestCorrectionEndsWithContact`, `TestReadBackOnce`, `TestSpokenTimes`,
+`TestControlLeaves` and `TestControlElsewhere` what was kept for later. They check that a decision was made, not
+that it is the right one.
 
 ## Consequences
 

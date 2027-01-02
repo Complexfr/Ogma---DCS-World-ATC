@@ -129,6 +129,7 @@ type atisRun struct {
 type deciders interface {
 	Controls() bool
 	Propose(x *Seat, e *atc.Engine, p *model.Pilot, text string) bool
+	Forget()
 	ControlSaid(text string, l []float64) bool
 	HearVoice(text, note string, tuned []float64, on bool, m *analysis.VoiceMeta)
 	Transmit(text string, tuned []float64, on bool)

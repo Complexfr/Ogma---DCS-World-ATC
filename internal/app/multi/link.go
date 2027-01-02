@@ -127,6 +127,7 @@ func (s *Shared) Begin(relay bool) {
 	a := s.A
 	s.Seats = map[string]*Seat{}
 	delete(a.E.Pilots, "own")
+	a.Above.Forget()
 	a.Own()
 	s.runs = map[srs.Tuning]*atisRun{}
 	if !relay {
@@ -153,7 +154,7 @@ func (s *Shared) Begin(relay bool) {
 				done[t] = true
 				text := "all stations, controller change, say again your last request"
 				a.LogLine("atc", text, station.Mhz([]float64{t.MHz()}))
-				s.speak(p.Coalition, t, a.E.InFrench(station.Tower, text, ""), 0, func() {})
+				s.speak(p.Coalition, t, a.E.InFrench(station.Tower, text, ""), 0, nil, func() {})
 			}
 		}
 	}

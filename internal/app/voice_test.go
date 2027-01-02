@@ -129,6 +129,22 @@ func TestTalk(t *testing.T) {
 	}
 }
 
+// The end of any message makes the radio quiet again; the start of the last one asks for its readback, even
+// if the pilot answered another one while it waited.
+func TestSpokenTimes(t *testing.T) {
+	a, _, _, _ := inFlight(t)
+	p, old := a.Own(), time.Now().Add(-time.Minute)
+	p.LastKind, p.Last, p.LastAt, p.Msgs, p.Replied = "vector", "turn left heading 270", old, 2, true
+	a.Speech <- core.Speech{P: p, Nth: 1, Text: "older", Epoch: a.Epoch}
+	a.Life.Go(a.Voices.SpeakLoop)
+	soon(t, "the radio is quiet", func() bool { return core.Locked(a.State, func() bool { return p.LastAt.After(old) }) })
+	if core.Locked(a.State, func() bool { return p.Due(time.Now()) }) {
+		t.Error("the end of an older message asks for a readback already given")
+	}
+	a.Speech <- core.Speech{P: p, Nth: 2, Text: "last", Epoch: a.Epoch}
+	soon(t, "the readback is due", func() bool { return core.Locked(a.State, func() bool { return p.Due(time.Now()) }) })
+}
+
 // Everything that speaks stays silent when Ogma closes, and a new session cuts what was
 // left to say.
 func TestSpeakOld(t *testing.T) {

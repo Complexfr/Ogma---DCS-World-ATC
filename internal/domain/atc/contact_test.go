@@ -16,6 +16,7 @@ func TestCorrectionEndsWithContact(t *testing.T) {
 	for call, want := range map[string]string{
 		"Kutaisi Tower, Colt 1-1, maintaining 5000 feet": "roger",
 		"Kutaisi Tower, Colt 1-1, approaching 5000":      "confirm to land",
+		"Kutaisi Tower, Colt 1-1, maintaining 7000 feet": "roger", // not compared with the former instruction
 	} {
 		r := toldRig(t, "far", station.Civil, model.PhEnroute, "", "", "descend 5000 feet")
 		r.Hear("descend six thousand feet, Colt 1-1")
@@ -30,19 +31,32 @@ func TestCorrectionEndsWithContact(t *testing.T) {
 	}
 }
 
-// The end of an older message does not ask again for a readback already given.
-func TestSpokenLate(t *testing.T) {
-	r := toldRig(t, "inbound", station.Approach, model.PhInbound, "", "", "")
-	r.E.Say(r.P, "vector", "", "turn left heading 270")
-	first := r.P.Msgs
+// An instruction is read back once. The pilot may answer before its end, or while it waits behind another
+// message: what they said then was for that one.
+func TestReadBackOnce(t *testing.T) {
+	r := toldRig(t, "far", station.Civil, model.PhEnroute, "", "", "")
+	p := r.P
+	due := func(when string, want bool) {
+		t.Helper()
+		if got := p.Due(r.Now); got != want {
+			t.Errorf("%s: a readback is due: %v", when, got)
+		}
+	}
+	r.E.Say(p, "vector", "", "turn left heading 270")
+	first := p.Msgs
+	p.Airing(first)
+	due("at the start of the message", true)
+	r.Hear("left heading two seven zero, Colt 1-1")
+	p.LastAt = r.Now.Add(time.Second) // the end of the message: see Voices.spoken
+	due("read back before its end", false)
 	r.E.SetField(geo.FieldNamed("Caucase", "Kutaisi"))
-	r.E.Say(r.P, "vector", "", "turn right heading 090")
-	r.P.TalkAt = r.Now.Add(time.Second)
-	later := r.Now.Add(2 * time.Second)
-	if r.P.Spoken(first, later); r.P.Due(later) {
-		t.Error("the former message makes the last one due again")
-	}
-	if r.P.Spoken(r.P.Msgs, later); !r.P.LastAt.Equal(later) {
-		t.Error("the delay of the last message does not start at its end")
-	}
+	due("after a change of airfield on the way", false)
+
+	r.E.Say(p, "vector", "", "turn right heading 090")
+	r.Now = r.Now.Add(time.Second)
+	p.Replied = true
+	p.Airing(first)
+	due("when an older message starts", false)
+	p.Airing(p.Msgs)
+	due("when its turn comes", true)
 }

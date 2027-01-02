@@ -180,7 +180,7 @@ func (e *Engine) gradeSide(c *sideCall) {
 	if c.q.Score = 1; c.order == "" && !(e.Now().Sub(p.LastAt) < config.Talk.Silent && p.Last != "") {
 		c.q.Score = 0
 	}
-	p.TalkAt, p.Said = e.Now(), c.raw
+	p.TalkAt, p.Said, p.Replied = e.Now(), c.raw, true
 	if c.order != "ball" && c.order != "ack" {
 		e.Grade(p, p.Grade(c.text, c.q, "", c.first))
 	}

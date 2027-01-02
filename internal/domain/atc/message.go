@@ -19,6 +19,8 @@ type message struct {
 	p    *model.Pilot
 	text string
 	q    nlu.Parsed
+
+	first bool // the first one to this position
 }
 
 // hear understands a transmission and answers it.
@@ -39,13 +41,13 @@ func (e *Engine) hear(p *model.Pilot, text string) nlu.Parsed {
 		return m.q
 	}
 	e.Objected(m.p, m.q.Intent)
-	first := m.p.New
-	if first && e.frequencyBack(m) {
+	m.first = m.p.New
+	if m.first && e.frequencyBack(m) {
 		return m.q
 	}
 	goodDay(m)
 	m.p.New = false
-	if first {
+	if m.first {
 		m.q = e.checkin(m.p, m.q)
 	}
 	if m.p.Confirm != nil && e.confirmed(m) {
@@ -196,7 +198,7 @@ func (e *Engine) agreed(p *model.Pilot, c nlu.Parsed, answer string) nlu.Parsed 
 // just a correction.
 func (e *Engine) readBackOnly(m *message) bool {
 	p := m.p
-	if e.checkBack(p, &m.q) {
+	if !m.first && e.checkBack(p, &m.q) { // the last instruction came from another position
 		return true
 	}
 	if p.LastKind == "clearance" && e.Now().Sub(p.LastAt) < config.Talk.ClearanceReadback && e.Instruments.ClearanceReadback(p, &m.q) {

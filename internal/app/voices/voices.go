@@ -189,6 +189,7 @@ func (a *Voices) speaking(s core.Speech, lasts time.Duration) {
 		}
 	}
 	if s.P != nil {
+		s.P.Airing(s.Nth)
 		a.RxSvc = s.P.Svc
 		a.Subtitle(s.Who, s.Text, 'a', lasts+config.Subtitles.AfterVoice)
 	}
@@ -207,8 +208,9 @@ func (a *Voices) spoken(s core.Speech, err error) {
 		a.Add("info", "Son : "+err.Error(), "")
 	}
 	a.RxSvc = ""
+	// The radio is quiet again, and the readback delay starts, at the end of the message.
 	if s.P != nil {
-		s.P.Spoken(s.Nth, time.Now())
+		s.P.LastAt = time.Now()
 		if s.Epoch == a.Epoch {
 			a.Reviews.Spoke(s.P)
 		}

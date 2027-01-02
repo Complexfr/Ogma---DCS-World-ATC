@@ -7,7 +7,11 @@ import (
 	"testing"
 	"time"
 
+	"ogma/internal/adapter/srs"
+	"ogma/internal/app/core"
+	"ogma/internal/app/multi"
 	"ogma/internal/app/radio"
+	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/station"
@@ -158,6 +162,65 @@ func TestControlLeaves(t *testing.T) {
 		if b, _ := json.Marshal(a.Control.ControlView("")); len(a.Log) != n || !strings.Contains(string(b), `"asks":[]`) {
 			t.Errorf("still there: %v %s", a.Log[n:], b)
 		}
+	}
+}
+
+// En route, a suggestion goes out on the frequencies of its own region, even if the pilot has called another
+// one since. On an airfield, it goes with its runway, and all of them when Ogma takes control again.
+func TestControlElsewhere(t *testing.T) {
+	a := newApp(t.TempDir())
+	p := a.Own()
+	zone := func(f string) *geo.Zone { return geo.ZoneOf[geo.FieldNamed("Caucase", f)] }
+	here := zone("Batumi")
+	var there *geo.Zone
+	for _, z := range geo.ZonesOn("Caucase") {
+		if z != here && len(z.Freqs(station.Civil)) > 0 {
+			there = z
+		}
+	}
+	p.Svc, p.Zone = station.Civil, here
+	a.E.Air.Held = map[string]bool{desk.SeatKey(a.E.State, station.Civil): true}
+	a.E.Say(p, "", "", "read you five by five")
+	name := a.E.Station(p, station.Civil)
+	a.E.SetField(geo.FieldNamed("Caucase", "Kutaisi"))
+	p.Zone = there
+	if name == a.E.Station(p, station.Civil) {
+		t.Fatal("the same station")
+	}
+	if b, _ := json.Marshal(a.Control.ControlView("")); !strings.Contains(string(b), name) {
+		t.Errorf("no %s in %s", name, b)
+	}
+	a.Syn = &spokenBy{}
+	a.Speech = make(chan core.Speech, 5)
+	a.Cfg.RealFreq = false
+	a.Control.ControlCmd(fmt.Sprintf(`{"do":"say","id":%d}`, a.Control.Desk.Asks[0].Id))
+	if len(a.Speech) != 1 {
+		t.Fatal("not said")
+	}
+	if q := (<-a.Speech).P; q.Zone != here || p.Zone != there {
+		t.Errorf("said by %s, want %s", a.E.Station(q, station.Civil), name)
+	}
+
+	dhafra := geo.FieldNamed("Golfe Persique", "Al Dhafra")
+	for _, c := range []struct {
+		rwy  string
+		left int
+	}{{dhafra.RwyA, 0}, {"", 1}} {
+		a.E.SetField(dhafra)
+		a.E.Strips.SetStrip(dhafra.Strips[0])
+		a.Control.Forget()
+		p = a.Own()
+		p.Svc = station.Tower
+		a.E.Air.Held = map[string]bool{desk.SeatKey(a.E.State, station.Tower): true}
+		a.E.Say(p, "", c.rwy, "something about runway %q", c.rwy)
+		a.E.Strips.SetStrip(dhafra.Strips[1])
+		if a.Control.ControlTick(time.Now()); len(a.Control.Desk.Asks) != c.left {
+			t.Errorf("runway %q: %d suggestions after a change of strip, want %d", c.rwy, len(a.Control.Desk.Asks), c.left)
+		}
+	}
+	a.Sharing.Sh = &multi.Shared{A: a.Sharing, Net: &srs.Net{}}
+	if a.Sharing.Sh.Begin(false); len(a.Control.Desk.Asks) != 0 {
+		t.Error("a suggestion outlives its pilot")
 	}
 }
 

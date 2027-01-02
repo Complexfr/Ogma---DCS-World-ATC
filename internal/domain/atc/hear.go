@@ -82,7 +82,7 @@ func (e *Engine) Hear(p *model.Pilot, text string) nlu.Parsed {
 		last = p.Last
 	}
 	q := nlu.Parse(text, p.Accepted(), e.Prior(p), e.F)
-	p.TalkAt, p.Said = e.Now(), text
+	p.TalkAt, p.Said, p.Replied = e.Now(), text, true
 	p.Hail = q.Svc
 	g := p.Grade(text, q, last, first)
 	for i := range g.Tips {

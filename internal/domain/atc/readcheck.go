@@ -274,7 +274,7 @@ func (e *Engine) fixTick(p *model.Pilot) {
 		p.Wrong = nil
 		return
 	}
-	if p.TalkAt.After(p.LastAt) || e.Now().Sub(p.LastAt) < config.Talk.FixEvery || p.Wrong.Again >= config.Talk.FixTimes {
+	if p.Replied || e.Now().Sub(p.LastAt) < config.Talk.FixEvery || p.Wrong.Again >= config.Talk.FixTimes {
 		return
 	}
 	p.Wrong.Again++

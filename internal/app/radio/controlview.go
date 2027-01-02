@@ -100,7 +100,7 @@ func (a *Control) ControlView(tab string) controlInfo {
 	asks := []askInfo{}
 	a.Desk.forget()
 	for _, k := range a.Desk.Asks {
-		asks = append(asks, askInfo{k.Id, k.Key, k.p.Callsign, k.Svc, k.e.Station(k.p, k.Svc), k.Text, int(now.Sub(k.at).Seconds())})
+		asks = append(asks, askInfo{k.Id, k.Key, k.p.Callsign, k.Svc, k.e.Station(k.pilot(), k.Svc), k.Text, int(now.Sub(k.at).Seconds())})
 	}
 	pos := a.positions()
 	tr := []core.Point{}

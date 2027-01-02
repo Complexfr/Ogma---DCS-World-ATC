@@ -7,6 +7,7 @@ import (
 	"ogma/internal/domain/atc"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
+	"ogma/internal/domain/geo"
 )
 
 // Controller screen: a person holds one or more positions, Ogma keeps the others.
@@ -22,9 +23,34 @@ type proposal struct {
 	p    *model.Pilot
 	Svc  string
 	Text string
-	seat string // the position, at its airfield
-	nth  int    // p.Msgs when it was made
+	nth  int // p.Msgs when it was made
+
+	// Where it was made: the pilot may be elsewhere when it is said.
+	seat string    // the position, at its airfield
+	zone *geo.Zone // en route, its region
+	rwy  string    // the runway it is about
 }
 
-// stale: the pilot is now with another airfield, where this message makes no sense.
-func (k *proposal) stale() bool { return desk.SeatKey(k.e.State, k.Svc) != k.seat }
+// stale: the message makes no sense any more. The pilot is with another airfield, or ATC now uses another
+// strip, without this runway.
+func (k *proposal) stale() bool {
+	return desk.SeatKey(k.e.State, k.Svc) != k.seat || k.zone == nil && k.rwy != "" && k.e.F.Runway(k.rwy) == ""
+}
+
+// last: it is still the last message to the pilot, on the position they talk to.
+func (k *proposal) last() bool {
+	return k.nth == k.p.Msgs && k.Svc == pilotSvc(k.p) && (k.zone == nil || k.e.Zone(k.p) == k.zone)
+}
+
+// pilot is who to say it to: as they were on the position it comes from, if they have left it or were told
+// something else. It then goes out on the frequency of that position, and asks for no readback.
+func (k *proposal) pilot() *model.Pilot {
+	if k.last() {
+		return k.p
+	}
+	q := *k.p
+	if q.Svc, q.LastKind = k.Svc, ""; k.zone != nil {
+		q.Zone = k.zone
+	}
+	return &q
+}

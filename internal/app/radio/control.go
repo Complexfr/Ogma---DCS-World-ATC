@@ -56,20 +56,22 @@ func (a *Control) Propose(x *multi.Seat, e *atc.Engine, p *model.Pilot, text str
 	if x != nil && !x.Host {
 		key = traffic.PilotKey(x.Peer.Name)
 	}
-	c.Asks = append(c.Asks, &proposal{c.n, time.Now(), key, x, e, p, svc, text, desk.SeatKey(e.State, svc), p.Msgs})
+	k := &proposal{Id: c.n, at: time.Now(), Key: key, x: x, e: e, p: p, Svc: svc, Text: text, nth: p.Msgs, seat: desk.SeatKey(e.State, svc), rwy: p.LastRwy}
+	if station.EnRoute(svc) {
+		k.zone = e.Zone(p)
+	}
+	c.Asks = append(c.Asks, k)
 	if len(c.Asks) > 30 {
 		c.Asks = c.Asks[1:]
 	}
 	return true
 }
 
-// utter has message number nth spoken by Ogma's voice, without going through the screen again.
-func (a *Control) utter(x *multi.Seat, p *model.Pilot, svc, text string, nth int) {
-	if p.Svc != svc && p.Svc != "" || p.Msgs != nth { // they have changed frequency since, or were told something else
-		q := *p
-		q.Svc, q.LastKind = svc, ""
-		p = &q
-	}
+// Forget drops every suggestion: their pilots are no longer followed (lock held).
+func (a *Control) Forget() { a.Desk.Asks = nil }
+
+// utter has a message spoken by Ogma's voice, without going through the screen again.
+func (a *Control) utter(x *multi.Seat, p *model.Pilot, text string) {
 	if x != nil && !x.Host && a.Sharing.Sh != nil {
 		a.Sharing.Sh.Say(x, p, text)
 		return
@@ -86,7 +88,7 @@ func (a *Control) ControlTick(now time.Time) {
 		switch age := now.Sub(k.at); {
 		case c.delay > 0 && age > time.Duration(c.delay)*time.Second:
 			c.drop(k.Id)
-			a.utter(k.x, k.p, k.Svc, k.Text, k.nth)
+			a.utter(k.x, k.pilot(), k.Text)
 		case age > config.Radio.AskLife:
 			c.drop(k.Id)
 		}
@@ -219,11 +221,11 @@ func (a *Control) sayProposal(id int, text string) error {
 	k := s.Asks[i]
 	s.drop(k.Id)
 	if text != "" && text != k.Text {
-		if k.Text = text; k.nth == k.p.Msgs && k.Svc == pilotSvc(k.p) {
+		if k.Text = text; k.last() {
 			k.p.Last = noCall(text, k.p.Callsign)
 		}
 	}
-	a.utter(k.x, k.p, k.Svc, k.Text, k.nth)
+	a.utter(k.x, k.pilot(), k.Text)
 	return nil
 }
 
@@ -259,8 +261,13 @@ func (a *Control) sayMessage(c controlAsk) error {
 		}
 	}
 	p.LastKind, p.LastAt = kind, e.Now()
-	p.Msgs++
-	a.utter(x, p, c.Svc, text, p.Msgs)
+	p.Telling()
+	if p.Svc != c.Svc && p.Svc != "" { // said from a position they are not talking to
+		q := *p
+		q.Svc = c.Svc
+		p = &q
+	}
+	a.utter(x, p, text)
 	return nil
 }
 

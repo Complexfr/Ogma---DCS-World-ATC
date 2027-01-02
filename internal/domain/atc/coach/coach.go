@@ -128,7 +128,7 @@ func (e *Coach) sideHint() (model.Hint, bool) {
 	if p == nil || ph == "" || ph == carrier.CvLaunch || ph == carrier.CvDeck {
 		return e.boatFirstCall(ship, o)
 	}
-	if e.Now().Sub(p.LastAt) < config.Talk.Readback && !p.LastAt.Before(p.TalkAt) && strings.Contains(p.Last, "contact ") {
+	if e.Now().Sub(p.LastAt) < config.Talk.Readback && !p.Replied && strings.Contains(p.Last, "contact ") {
 		return model.Hint{Say: model.ReadbackText(p.Last) + ", " + cs, Why: "Répète, puis change de fréquence."}, true
 	}
 	return e.boatHint(ship, o, cs), true
