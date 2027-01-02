@@ -147,30 +147,30 @@ func (e *State) Once(p *model.Pilot, key string, every time.Duration) bool {
 }
 
 // Rebase puts the positions kept here in the frame of another airfield, which becomes the
-// reference: what has not moved must stay where it is.
+// reference: what has not moved must stay where it is. It is the only place that converts them
+// (docs/adr/0006): a new position in the state is added here, or is kept in latitude and longitude.
 func (e *State) Rebase(f *geo.Airfield) {
 	old := e.F
 	conv := func(v *geo.Vec) { *v = f.Local(old.Geo(*v)) }
-	track := func(t *traffic.Track) {
-		if t == nil {
-			return
-		}
-		conv(&t.Pos)
-		for i := range t.Hist {
-			conv(&t.Hist[i].P)
-		}
-	}
-	track(e.Tr.Own)
-	for _, l := range []map[string]*traffic.Track{e.Tr.Others, e.Tr.Ships} {
-		for _, t := range l {
-			track(t)
+	e.Tr.Rebase(f)
+	for _, l := range []map[string]*model.Pilot{e.Pilots, e.Side} {
+		for _, p := range l {
+			if p.Stand != nil {
+				v := *p.Stand
+				conv(&v)
+				p.Stand = &v
+			}
+			for id, v := range p.Gone {
+				conv(&v)
+				p.Gone[id] = v
+			}
 		}
 	}
 	if e.Cas != nil {
 		conv(&e.Cas.Pos)
 	}
 	conv(&e.LastPos)
-	e.F, e.Tr.F = f, f
+	e.F = f
 }
 
 // SetField changes airfield: the air picture is converted, radio contacts start
@@ -185,19 +185,8 @@ func (e *State) SetField(f *geo.Airfield) {
 		e.WindDir = geo.Norm360(e.WindDir + old.GridVar - f.GridVar)
 	}
 	e.Force = ""
-	for id, p := range e.Pilots {
-		delete(e.Pilots, id)
-		n := e.Pilot(id, p.Callsign)
-		n.Flight, n.Names, n.Crew, n.Svc, n.IFR = p.Flight, p.Names, p.Crew, p.Svc, p.IFR
-		n.Reg, n.Rule, n.Code, n.XP, n.Told = p.Reg, p.Rule, p.Code, p.XP, p.Told
-		n.CodeBy, n.M1, n.M4, n.NoMode = p.CodeBy, p.M1, p.M4, p.NoMode
-		n.Zone, n.CodeV, n.NewZone = p.Zone, p.CodeV, p.NewZone
-		n.Next, n.Home, n.Served, n.Aside, n.Border, n.ZoneAt, n.Entered = p.Next, p.Home, p.Served, p.Aside, p.Border, p.ZoneAt, p.Entered
-		n.UrgentAt, n.Hung = p.UrgentAt, p.Hung // true of the aircraft, wherever it goes
-		if station.EnRoute(p.Svc) {             // en route, changing the reference airfield interrupts nothing
-			n.Phase, n.Greeted, n.Contacted, n.Sent, n.Want, n.Last, n.LastKind, n.LastAt, n.Confirm = p.Phase, p.Greeted, p.Contacted, p.Sent, p.Want, p.Last, p.LastKind, p.LastAt, p.Confirm
-			n.Recent = p.Recent
-		}
+	for _, p := range e.Pilots {
+		p.ChangeField(station.EnRoute(p.Svc))
 	}
 }
 

@@ -70,6 +70,25 @@ func (tr *Traffic) PutShip(o Obs, now time.Time) {
 	t.update(tr.F, o, now)
 }
 
+// Rebase puts the positions in the frame of another airfield: what has not moved stays where it is.
+func (tr *Traffic) Rebase(f *geo.Airfield) {
+	conv := func(t *Track) {
+		t.Pos = f.Local(tr.F.Geo(t.Pos))
+		for i, h := range t.Hist {
+			t.Hist[i].P = f.Local(tr.F.Geo(h.P))
+		}
+	}
+	if tr.Own != nil {
+		conv(tr.Own)
+	}
+	for _, l := range []map[string]*Track{tr.Others, tr.Ships} {
+		for _, t := range l {
+			conv(t)
+		}
+	}
+	tr.F = f
+}
+
 func (tr *Traffic) Prune(now time.Time) {
 	if tr.Own != nil && now.Sub(tr.Own.Seen) > config.Tracks.OwnForget {
 		tr.Own = nil

@@ -58,3 +58,14 @@ func TestRenew(t *testing.T) {
 		t.Error("the new session remembers the old one")
 	}
 }
+
+// A message being spoken holds its pilot: after a change of airfield, the delay to read it back must
+// still be noted on the pilot the engine follows.
+func TestSamePilotOtherField(t *testing.T) {
+	e := atc.New(geo.Batumi)
+	p := e.Pilot("own", "Colt 1-1")
+	e.SetField(geo.FieldNamed("Caucase", "Kutaisi"))
+	if e.Pilots["own"] != p {
+		t.Error("the change of airfield made another pilot")
+	}
+}

@@ -24,23 +24,12 @@ type Strips struct {
 
 // SetStrip changes runway without touching the contacts in progress.
 func (e *Strips) SetStrip(f *geo.Airfield) {
-	old := e.F
-	if f == nil || f == old || f.Main() != old.Main() {
+	if f == nil || f == e.F || f.Main() != e.F.Main() {
 		return
 	}
 	e.Rebase(f)
 	for _, p := range e.Pilots {
-		if p.Stand != nil {
-			v := f.Local(old.Geo(*p.Stand))
-			p.Stand = &v
-		}
-		for id, v := range p.Gone {
-			p.Gone[id] = f.Local(old.Geo(v))
-		}
-		p.Hold, p.Cross = nil, nil
-		if p.Rwy != "" && f.Runway(p.Rwy) == "" { // the pilot's runway no longer exists here
-			p.Rwy, p.Vector = "", false
-		}
+		p.ChangeStrip(f)
 	}
 	if e.Force != "" && f.Runway(e.Force) == "" {
 		e.Force = ""
