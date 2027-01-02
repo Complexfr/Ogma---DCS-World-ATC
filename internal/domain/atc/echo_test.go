@@ -24,7 +24,7 @@ func TestReportEcho(t *testing.T) {
 		r.Hear("Colt 1-1, request tactical clearance")
 	}
 	r.Want("report operations complete")
-	for _, s := range []string{"One zero one three will report to operation complete, code one one.", "QNH 1013, report operation complete, Colt 1-1", "own separation, QNH 1013, operations complete, Colt 1-1"} {
+	for _, s := range []string{"One zero one three will report to operation complete, code one one.", "QNH 1015, report operation complete, Colt 1-1", "own separation, QNH 1015, operations complete, Colt 1-1"} {
 		r.Now = r.Now.Add(8 * time.Second)
 		r.Hear(s)
 		if r.Last != "" || r.P.Rule != station.Tactical {

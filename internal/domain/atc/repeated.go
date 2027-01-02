@@ -26,7 +26,7 @@ func (e *Engine) repeated(p *model.Pilot, q *nlu.Parsed) bool {
 	if e.Now().Sub(p.LastAt) > config.Talk.Answer {
 		return e.recalled(p, q)
 	}
-	if e.wrongCode(p, q) || p.LastKind == "takeoff" && q.Intent == "takeoff" || e.wordForWord(p, q) {
+	if p.LastKind == "takeoff" && q.Intent == "takeoff" || e.wordForWord(p, q) {
 		return true // "cleared for takeoff" may be garbled by the recognition
 	}
 	return e.repeatedInPart(p, q)
@@ -86,25 +86,17 @@ func startsNumber(said, told string) bool {
 		strings.Contains(" "+told, " "+l[0][:3])
 }
 
-// wrongCode corrects a transponder code read back with a mistake.
-func (e *Engine) wrongCode(p *model.Pilot, q *nlu.Parsed) bool {
-	if p.Code == "" || !strings.Contains(p.Last, "squawk "+p.Code) || !saysOtherCode(p, q.Norm) {
-		return false
-	}
-	if e.Once(p, "code"+p.Code, config.Transponder.CorrectEvery) { // one correction is enough
-		e.Say(p, "squawk", p.LastRwy, "negative, squawk %s", p.Code)
-	}
-	return true
-}
-
-// saysOtherCode: "squawk 0067", or only "0067", when ATC gave 0077. A number alone must look like
-// the code, not to be a pressure or a frequency.
-func saysOtherCode(p *model.Pilot, norm string) bool {
+// otherCode is the code read back when it is not the one given: "squawk 0067", or only "0067". A number
+// alone must look like the code, not to be a pressure or a frequency.
+func otherCode(p *model.Pilot, told, norm string) string {
 	if m := model.ReSaidCode.FindStringSubmatch(norm); m != nil {
-		return m[1] != p.Code
+		return m[1]
 	}
 	l := civil.ReCode.FindAllString(norm, -1)
-	return len(l) == 1 && l[0] != p.Code && !strings.Contains(p.Last, l[0]) && digitsOff(l[0], p.Code) == 1
+	if p.Code != "" && len(l) == 1 && (l[0] == p.Code || !strings.Contains(told, l[0]) && digitsOff(l[0], p.Code) == 1) {
+		return l[0]
+	}
+	return ""
 }
 
 // digitsOff counts the digits that differ between two codes of the same length.
@@ -119,7 +111,7 @@ func digitsOff(a, b string) (n int) {
 
 // wordForWord: every useful word comes from the last instruction.
 func (e *Engine) wordForWord(p *model.Pilot, q *nlu.Parsed) bool {
-	if q.Intent == "mayday" || q.Intent == "minfuel" || reportable[q.Intent] && !strings.Contains(q.Norm, "report") {
+	if q.Intent == "mayday" && !(strings.Contains(p.Last, "simulated") && strings.Contains(q.Norm, "simulated")) || q.Intent == "minfuel" || reportable[q.Intent] && !strings.Contains(q.Norm, "report") {
 		return false
 	}
 	words, same, _ := e.echoed(p, p.Last, q.Norm)

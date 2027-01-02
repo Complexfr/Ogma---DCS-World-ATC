@@ -85,8 +85,6 @@ Piste schließen
 Sperrzonen und Schießplätze
 Aus der DCS-Mission anhand ihres Namens gelesen: „No fly“, „Restricted“, „Range“… Der ATC warnt dich vor einer Sperrzone und weist dich dann an, sie zu verlassen.
 Zonen der Mission berücksichtigen
-Angriffsziel
-Rechtsklick auf die Karte, um es zu wählen.
 Verkehr hinzufügen
 Im Endanflug
 Auf der Piste
@@ -172,8 +170,6 @@ Neuigkeiten
 Neu in dieser Version
 Täglich nach einer neuen Version suchen
 Lizenzen
-Angriffsziel an diesem Punkt
-Zeit über dem Ziel, in wie vielen Minuten
 Übernehmen
 Abbrechen
 Verstanden
@@ -716,7 +712,7 @@ Drehe vor dem Kreis ab
 Die Reichweiten sind die der DCS-Einheiten, ohne deine Höhe und das Gelände: Das ist vorsichtig gerechnet.
 Geschütze und schultergestützte Raketen werden nicht gemeldet.
 Ogma sieht feindliche Stellungen bis höchstens 150 Meilen, und nur wenn der Server die Einheiten zeigt.
-Ein Ziel, eine Zeit, und jeder hat seinen Zeitplatz. Rechtsklick auf die Karte und Zeit wählen, oder Magic fragen: Dann nimmt es die nächste feindliche Bodengruppe.
+Ein Ziel, eine Zeit, und jeder hat seinen Zeitplatz. Frag Magic und nenne die Zeit: Es nimmt die nächste feindliche Bodengruppe.
 Den Angriff anlegen oder ihm beitreten, wenn es ihn gibt
 Seine Rolle wählen: escort, SEAD oder strike
 Dein Zeitplatz, dein Höhenband und die Abflugzeit
@@ -2610,3 +2606,12 @@ Geschwindigkeit unter Kontrolle: Abrollweg erfragen
 Transpondercode wiederholen lassen
 Direkter Einflug in den Gegenanflug
 Platzrundenhöhe
+Der ATC prüft deine Rücklesung
+Wiederhole die Werte: Steuerkurs, Höhe oder Flugfläche, QNH, Frequenz, Transpondercode, Piste, Rollhalt. Der ATC schweigt, wenn sie stimmen.
+Ist ein Wert falsch, sagt er „negative“ und den richtigen Wert, bis du ihn richtig zurückliest. Antwortest du nicht, wiederholt er ihn zweimal.
+Er berichtigt auch eine missverstandene Freigabe, zum Beispiel „cleared for takeoff“ nach „line up and wait“.
+Ein ausgelassener Wert ist kein Fehler. Eine neue Anfrage beendet die Berichtigung.
+Der zurückgelesene Steuerkurs war falsch: Sag nur noch einmal „heading two seven zero“
+Neu: Der ATC vergleicht jeden zurückgelesenen Wert: Steuerkurs, Kurvenrichtung, Höhe oder Flugfläche, QNH, Frequenz, Code und Rollhalt. Den falschen wiederholt er, bis er stimmt.
+Neu: Er berichtigt dich, wenn du Freigaben verwechselst, etwa „cleared for takeoff“ nach „line up and wait“.
+Entfernt: der Rechtsklick auf die Karte im Fenster, der nach einer Zeit über dem Ziel fragte. Das Mausrad zoomt weiterhin, und ein Angriff wird per Funk angefragt.

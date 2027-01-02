@@ -249,7 +249,7 @@ func (e *Engine) goAround(r *request) {
 func (e *Engine) abortApproach(r *request) {
 	p := r.p
 	p.StopIFR(true)
-	p.Vector, p.Pending, p.Extend, p.CircleTo = false, "", false, ""
+	p.Vector, p.Pending, p.Extend = false, "", false
 	p.Phase, p.Via, p.Overhead, p.From = model.PhInbound, "", false, ""
 	e.Say(p, "", "", "roger, approach cancelled, say your intentions")
 }

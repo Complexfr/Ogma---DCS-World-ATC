@@ -141,11 +141,11 @@ func (e *Instruments) ClearanceReadback(p *model.Pilot, q *nlu.Parsed) bool {
 		return false
 	case strings.Contains(said, p.Code):
 		e.Say(p, "", "", "readback correct, report ready for start-up")
-	case i.BadRB > 0:
-		e.Say(p, "", "", "squawk %s, report ready for start-up", p.Code) // one correction is enough
-	case len(said) >= 4:
+	case len(said) >= 4: // until the code is right
 		i.BadRB++
 		e.Say(p, "clearance", p.Rwy, "negative, squawk %s, confirm squawk", p.Code)
+	case i.BadRB > 0:
+		e.Say(p, "", "", "squawk %s, report ready for start-up", p.Code)
 	case q.Intent == "ack" || q.Intent == "" || q.Score < config.Hearing.Heard || q.Intent == "ifr":
 		i.BadRB++
 		e.Say(p, "clearance", p.Rwy, "read back squawk code")
@@ -324,7 +324,7 @@ func (e *Instruments) Holding(p *model.Pilot, q nlu.Parsed, o *traffic.Track) {
 	}
 	e.SetArr(p, q)
 	p.Vector, p.Via, p.Phase = false, "", model.PhInbound
-	p.IFR.Hold, p.IFR.App, p.IFR.Talk = true, "", false
+	p.IFR.Hold, p.IFR.App, p.IFR.Talk, p.CircleTo = true, "", false, ""
 	if !e.F.CanVector(p.Rwy) {
 		e.Say(p, "", "", "hold at present position, maintain %s, own terrain separation, report ready for approach", e.Lvl(phrase.Round(o.AltFt, 500)))
 		return
@@ -347,7 +347,7 @@ func (e *Instruments) holdOver(p *model.Pilot, f *geo.Airfield, o *traffic.Track
 		at, name = e.F.Local(f.Geo(f.Center())), f.Name
 	}
 	p.Vector, p.Via, p.Phase = false, "", model.PhInbound
-	p.IFR.Hold, p.IFR.App, p.IFR.Talk = true, "", false
+	p.IFR.Hold, p.IFR.App, p.IFR.Talk, p.CircleTo = true, "", false, ""
 	v := at.Sub(o.Pos)
 	alt := e.Above(at, config.Approach.HoldOffset, max(phrase.Round(o.AltFt, 500), e.VecFt(3000)))
 	e.Say(p, "", "", "hold overhead %s, heading %s, %s, right turns, 1 minute legs, maintain %s, report ready to proceed", name, e.Mag(v.Hdg()), phrase.Miles(v.Len()), e.SafeLvl(alt))
@@ -389,7 +389,7 @@ func (e *Instruments) IfrWatch(p *model.Pilot, o *traffic.Track, quiet bool) boo
 	if o.Ground {
 		i.Talk = false
 		if p.Phase != model.PhCleared {
-			i.App = ""
+			i.App, p.CircleTo = "", ""
 		}
 		return false
 	}

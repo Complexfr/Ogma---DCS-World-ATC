@@ -100,7 +100,7 @@ func ParseText(text, callsign string, prior map[string]float64, f *geo.Airfield)
 // point in the normalised phrase.
 func readValues(p *Parsed, n string, f *geo.Airfield) {
 	n = reInterval.ReplaceAllString(n, "") // "trail departure 10 seconds": not a runway
-	vals := corrected(n)
+	vals := Corrected(n)
 	if p.Runway = runwayIn(vals); p.Runway == "" {
 		p.Runway = runwayIn(n)
 	}
@@ -123,8 +123,8 @@ func readValues(p *Parsed, n string, f *geo.Airfield) {
 	}
 }
 
-// corrected: a correction cancels what comes before it for the values, not for the intent.
-func corrected(n string) string {
+// Corrected: a correction cancels what comes before it for the values, not for the intent.
+func Corrected(n string) string {
 	for _, k := range []string{" correction ", " i mean ", " sorry "} {
 		if i := strings.LastIndex(n, k); i >= 0 {
 			n = "correction " + n[i+len(k):]

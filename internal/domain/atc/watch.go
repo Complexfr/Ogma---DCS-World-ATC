@@ -32,6 +32,7 @@ func (e *Engine) Tick() {
 		if !p.Contacted || p.Phase == model.PhLeft {
 			continue
 		}
+		e.fixTick(p)
 		e.pilotTick(p, now)
 	}
 }

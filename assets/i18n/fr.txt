@@ -85,8 +85,6 @@ Fermer la piste
 Zones interdites et champs de tir
 Lus dans la mission DCS, d'après leur nom : « No fly », « Restricted », « Range »… L'ATC te prévient avant une zone interdite, puis t'ordonne de sortir.
 Tenir compte des zones de la mission
-Objectif de raid
-Clic droit sur la carte pour le choisir.
 Ajouter du trafic
 En finale
 Sur la piste
@@ -172,8 +170,6 @@ Nouveautés
 Nouveautés de cette version
 Chercher une nouvelle version chaque jour
 Licences
-Objectif de raid sur ce point
-Heure sur objectif, dans combien de minutes
 Valider
 Annuler
 Compris
@@ -716,7 +712,7 @@ Vire avant le cercle
 Les portées sont celles des unités de DCS, sans tenir compte de ta hauteur ni du relief : c'est prudent.
 Les canons et les missiles portables ne sont pas annoncés.
 Ogma voit les sites ennemis à 150 milles au plus, et seulement si le serveur montre les unités.
-Un objectif, une heure, et chacun son créneau. Clic droit sur la carte, choisis l'heure, ou demande-le à Magic : il prend alors le groupe ennemi au sol le plus proche.
+Un objectif, une heure, et chacun son créneau. Demande-le à Magic, avec l'heure : il prend le groupe ennemi au sol le plus proche.
 Créer le raid, ou le rejoindre s'il existe
 Choisir son rôle : escort, SEAD ou strike
 Ton créneau, ta tranche d'altitude et l'heure du départ
@@ -2610,3 +2606,12 @@ Vitesse contrôlée : demander la sortie
 Redonner le code transpondeur
 Intégration directe en vent arrière
 Altitude du circuit
+L'ATC vérifie ton collationnement
+Répète les valeurs données : cap, altitude ou niveau, QNH, fréquence, code transpondeur, piste, point d'attente. L'ATC se tait si c'est juste.
+Si une valeur est fausse, il dit « negative » et la bonne valeur, jusqu'à ce que tu la répètes juste. Sans réponse de ta part, il la redit deux fois.
+Il reprend aussi une autorisation mal comprise : « cleared for takeoff » après « line up and wait », par exemple.
+Une valeur oubliée n'est pas une erreur. Une nouvelle demande met fin à la correction.
+Le cap lu était faux : redis seulement « heading two seven zero »
+Nouveau : l'ATC compare chaque valeur que tu collationnes : cap, sens du virage, altitude ou niveau, QNH, fréquence, code et point d'attente. Il répète celle qui est fausse jusqu'à ce qu'elle soit juste.
+Nouveau : il te reprend si tu confonds les autorisations, comme « cleared for takeoff » après « line up and wait ».
+Supprimé : le clic droit sur la carte de la fenêtre, qui demandait une heure sur objectif. La molette zoome toujours, et un raid se demande à la radio.

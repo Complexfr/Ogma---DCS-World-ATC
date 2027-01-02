@@ -1,5 +1,11 @@
 # Ogma, changelog
 
+## 0.52.0 — 01/01/2027
+
+- New: ATC compares each value you read back: heading, side of the turn, altitude or level, QNH, frequency, code and holding point. It says the wrong one again until it is right.
+- New: it corrects you if you mix up clearances, such as "cleared for takeoff" after "line up and wait".
+- Removed: the right-click on the map of the window, which asked for a time on target. The wheel still zooms, and a raid is requested by radio.
+
 ## 0.51.0 — 01/01/2027
 
 - New: Ogma understands the way real pilots speak better, from 2,800 real radio messages, from the United States, Europe and Australia: "looking for lower", "are we cleared to land", "how far is Kobuleti", "we need the fire trucks".
