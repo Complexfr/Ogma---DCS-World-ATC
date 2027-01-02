@@ -137,8 +137,10 @@ main.go ──> internal/app ──> internal/adapter/* ──> internal/domain/
 | ATC engine | `domain/atc`: what it hears (`hear.go`, `message.go`), answers (`act*.go`) and watches (`watch.go`); `domain/sim` |
 | Phases, clearances, separation, taxi | `domain/atc/tower` |
 | Understanding the pilot | `domain/nlu`: `rules.go` (phrases), `nlu.go`, `side.go`, `lessons.go`; `domain/french/frenchin.go` |
+| Yes, no, and the guard before a request is carried out | `domain/atc/confirm.go`, `domain/nlu/weighing.go`, `common.go`; measured by `tools/weigh` |
 | Request not sure: a model proposes, the pilot confirms | `domain/atc/doubt.go`, `domain/nlu/doubt.go`, `app/radio/aid.go`, `adapter/llm`; measured by `tools/doubt` |
-| Bridge with VAIVOX | `domain/atc/concerns.go`, `app/voices/bridge.go`, `app/bridgeroutes.go` |
+| Bridge with VAIVOX | `domain/atc/concerns.go`, `app/voices/bridge.go`, `radiolog.go`, `core/lease.go`, `app/bridgeroutes.go` |
+| What the model of VAIVOX has read | `domain/atc/classify.go` (what it may answer), `reading.go` (what ATC does with it) |
 | What ATC says, in French | `domain/french`, `assets/french*.txt`; spoken by `adapter/voice/frenchvoice.go` |
 | IFR, en-route, flight plans | `domain/atc/civil`, `domain/atc/flightdata` |
 | Who is in charge of an aircraft in flight, change of zone; flight information | `domain/atc/desk/airspace.go`; `civil/information.go` |

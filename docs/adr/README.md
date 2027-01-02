@@ -18,3 +18,5 @@ in [AGENTS.md](../../AGENTS.md).
 | [0011](0011-flight-phases.md) | The phases are documented, not enforced | every simulated flight |
 | [0012](0012-model-proposes.md) | A language model proposes, the pilot confirms | `TestDoubt*`, `TestAid*` |
 | [0013](0013-bridge.md) | Another program may lend its microphone, Ogma says who a message is for | `TestConcerns*`, `TestBridge*` |
+| [0014](0014-utterance.md) | One sentence is one utterance, with one owner; VAIVOX may read it | `TestBridge*`, `TestClassify*`, `TestReading*` |
+| [0015](0015-when-in-doubt.md) | When in doubt, ATC does not act | `TestGuarded`, `TestWeigh*`, `TestSaysYes`, `tools/weigh` |
