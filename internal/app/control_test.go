@@ -112,6 +112,55 @@ func TestControlScreen(t *testing.T) {
 	}
 }
 
+// A suggestion made for an airfield is worth nothing at the next one, and one that is no longer the last
+// message does not change what the pilot is asked to read back.
+func TestControlLeaves(t *testing.T) {
+	r := newCrewRig(t, "parking")
+	a := r.a
+	do := func(f string, x ...any) error { return a.Control.ControlCmd(fmt.Sprintf(f, x...)) }
+	do(`{"do":"hold","svc":"ground","on":true}`)
+	// This position or another one of the airfield has answered since: still said, but not the last message.
+	n := 0
+	for _, svc := range []string{"Ground", "Tower"} {
+		a.Control.Desk.Asks = nil
+		a.Voices.Hear("Batumi Ground, Colt 1-1, request taxi", "")
+		if len(a.Control.Desk.Asks) != 1 {
+			t.Fatalf("%d suggestions", len(a.Control.Desk.Asks))
+		}
+		old := a.Control.Desk.Asks[0]
+		a.Voices.Hear("Batumi "+svc+", Colt 1-1, radio check", "")
+		last := a.Own().Last
+		n = len(a.Log)
+		if err := do(`{"do":"say","id":%d,"text":"Colt 1-1, hold position"}`, old.Id); err != nil || len(a.Log) != n+1 {
+			t.Errorf("not said: %v", err)
+		}
+		if p := a.Own(); p.Last != last || !strings.Contains(last, "read you") {
+			t.Errorf("last message %q, want %q", p.Last, last)
+		}
+	}
+	// Another airfield: neither shown, nor said, by hand or after the delay.
+	for _, late := range []bool{false, true} {
+		a.E.SetField(geo.Batumi)
+		a.Control.Desk.Asks = nil
+		a.Voices.Hear("Batumi Ground, Colt 1-1, request taxi", "")
+		if len(a.Control.Desk.Asks) != 1 {
+			t.Fatalf("%d suggestions", len(a.Control.Desk.Asks))
+		}
+		id := a.Control.Desk.Asks[0].Id
+		a.E.SetField(geo.FieldNamed("Caucase", "Kutaisi"))
+		n = len(a.Log)
+		if late {
+			do(`{"do":"delay","delay":10}`)
+			a.Control.ControlTick(time.Now().Add(15 * time.Second))
+		} else if do(`{"do":"say","id":%d}`, id) == nil {
+			t.Error("the suggestion of the former airfield is accepted")
+		}
+		if b, _ := json.Marshal(a.Control.ControlView("")); len(a.Log) != n || !strings.Contains(string(b), `"asks":[]`) {
+			t.Errorf("still there: %v %s", a.Log[n:], b)
+		}
+	}
+}
+
 func TestControlFrench(t *testing.T) {
 	r := newCrewRig(t, "parking")
 	r.a.E.French = true

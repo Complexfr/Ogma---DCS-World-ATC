@@ -57,6 +57,7 @@ type Pilot struct {
 	LastKind  string
 	LastRwy   string
 	LastAt    time.Time
+	Msgs      int // messages said to the pilot: tells whether one being spoken is still the last
 	Misses    int
 	TalkAt    time.Time // last message from the pilot
 	UrgentAt  time.Time // distress or minimum fuel declared
@@ -146,6 +147,14 @@ func (p *Pilot) StopIFR(keep bool) {
 // Due is true when the last ATC message expects a readback.
 func (p *Pilot) Due(now time.Time) bool {
 	return p.LastKind != "" && !p.LastAt.Before(p.TalkAt) && now.Sub(p.LastAt) < config.Talk.Readback && ReadbackText(p.Last) != ""
+}
+
+// Spoken notes the end of message number nth: the delay to read it back starts there. Another message
+// may have been said since, and even read back already: it keeps its own delay.
+func (p *Pilot) Spoken(nth int, now time.Time) {
+	if nth == p.Msgs {
+		p.LastAt = now
+	}
 }
 
 // Grade marks text; last is the instruction to read back, empty if there is none.

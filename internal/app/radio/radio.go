@@ -67,7 +67,7 @@ func (a *Radio) Emit(p *model.Pilot, text string) {
 		a.Reviews.Spoke(p)
 	}
 	select {
-	case a.Speech <- core.Speech{P: p, Who: who, Text: text, Epoch: a.Epoch}:
+	case a.Speech <- core.Speech{P: p, Nth: p.Msgs, Who: who, Text: text, Epoch: a.Epoch}:
 	default:
 	}
 }

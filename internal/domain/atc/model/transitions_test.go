@@ -5,8 +5,10 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"ogma/internal/domain/atc/model"
+	"ogma/internal/domain/geo"
 	"ogma/internal/testkit"
 )
 
@@ -14,7 +16,7 @@ import (
 // and in Pilot.ChangeField if it stays.
 var (
 	// True of the aircraft and of its flight, whoever it talks to.
-	stays = strings.Fields(`ID Callsign Names Crew Flight Svc Told UrgentAt Hung IFR Reg Rule Code CodeBy CodeV M1 M4
+	stays = strings.Fields(`ID Callsign Names Crew Flight Svc Told Msgs UrgentAt Hung IFR Reg Rule Code CodeBy CodeV M1 M4
 		NoMode XP Zone NewZone Next Home Served Aside Border ZoneAt Entered`)
 	// The conversation under way: it goes on with an en-route controller.
 	staysEnRoute = strings.Fields(`Phase Greeted Contacted Sent Want Confirm Wrong Last LastKind LastAt Recent`)
@@ -46,13 +48,33 @@ func TestChangeField(t *testing.T) {
 		testkit.Fill(p)
 		old = *p
 		p.ChangeField(enRoute)
-		is, was := reflect.ValueOf(p).Elem(), reflect.ValueOf(&old).Elem()
+		first := &model.Pilot{Phase: model.PhNew, Kind: "stop", Visual: map[string]time.Time{}, Mates: map[string]time.Time{}}
+		is, was, blank := reflect.ValueOf(p).Elem(), reflect.ValueOf(&old).Elem(), reflect.ValueOf(first).Elem()
 		for i, n := range all {
-			a, b := testkit.Field(is, i).Interface(), testkit.Field(was, i).Interface()
-			keep := slices.Contains(stays, n) || enRoute && slices.Contains(staysEnRoute, n)
-			if same := reflect.DeepEqual(a, b); same != keep {
-				t.Errorf("en route %v: %s was %v, is %v", enRoute, n, b, a)
+			want := testkit.Field(blank, i) // as at the first call
+			if slices.Contains(stays, n) || enRoute && slices.Contains(staysEnRoute, n) {
+				want = testkit.Field(was, i)
 			}
+			if a, b := testkit.Field(is, i).Interface(), want.Interface(); !reflect.DeepEqual(a, b) {
+				t.Errorf("en route %v: %s is %v, want %v", enRoute, n, a, b)
+			}
+		}
+	}
+}
+
+// Another runway: only the route on the ground goes, and the runway if it is not there.
+func TestChangeStrip(t *testing.T) {
+	for _, c := range []struct {
+		rwy, want string
+		vector    bool
+	}{{"13", "13", true}, {"09", "", false}} {
+		p := &model.Pilot{}
+		testkit.Fill(p)
+		p.Rwy = c.rwy
+		want := *p
+		want.Hold, want.Cross, want.Rwy, want.Vector = nil, nil, c.want, c.vector
+		if p.ChangeStrip(geo.Batumi); !reflect.DeepEqual(*p, want) {
+			t.Errorf("runway %s: %+v, want %+v", c.rwy, *p, want)
 		}
 	}
 }

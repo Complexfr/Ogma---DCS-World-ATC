@@ -207,9 +207,8 @@ func (a *Voices) spoken(s core.Speech, err error) {
 		a.Add("info", "Son : "+err.Error(), "")
 	}
 	a.RxSvc = ""
-	// The readback delay starts at the end of the message.
 	if s.P != nil {
-		s.P.LastAt = time.Now()
+		s.P.Spoken(s.Nth, time.Now())
 		if s.Epoch == a.Epoch {
 			a.Reviews.Spoke(s.P)
 		}

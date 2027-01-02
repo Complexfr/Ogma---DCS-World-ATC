@@ -187,6 +187,7 @@ type Entry struct {
 
 type Speech struct {
 	P     *model.Pilot
+	Nth   int    // P.Msgs when it was said
 	Who   string // station talking, for the subtitles
 	Text  string
 	Epoch int

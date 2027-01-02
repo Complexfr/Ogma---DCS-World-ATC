@@ -133,8 +133,9 @@ func (s *Shared) Say(x *Seat, p *model.Pilot, text string) {
 		}
 		return
 	}
+	nth := p.Msgs
 	s.speak(x.Peer.Coalition, on, text, e.Banter.VoiceOf(p), func() {
-		if p.LastAt = time.Now(); x.Host {
+		if p.Spoken(nth, time.Now()); x.Host {
 			a.Reviews.Spoke(p)
 		}
 	})

@@ -98,6 +98,7 @@ func (a *Control) ControlView(tab string) controlInfo {
 	now := time.Now()
 	b := a.strips()
 	asks := []askInfo{}
+	a.Desk.forget()
 	for _, k := range a.Desk.Asks {
 		asks = append(asks, askInfo{k.Id, k.Key, k.p.Callsign, k.Svc, k.e.Station(k.p, k.Svc), k.Text, int(now.Sub(k.at).Seconds())})
 	}
