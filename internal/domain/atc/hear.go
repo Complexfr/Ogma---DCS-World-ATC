@@ -38,7 +38,7 @@ func (e *Engine) Prior(p *model.Pilot) map[string]float64 {
 	// Sound distance tolerated depending on the phase ("~" keys): what is expected
 	// gets through more easily, what would be absurd almost never does.
 	near := func(in ...string) {
-		for in := range phrase.RequestText {
+		for in := range phrase.Asked() {
 			m["~"+in] = -0.5
 		}
 		for _, x := range []string{"negative", "sayagain"} {

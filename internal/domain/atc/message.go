@@ -145,10 +145,10 @@ func (e *Engine) confirmed(m *message) bool {
 	c := *p.Confirm
 	p.Confirm = nil
 	yes := e.saysYes(p, c, *q)
-	if q.Intent == "sayagain" || !yes && q.Score < config.Hearing.Heard && !q.Request && p.Misses < 2 && phrase.RequestText[c.Intent] != "" {
+	if q.Intent == "sayagain" || !yes && q.Score < config.Hearing.Heard && !q.Request && p.Misses < 2 && phrase.Intents[c.Intent].Ask != "" {
 		p.Misses++
 		p.Confirm = &c // question still pending
-		e.Say(p, "", "", "confirm %s", phrase.RequestText[c.Intent])
+		e.Say(p, "", "", "confirm %s", phrase.Intents[c.Intent].Ask)
 		return true
 	}
 	if yes {
@@ -168,7 +168,7 @@ func (e *Engine) confirmed(m *message) bool {
 // saysYes: the message confirms the request c, maybe with something more: "confirm overhead break, say
 // altitude".
 func (e *Engine) saysYes(p *model.Pilot, c, q nlu.Parsed) bool {
-	if strings.HasPrefix(q.Norm, "confirm ") && phrase.RequestText[c.Intent] != "" && strings.Contains(q.Norm, phrase.RequestText[c.Intent]) {
+	if strings.HasPrefix(q.Norm, "confirm ") && phrase.Intents[c.Intent].Ask != "" && strings.Contains(q.Norm, phrase.Intents[c.Intent].Ask) {
 		if q.Intent == "altq" {
 			p.Pre = e.circuitHeight() + ", "
 		}
@@ -239,10 +239,10 @@ func (e *Engine) asksAgain(m *message) bool {
 		e.unclear(m)
 		return true
 	}
-	if q.Score < config.Hearing.Sure && phrase.RequestText[q.Intent] != "" {
+	if q.Score < config.Hearing.Sure && phrase.Intents[q.Intent].Ask != "" {
 		e.Miss(p, m.text, q.Norm)
 		p.Confirm = &q
-		e.Say(p, "", "", "confirm %s", phrase.RequestText[q.Intent])
+		e.Say(p, "", "", "confirm %s", phrase.Intents[q.Intent].Ask)
 		return true
 	}
 	return false

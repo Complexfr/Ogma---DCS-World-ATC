@@ -55,8 +55,9 @@ var (
 	reLessonOK = regexp.MustCompile(`^(?:[a-z]+\|)?[\p{Ll}_ ]{3,80}$`)
 	ReRude     = regexp.MustCompile(`\b(?:fuck\w*|shit\w*|bitch\w*|cunt\w*|nigg\w*|whore\w*|putain|merde\w*|connard\w*|encul\w*|salope\w*)\b`)
 
-	// Emergencies and the transponder keep their fixed rules.
-	lessonNever = []string{"mayday", "pan", "minfuel", "nordo", "fault", "divert", "hung", "squawking", "opsdone", "local", "unable", "sayagain", "ack", "ball", "affirm", "negative", "radiocheck", "waveoff", "eject"}
+	// Orders of the stations without an airfield that keep their rules, besides the requests of
+	// phrase.Intents that do.
+	lessonNever = []string{"ball", "waveoff", "eject"}
 )
 
 func init() {
@@ -89,12 +90,12 @@ func lessonKey(svc, norm string) string {
 
 // lessonFits tells whether this request can be learned for this key.
 func lessonFits(key, in string) bool {
-	if in == "" || slices.Contains(lessonNever, in) {
+	if in == "" || phrase.Intents[in].Fixed || slices.Contains(lessonNever, in) {
 		return false
 	}
 	svc, _, side := strings.Cut(key, "|")
 	if !side {
-		return phrase.RequestText[in] != ""
+		return phrase.Intents[in].Ask != ""
 	}
 	if !station.IsSide(svc) || svc == station.Jtac || svc == station.Range {
 		return false // weapons: never guess a request
@@ -252,4 +253,4 @@ type LessonView struct {
 }
 
 // IntentName names a request the way ATC would say it.
-func IntentName(in string) string { return phrase.Or(phrase.RequestText[in], in) }
+func IntentName(in string) string { return phrase.Or(phrase.Intents[in].Ask, in) }
