@@ -55,7 +55,11 @@ func TestRenew(t *testing.T) {
 	ports := reflect.ValueOf(&e.Ports).Elem()
 	for i := range ports.NumField() { // one of our own for each: Open would answer for a port that is lost
 		if f := ports.Field(i); f.IsNil() || ports.Type().Field(i).Name != "Out" && ports.Type().Field(i).Name != "Now" {
-			f.Set(reflect.MakeFunc(f.Type(), func([]reflect.Value) []reflect.Value { called++; return nil }))
+			var nothing []reflect.Value
+			for x := range f.Type().Outs() {
+				nothing = append(nothing, reflect.Zero(x))
+			}
+			f.Set(reflect.MakeFunc(f.Type(), func([]reflect.Value) []reflect.Value { called++; return nothing }))
 		}
 	}
 	n := e.Renew()

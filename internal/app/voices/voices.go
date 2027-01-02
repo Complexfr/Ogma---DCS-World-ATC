@@ -38,6 +38,7 @@ type Voices struct {
 	Radio   *radio.Radio
 	Crew    *radio.Crew
 
+	Lent     time.Time // until then, another program listens to the pilot instead of the keys of Ogma
 	recTune  voice.Tune
 	Capture  string // "key", "joy" or ""
 	SoundErr string
@@ -69,14 +70,19 @@ func (a *Voices) HearOn(text, note string, tuned []float64, on bool) {
 func (a *Voices) HearVoice(text, note string, tuned []float64, on bool, m *analysis.VoiceMeta) {
 	a.Mu.Lock()
 	defer a.Mu.Unlock()
-	a.Add("moi", text, note)
 	if m == nil {
 		a.Last = core.Attempt{Press: time.Now()} // written message
 	}
+	a.heard(text, note, tuned, on, m)
+}
+
+// heard hands a message to whoever it is for, and tells why it was lost, if it was (lock held).
+func (a *Voices) heard(text, note string, tuned []float64, on bool, m *analysis.VoiceMeta) (why string) {
+	a.Add("moi", text, note)
 	a.Last.Heard = text
 	defer func() {
 		if x := a.Log[len(a.Log)-1]; x.Who == "moi" && x.Lost != "" {
-			a.Last.Why = x.Lost
+			a.Last.Why, why = x.Lost, x.Lost
 		}
 	}()
 	if m != nil {
@@ -84,13 +90,20 @@ func (a *Voices) HearVoice(text, note string, tuned []float64, on bool, m *analy
 	}
 	if a.Standby() && a.Sharing.Sh.Grp == nil {
 		a.Log[len(a.Log)-1].Lost = "un autre Ogma contrôle, parle-lui sur SRS"
-		return
+		return ""
 	}
 	a.Subtitle("", "« "+text+" »", 'w', config.Subtitles.Crew)
-	if a.Defects.DefectAsk(text) || a.Crew.CrewHear(text) {
-		return
+	if !a.Defects.DefectAsk(text) && !a.Crew.CrewHear(text) {
+		a.Radio.Transmit(text, tuned, on)
 	}
-	a.Radio.Transmit(text, tuned, on)
+	return ""
+}
+
+// noRecipient tells the player that nobody listens to them (lock held).
+func (a *Voices) noRecipient(why string) {
+	a.HeardNote, a.HeardAt = why, time.Now()
+	a.Subtitle("", "Non reçu : "+why, 'r', config.Subtitles.Short)
+	log.Print("transmission with no recipient: ", why)
 }
 
 // KeyRadio returns the frequencies of a key. radio is the radio's number, or 0 for

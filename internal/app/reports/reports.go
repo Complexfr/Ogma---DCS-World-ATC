@@ -7,6 +7,7 @@ import (
 	"ogma/internal/app/core"
 	"ogma/internal/app/logs"
 	"ogma/internal/app/multi"
+	"ogma/internal/app/radio"
 	"ogma/internal/app/voices"
 )
 
@@ -18,6 +19,7 @@ type Reports struct {
 	Rights  *cockpit.Rights
 	Sharing *multi.Sharing
 	Voices  *voices.Voices
+	Aid     *radio.Aid
 }
 
 // TechEnglish translates what follows the prefix of a line of ogma.log, such as the reason

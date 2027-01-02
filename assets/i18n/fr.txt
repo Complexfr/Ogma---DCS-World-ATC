@@ -481,7 +481,7 @@ Attends « Connecté ». « Ogma ATC » apparaît dans la liste des clients SRS.
 Chacun règle sa radio sur la fréquence de l'ATC, affichée par Ogma, et parle avec sa touche SRS habituelle.
 L'indicatif est le pseudo SRS. « Viper 2-1 | Bob » est accepté des deux façons, et un indicatif DCS dit à la radio est retenu.
 L'ATC espace les joueurs entre eux et ne donne pas une piste déjà promise à un autre.
-Ogma ne transcrit que ce qui est dit sur ses fréquences, et rien ne quitte ton PC.
+Ogma ne transcrit que ce qui est dit sur ses fréquences, et le son ne quitte pas ton PC.
 Les positions viennent du DCS de l'hôte. Si le serveur les cache, chacun est guidé comme s'il était seul.
 Avec la liaison installée chez l'hôte, un joueur sans SRS peut écrire « atc request taxi » dans le chat du jeu.
 Une touche SRS chiffrée (KY-58) n'est pas entendue.
@@ -2615,3 +2615,41 @@ Le cap lu était faux : redis seulement « heading two seven zero »
 Nouveau : l'ATC compare chaque valeur que tu collationnes : cap, sens du virage, altitude ou niveau, QNH, fréquence, code et point d'attente. Il répète celle qui est fausse jusqu'à ce qu'elle soit juste.
 Nouveau : il te reprend si tu confonds les autorisations, comme « cleared for takeoff » après « line up and wait ».
 Supprimé : le clic droit sur la carte de la fenêtre, qui demandait une heure sur objectif. La molette zoome toujours, et un raid se demande à la radio.
+Parler à l'ATC avec VAIVOX
+Une seule touche et un seul micro : VAIVOX écoute et transcrit, l'ATC prend les messages qui sont pour lui. Tant que VAIVOX tourne, Ogma ignore ses propres touches.
+Aide d'une IA, à l'essai
+Demander à une IA quand l'ATC ne comprend pas
+Elle propose un sens et l'ATC demande « confirm… ». Rien ne se fait sans ton « affirm ».
+Service
+Autre adresse, ou modèle sur ce PC
+Adresse du service
+Nom du modèle
+Clé du service
+Garder la clé
+Oublier la clé
+Un service en ligne reçoit le texte de la phrase, indicatif compris, la phase de vol, la station appelée et les demandes possibles. Jamais ta voix ni ta position. Il peut te facturer.
+Aide IA : %s.
+Le modèle est sur ce PC : rien n'en sort.
+L'aide IA est prête.
+clé absente
+le service refuse la clé
+modèle introuvable, vérifie son nom
+quota ou crédit épuisé
+adresse refusée, il faut https, sauf pour un modèle sur ce PC
+réponse trop lente
+service injoignable
+le service refuse la demande
+réponse inutilisable
+donne d'abord l'adresse du service
+cette clé n'est pas valable
+la clé n'a pas pu être gardée : donne-la par la variable %s
+L'aide d'une IA, à l'essai
+Éteinte au départ. Coche-la dans « Apprentissage », puis donne la clé d'un service, ou l'adresse d'un modèle installé sur ton PC.
+Elle ne sert que si l'ATC n'a pas compris. Il se tait trois secondes au plus, puis demande « confirm… » : réponds « affirm » ou « negative ».
+Une urgence, un refus ou une annulation ne lui sont jamais envoyés.
+Un service en ligne reçoit le texte de la phrase, la phase de vol et la station appelée, jamais ta voix ni ta position.
+Avec VAIVOX
+Coche « Parler à l'ATC avec VAIVOX » dans « Voix, micro et touches », et l'option Ogma dans VAIVOX.
+VAIVOX écoute et transcrit. L'ATC prend ce qui est pour lui, et laisse le reste à tes commandes VAIVOX.
+Nomme la station si l'ATC ne prend pas un message : « Batumi Tower, Colt 1-1... ».
+Si VAIVOX s'arrête, Ogma écoute de nouveau ses propres touches après quelques secondes.

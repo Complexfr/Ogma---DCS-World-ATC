@@ -180,8 +180,8 @@ func (e *Engine) saysYes(p *model.Pilot, c, q nlu.Parsed) bool {
 // agreed learns from a yes, and returns the request it confirms.
 func (e *Engine) agreed(p *model.Pilot, c nlu.Parsed, answer string) nlu.Parsed {
 	w := config.Hearing.LessonSure
-	if answer == "ack" || c.Guess {
-		w = 1 // vague answer, or question asked based on the phase
+	if answer == "ack" || c.Guess || c.Aided {
+		w = 1 // vague answer, or question that does not come from the words understood
 	}
 	e.Learn(p, c.Norm, c.Intent, w)
 	p.Unclear = nil
@@ -251,13 +251,21 @@ func (e *Engine) asksAgain(m *message) bool {
 	return false
 }
 
-// unclear asks for a message that was not understood, with the most useful question.
+// unclear handles a message that was not understood. ATC stays silent while somebody else looks for its
+// meaning: Settle then speaks.
 func (e *Engine) unclear(m *message) {
-	p, q := m.p, &m.q
+	p, q := m.p, m.q
 	p.Misses++
 	e.Miss(p, m.text, q.Norm)
 	e.NotGot(p, q.Norm)
-	ask, guess := e.question(p, *q)
+	if !e.doubtful(m) {
+		e.askAgain(p, q)
+	}
+}
+
+// askAgain asks for a message that was not understood, with the most useful question.
+func (e *Engine) askAgain(p *model.Pilot, q nlu.Parsed) {
+	ask, guess := e.question(p, q)
 	switch {
 	case p.XP.Wait && e.Now().Sub(p.LastAt) < config.Talk.Echo:
 		e.Say(p, "squawk", "", "say again, squawk %s ident", p.Code)

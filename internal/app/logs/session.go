@@ -173,7 +173,7 @@ func nearLeg(f *geo.Airfield, o *traffic.Track) string {
 }
 
 type RecEvent struct {
-	K    string    `json:"k"` // "env", "o" you, "a" aircraft, "m" message, "r" answer, "n" reported defect
+	K    string    `json:"k"` // "env", "o" you, "a" aircraft, "m" message, "r" answer, "ai" what a language model proposed, "n" reported defect
 	T    float64   `json:"t"` // seconds since the start
 	ID   string    `json:"id,omitempty"`
 	Type string    `json:"type,omitempty"`

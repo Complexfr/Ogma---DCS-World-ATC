@@ -18,6 +18,11 @@ Only the latest version gets fixes. Ogma offers it by itself, and installs nothi
 - **Updates**: anything that could make Ogma install a program other than the published one.
 - **Network**: the messages received from other players through SRS, and the phone page (port 47813, off by default).
 - **Local ports**: 47810 (window), 47811 and 47812 (DCS) must only answer this PC.
-- **Privacy**: the microphone never leaves the PC, and a report must not contain personal data.
+- **Privacy**: the sound of the microphone never leaves the PC through Ogma, except by SRS in Shared mode, and a
+  report must not contain personal data. The AI help, off by default, sends the text of a message that ATC did not
+  understand to the service the player chose: nothing else of the player, and never the key to another address.
+- **The key of that service**: encrypted by Windows for the account of the player, never in `config.json`, in the
+  log, in a report or in what the window receives.
+- **The bridge** (`/api/bridge`, off by default) only answers this PC, and no web page.
 
 Ogma does not protect against a program already running on the same PC.

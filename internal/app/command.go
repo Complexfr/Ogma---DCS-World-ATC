@@ -33,6 +33,7 @@ func (a *App) setConfig(raw []byte) (old, n core.Config, err error) {
 	}
 	a.Settings.Apply()
 	a.Lessons.LessonSet()
+	a.Aid.Connect()
 	a.Save()
 	n = a.Cfg
 	if (n.Callsign != old.Callsign || n.Awacs != old.Awacs) && a.Rec != nil {
@@ -119,6 +120,7 @@ var commands = map[string]handler{
 	"srs-suivre": locked(always(func(a *App, c request) { a.Finder.JoinSRS() })),
 	"capture":    locked(always((*App).captureButton)),
 	"unbind":     locked(always((*App).unbind)),
+	"aid-key":    locked(func(a *App, c request) error { return a.Aid.SetKey(c.Arg) }),
 	"installall": (*App).installAll,
 	"install":    (*App).install,
 	"uninstall":  (*App).uninstall,

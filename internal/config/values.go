@@ -37,6 +37,20 @@ var (
 		Sure        float64
 		Heard       float64
 	}
+	Aid struct {
+		Wait     time.Duration
+		WordsMin int
+		WordsMax int
+		PerHour  int
+		ReplyMax int
+		WarnAt   time.Duration
+	}
+	Bridge struct {
+		Lease    time.Duration
+		TextMax  int
+		Kept     int
+		VoiceMax time.Duration
+	}
 	Radio struct {
 		FieldsHeard   float64 `unit:"m"`
 		GroundFar     float64 `unit:"m"`
@@ -807,6 +821,8 @@ func groups() map[string]any {
 	return map[string]any{
 		"talk":        &Talk,
 		"hearing":     &Hearing,
+		"aid":         &Aid,
+		"bridge":      &Bridge,
 		"radio":       &Radio,
 		"human":       &Human,
 		"circuit":     &Circuit,

@@ -55,18 +55,34 @@ func (e *Engine) Share(m *Engine) {
 	e.Freqs.Guest = true
 }
 
-// Words returns the words to favour in speech recognition.
-func (e *Engine) Words() []string {
-	var l []string
+// favour adds words to l, each one once, with its score.
+func favour(l *[]string) func(score float64, ws ...string) {
 	seen := map[string]bool{}
-	add := func(score float64, ws ...string) {
+	return func(score float64, ws ...string) {
 		for _, w := range ws {
 			if k := strings.ToLower(w); w != "" && !seen[k] {
 				seen[k] = true
-				l = append(l, fmt.Sprintf("%s :%.1f", w, score))
+				*l = append(*l, fmt.Sprintf("%s :%.1f", w, score))
 			}
 		}
 	}
+}
+
+// Terms returns the words to favour in the recognition of another program, without their score. It holds
+// no name of a player: that program may send them to a service.
+func (e *Engine) Terms(callsign string) (l []string) {
+	add := favour(&l)
+	add(HotName, phrase.Spoken(callsign))
+	e.terms(&l, add)
+	for i, w := range l {
+		l[i] = w[:strings.LastIndex(w, " :")]
+	}
+	return l
+}
+
+// Words returns the words to favour in speech recognition.
+func (e *Engine) Words() (l []string) {
+	add := favour(&l)
 	for _, p := range e.Pilots {
 		for _, n := range slices.Concat(p.Names, p.Crew) {
 			add(HotName, phrase.Spoken(n))
@@ -76,10 +92,16 @@ func (e *Engine) Words() []string {
 			add(HotName, w[0])
 		}
 	}
+	e.terms(&l, add)
+	return l
+}
+
+// terms adds the stations, the places and the phrases.
+func (e *Engine) terms(l *[]string, add func(score float64, ws ...string)) {
 	add(HotName, e.F.Name+" Tower", e.F.Name+" Ground", e.F.Name+" Approach", e.F.Name, e.SideName(station.Awacs), "bogey dope", "picture", "declare", "Marshal", "Hornet ball")
 	add(HotName, geo.EnrouteNames(e.F)...)
 	for _, f := range geo.Fields {
-		if f.Map == e.F.Map && f != e.F.Main() && f.Local(e.F.Lat, e.F.Lon).Len() < config.Radio.FieldsHeard && len(l) < 40 {
+		if f.Map == e.F.Map && f != e.F.Main() && f.Local(e.F.Lat, e.F.Lon).Len() < config.Radio.FieldsHeard && len(*l) < 40 {
 			add(HotName, f.Name)
 		}
 	}
@@ -93,7 +115,6 @@ func (e *Engine) Words() []string {
 		add(HotPhrase, "runway "+strings.TrimSpace(phrase.Spoken(r)))
 	}
 	add(HotPhrase, "gear down", "initial", "on final", "downwind", "overhead break", "touch and go", "going around", "ready for departure", "ready for line-up", "request taxi", "request landing", "runway vacated", "holding short", "in sight", "nautical miles")
-	return l
 }
 
 var HotName, HotPhrase = 1.0, 0.7

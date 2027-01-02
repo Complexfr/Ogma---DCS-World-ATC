@@ -34,14 +34,14 @@ var (
 	reLogLine = regexp.MustCompile(`^\d{4}/\d\d/\d\d \d\d:\d\d:\d\d `)
 
 	// Only these log lines are included: the others may quote someone.
-	logKept = []string{"Ogma ", "data:", "UDP:", "config:", "models:", "map:", "Presets:", "Mission weather:", "Tacview:", "not received:", "version.json:", "update check:", "update:", "joystick:", "listening to joysticks", "controller:", "icon", "program icon", "notification icon", "news:", "scores:", "flight replay:"}
+	logKept = []string{"Ogma ", "data:", "UDP:", "config:", "models:", "map:", "Presets:", "Mission weather:", "Tacview:", "not received:", "version.json:", "update check:", "update:", "joystick:", "listening to joysticks", "controller:", "icon", "program icon", "notification icon", "news:", "scores:", "flight replay:", "aid:", "bridge:"}
 )
 
 // newScrubber knows the names of the player, their PC and the others (lock held).
 func (a *Reports) newScrubber(more []string) scrubber {
 	home, _ := os.UserHomeDir()
 	host, _ := os.Hostname()
-	l := []string{a.Player, a.Cfg.Pilot, phrase.RadioName(a.Player), phrase.RadioName(a.Cfg.Pilot), host, a.Cfg.GroupCode, a.Cfg.PhoneKey}
+	l := []string{a.Player, a.Cfg.Pilot, phrase.RadioName(a.Player), phrase.RadioName(a.Cfg.Pilot), host, a.Cfg.GroupCode, a.Cfg.PhoneKey, a.Aid.Secret()}
 	l = append(l, more...)
 	if home != "" {
 		l = append(l, filepath.Base(home))
@@ -79,7 +79,7 @@ func (a *Reports) newScrubber(more []string) scrubber {
 // reportSettings keeps only the settings that change how the ATC works.
 func (a *Reports) reportSettings() map[string]any {
 	c := a.Cfg
-	return map[string]any{"mode": a.Defects.ModeName(), "source": c.Source, "recognition": c.Model, "voices ready": logs.StatusEnglish(a.VoiceOK), "ATC language": c.Lang, "window language": a.UiLang(), "copilot": c.Copilot, "frequencies enforced": c.RealFreq, "SRS keys": c.SrsKeys, "range": c.Range, "chosen airfield": c.Field, "chosen runway": c.Runway, "presets": c.Presets, "controller slips": c.Slips, "shift change": c.Relief, "missions": c.Missions, "zones": c.Areas, "AI aircraft": c.AIOrders, "military codes": c.Auth.On, "pressure": c.Press, "tuned to the voice": c.Tune != (voice.Tune{}), "subtitles": !c.SubsOff}
+	return map[string]any{"mode": a.Defects.ModeName(), "source": c.Source, "recognition": c.Model, "voices ready": logs.StatusEnglish(a.VoiceOK), "ATC language": c.Lang, "window language": a.UiLang(), "copilot": c.Copilot, "frequencies enforced": c.RealFreq, "SRS keys": c.SrsKeys, "range": c.Range, "chosen airfield": c.Field, "chosen runway": c.Runway, "presets": c.Presets, "controller slips": c.Slips, "shift change": c.Relief, "missions": c.Missions, "zones": c.Areas, "AI aircraft": c.AIOrders, "military codes": c.Auth.On, "pressure": c.Press, "tuned to the voice": c.Tune != (voice.Tune{}), "subtitles": !c.SubsOff, "AI help": c.Aid, "bridge": c.Bridge}
 }
 
 type report struct {
