@@ -52,12 +52,13 @@ go test -run '^TestName$' ./internal/domain/atc   # one test
   multiplications (`5*geo.Nm`, `20*time.Second`) and the tests on names. Only the scripted flights of `domain/sim`
   and the tests may write values.
 - **Lock**: `a.Mu` (`core.State`) protects `App` and `Engine`. Comments say "lock held" when the caller must hold
-  it. Use `a.Under(func() {...})` or `core.Locked(a.State, func() T {...})`, never a bare `Lock` without `defer`:
-  net/http recovers panics, and a kept lock freezes the program. No network or disk wait under it
-  (saving or deleting small files still does: do not add others).
+  it. Use `a.Under(func() {...})` or `core.Locked(a.State, func() T {...})`, never a `Lock` without its `defer`:
+  net/http recovers panics, and a kept lock freezes the program. `check` refuses it, but does not see data used
+  without the lock: `check race` does. No network or disk wait under it
+  (saving or deleting small files still does: do not add others). See `docs/adr/0004`.
 - **Background work** starts with `a.Life.Go`, waits with `a.Life.Pause` or `a.Life.Every`, never with a
-  bare `go` loop or `time.Sleep`: closing Ogma stops it and waits for it, two seconds at most (`close`, in
-  `app/running.go`). What opens a port, a file or a connection is closed there too, and must check that Ogma
+  bare `go` or `time.Sleep` (`check` refuses them, see `docs/adr/0005`): closing Ogma stops it and waits for it,
+  two seconds at most (`close`, in `app/running.go`). What opens a port, a file or a connection is closed there too, and must check that Ogma
   is not already closing: `a.Life.Go` returns false then. The port of the window is freed last, because an
   updated Ogma starts as soon as it is free. Tests never use the real microphone or keyboard: they set
   `Voices.Open`, `Pressed` and `Scan` (only `TestWindowsAudio` does, if `OGMA_WIN` is set).
@@ -73,8 +74,16 @@ go test -run '^TestName$' ./internal/domain/atc   # one test
 - Smallest change that solves the problem; a bug fix comes with a test that fails without it.
 - No new dependency without a reason in the pull request, a compatible licence (GPL-3.0-or-later)
   and a line in `assets/licenses.txt`.
+- **Shared state**: these defects came back several times, and tests now refuse them. A position kept in the
+  engine is converted in `State.Rebase` only, or is a `geo.LatLon` (`docs/adr/0006`). A new field of `Pilot` says
+  what becomes of it when the airfield changes (`0007`). An engine is made by `atc.Open`, its settings are in
+  `desk.Options` (`0008`). A new request starts in `phrase.Intents` (`0009`), a new DCS message with its
+  `dcs.Kind` (`0010`).
 
 ## Architecture
+
+The decisions, with their diagrams, their reasons and what guards them, are in `docs/adr` (start with its
+`README.md`). Change the record with the code.
 
 Ports and adapters: the domain decides, the adapters talk to the outside, the application connects
 them. Dependencies only point inwards.
@@ -134,7 +143,7 @@ main.go ──> internal/app ──> internal/adapter/* ──> internal/domain/
 | Airfields, taxiways, terrain | `assets/airfields.json`, `assets/taxiways*.json.gz`, `domain/geo`; checked by `tools/airfields` |
 | Military: AWACS, range, strike; carrier | `domain/atc/tactical`; `domain/atc/carrier` |
 | Instructor, life on the radio | `domain/atc/coach`; `domain/atc/ambiance` |
-| DCS link (UDP 47811 in, 47812 out) | `adapter/dcs`, `app/link`, `app/web/panel.go`, `core/subtitles.go`, `assets/Ogma*.lua` |
+| DCS link (UDP 47811 in, 47812 out) | `adapter/dcs` (messages: `exportmsg.go`), `app/link`, `app/web/panel.go`, `core/subtitles.go`, `assets/Ogma*.lua` |
 | Voice: recognition, synthesis | `adapter/voice`; microphone and radio keys: `app/voices` |
 | Windows: sound, keys, joysticks, tray | `adapter/desktop`, `app/tray_windows.go`; other systems: `sys_other.go`, `lib_unix.go` |
 | Multiplayer through SRS | `adapter/srs`, `app/multi` |
