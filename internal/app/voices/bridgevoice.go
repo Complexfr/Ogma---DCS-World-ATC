@@ -15,10 +15,10 @@ type BridgeVoice struct {
 }
 
 // measured gives the voice measurements in the form Ogma makes them, nil if they are missing or absurd.
-func (x *BridgeVoice) measured(h *bridgePress) *analysis.VoiceMeta {
+func (x *BridgeVoice) measured(u *utterance) *analysis.VoiceMeta {
 	most := config.Bridge.VoiceMax.Seconds()
 	if x == nil || !(x.DurS > 0 && x.DurS <= most && x.AtMs >= 0 && x.AtMs <= most*1000 && x.Gap >= 0 && x.Gap <= 1) {
 		return nil
 	}
-	return &analysis.VoiceMeta{At: h.at.Add(time.Duration(x.AtMs * float64(time.Millisecond))), Dur: x.DurS, Gap: x.Gap, Over: h.over}
+	return &analysis.VoiceMeta{At: u.from.Add(time.Duration(x.AtMs * float64(time.Millisecond))), Dur: x.DurS, Gap: x.Gap, Over: u.over}
 }

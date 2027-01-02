@@ -14,7 +14,9 @@ import (
 	"ogma/internal/adapter/store"
 	"ogma/internal/app/logs"
 	"ogma/internal/domain/analysis"
+	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/geo"
+	"ogma/internal/domain/nlu"
 	"ogma/internal/domain/sim"
 	"ogma/internal/domain/station"
 )
@@ -104,6 +106,31 @@ func TestRerun(t *testing.T) {
 	}
 	if logs.RerunNeeded(r.a.Dir, "") {
 		t.Error("still to replay")
+	}
+}
+
+// The recording keeps when the pilot began to speak, and what another program had understood.
+func TestRecordedStart(t *testing.T) {
+	r := newRecFlight(t)
+	r.run(5)
+	r.a.Voices.Hear("Batumi Ground, Colt 1-1, request taxi", "")
+	r.a.Under(func() {
+		r.a.E.Began, r.a.E.Read = r.now.Add(-1500*time.Millisecond), &desk.Reading{Act: nlu.Answer, Sure: true}
+		r.a.Recorder.RecSaid("sounds great", nil, false)
+		r.a.Session.RecSave()
+	})
+	ev, err := logs.ReadRec(logs.RecPath(r.a.Dir, r.a.Session.Recd.Id))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var l []logs.RecEvent
+	for _, x := range ev {
+		if x.K == "m" {
+			l = append(l, x)
+		}
+	}
+	if len(l) != 2 || l[0].Ago != 0 || l[0].Read != nil || l[1].Ago != 1.5 || l[1].Read == nil || *l[1].Read != (logs.RecRead{Act: nlu.Answer, Sure: true}) {
+		t.Errorf("%+v", l)
 	}
 }
 

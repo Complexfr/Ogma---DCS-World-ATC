@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"ogma/assets"
 	"ogma/internal/app/core"
@@ -39,7 +40,11 @@ func TestLearnRephrase(t *testing.T) {
 	a := withLessons(t)
 	e := a.E
 	var out []string
-	e.Out = func(_ *model.Pilot, s string) { out = append(out, s) }
+	e.Out = func(p *model.Pilot, s string) {
+		out = append(out, s)
+		p.Airing(p.Msgs, e.Now())
+		p.Aired(p.Msgs, e.Now())
+	}
 	e.Teach = a.Lessons.TaughtBy
 	bad := "Colt 1-1, zorglub runway 13"
 	for i, want := range []string{"", "confirm downwind"} {
@@ -75,6 +80,22 @@ func TestLearnRephrase(t *testing.T) {
 	p.Confirm = nil
 	if _, sure := nlu.Learned.Find("", "zorglub"); sure {
 		t.Fatal("still sure after two refusals")
+	}
+}
+
+// The choice of the player is followed at the next start: nothing learned is used if they have turned it off.
+func TestLearnOffAtStart(t *testing.T) {
+	withLessons(t)
+	dir := t.TempDir()
+	a := newApp(dir)
+	t.Cleanup(func() { a.Life.End(time.Second) })
+	a.Cfg.Learn, a.Cfg.Common = false, true
+	a.Under(a.Save)
+	nlu.Learned = &nlu.Lessons{Mine: map[string]*nlu.Lesson{}, Common: map[string]string{}}
+	b := newApp(dir)
+	t.Cleanup(func() { b.Life.End(time.Second) })
+	if b.Cfg.Learn || nlu.Learned.Own || !nlu.Learned.Shared {
+		t.Errorf("learn %t, used %t, shared %t", b.Cfg.Learn, nlu.Learned.Own, nlu.Learned.Shared)
 	}
 }
 

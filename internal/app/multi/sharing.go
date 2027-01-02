@@ -288,3 +288,26 @@ func (a *Sharing) SharedView() *SharedState {
 	}
 	return &SharedState{SharedInfo: v}
 }
+
+// HostSaid notes that the player of this PC speaks on the frequencies l, or on those of their SRS radios if they
+// are not known, and gives them. mine is false if they speak as a controller (lock held).
+func (a *Sharing) HostSaid(text string, l []float64) (on []float64, mine bool) {
+	s := a.Sh
+	if s == nil {
+		return l, true
+	}
+	x := s.HostSeat()
+	tunings := s.ears(x)
+	if len(l) == 0 {
+		for _, t := range tunings {
+			l = append(l, t.MHz())
+		}
+	}
+	on = l
+	var first srs.Tuning
+	if i := slices.IndexFunc(tunings, func(t srs.Tuning) bool { return station.On(l, t.MHz()) }); i >= 0 {
+		first = tunings[i]
+	}
+	s.used(x, first, "")
+	return on, !a.Above.ControlSaid(text, l)
+}

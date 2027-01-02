@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -39,7 +40,7 @@ func (b *bridged) do(order string) (map[string]any, string) {
 
 func (b *bridged) call(id, text, local string, radio int) map[string]any {
 	b.t.Helper()
-	m, why := b.do(fmt.Sprintf(`"do":"call","id":%q,"text":%q,"local":%q,"radio":%d`, id, text, local, radio))
+	m, why := b.do(fmt.Sprintf(`"do":"call","id":%q,"fromMs":1.5,"toMs":0,"text":%q,"local":%q,"radio":%d`, id, text, local, radio))
 	if why != "" {
 		b.t.Fatalf("%q: %s", text, why)
 	}
@@ -73,6 +74,9 @@ func TestBridgeCall(t *testing.T) {
 		{name: "wrong radio", text: "Batumi Tower, Colt 1-1, radio check", local: "none", radio: 1, taken: true, by: "name", why: "aucune station sur 305.000"},
 		{name: "callsign on the wrong radio", text: "Colt 1-1, radio check", local: "none", radio: 1, by: "none"},
 		{name: "radio unknown", text: "Colt 1-1, radio check", local: "none", taken: true, heard: true, by: "callsign"},
+		{name: "mayday", text: "Mayday mayday mayday, Colt 1-1, engine fire, returning to land", local: "none", taken: true, heard: true, by: "emergency"},
+		{name: "mayday, exact", text: "Mayday mayday mayday, Colt 1-1, engine fire, returning to land", local: "exact", radio: 2, taken: true, heard: true, by: "emergency"},
+		{name: "mayday to somebody else", text: "Mayday mayday mayday, Colt 1-1, engine fire, returning to land", local: "none", radio: 1, by: "none"},
 		{name: "nothing said", text: " ", local: "none", radio: 2, by: "none"},
 	} {
 		b := newBridged(t)
@@ -110,30 +114,26 @@ func TestBridgeTwice(t *testing.T) {
 	}
 }
 
-// The radio and its frequencies are those of the press, whatever changes before the message arrives.
+// ATC waits while the pilot speaks, and a press that comes after its own end does not hold the radio.
 func TestBridgePress(t *testing.T) {
 	b := newBridged(t)
-	if m, why := b.do(`"do":"press","id":"a","radio":2`); why != "" || m["radio"] != 2.0 || m["why"] != "" {
+	if m, why := b.do(`"do":"press","fromMs":0,"id":"a","radio":2`); why != "" || m["radio"] != 2.0 || m["why"] != "" {
 		t.Fatalf("%v, %s", m, why)
 	}
 	if !b.Talking || b.TxRadio != 2 {
 		t.Error("ATC does not wait for the pilot")
 	}
-	r := [][]float64{{38, 305e6, 1}, {39, 305e6, 1}}
-	b.Link.OnExport(dcs.ExportMsg{K: "o", ID: "1", Type: "FA-18C_hornet", Lat: geo.Batumi.Lat, Lon: geo.Batumi.Lon, R: &r})
-	m, _ := b.do(`"do":"call","id":"a","text":"zorglub gloubi","local":"none","radio":1,"voice":{"atMs":200,"durS":2.5,"gap":0.1}`)
+	m, _ := b.do(`"do":"call","id":"a","fromMs":1,"toMs":0,"text":"zorglub gloubi","local":"none","radio":2,"voice":{"atMs":200,"durS":2.5,"gap":0.1}`)
 	if m["by"] != "frequency" || m["heard"] != true {
 		t.Errorf("%v", m)
 	}
 	if b.Talking || b.TxRadio != -1 {
 		t.Error("the radio is still held")
 	}
-	if m, _ = b.do(`"do":"press","id":"b","radio":1`); !strings.HasPrefix(m["why"].(string), "aucune station") || b.Talking {
+	if m, _ = b.do(`"do":"press","fromMs":0,"id":"b","radio":1`); !strings.HasPrefix(m["why"].(string), "aucune station") || b.Talking {
 		t.Errorf("a radio nobody listens to: %v, talking %t", m, b.Talking)
 	}
-	r[1][1] = 131e6
-	b.Link.OnExport(dcs.ExportMsg{K: "o", ID: "1", Type: "FA-18C_hornet", Lat: geo.Batumi.Lat, Lon: geo.Batumi.Lon, R: &r})
-	b.do(`"do":"press","id":"c","radio":2`)
+	b.do(`"do":"press","fromMs":0,"id":"c","radio":2`)
 	if b.do(`"do":"release","id":"b"`); !b.Talking {
 		t.Error("an old press released the new one")
 	}
@@ -142,7 +142,7 @@ func TestBridgePress(t *testing.T) {
 	}
 	b.do(`"do":"release","id":"d"`)
 	for _, id := range []string{"a", "c", "d"} { // the requests may cross each other
-		if b.do(`"do":"press","id":"` + id + `","radio":2`); b.Talking {
+		if b.do(`"do":"press","fromMs":0,"id":"` + id + `","radio":2`); b.Talking {
 			t.Errorf("%s: a press that comes after its end holds the radio", id)
 		}
 	}
@@ -155,9 +155,17 @@ func TestBridgeRefuses(t *testing.T) {
 		`{"do":"hello"}`:                "version",
 		`{"v":1,"do":"dance","id":"a"}`: "request",
 		`{"v":1,"do":"press"}`:          "request",
-		`{"v":1,"do":"call","id":"a","text":"x","local":"maybe"}`:     "request",
-		`{"v":1,"do":"press","id":"a","radio":-1}`:                    "request",
-		`{"v":1,"do":"press","id":"` + strings.Repeat("a", 65) + `"}`: "request",
+		`{"v":1,"do":"call","id":"a","text":"x","local":"maybe"}`:                      "request",
+		`{"v":1,"do":"call","id":"a","text":"x","local":"none"}`:                       "version", // not dated: an older program
+		`{"v":1,"do":"call","id":"a","text":"x","local":"none","fromMs":900}`:          "version",
+		`{"v":1,"do":"press","id":"a"}`:                                                "version",
+		`{"v":1,"do":"press","id":"a","fromMs":-1}`:                                    "request",
+		`{"v":1,"do":"call","id":"a","text":"x","local":"none","fromMs":1,"toMs":2}`:   "request",
+		`{"v":1,"do":"call","id":"a","text":"x","local":"none","fromMs":1e9,"toMs":2}`: "request",
+		`{"v":1,"do":"call","id":"a","text":"x","local":"none","fromMs":"1","toMs":0}`: "request",
+		`{"v":1,"do":"classified","id":"a","act":"yes","intent":"","sure":true}`:       "",
+		`{"v":1,"do":"press","id":"a","radio":-1}`:                                     "request",
+		`{"v":1,"do":"press","id":"` + strings.Repeat("a", 65) + `"}`:                  "request",
 		`{"v":1,`:                          "request",
 		`{"v":1,"do":"hello","later":[1]}`: "",
 	} {
@@ -181,7 +189,7 @@ func TestBridgeRefuses(t *testing.T) {
 		}
 	}
 	b.Cfg.Bridge = false
-	if _, why := b.do(`"do":"hello"`); why != "off" || !b.Voices.Lent.IsZero() && b.Cfg.Bridge {
+	if _, why := b.do(`"do":"hello"`); why != "off" || b.Lent(time.Now()) {
 		t.Errorf("option off: %q", why)
 	}
 	b.Cfg.Bridge = true
@@ -209,17 +217,30 @@ func TestBridgeHello(t *testing.T) {
 	}
 }
 
-// In Shared mode, ATC hears the pilot through SRS: Ogma only says that the message is not for the others.
-func TestBridgeShared(t *testing.T) {
-	b := newBridged(t)
-	b.Mode = func() (shared, active, group bool) { return true, true, false }
-	b.do(`"do":"press","id":"a","radio":2`)
-	if b.Talking {
-		t.Error("the key is counted twice")
-	}
-	m := b.call("a", "Batumi Tower, Colt 1-1, radio check", "none", 2)
-	if m["taken"] != true || m["by"] != "srs" || b.said("moi") != 0 {
-		t.Errorf("%v, %d messages", m, b.said("moi"))
+// The words hold the callsign of the settings, unless it is the name of somebody, and nothing if the option is
+// off: the other program may send them to a service.
+func TestBridgeWords(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		set  func(a *App)
+		want string // first word
+	}{
+		{name: "callsign", set: func(a *App) {}, want: "Colt one one"},
+		{name: "another name used on the radio", set: func(a *App) { a.Own().Callsign = "Zorglub" }, want: "Colt one one"},
+		{name: "callsign in the name of the player", set: func(a *App) { a.Player = "Colt 1-1 | Zorglub" }, want: "Colt one one"},
+		{name: "name of the player", set: func(a *App) { a.Player = "Colt 1-1" }, want: "Batumi Tower"},
+		{name: "nickname", set: func(a *App) { a.Cfg.Callsign, a.Player = "Zorglub", "Viper 2-1 | Zorglub" }, want: "Batumi Tower"},
+		{name: "nickname with a number", set: func(a *App) { a.Cfg.Callsign, a.Player = "Zorglub42", "Zorglub42 | Viper 2-1" }, want: "Batumi Tower"},
+		{name: "nickname and a number", set: func(a *App) { a.Cfg.Callsign, a.Player = "Zorglub 42", "Viper 2-1 | Zorglub 42 | Ace" }, want: "Batumi Tower"},
+		{name: "nickname of the crew", set: func(a *App) { a.Cfg.Callsign, a.Own().Crew = "Zorglub", []string{"Zorglub"} }, want: "Batumi Tower"},
+		{name: "option off", set: func(a *App) { a.Cfg.Bridge = false }},
+	} {
+		b := newBridged(t)
+		b.Under(func() { c.set(b.App) })
+		l, _ := b.Bridge.Hello()["words"].([]string)
+		if got := strings.Join(l[:min(1, len(l))], ""); !strings.EqualFold(got, c.want) || strings.Contains(strings.Join(l, " "), "Zorglub") {
+			t.Errorf("%s: %q", c.name, got)
+		}
 	}
 }
 
@@ -230,7 +251,7 @@ func TestBridgeLease(t *testing.T) {
 	config.Bridge.Lease = 60 * time.Millisecond
 	t.Cleanup(func() { config.Bridge.Lease = lease })
 	b := newBridged(t)
-	b.do(`"do":"press","id":"a","radio":2`)
+	b.do(`"do":"press","fromMs":0,"id":"a","radio":2`)
 	for end := time.Now().Add(5 * time.Second); ; time.Sleep(10 * time.Millisecond) {
 		if !core.Locked(b.State, func() bool { return b.Talking }) {
 			break
@@ -239,7 +260,7 @@ func TestBridgeLease(t *testing.T) {
 			t.Fatal("the key stays down")
 		}
 	}
-	if time.Now().Before(b.Voices.Lent) {
+	if b.Lent(time.Now()) {
 		t.Error("released too soon")
 	}
 	b.Life.End(time.Second)
@@ -247,13 +268,22 @@ func TestBridgeLease(t *testing.T) {
 
 func TestBridgeKeys(t *testing.T) {
 	a, _, _, _ := inFlight(t)
-	a.Cfg.Bridge, a.Voices.Lent = true, time.Now().Add(time.Hour)
-	a.Voices.Pressed = func(desktop.PTT) bool { return true }
+	a.Cfg.Bridge = true
+	a.Lease.Renew(time.Now(), time.Now())
+	var up atomic.Bool
+	a.Voices.Pressed = func(desktop.PTT) bool { return !up.Load() }
 	a.Life.Go(a.Voices.PttLoop)
 	time.Sleep(10 * config.Voice.KeyPoll)
 	if core.Locked(a.State, func() bool { return a.Talking }) {
 		t.Error("the pilot is recorded twice")
 	}
-	a.Under(func() { a.Voices.Lent = time.Now() })
+	a.Under(func() { a.Lease = core.Lease{} })
+	time.Sleep(10 * config.Voice.KeyPoll)
+	if core.Locked(a.State, func() bool { return a.Talking }) {
+		t.Error("the end of a message that the other program records is recorded too")
+	}
+	up.Store(true)
+	time.Sleep(10 * config.Voice.KeyPoll)
+	up.Store(false)
 	soon(t, "the keys of Ogma work again", func() bool { return core.Locked(a.State, func() bool { return a.Talking }) })
 }

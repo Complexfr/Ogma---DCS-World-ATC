@@ -44,7 +44,6 @@
 18 internal/app/radio Scores.ScoreTick
 22 internal/app/voices Voices.Voices
 23 internal/domain/atc Engine.Addressed
-19 internal/domain/atc Engine.Prior
 24 internal/domain/atc Engine.cable
 18 internal/domain/atc Engine.checkin
 19 internal/domain/atc Engine.pirep

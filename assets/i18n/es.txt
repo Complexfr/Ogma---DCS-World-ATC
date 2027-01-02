@@ -2646,10 +2646,16 @@ no se pudo guardar la clave: indícala con la variable %s
 La ayuda de una IA, en pruebas
 Apagada al principio. Márcala en «Aprendizaje» y da la clave de un servicio, o la dirección de un modelo instalado en tu PC.
 Solo sirve si el ATC no está seguro de haber entendido. Calla tres segundos como máximo y luego pregunta «confirm…»: responde «affirm» o «negative».
-Una emergencia, una negativa o una anulación nunca se le envían.
+Lo que Ogma reconoce como una emergencia, una negativa o una cancelación nunca se le envía.
 Un servicio en línea recibe el texto de la frase, la fase de vuelo y la estación llamada, nunca tu voz ni tu posición.
 Con VAIVOX
 Marca «Hablar con el ATC con VAIVOX» en «Voz, micro y teclas», y la opción Ogma en VAIVOX.
 VAIVOX escucha y transcribe. El ATC toma lo que es para él y deja el resto a tus comandos de VAIVOX.
 Nombra la estación si el ATC no toma un mensaje: «Batumi Tower, Colt 1-1...».
 Si VAIVOX se detiene, Ogma vuelve a escuchar sus propias teclas tras unos segundos.
+no se pudo guardar la clave
+no se puede saber si SRS transmitió este mensaje. Comprueba tus teclas de radio en SRS
+SRS no transmitió este mensaje al ATC
+mensaje recibido demasiado tarde. Repítelo
+VAIVOX es demasiado antiguo para esta versión de Ogma: actualízalo.
+Si hay una IA configurada en VAIVOX, dice al ATC qué significa tu frase. La frase va entonces al servicio elegido en VAIVOX. Sin respuesta, el ATC decide solo.

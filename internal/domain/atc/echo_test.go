@@ -162,7 +162,7 @@ func TestInfoAsks(t *testing.T) {
 	// "Cultureman, confirm" does answer "confirm overhead break".
 	r := simkit.NewRig(t, "inbound")
 	r.P.Confirm = &nlu.Parsed{Intent: "overhead", Score: 1}
-	r.P.Last = "confirm overhead break"
+	r.P.Last, r.P.LastAt = "confirm overhead break", r.Now
 	r.Hear("Cultureman, confirm.")
 	r.Want("overhead approach approved")
 }

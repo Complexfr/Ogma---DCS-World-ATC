@@ -17,28 +17,31 @@ import (
 // ties.
 
 type Parsed struct {
-	Local    string // named local departure or return
-	LocalRec bool
-	Repaired string // phrase re-read by sound, otherwise empty
-	Intent   string
-	Score    float64
-	Alt      string // second most likely intent
-	AltScore float64
-	Runway   string // last runway mentioned
-	Kind     string // "tg", "low", "stop" or ""
-	Circuits bool
-	Dist     float64 // miles, 0 if absent
-	Dir      string
-	Point    string        // key of the reporting point mentioned
-	Station  *geo.Airfield // airfield called at the start of the message
-	Request  bool
-	Pan      bool   // the message is also a pan pan
-	Svc      string // position called: ground, tower or approach
-	Callsign string // callsign used, among the accepted ones
-	Norm     string
-	Learned  bool // understood thanks to a learned phrase
-	Guess    bool // question asked because of the phase, not the words
-	Aided    bool // proposed by a language model, from the words
+	Local     string // named local departure or return
+	LocalRec  bool
+	LocalSaid string // words that name it
+	Repaired  string // phrase re-read by sound, otherwise empty
+	Intent    string
+	Score     float64
+	Alt       string // second most likely intent
+	AltScore  float64
+	Runway    string // last runway mentioned
+	Kind      string // "tg", "low", "stop" or ""
+	Circuits  bool
+	Dist      float64 // miles, 0 if absent
+	Dir       string
+	Point     string        // key of the reporting point mentioned
+	Station   *geo.Airfield // airfield called at the start of the message
+	Request   bool
+	Pan       bool   // the message is also a pan pan
+	Svc       string // position called: ground, tower or approach
+	Callsign  string // callsign used, among the accepted ones
+	Norm      string
+	Learned   bool // understood thanks to a learned phrase
+	Guess     bool // question asked because of the phase, not the words
+	Aided     bool // only a plain yes of the pilot carries it out: proposed by a language model, or learned from one answer only
+	Plain     bool // nothing is left to confirm: the pilot has said yes, or the words do not matter
+	Asked     int  // number of the message of ATC that asks to confirm it
 }
 
 // Parse understands a phrase; if the text alone is not enough, it is re-read by
@@ -54,7 +57,7 @@ func Parse(text, callsign string, prior map[string]float64, f *geo.Airfield) Par
 			s = 0.9 // learned and expected in this phase
 		}
 		q.Alt, q.AltScore = q.Intent, q.Score
-		q.Intent, q.Score, q.Learned = in, s, true
+		q.Intent, q.Score, q.Learned, q.Aided = in, s, true, !sure
 		return q
 	}
 	words := strings.Fields(strings.ReplaceAll(reClean.ReplaceAllString(phrase.ReDot.ReplaceAllString(strings.ToLower(text), " $1"), " "), "'", ""))
@@ -68,7 +71,7 @@ func Parse(text, callsign string, prior map[string]float64, f *geo.Airfield) Par
 	if r.Score <= q.Score+0.05 {
 		return q
 	}
-	if gap > 0.1 && prior["~"+r.Intent] <= 0 || gap > 0.22 {
+	if gap > 0.1 && prior["~"+r.Intent] <= 0 || gap > 0.22 || reDenies.MatchString(q.Norm) && !reDenies.MatchString(r.Norm) {
 		r.Score = math.Min(r.Score, config.Hearing.Sure-0.01) // plausible: needs confirming
 	}
 	r.Repaired = fixed
@@ -82,9 +85,11 @@ func ParseText(text, callsign string, prior map[string]float64, f *geo.Airfield)
 	readValues(&p, n, f)
 	n = reFuture.ReplaceAllString(n, "will report")
 	n = reDescent.ReplaceAllString(n, "descending $1 $2")
-	rank(&p, intentScores(&p, n), prior)
+	score := intentScores(&p, n)
+	rank(&p, score, prior)
+	arrange(&p, n, score)
 	if name, rec, ok := LocalAsk(f, n); ok {
-		p.Local, p.LocalRec = name, rec
+		p.Local, p.LocalRec, p.LocalSaid = name, rec, localWords(f, n)
 		if name != "" {
 			p.Point = "" // the name of the procedure, not a position
 		}

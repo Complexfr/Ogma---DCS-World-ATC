@@ -137,8 +137,9 @@ func (s *Shared) GroupSay(x *Seat, p *model.Pilot, text string) {
 	m.To, m.Name = x.Peer.ClientGuid, x.Peer.Name
 	s.cast(m)
 	// The readback delay starts at the end of the message.
-	p.Airing(p.Msgs)
+	p.Airing(p.Msgs, time.Now())
 	p.LastAt = time.Now().Add(time.Duration(len(text)) * 65 * time.Millisecond)
+	p.Aired(p.Msgs, p.LastAt)
 	if l, on := s.A.Tuned(); on && len(l) > 0 {
 		s.groupPlay(m, false)
 	}

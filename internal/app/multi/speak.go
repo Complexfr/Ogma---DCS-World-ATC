@@ -135,10 +135,12 @@ func (s *Shared) Say(x *Seat, p *model.Pilot, text string) {
 	}
 	nth := p.Msgs
 	if a.Syn == nil { // the message is only shown
-		p.Airing(nth)
+		p.Airing(nth, time.Now())
+		p.Aired(nth, time.Now())
 	}
-	s.speak(x.Peer.Coalition, on, text, e.Banter.VoiceOf(p), func() { p.Airing(nth) }, func() {
-		if p.LastAt = time.Now(); x.Host {
+	s.speak(x.Peer.Coalition, on, text, e.Banter.VoiceOf(p), func() { p.Airing(nth, time.Now()) }, func() {
+		p.LastAt = time.Now()
+		if p.Aired(nth, p.LastAt); x.Host {
 			a.Reviews.Spoke(p)
 		}
 	})

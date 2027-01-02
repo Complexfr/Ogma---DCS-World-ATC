@@ -124,7 +124,7 @@ Something not working? Report it in [Issues](../../issues), with the aircraft, t
 - In `Saved Games\DCS`: a script in `Scripts\Ogma`, another in `Scripts\Hooks`, a line at the end of `Export.lua`, and the kneeboard pages you ask for. The uninstall button removes them.
 - Your settings, the voices and the logs: `%LOCALAPPDATA%\Ogma`.
 
-Your microphone is only listened to while you hold your radio key. The sound never leaves your PC, except in Shared mode, where you talk through SRS. With friends, the text of your messages and your position go through the SRS server, encrypted. If you turn on the AI help (experimental, off by default), the text of the messages ATC is not sure it understood goes to the service you chose, or to a model on your PC. With VAIVOX, the microphone is handled by VAIVOX: see its own documentation.
+Your microphone is only listened to while you hold your radio key. The sound never leaves your PC, except in Shared mode, where you talk through SRS. With friends, the text of your messages and your position go through the SRS server, encrypted. If you turn on the AI help (experimental, off by default), the text of the messages ATC is not sure it understood goes to the service you chose, or to a model on your PC. With VAIVOX, VAIVOX handles the microphone, and sends the text of what you say to ATC to its own AI if you set one up there: see its own documentation.
 
 ## Building
 

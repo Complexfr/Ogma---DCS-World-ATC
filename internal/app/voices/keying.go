@@ -4,7 +4,6 @@ import (
 	"time"
 
 	"ogma/internal/adapter/desktop"
-	"ogma/internal/adapter/srs"
 	"ogma/internal/app/core"
 	"ogma/internal/config"
 	"ogma/internal/domain/analysis"
@@ -13,12 +12,13 @@ import (
 // Keying follows the radio keys, and records the pilot while one is held.
 type Keying struct {
 	A     *Voices
-	last  int // last radio selected by an SRS key, 0: the first
 	down  bool
 	press time.Time // start of the message
 
 	// Message being recorded.
-	sending bool      // false: nobody is listening, nothing is recorded
+	lent    bool // the key is for the other program, until it goes up
+	sending bool // false: nobody is listening, nothing is recorded
+	own     *capture
 	tuned   []float64 // frequencies it is sent on
 	check   bool      // the frequencies matter
 	over    bool      // the pilot speaks over a controller
@@ -29,23 +29,15 @@ func (k *Keying) look() {
 	a := k.A
 	var key, joy desktop.PTT
 	var m core.Microphone
-	var busy, lent bool
+	var busy bool
 	var rec core.Recogniser
-	var prof *srs.Profile
 	a.Under(func() {
 		key, joy, m, rec = a.Cfg.PTT, a.Cfg.JoyPTT, a.Mic, a.Rec
-		busy, prof = a.Capture != "" || a.CalibRec > 0 || !a.Alone(), a.SrsProfile()
-		lent = a.Cfg.Bridge && time.Now().Before(a.Lent)
+		busy = a.Capture != "" || a.CalibRec > 0 || !a.Alone()
 	})
-	if busy || m == nil || lent && !k.down { // a message already started is finished
+	radio, on := a.readKeys() // followed even for another program, which does not know the radio
+	if busy || m == nil {
 		return
-	}
-	radio, on := prof.Keyed(srs.Down)
-	if radio > 0 {
-		k.last = radio
-	}
-	if on && radio == 0 {
-		radio = max(k.last, 1)
 	}
 	if !on && (a.Pressed(key) || a.Pressed(joy)) {
 		radio, on = 0, true
@@ -75,16 +67,22 @@ func (k *Keying) Set(on bool, radio int, m core.Microphone, rec core.Recogniser)
 	}
 }
 
+// start records, unless another program listens: both never do for the same key. A key held when that program
+// stops is not recorded either, its message has already begun.
 func (k *Keying) start(radio int, m core.Microphone) {
 	a := k.A
+	k.sending = false
 	a.Under(func() {
+		if k.lent = a.Lent(time.Now()); k.lent {
+			return
+		}
 		a.TxRadio = radio
 		var why string
 		k.tuned, k.check, why = a.KeyRadio(radio)
 		if k.sending = why == ""; k.sending {
 			a.Talking = true
 			k.press, k.over = time.Now(), a.RxSvc != "" && a.RxSvc != "bord"
-			a.Last = core.Attempt{Press: k.press}
+			a.Last, k.own = core.Attempt{Press: k.press}, a.own.open(k.press)
 			return
 		}
 		a.Last = core.Attempt{Press: time.Now(), Why: why}
@@ -97,7 +95,15 @@ func (k *Keying) start(radio int, m core.Microphone) {
 
 func (k *Keying) end(m core.Microphone, rec core.Recogniser) {
 	a := k.A
-	a.Under(func() { a.Talking, a.TxRadio = false, -1 })
+	if k.lent {
+		return
+	}
+	a.Under(func() {
+		a.Talking, a.TxRadio = false, -1
+		if k.sending {
+			k.own.to = time.Now()
+		}
+	})
 	if !k.sending {
 		return
 	}

@@ -1,14 +1,20 @@
 package nlu
 
 import (
+	"regexp"
+
 	"ogma/internal/domain/phrase"
 )
+
+// reEnginesDown: "both engines down", "the engine is dead". Shutting them down is no emergency, see realOnly.
+var reEnginesDown = regexp.MustCompile(`\b(both|all|1|2|left|right|our|my|the|lost)( of)?( the| our| my)? engines? (is |are |has |have |went |gone |just )*(down|dead|quit|died|seized)\b`)
 
 // Everyday phrases, collected by trying about a hundred wordings: ATC gave
 // off-target answers to them.
 var plainRules = []rule{
 	rl("hello", 0.93, `\b(good (morning|evening|afternoon)|checking in|hello)\b`),
-	rl("mayday", 1.2, `\b(have|having|got|is|with) (an |a )?emergency\b|\b(im|we are|were|am|i am|aircraft is|is) on fire\b|\b(going to |about to |im |we are )?(eject|ejecting|bailing out|bail out|punching out)\b|\bgoing down\b`),
+	rl("mayday", 1.2, `\b(have|having|got|is|with) (an |a )?emergency\b|\b(im|we are|were|am|i am|aircraft is|is) on fire\b|\b(ejecting|bailing out|bail out|punching out)\b|\b(to|will|must|ll|gonna|and) eject\b|\beject( eject| now| immediately)*$|\bgoing down\b`),
+	rl("mayday", 1.2, reEnginesDown.String()+`|\bout of power\b|\b(lost|losing) (all |engine )?(power|thrust)\b|\b(total|complete) power loss\b`),
 	rl("pan", 1.14, `\b(flat|blown|burst) (tire|tyre)\b|\b(tire|tyre) (is )?(flat|burst|blown)\b`),
 	rl("heading", 1.14, `\bhow far\b|\bdistance to (the )?(field|airfield|base|runway|airport)\b|\b(cant|cannot|dont|do not) (see|find) (the |your )?(field|airfield|runway|airport|base)\b|\bdirect to (the )?(field|airfield|airport|base)\b`),
 	rl("progressive", 1.22, `\bhow (do|can|should) (i|we) (get|go|taxi)\b`),

@@ -44,6 +44,7 @@ type Engine struct {
 	SideAt      time.Time
 	banks       []bankAt
 	lastAt      time.Time
+	Agreed      *Agreed
 	Gear        float64 // gear: 0 up, 1 down
 	GearAt      time.Time
 	GearSeen    bool
@@ -52,7 +53,7 @@ type Engine struct {
 // wire gives each position the others it needs, from the lowest to the highest.
 func wire(s *desk.State) *Engine {
 	d := desk.NewDesk(s)
-	e := &Engine{Desk: d}
+	e := &Engine{Desk: d, Agreed: &Agreed{}}
 	e.Transponder = &flightdata.Transponder{Desk: d}
 	e.Slotter = &flightdata.Slotter{Desk: d}
 	e.Plans = &flightdata.Plans{Desk: d}

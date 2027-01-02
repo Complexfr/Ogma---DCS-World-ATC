@@ -65,7 +65,7 @@ var rewrites = []struct {
 	{regexp.MustCompile(`\btake a go(ff|f|of)\b`), "takeoff"},
 	{regexp.MustCompile(`\b(hombaz+|hom ?baz+|(on|or|own|home) baz+)\b`), "on base"},
 	{regexp.MustCompile(`\bkissing (off|of)\b`), "breaking"},
-	{regexp.MustCompile(`\bshut(ting)? ?(down|off|f)\b|\brequests? shutting\b`), "shutdown"},
+	{regexp.MustCompile(`\bshut(ting)? ?(down|off|f)\b|\brequests? shutting(?: down)?\b`), "shutdown"},
 	{regexp.MustCompile(`\bfrequency approach\b`), "approach frequency"},
 	{regexp.MustCompile(`\b(\d+|\w+) seconds (before|to|from) (the )?break\b`), "initial"},
 	{regexp.MustCompile(`\bmod(e|es)? (one|won)\b`), "mode 1"},
@@ -121,7 +121,7 @@ var rewrites = []struct {
 	{regexp.MustCompile(`\bbat(umi|oumi)(tower|approach|ground)\b`), "batumi $2"},
 	{regexp.MustCompile(`\bkilomet(er|re)s?\b`), "km"},
 	{regexp.MustCompile(`\b(nautical miles?|nautical|nm|miles|mile|nauts)\b`), "miles"},
-	{regexp.MustCompile(`\b(may day|made a|mayday)\b`), "mayday"},
+	{regexp.MustCompile(`\b(may day|made a( made a)+|mayday)\b|^made a$`), "mayday"},
 	{regexp.MustCompile(`\b(north) (east|west)\b`), "north$2"},
 	{regexp.MustCompile(`\b(south) (east|west)\b`), "south$2"},
 }

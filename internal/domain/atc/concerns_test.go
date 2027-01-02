@@ -61,7 +61,24 @@ func TestConcerns(t *testing.T) {
 		{say: "two, engage bandits", tuned: tower, none: ByFrequency},
 		{say: "two, engage bandits", tuned: nobody},
 
+		// An emergency, in so many words: its name in a command is not one.
+		{say: "mayday, engine fire", none: ByEmergency, exact: ByEmergency},
+		{say: "pan pan, bird strike", none: ByEmergency, exact: ByEmergency},
+		{say: "pan pan, emergency descent", none: ByEmergency, exact: ByEmergency},
+		{say: "mayday, engine fire", tuned: nobody},
+		{say: "engine fire", none: ByEmergency},
+		{say: "we are punching out", none: ByEmergency},
+		{say: "flat tire", none: ByEmergency},
+		{say: "both engines down", none: ByEmergency},
+		{say: "all engines down", none: ByEmergency},
+		{say: "we are out of power", none: ByEmergency},
+		{say: "eject flares"},
+		{say: "I made a mistake"},
+
 		// A question, then an instruction to read back.
+		{say: "yes, taxi", set: asked, none: ByQuestion, exact: ByQuestion},
+		{say: "cancel taxi", set: asked, none: ByQuestion, exact: ByQuestion},
+		{say: "confirm QNH", set: asked},
 		{say: "affirm", set: asked, none: ByQuestion, exact: ByQuestion},
 		{say: "negative", set: asked, none: ByQuestion, exact: ByQuestion},
 		{say: "request taxi", set: asked, none: ByQuestion},

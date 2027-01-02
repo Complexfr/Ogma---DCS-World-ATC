@@ -30,7 +30,8 @@ func (s *Shared) hear(t srs.Talk) {
 	s.Message(*from, text, note, l, on, "", &meta)
 }
 
-// caller finds who speaks to ATC, nil if nobody does, and on which of its frequencies.
+// caller finds who speaks to ATC, nil if nobody does, and on which of its frequencies. The player of this PC is not
+// heard here if another program owned their voice when they began: that program brings the message.
 func (s *Shared) caller(t srs.Talk) (rec core.Recogniser, from *srs.Peer, l []float64, on srs.Tuning) {
 	s.A.Mu.Lock()
 	defer s.A.Mu.Unlock()
@@ -47,7 +48,7 @@ func (s *Shared) caller(t srs.Talk) (rec core.Recogniser, from *srs.Peer, l []fl
 		}
 	}
 	for _, p := range s.Net.Peers() {
-		if p.ClientGuid == t.Guid && len(l) > 0 {
+		if p.ClientGuid == t.Guid && len(l) > 0 && !(s.A.isHost(p) && s.A.Lent(t.At)) {
 			from = &p
 			// Out of range or on the ATIS, nobody is listening: do not transcribe anything.
 			x := s.Seat(p)
@@ -122,6 +123,10 @@ func (s *Shared) Said(p srs.Peer, text, note string, l []float64, on srs.Tuning,
 	s.remap(x, l)
 	e, me := x.Eng, x.Eng.Pilots["own"]
 	text = e.English(text)
+	if m != nil {
+		e.Began = m.At
+		defer func() { e.Began = time.Time{} }()
+	}
 	if c := desk.LearnCall(text); c != "" && !slices.Contains(me.Names, c) {
 		me.Names = append(slices.Clip(me.Names[:min(len(me.Names), 5)]), c)
 	}

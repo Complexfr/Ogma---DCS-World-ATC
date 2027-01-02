@@ -32,6 +32,16 @@ func TestMeasure(t *testing.T) {
 	}
 }
 
+// The key for Anthropic goes nowhere else, whatever its name looks like.
+func TestKeyElsewhere(t *testing.T) {
+	t.Setenv("OGMA_AI_KEY", "sk-test")
+	for _, name := range []string{"OGMA_AI_KEY", "ogma_ai_key"} {
+		if err := run(testkit.Path("tools/doubt/cases.jsonl"), true, "http://127.0.0.1:1/v1", "x", name); err == nil || !strings.Contains(err.Error(), "only goes to Anthropic") {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
 // An emergency, a refusal or a cancellation is never sent.
 func TestNeverSent(t *testing.T) {
 	for _, s := range []string{"do not proceed towards the threshold yet", "there is smoke in the cockpit", "scrap that, cancel the threshold thing"} {

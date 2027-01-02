@@ -44,12 +44,17 @@ var (
 		PerHour  int
 		ReplyMax int
 		WarnAt   time.Duration
+		Agreed   int
 	}
 	Bridge struct {
 		Lease    time.Duration
 		TextMax  int
 		Kept     int
 		VoiceMax time.Duration
+		Slow     time.Duration
+		PressMax time.Duration
+		KeyLag   time.Duration
+		Classify time.Duration
 	}
 	Radio struct {
 		FieldsHeard   float64 `unit:"m"`

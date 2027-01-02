@@ -62,8 +62,14 @@ var reOver = phrase.RegexpMust(`\b(exercise|practice|simulat\w+|drill|engine (fa
 // reArea: a place, not an exercise: "engine failure, practice area".
 var reArea = phrase.RegexpMust(`\b(practice|training) areas?\b`)
 
-// realOnly drops the exercises when the pilot says that the emergency is real.
+// reShut: "shutting all the engines down".
+var reShut = phrase.RegexpMust(`\bshut\w*\b`)
+
+// realOnly drops the exercises when the pilot says that the emergency is real, and the emergency that is none.
 func realOnly(score map[string]float64, n string) {
+	if reShut.MatchString(n) && !matches("mayday", reEnginesDown.ReplaceAllString(n, "")) {
+		delete(score, "mayday")
+	}
 	if reReal.MatchString(n) {
 		delete(score, "sfo")
 		delete(score, "efato")
@@ -72,7 +78,7 @@ func realOnly(score map[string]float64, n string) {
 		delete(score, "sfo")
 		delete(score, "efato")
 	}
-	if reArea.MatchString(n) && !exercise(reArea.ReplaceAllString(n, "")) {
+	if reArea.MatchString(n) && !matches("sfo", reArea.ReplaceAllString(n, "")) {
 		delete(score, "sfo")
 	}
 	if score["mayday"] > 0 { // whatever else the message asks for, the emergency goes first
@@ -87,10 +93,10 @@ func realOnly(score map[string]float64, n string) {
 	}
 }
 
-// exercise tells whether the message asks for a flameout exercise.
-func exercise(n string) bool {
+// matches tells whether a rule of this intent reads the message.
+func matches(intent, n string) bool {
 	for _, r := range rules {
-		if r.intent == "sfo" && r.re.MatchString(n) {
+		if r.intent == intent && r.re.MatchString(n) {
 			return true
 		}
 	}

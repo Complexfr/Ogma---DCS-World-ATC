@@ -20,7 +20,7 @@ func TestRealFlight(t *testing.T) {
 	r.Hear("Called one one request re-entering the pattern.")
 	r.Want("closed traffic approved")
 	r.Hear("Colt one one, when airborne, I asked to re-enter in the patel.")
-	r.Want("closed traffic approved")
+	r.Want("confirm airborne") // "when": not yet
 	r.Hear("Called one one, take a goff.")
 	if strings.Contains(r.Last, "say again") || strings.Contains(r.Last, "understand") {
 		t.Error(r.Last)

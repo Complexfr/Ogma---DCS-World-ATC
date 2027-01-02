@@ -87,7 +87,7 @@ var rules = []rule{
 	rl("sight", 1.05, `\b(in sight|visual (with|on)( the)?|tally|contact traffic|have (the )?traffic|have visual|see (the|him|them|it)|got (him|it|the traffic))\b`),
 	rl("nocontact", 1.06, `\b(negative|no) (contact|joy|sight|visual)\b|\blooking\b|\bcant see\b|\bnot in sight\b|\bdo not see\b|\bdont see\b|\bsearching\b`),
 	rl("unable", 1, `\bunable\b|\bcant (do|comply)\b`),
-	rl("standby", 1, `\bstandby\b|\bstand by\b|\bwait 1\b|\bhang on\b`),
+	rl("standby", 1, `\bstandby\b|\bstand by\b|\bwait 1\b|\bhang on\b|\bhold on( (a|1))?( (second|minute|moment))?$`),
 	rl("disregard", 1.05, `\bdisregard\b|\bnever mind\b|\bforget (it|that)\b`),
 	rl("negative", 0.9, `^(negative|no|nope)\b`),
 	rl("affirm", 0.9, `^(affirm|affirmative|yes|yeah|yep|agree|agreed|accept|correct|thats correct|confirm|confirmed|positive)\b`),

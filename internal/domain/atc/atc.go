@@ -38,11 +38,11 @@ func Open(f *geo.Airfield, p desk.Ports) *Engine {
 	return wire(&desk.State{Ports: p, World: desk.World{Air: &desk.AirReports{}}, F: f, Tr: traffic.New(f), Pilots: map[string]*model.Pilot{}, Side: map[string]*model.Pilot{}})
 }
 
-// Renew starts a new session on the same airfield. The way out of the engine and the scores of the
-// range stay; the options are applied again by the caller, and the rest is forgotten.
+// Renew starts a new session on the same airfield. The way out of the engine, the scores of the
+// range and the phrases confirmed stay; the options are applied again by the caller, and the rest is forgotten.
 func (e *Engine) Renew() *Engine {
 	n := Open(e.F, e.Ports)
-	n.Book = e.Book
+	n.Book, n.Agreed = e.Book, e.Agreed
 	return n
 }
 
