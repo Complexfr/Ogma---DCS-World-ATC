@@ -30,6 +30,8 @@ func TestLocksKept(t *testing.T) {
 		"func f() { if a.Mu.TryLock() { g() } }":                                  1,
 		"func f() { if a.Mu.TryLock() { defer a.Mu.Unlock(); g() } }":             1,
 		"func f() { for a.Mu.Lock(); ; { g() } }":                                 1,
+		"func f() { defer a.Mu.Lock(); defer a.Mu.TryLock() }":                    2,
+		"func f() { a.Mu.Lock(); defer a.Mu.Unlock(); defer a.Mu.Lock() }":        1,
 		"func f() { defer a.Mu.Unlock() }":                                        0,
 	} {
 		if got := kept(fileOf(t, code)); len(got) != want {

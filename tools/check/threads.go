@@ -100,14 +100,16 @@ func kept(t *ast.File) (l []value) {
 	return
 }
 
-// released gives the locks followed by their deferred release, and every deferred call.
+// released gives the locks followed by their deferred release, and every deferred release.
 func released(t *ast.File) map[ast.Expr]bool {
 	good := map[ast.Expr]bool{}
 	ast.Inspect(t, func(n ast.Node) bool {
 		var body []ast.Stmt
 		switch n := n.(type) {
 		case *ast.DeferStmt:
-			good[n.Call] = true
+			if _, do := method(n.Call); do == "Unlock" || do == "RUnlock" {
+				good[n.Call] = true
+			}
 		case *ast.BlockStmt:
 			body = n.List
 		case *ast.CaseClause:
