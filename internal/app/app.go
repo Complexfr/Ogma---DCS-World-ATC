@@ -163,7 +163,7 @@ func newApp(dir string) *App {
 		}
 	}
 	a := emptyApp()
-	a.Dir, a.E, a.Sim = dir, atc.New(geo.Batumi), sim.New(geo.Batumi)
+	a.Dir, a.E, a.Sim = dir, atc.Open(geo.Batumi, a.ports()), sim.New(geo.Batumi)
 	a.SrsPort, a.Finder.Kick, a.TxRadio = config.Ports.SrsState, make(chan struct{}, 1), -1
 	a.Speech, a.VoiceOK, a.Link.TacStatus = make(chan core.Speech, 20), "absente", "désactivé"
 	a.Scores.Book = tactical.LoadBook(store.DataFile(dir, "range.json"))
@@ -171,13 +171,28 @@ func newApp(dir string) *App {
 	a.Squads.Mine = party.LoadSquad(dir)
 	a.Campaigns.Current = play.LoadCampaign(dir)
 	a.Panel.Window = dcs.LoadPanel(dir)
-	a.E.Ranges.Book = a.Scores.Book
-	a.E.Light = func(color, mean string) {
+	a.E.Book = a.Scores.Book
+	a.Lessons.StartLessons()
+	a.Airspaces.Load()
+	a.Defects.List = logs.ReadDefects(a.Defects.DefectFile())
+	a.Plans.LoadPlans()
+	a.LoadSeen()
+	a.Settings.Load()
+	a.Calibration.LoadCalib()
+	a.Sim = sim.New(a.E.F)
+	a.Field.Shown = a.E.F
+	return a
+}
+
+// ports connects the engine to the program: what it says, and what it reports.
+func (a *App) ports() desk.Ports {
+	to := desk.Ports{Teach: a.Lessons.TaughtBy}
+	to.Light = func(color, mean string) {
 		text := "Signal de la tour : " + color + ", " + mean + "."
 		a.Add("info", text, "")
 		a.Subtitle(a.SubTr("Tour"), a.SubTr("Signal")+" "+a.SubTr(color)+" : "+a.SubTr(mean), 'a', config.Subtitles.Light)
 	}
-	a.E.Out = func(p *model.Pilot, text string) {
+	to.Out = func(p *model.Pilot, text string) {
 		if a.Standby() {
 			return // another Ogma controls
 		}
@@ -186,13 +201,13 @@ func newApp(dir string) *App {
 		}
 		a.Radio.Emit(p, text)
 	}
-	a.E.Lost = func(p *model.Pilot) {
+	to.Lost = func(p *model.Pilot) {
 		if now := time.Now(); now.Sub(a.Missed) > config.Talk.MissedEvery {
 			a.Missed = now
 			a.Add("info", a.E.Station(p, p.Svc)+" t'a répondu, mais tu es "+desk.TooFar+".", "")
 		}
 	}
-	a.E.Grade = func(p *model.Pilot, g model.Grade) {
+	to.Grade = func(p *model.Pilot, g model.Grade) {
 		if a.Crew.Duty.Quiet {
 			return // copilot phrase
 		}
@@ -201,7 +216,7 @@ func newApp(dir string) *App {
 			r.N, r.Sum = r.N+1, r.Sum+g.Score
 		}
 	}
-	a.E.Miss = func(p *model.Pilot, heard, norm string) {
+	to.Miss = func(p *model.Pilot, heard, norm string) {
 		if !a.Crew.Duty.Quiet {
 			a.Last.Missed = true
 		}
@@ -213,15 +228,5 @@ func newApp(dir string) *App {
 		b, _ := json.Marshal(map[string]string{"date": time.Now().Format(time.RFC3339), "phase": p.Phase, "entendu": heard, "normalise": norm})
 		f.Write(append(b, '\n'))
 	}
-	a.E.Teach = a.Lessons.TaughtBy
-	a.Lessons.StartLessons()
-	a.Airspaces.Load()
-	a.Defects.List = logs.ReadDefects(a.Defects.DefectFile())
-	a.Plans.LoadPlans()
-	a.LoadSeen()
-	a.Settings.Load()
-	a.Calibration.LoadCalib()
-	a.Sim = sim.New(a.E.F)
-	a.Field.Shown = a.E.F
-	return a
+	return to
 }

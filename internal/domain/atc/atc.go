@@ -16,9 +16,43 @@ import (
 	"ogma/internal/domain/traffic"
 )
 
-func New(f *geo.Airfield) *Engine {
-	return wire(&desk.State{F: f, Air: &desk.AirReports{}, Tr: traffic.New(f), Pilots: map[string]*model.Pilot{}, Side: map[string]*model.Pilot{},
-		Ports: desk.Ports{Now: time.Now, Out: func(*model.Pilot, string) {}, Miss: func(*model.Pilot, string, string) {}, Grade: func(*model.Pilot, model.Grade) {}}})
+// New makes an engine nobody listens to: it computes a text or a frequency, replays a flight, or
+// serves a test, which connects what it needs.
+func New(f *geo.Airfield) *Engine { return Open(f, desk.Ports{}) }
+
+// Open makes the engine of a player, on the airfield f. Every engine is made here: a port left nil
+// gets an answer that does nothing, if the engine always calls it.
+func Open(f *geo.Airfield, p desk.Ports) *Engine {
+	if p.Now == nil {
+		p.Now = time.Now
+	}
+	if p.Out == nil {
+		p.Out = func(*model.Pilot, string) {}
+	}
+	if p.Miss == nil {
+		p.Miss = func(*model.Pilot, string, string) {}
+	}
+	if p.Grade == nil {
+		p.Grade = func(*model.Pilot, model.Grade) {}
+	}
+	return wire(&desk.State{Ports: p, World: desk.World{Air: &desk.AirReports{}}, F: f, Tr: traffic.New(f), Pilots: map[string]*model.Pilot{}, Side: map[string]*model.Pilot{}})
+}
+
+// Renew starts a new session on the same airfield. The way out of the engine and the scores of the
+// range stay; the options are applied again by the caller, and the rest is forgotten.
+func (e *Engine) Renew() *Engine {
+	n := Open(e.F, e.Ports)
+	n.Book = e.Book
+	return n
+}
+
+// Share gives this engine, which serves another player, what it has in common with the engine m of the
+// player who runs Ogma: the options, the weather and the world. The rest belongs to each player.
+func (e *Engine) Share(m *Engine) {
+	e.Options, e.Conditions, e.World, e.Camp = m.Options, m.Conditions, m.World, m.Camp
+	e.WindDir = geo.Norm360(m.WindDir + m.F.GridVar - e.F.GridVar) // magnetic, at this airfield
+	e.Moods = false                                                // the other players hear the standard controllers
+	e.Freqs.Guest = true
 }
 
 // Words returns the words to favour in speech recognition.

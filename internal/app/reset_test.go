@@ -12,7 +12,7 @@ func TestResetKeepsPorts(t *testing.T) {
 	missing := func(when string) {
 		v := reflect.ValueOf(a.E.Ports)
 		for i := range v.NumField() {
-			if n := v.Type().Field(i).Name; v.Field(i).IsNil() && n != "Order" && n != "Camp" && n != "Human" {
+			if n := v.Type().Field(i).Name; v.Field(i).IsNil() {
 				t.Errorf("%s: nobody listens to %s", when, n)
 			}
 		}

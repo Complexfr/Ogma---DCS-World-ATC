@@ -80,19 +80,6 @@ func (s *Shared) Put(o traffic.Obs, now time.Time, ship bool) {
 	}
 }
 
-// weather copies the wind and pressure known by the host.
-func (s *Shared) weather(e *atc.Engine) {
-	m := s.A.E
-	e.Tasks.Missions, e.Slips, e.Relief = m.Tasks.Missions, m.Slips, m.Relief
-	e.Surprises.Surprise, e.Surprises.Often, e.Camp = m.Surprises.Surprise, m.Surprises.Often, m.Camp
-	e.French, e.Zones.NoFly, e.Air, e.Ranges.Book, e.Codes.Auth = m.French, m.Zones.NoFly, m.Air, m.Ranges.Book, m.Codes.Auth
-	e.Wx, e.Presets, e.Guest = m.Wx, m.Presets, true
-	e.Awacs = m.Awacs
-	e.InHg, e.HPa = m.InHg, m.HPa
-	e.WindOK, e.WindKt, e.QNH, e.TOD, e.TODAt = m.WindOK, m.WindKt, m.QNH, m.TOD, m.TODAt
-	e.WindDir = geo.Norm360(m.WindDir + m.F.GridVar - e.F.GridVar)
-}
-
 // Tick keeps the engines running, once a second (lock held).
 func (s *Shared) Tick(now time.Time) {
 	a := s.A
@@ -180,7 +167,7 @@ func (s *Shared) followPlayers() {
 // seatTick keeps a player's engine running; all are the engines of the players (lock held).
 func (s *Shared) seatTick(x *Seat, all []*desk.State) {
 	a, e := s.A, s.engine(x)
-	e.Peers, e.Slotter.Slots = all, s.A.Cfg.Slots
+	e.Peers = all
 	s.IaSeat(x, e)
 	if i := x.iff(); i != nil && e.Regimes.WantXP() {
 		code := i.Mode3
@@ -192,7 +179,7 @@ func (s *Shared) seatTick(x *Seat, all []*desk.State) {
 	if x.Host {
 		return
 	}
-	s.weather(e)
+	e.Share(a.E)
 	e.Plans.Plan = model.FlightPlan{}
 	if f := a.Plans.Book.PlanOf(e.F.Map, x.named(e.Pilots["own"])); f != nil {
 		e.Plans.Plan = a.Plans.EnginePlan(f)
@@ -268,7 +255,7 @@ func (s *Shared) slots() []flightdata.SlotView {
 	for _, x := range s.Seats {
 		e := s.engine(x)
 		for _, p := range e.Pilots {
-			if e.Slotter.Slots && e.Slotted(p) {
+			if e.Slots && e.Slotted(p) {
 				l = append(l, flightdata.SlotView{Name: p.Callsign, At: e.Clock(p.Slot.At).Format("15:04"), Arr: p.Slot.Arr, Hot: p.Phase == model.PhHold && p.Pending != "", In: int(math.Ceil(p.Slot.At.Sub(e.Now()).Minutes())), At0: e.F.Name, T: p.Slot.At})
 			}
 		}

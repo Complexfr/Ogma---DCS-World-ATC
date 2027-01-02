@@ -21,9 +21,6 @@ type Surprises struct {
 	Diverts *tower.Diverts
 	Banter  *Banter
 	Tasks   *tactical.Tasks
-
-	Surprise bool          // surprises
-	Often    time.Duration // average wait between two surprises
 }
 
 // SurpriseEvery gives the average wait that was set, twenty minutes by default.

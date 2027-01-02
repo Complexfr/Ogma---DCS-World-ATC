@@ -19,7 +19,6 @@ import (
 	"ogma/internal/app/radio"
 	"ogma/internal/config"
 	"ogma/internal/domain/analysis"
-	"ogma/internal/domain/atc"
 	"ogma/internal/domain/atc/ambiance"
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
@@ -59,9 +58,9 @@ func (a *Settings) Apply() {
 	a.checkRadio()
 	a.setField()
 	a.Areas.SetAreas()
-	a.E.Moods, a.E.Tasks.Missions = a.Cfg.Moods, a.Cfg.Missions
+	a.E.Moods, a.E.Missions, a.E.Slots = a.Cfg.Moods, a.Cfg.Missions, a.Cfg.Slots
 	a.E.Slips, a.E.Relief = a.Cfg.Slips, a.Cfg.Relief
-	a.E.Surprises.Surprise, a.E.Surprises.Often = a.Cfg.Surprise, ambiance.SurpriseEvery(a.Cfg.Often)
+	a.E.Surprise, a.E.Often = a.Cfg.Surprise, ambiance.SurpriseEvery(a.Cfg.Often)
 	a.Cfg.Awacs = desk.AwacsWord(a.Cfg.Awacs)
 	a.Boards.SetAwacs()
 	a.Channels.SetBook()
@@ -180,7 +179,6 @@ func (a *Settings) setPilot() {
 
 // Reset starts a new session (source change or button).
 func (a *Settings) Reset() {
-	old := a.E
 	a.Epoch++
 	a.Field.Called = false
 	a.Session.SaveFlight()
@@ -189,9 +187,7 @@ func (a *Settings) Reset() {
 	if f := a.Plans.Book.Mine; f != nil { // the same plan is used again
 		f.Told, f.Active, f.Closed = false, "", ""
 	}
-	a.E = atc.New(old.F)
-	a.E.Tr.Own = nil
-	a.E.Out, a.E.Miss, a.E.Teach, a.E.Grade, a.E.Light, a.E.Lost, a.E.Ranges.Book = old.Out, old.Miss, old.Teach, old.Grade, old.Light, old.Lost, old.Ranges.Book
+	a.E = a.E.Renew()
 	a.Scores.Fire = tactical.Firing{}
 	a.LastWorld, a.WorldOK = time.Time{}, false
 	a.Apply()

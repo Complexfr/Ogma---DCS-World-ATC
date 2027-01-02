@@ -17,8 +17,6 @@ import (
 // Slotter gives a time to each player when several use the airfield.
 type Slotter struct {
 	*desk.Desk
-
-	Slots bool // slots between players
 }
 
 // Slots: when several players use the same airfield, ground gives each one a

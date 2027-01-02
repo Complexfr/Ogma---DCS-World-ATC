@@ -42,7 +42,6 @@ type Engine struct {
 	Coach       *coach.Coach
 	SideLast    string
 	SideAt      time.Time
-	Relief      bool // controller handover
 	banks       []bankAt
 	lastAt      time.Time
 	Gear        float64 // gear: 0 up, 1 down

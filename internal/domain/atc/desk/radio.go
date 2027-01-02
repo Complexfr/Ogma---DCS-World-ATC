@@ -24,10 +24,7 @@ type Radio struct {
 	Picture *Picture
 	Freqs   *Freqs
 
-	Moods  bool // controllers with varied personalities
-	Slips  bool // controller mistakes
 	slipAt time.Time
-	Range  bool // realistic radio range
 }
 
 // Say sends a message; kind and rwy describe the expected readback.

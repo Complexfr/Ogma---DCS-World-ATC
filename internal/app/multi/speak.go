@@ -178,7 +178,7 @@ func (s *Shared) atisOn(t srs.Tuning, side int, now time.Time) {
 			e = atc.New(f)
 			s.atis[f] = e
 		}
-		s.weather(e)
+		e.Share(s.A.E)
 	}
 	_, text := e.CurrentAtis()
 	r.busy = true

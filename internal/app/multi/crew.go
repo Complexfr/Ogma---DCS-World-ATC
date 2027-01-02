@@ -237,8 +237,9 @@ func (s *Shared) Seat(peer srs.Peer) *Seat {
 			f, _ = geo.NearestMap(w.o.Lat, w.o.Lon, a.E.Theatre.Map, a.E.F.Map)
 		}
 	}
-	e := atc.New(f)
+	e := atc.Open(f, s.seatPorts(x))
 	x.Eng = e
+	e.Share(a.E)
 	n := seatNames(peer.Name)
 	for _, p := range x.Mates { // a real callsign, if there is one on board
 		if l := seatNames(p.Name); !strings.ContainsAny(n[0], "0123456789") && strings.ContainsAny(l[0], "0123456789") {
@@ -249,20 +250,10 @@ func (s *Shared) Seat(peer srs.Peer) *Seat {
 		if c := s.groupCall(peer.ClientGuid); c != "" {
 			n = append([]string{c}, n...)
 		}
-		e.Range = a.Cfg.Range
-		e.Lost = func(p *model.Pilot) {
-			s.cast(srs.GroupMsg{T: srs.SaidNote, To: x.Peer.ClientGuid, Text: e.Station(p, p.Svc) + " t'a répondu, mais tu es " + desk.TooFar})
-		}
 	}
 	e.Pilot("own", n[0]).Names = n
-	e.Out = func(p *model.Pilot, text string) {
-		if !a.Above.Propose(x, e, p, text) {
-			s.Say(x, p, text)
-		}
-	}
 	e.Tr.SeesOthers = true
 	e.Tr.OwnPilot = peer.Name
-	s.weather(e)
 	for _, w := range s.world {
 		s.feed(x, w.o, w.at)
 	}
@@ -270,6 +261,21 @@ func (s *Shared) Seat(peer srs.Peer) *Seat {
 		e.Tr.PutShip(w.o, w.at)
 	}
 	return x
+}
+
+// seatPorts is how the engine of a seat speaks to its player.
+func (s *Shared) seatPorts(x *Seat) desk.Ports {
+	p := desk.Ports{Out: func(p *model.Pilot, text string) {
+		if !s.A.Above.Propose(x, x.Eng, p, text) {
+			s.Say(x, p, text)
+		}
+	}}
+	if s.Grp != nil {
+		p.Lost = func(p *model.Pilot) {
+			s.cast(srs.GroupMsg{T: srs.SaidNote, To: x.Peer.ClientGuid, Text: x.Eng.Station(p, p.Svc) + " t'a répondu, mais tu es " + desk.TooFar})
+		}
+	}
+	return p
 }
 
 // HostSeat is the seat of the player on this PC (lock held).
