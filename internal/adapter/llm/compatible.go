@@ -26,7 +26,7 @@ func (c *Compatible) Choose(ctx context.Context, q Question) (string, error) {
 	if !c.plain.Load() {
 		in, err := c.ask(ctx, &q, true)
 		var f *Failure
-		if !errors.As(err, &f) || f.Code != http.StatusBadRequest && f.Code != http.StatusUnprocessableEntity && f.Code != http.StatusNotImplemented {
+		if ctx.Err() != nil || !errors.As(err, &f) || f.Code != http.StatusBadRequest && f.Code != http.StatusUnprocessableEntity && f.Code != http.StatusNotImplemented {
 			return in, err
 		}
 	}

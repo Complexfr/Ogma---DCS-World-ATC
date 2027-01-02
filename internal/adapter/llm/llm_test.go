@@ -124,6 +124,18 @@ func TestCompatible(t *testing.T) {
 	}
 }
 
+// Nothing more leaves once the player has turned the help off, even if the service has just refused the schema.
+func TestCompatibleStopped(t *testing.T) {
+	ctx, stop := context.WithCancel(t.Context())
+	url, l := serve(t, func(w http.ResponseWriter, _ int) { w.WriteHeader(400); stop() })
+	if in, err := (&Compatible{URL: url, Model: "x"}).Choose(ctx, asked()); in != "" || err == nil {
+		t.Errorf("%q, %v", in, err)
+	}
+	if len(*l) != 1 {
+		t.Errorf("%d calls", len(*l))
+	}
+}
+
 func TestCompatibleFailures(t *testing.T) {
 	for name, c := range map[string]struct {
 		reply, why string
