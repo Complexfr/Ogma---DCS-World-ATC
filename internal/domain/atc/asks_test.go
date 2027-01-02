@@ -8,6 +8,7 @@ import (
 	"ogma/internal/domain/french"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/nlu"
+	"ogma/internal/domain/station"
 	"ogma/internal/testkit/simkit"
 )
 
@@ -184,6 +185,40 @@ func TestCirclingReplaced(t *testing.T) {
 		if r.P.CircleTo != "" {
 			t.Errorf("%s: still circling to %s", x, r.P.CircleTo)
 		}
+	}
+}
+
+// A hold, the end of the radar service or a tactical flight drops the approach, so the circling too: the
+// landing is then cleared on the runway of the final. Minimum fuel keeps both.
+func TestCirclingDropped(t *testing.T) {
+	for _, c := range []struct{ svc, say, circle string }{
+		{station.Approach, "request holding", ""},
+		{station.Approach, "request holding overhead Batumi", ""},
+		{station.Approach, "terminate radar service", ""},
+		{station.Military, "request tactical clearance", ""},
+		{station.Approach, "minimum fuel", "31"},
+	} {
+		r := simkit.NewRig(t, "far")
+		r.Hear("Batumi Approach, Colt 1-1, request circling approach runway 31")
+		r.Run(50)
+		if r.P.CircleTo != "31" {
+			t.Fatal("not circling")
+		}
+		if c.svc == station.Military {
+			r.Route(c.svc, "Georgia Military, Colt 1-1, "+c.say)
+		} else {
+			r.Hear("Colt 1-1, " + c.say)
+		}
+		if r.P.CircleTo != c.circle {
+			t.Errorf("%s: circling to %q, want %q", c.say, r.P.CircleTo, c.circle)
+		}
+		if c.say != "terminate radar service" {
+			continue
+		}
+		r.P.Svc = station.Tower
+		r.Hear("Batumi Tower, Colt 1-1, final runway 13")
+		r.Until(600, "landing clearance", r.Said("runway 13, wind"))
+		r.Want("cleared to land")
 	}
 }
 

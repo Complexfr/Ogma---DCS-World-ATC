@@ -18,7 +18,6 @@ import (
 func (e *Vectors) Inbound(p *model.Pilot, q nlu.Parsed) {
 	o := e.Track(p)
 	p.StopIFR(true)
-	p.CircleTo = ""
 	if o != nil && o.Ground {
 		e.Say(p, "", "", "you appear to be on the ground, say your request")
 		return

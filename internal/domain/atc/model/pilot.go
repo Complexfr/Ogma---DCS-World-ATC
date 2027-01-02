@@ -134,10 +134,10 @@ func (p *Pilot) Want0(intent, app string) *nlu.Parsed {
 	return &nlu.Parsed{Intent: intent, Score: 1, Request: true, Runway: p.Rwy, Norm: n}
 }
 
-// StopIFR drops the approach in progress; keep retains the flight plan.
+// StopIFR drops the approach in progress, and the circling after it; keep retains the flight plan.
 func (p *Pilot) StopIFR(keep bool) {
 	i := p.IFR
-	p.IFR = IFR{}
+	p.IFR, p.CircleTo = IFR{}, ""
 	if keep {
 		p.IFR = IFR{On: i.On, Dest: i.Dest, Level: i.Level, Out: i.Out}
 	}
