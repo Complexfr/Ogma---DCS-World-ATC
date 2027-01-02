@@ -30,6 +30,7 @@ type Voices struct {
 	*core.Base
 	Open    func(name string) (core.Microphone, error)                 // opens a microphone of the PC
 	Pressed func(desktop.PTT) bool                                     // tells whether a key or a joystick button is held
+	Keys    func() (radio int, on bool)                                // radio selected by the SRS keys held, 0 if none, and whether they transmit
 	Scan    func(kind string, on func() bool) (p desktop.PTT, ok bool) // waits for one, "key" or "joy", while on
 	Reviews *logs.Reviews
 	Defects *logs.Defects
@@ -39,6 +40,10 @@ type Voices struct {
 	Crew    *radio.Crew
 
 	Lent     time.Time // until then, another program listens to the pilot instead of the keys of Ogma
+	selected int       // last radio selected by an SRS key, 0: the first
+	sent     int       // last radio an SRS key transmitted on, 0 once the message is known
+	sentAt   time.Time // and when
+	recorded time.Time // end of the last message recorded by Ogma
 	recTune  voice.Tune
 	Capture  string // "key", "joy" or ""
 	SoundErr string

@@ -4,7 +4,6 @@ import (
 	"time"
 
 	"ogma/internal/adapter/desktop"
-	"ogma/internal/adapter/srs"
 	"ogma/internal/app/core"
 	"ogma/internal/config"
 	"ogma/internal/domain/analysis"
@@ -13,7 +12,6 @@ import (
 // Keying follows the radio keys, and records the pilot while one is held.
 type Keying struct {
 	A     *Voices
-	last  int // last radio selected by an SRS key, 0: the first
 	down  bool
 	press time.Time // start of the message
 
@@ -31,21 +29,17 @@ func (k *Keying) look() {
 	var m core.Microphone
 	var busy, lent bool
 	var rec core.Recogniser
-	var prof *srs.Profile
 	a.Under(func() {
 		key, joy, m, rec = a.Cfg.PTT, a.Cfg.JoyPTT, a.Mic, a.Rec
-		busy, prof = a.Capture != "" || a.CalibRec > 0 || !a.Alone(), a.SrsProfile()
+		busy = a.Capture != "" || a.CalibRec > 0 || !a.Alone()
 		lent = a.Cfg.Bridge && time.Now().Before(a.Lent)
 	})
+	radio, on := a.Keys()
+	if on || radio > 0 { // followed even for another program, which does not know the radio
+		a.Under(func() { radio = a.keyed(radio, on) })
+	}
 	if busy || m == nil || lent && !k.down { // a message already started is finished
 		return
-	}
-	radio, on := prof.Keyed(srs.Down)
-	if radio > 0 {
-		k.last = radio
-	}
-	if on && radio == 0 {
-		radio = max(k.last, 1)
 	}
 	if !on && (a.Pressed(key) || a.Pressed(joy)) {
 		radio, on = 0, true
@@ -97,7 +91,12 @@ func (k *Keying) start(radio int, m core.Microphone) {
 
 func (k *Keying) end(m core.Microphone, rec core.Recogniser) {
 	a := k.A
-	a.Under(func() { a.Talking, a.TxRadio = false, -1 })
+	a.Under(func() {
+		a.Talking, a.TxRadio = false, -1
+		if k.sending {
+			a.recorded = time.Now()
+		}
+	})
 	if !k.sending {
 		return
 	}

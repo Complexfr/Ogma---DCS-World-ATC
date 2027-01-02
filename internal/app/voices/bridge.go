@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"ogma/internal/adapter/online"
-	"ogma/internal/adapter/srs"
 	"ogma/internal/app/core"
 	"ogma/internal/config"
 	"ogma/internal/domain/station"
@@ -19,9 +18,10 @@ type Bridge struct {
 	*core.Base
 	Voices *Voices
 
-	held  *bridgePress
-	calls []bridgeCall // the last ones, the newest last
-	ended []string     // the last presses that are over
+	held   *bridgePress
+	calls  []bridgeCall // the last ones, the newest last
+	ended  []string     // the last presses that are over
+	called time.Time    // the last call
 }
 
 // BridgeVersion is the version of what the two programs say to each other.
@@ -44,18 +44,21 @@ type Verdict struct {
 	Taken bool   `json:"taken"` // for ATC: the other program does nothing with it
 	Heard bool   `json:"heard"` // a position received it
 	Why   string `json:"why"`   // why not
-	By    string `json:"by"`    // the sign that decided, see atc.Concerns; "srs" or "none"
+	By    string `json:"by"`    // the sign that decided, see atc.Concerns; "srs", "own" or "none"
 }
 
 // bridgePress is a radio key held in the other program.
 type bridgePress struct {
 	id    string
 	at    time.Time
+	since time.Time // the message was said after that
 	radio int
 	tuned []float64
 	check bool // the frequencies matter
 	why   string
 	over  bool // the pilot speaks over a controller
+	holds bool // the frequency is taken
+	own   bool // Ogma records this message itself: its key was down before the other program came
 }
 
 type bridgeCall struct {
@@ -72,13 +75,12 @@ func (b *Bridge) Hello() map[string]any {
 
 // Obey runs an order of the other program. Each one shows that it still listens to the pilot.
 func (b *Bridge) Obey(o Order) any {
-	radio := o.Radio
-	if radio == 0 && (o.Do == "press" || o.Do == "call") {
-		radio, _ = core.Locked(b.State, b.SrsProfile).Keyed(srs.Down)
-		radio = max(radio, 0)
-	}
+	radio, on := b.Voices.Keys()
 	b.Mu.Lock()
 	defer b.Mu.Unlock()
+	if radio = b.Voices.keyed(radio, on); o.Radio > 0 {
+		radio = o.Radio
+	}
 	if why := b.refuses(o); why != "" {
 		return map[string]any{"v": BridgeVersion, "error": why}
 	}
@@ -130,15 +132,42 @@ func (b *Bridge) press(id string, radio int) *bridgePress {
 	if b.held != nil {
 		b.letGo()
 	}
-	h := &bridgePress{id: id, at: time.Now(), radio: radio, over: b.RxSvc != "" && b.RxSvc != "bord"}
+	h := b.note(id, radio)
+	h.own = b.Talking
 	b.held = h
-	if !b.Alone() { // ATC hears the pilot through SRS
+	if h.own || !b.Alone() { // ATC hears the pilot already
 		return h
 	}
-	if h.tuned, h.check, h.why = b.Voices.KeyRadio(radio); h.why == "" {
-		b.Talking, b.TxRadio = true, radio
+	if h.why == "" {
+		b.Talking, b.TxRadio, h.holds = true, radio, true
 	}
 	b.Life.Go(func() { b.watch(h) })
+	return h
+}
+
+// note describes a press that starts now (lock held).
+func (b *Bridge) note(id string, radio int) *bridgePress {
+	now := time.Now()
+	h := &bridgePress{id: id, at: now, since: now, radio: radio, over: b.RxSvc != "" && b.RxSvc != "bord"}
+	if b.Alone() {
+		h.tuned, h.check, h.why = b.Voices.KeyRadio(radio)
+	} else {
+		h.tuned, h.check = b.Voices.srsRadio(radio)
+	}
+	return h
+}
+
+// missed describes a press that the other program did not announce: the key may be up again (lock held).
+func (b *Bridge) missed(id string, radio int) *bridgePress {
+	since := time.Now().Add(-config.Bridge.Recent)
+	if radio == 0 && !b.Voices.sentAt.Before(since) {
+		radio = b.Voices.sent
+	}
+	h := b.note(id, radio)
+	if h.since = since; b.called.After(since) {
+		h.since = b.called
+	}
+	h.own = b.Talking && (b.held == nil || b.held.own) || !b.Voices.recorded.Before(since)
 	return h
 }
 
@@ -166,7 +195,10 @@ func (b *Bridge) watch(h *bridgePress) {
 // letGo ends the press: the frequency is free again (lock held).
 func (b *Bridge) letGo() {
 	b.end(b.held.id)
-	b.held, b.Talking, b.TxRadio = nil, false, -1
+	if b.held.holds {
+		b.Talking, b.TxRadio = false, -1
+	}
+	b.held = nil
 }
 
 // end remembers that a press is over (lock held).
@@ -185,12 +217,17 @@ func (b *Bridge) call(o Order, radio int) Verdict {
 		}
 	}
 	h := b.held
-	if h == nil || h.id != o.ID { // no press before it
-		h = b.press(o.ID, radio)
+	if h != nil && h.id == o.ID {
+		b.letGo()
+	} else { // no press before it; another one may be held since
+		h = b.missed(o.ID, radio)
+		b.end(o.ID)
 		o.Voice = nil // measured from the press
 	}
-	b.letGo()
 	v := b.judge(o, h)
+	b.called = time.Now()
+	b.Voices.sent, b.Voices.recorded = 0, time.Time{} // they are for this message only
+	v.Why = b.Tr(v.Why)                               // the other program shows it
 	if b.calls = append(b.calls, bridgeCall{o.ID, v}); len(b.calls) > config.Bridge.Kept {
 		b.calls = b.calls[1:]
 	}
@@ -204,6 +241,13 @@ func (b *Bridge) judge(o Order, h *bridgePress) Verdict {
 	if text == "" {
 		return v
 	}
+	switch {
+	case h.own:
+		v.Taken, v.Heard, v.By = true, true, "own"
+		return v
+	case !b.Alone():
+		return b.shared(text, h, o.Local == "exact")
+	}
 	var known []float64
 	if h.radio > 0 && h.check && b.Cockpit() {
 		known = append([]float64{}, h.tuned...) // not nil: a radio that is off reaches nobody
@@ -213,10 +257,6 @@ func (b *Bridge) judge(o Order, h *bridgePress) Verdict {
 		return v
 	}
 	v.Taken, v.Heard, v.By = true, true, by
-	if !b.Alone() {
-		v.By = "srs"
-		return v
-	}
 	b.Last = core.Attempt{Press: h.at}
 	if h.why != "" {
 		b.Add("moi", text, "")

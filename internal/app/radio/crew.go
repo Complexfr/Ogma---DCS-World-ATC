@@ -219,9 +219,15 @@ func (a *Crew) CopilotTick(now time.Time) {
 	a.copilotSay(h.Say)
 }
 
-// copilotSilent tells whether the copilot is off, or someone is already speaking.
+// modelAsks tells whether ATC waits for an answer to the proposal of a model: only the pilot gives it.
+func (a *Crew) modelAsks() bool {
+	c := a.Own().Confirm
+	return c != nil && c.Aided
+}
+
+// copilotSilent tells whether the copilot is off, someone is already speaking, or the pilot must answer.
 func (a *Crew) copilotSilent() bool {
-	return a.Cfg.Copilot == "" || a.Talking || a.RxSvc != "" || len(a.Speech) > 0 || a.Standby() || a.CalibRec > 0
+	return a.modelAsks() || a.Cfg.Copilot == "" || a.Talking || a.RxSvc != "" || len(a.Speech) > 0 || a.Standby() || a.CalibRec > 0
 }
 
 // leftToPilot tells whether the pilot makes this call; due: ATC waits for an answer.

@@ -50,6 +50,7 @@ var (
 		TextMax  int
 		Kept     int
 		VoiceMax time.Duration
+		Recent   time.Duration
 	}
 	Radio struct {
 		FieldsHeard   float64 `unit:"m"`

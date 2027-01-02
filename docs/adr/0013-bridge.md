@@ -13,9 +13,16 @@ One key, one microphone, one transcription: the other program listens, and asks 
 message is for ATC. Ogma answers, because only Ogma knows the frequency, the question that waits and the readback
 that is due. The answer is `taken` or not: a message never has two recipients, even if nobody received it.
 
-The signs are read in a fixed order (`Concerns`): a question of ATC that the message answers, a station named, a
-readback, the frequency, then the callsign with a request. When the other program has a command for these very words,
-only the first two take it from it.
+The signs are read in a fixed order (`Concerns`): an emergency, a question of ATC that the message answers, a station
+named, a readback, the frequency, then the callsign with a request. When the other program has a command for these
+very words, only the first three take it from it.
+
+In Shared mode, ATC hears the pilot through SRS whatever the bridge answers, so the signs come second: what went out
+on a frequency of ATC is taken, even the words of a command. The Ogma that controls has heard the voice on the
+server; another one reads the SRS keys and the radios. If it cannot know, nobody gets the message, and the pilot is
+told why.
+
+The other program does not know which radio is used: Ogma follows the SRS keys for it, the radio selected included.
 
 The other program renews a lease. While it runs, Ogma does not open the microphone on its own keys; once it is
 over, Ogma listens again and releases a key left down. The option is off by default, the route only answers this PC
@@ -41,13 +48,16 @@ program has crashed.
 
 ## Guard
 
-`TestConcerns*`: who a message is for. `TestBridge*`: the same message sent twice, a press left open, the end of the
-lease, Shared mode, what is refused. They do not see the other program: both sides were written from the same
-contract, and nobody has flown with the two together yet.
+`TestConcerns*`: who a message is for. `TestBridge*`: the same message sent twice or late, a press left open, a
+message Ogma records itself, the SRS keys, the end of the lease, Shared mode, what is refused. They do not see the
+other program: both sides were written from the same contract, and nobody has flown with the two together yet.
 
 ## Consequences
 
 - The messages have a version, `v`. A field that changes its meaning needs a new one; a field that is added does not.
 - The AWACS, the JTAC and the carrier are only taken by their frequency: VAIVOX has its own commands that name
   them.
-- In Shared mode, ATC hears the pilot by SRS: the bridge says who a message is for, and does not hear it again.
+- In Shared mode, when another Ogma controls, a radio button pressed in the cockpit of DCS is not seen: a message sent
+  that way may reach ATC and the other program.
+- With friends, when another Ogma controls, this one does not know the question that waits: an "affirm" that is also a
+  command goes to the other program.

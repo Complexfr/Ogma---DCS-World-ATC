@@ -10,6 +10,7 @@ import (
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
+	"ogma/internal/domain/nlu"
 	"ogma/internal/domain/phrase"
 	"ogma/internal/domain/station"
 	"ogma/internal/domain/traffic"
@@ -206,5 +207,56 @@ func TestDoubtChoices(t *testing.T) {
 	}
 	if slices.Contains(g, "goaround") || !slices.Contains(g, "taxi") || slices.Contains(a, "taxi") || !slices.Contains(a, "goaround") {
 		t.Errorf("on the ground %v, in flight %v", g, a)
+	}
+}
+
+// Only a plain yes, in answer to the question, carries out what a model proposed.
+func TestDoubtPlainYes(t *testing.T) {
+	const taxi, again, other = "holding point", "confirm taxi", "roger, say your request"
+	for _, c := range []struct {
+		say, want string
+		before    func(d *doubting)
+	}{
+		{say: "affirm", want: taxi},
+		{say: "affirmative, Colt 1-1", want: taxi},
+		{say: "yes", want: taxi},
+		{say: "confirm", want: taxi},
+		{say: "request taxi", want: taxi}, // asked for in clear words
+		{say: "negative", want: other},
+		{say: "unable to taxi", want: other},
+		{say: "cancel taxi", want: other},
+		{say: "not correct", want: other},
+		{say: "no, not affirm", want: other},
+		{say: "roger", want: again},
+		{say: "roger mayday", want: "mayday"},
+		{say: "roger", before: func(d *doubting) { d.Say(d.p, "", "", "hold position") }, want: "hold position"},
+		{say: "affirm", before: func(d *doubting) { d.Say(d.p, "", "", "hold position") }, want: again},
+		{say: "affirm", before: func(d *doubting) { d.now = d.now.Add(10 * time.Minute) }, want: again},
+	} {
+		d := newDoubting(true)
+		d.Hear(d.p, unclearTaxi)
+		d.Settle(d.doubts[0], "taxi")
+		if c.before != nil {
+			c.before(d)
+		}
+		if d.Hear(d.p, c.say); !strings.Contains(d.last(), c.want) || c.want != taxi && d.taught["taxi"] > 0 {
+			t.Errorf("%q: ATC said %q, taught %v", c.say, d.said, d.taught)
+		}
+	}
+}
+
+// A phrase whose meaning the pilot has confirmed once is not asked elsewhere again.
+func TestDoubtLearned(t *testing.T) {
+	old := nlu.Learned
+	nlu.Learned = &nlu.Lessons{Mine: map[string]*nlu.Lesson{}, Common: map[string]string{}, Own: true}
+	t.Cleanup(func() { nlu.Learned = old })
+	d := newDoubting(true)
+	d.Teach = func(_ *model.Pilot, _, norm, in string, w int) { nlu.Learned.Teach("", norm, in, "", "", w) }
+	d.Hear(d.p, unclearTaxi)
+	d.Settle(d.doubts[0], "taxi")
+	d.Hear(d.p, "affirm")
+	d = newDoubting(true)
+	if d.Hear(d.p, unclearTaxi); len(d.doubts) != 0 || !strings.Contains(d.last(), "confirm taxi") {
+		t.Errorf("%d doubts, ATC said %q", len(d.doubts), d.said)
 	}
 }

@@ -118,12 +118,16 @@ func (a *Aid) origin() string {
 	return llm.AnthropicURL
 }
 
-// keyFor gives the key of a service: a key entered for another one stays here.
+// keyFor gives the key of a service: a key entered for another one stays here. The one of the variable is
+// for Anthropic only: nothing says which other service it would belong to.
 func (a *Aid) keyFor(origin string) string {
 	if origin != "" && a.key.Origin == origin {
 		return a.key.Key
 	}
-	return os.Getenv(aidEnv)
+	if origin == llm.AnthropicURL {
+		return os.Getenv(aidEnv)
+	}
+	return ""
 }
 
 // SetKey keeps the key of the service of the settings, or forgets it if it is empty (lock held).
@@ -146,6 +150,9 @@ func (a *Aid) SetKey(key string) error {
 	if err == nil {
 		err = store.ReplaceFile(store.DataPath(a.Dir, aidFile), b)
 	}
+	if err != nil && k.Origin != llm.AnthropicURL {
+		return errors.New("la clé n'a pas pu être gardée")
+	}
 	if err != nil {
 		return fmt.Errorf("la clé n'a pas pu être gardée : donne-la par la variable %s", aidEnv)
 	}
@@ -154,8 +161,8 @@ func (a *Aid) SetKey(key string) error {
 	return nil
 }
 
-// Secret is the key in use: what leaves this PC is searched for it (lock held).
-func (a *Aid) Secret() string { return a.key.Key }
+// Secrets are the keys known, used or not: what leaves this PC is searched for them (lock held).
+func (a *Aid) Secrets() []string { return []string{a.key.Key, os.Getenv(aidEnv)} }
 
 // AidView is what the window shows of the option. The key itself is never in it.
 type AidView struct {

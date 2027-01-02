@@ -5,6 +5,8 @@
 //	go run ./tools/doubt -ask                  asks Anthropic, with the key in OGMA_AI_KEY: this costs money
 //	go run ./tools/doubt -ask -url http://127.0.0.1:11434/v1 -model NAME
 //	                                           asks a model of this PC
+//	go run ./tools/doubt -ask -url https://... -model NAME -key VARIABLE
+//	                                           asks another service, with the key in that variable
 //	go run ./tools/doubt -cases f.jsonl ...    other cases, one JSON object per line, see cases.jsonl
 package main
 
@@ -63,14 +65,15 @@ func main() {
 	ask := flag.Bool("ask", false, "ask the model: an online one costs money")
 	url := flag.String("url", "", "address of a service with the Chat Completions format, Anthropic if empty")
 	name := flag.String("model", "", "name of the model")
+	key := flag.String("key", "", "variable with the key of -url: the one in OGMA_AI_KEY only goes to Anthropic")
 	flag.Parse()
-	if err := run(*file, *ask, *url, *name); err != nil {
+	if err := run(*file, *ask, *url, *name, *key); err != nil {
 		fmt.Fprintln(os.Stderr, "FAILED:", err)
 		os.Exit(1)
 	}
 }
 
-func run(file string, ask bool, url, name string) error {
+func run(file string, ask bool, url, name, key string) error {
 	l, err := load(file)
 	if err != nil {
 		return err
@@ -80,8 +83,10 @@ func run(file string, ask bool, url, name string) error {
 		c := core.Config{AidVia: radio.AidAnthropic, AidModel: name, AidURL: url}
 		if url != "" {
 			c.AidVia = radio.AidCustom
+		} else {
+			key = "OGMA_AI_KEY"
 		}
-		if m, err = radio.MakeInterpreter(c, os.Getenv("OGMA_AI_KEY")); err != nil {
+		if m, err = radio.MakeInterpreter(c, os.Getenv(key)); err != nil {
 			return err
 		}
 	}

@@ -73,6 +73,9 @@ func TestBridgeCall(t *testing.T) {
 		{name: "wrong radio", text: "Batumi Tower, Colt 1-1, radio check", local: "none", radio: 1, taken: true, by: "name", why: "aucune station sur 305.000"},
 		{name: "callsign on the wrong radio", text: "Colt 1-1, radio check", local: "none", radio: 1, by: "none"},
 		{name: "radio unknown", text: "Colt 1-1, radio check", local: "none", taken: true, heard: true, by: "callsign"},
+		{name: "mayday", text: "Mayday mayday mayday, Colt 1-1, engine fire, returning to land", local: "none", taken: true, heard: true, by: "emergency"},
+		{name: "mayday, exact", text: "Mayday mayday mayday, Colt 1-1, engine fire, returning to land", local: "exact", radio: 2, taken: true, heard: true, by: "emergency"},
+		{name: "mayday to somebody else", text: "Mayday mayday mayday, Colt 1-1, engine fire, returning to land", local: "none", radio: 1, by: "none"},
 		{name: "nothing said", text: " ", local: "none", radio: 2, by: "none"},
 	} {
 		b := newBridged(t)

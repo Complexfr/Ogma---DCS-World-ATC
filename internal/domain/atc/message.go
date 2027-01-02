@@ -144,6 +144,9 @@ func (e *Engine) confirmed(m *message) bool {
 	p, q := m.p, &m.q
 	c := *p.Confirm
 	p.Confirm = nil
+	if c.Aided {
+		return e.proposed(m, c)
+	}
 	yes := e.saysYes(p, c, *q)
 	if q.Intent == "sayagain" || !yes && q.Score < config.Hearing.Heard && !q.Request && p.Misses < 2 && phrase.Intents[c.Intent].Ask != "" {
 		p.Misses++
@@ -244,7 +247,7 @@ func (e *Engine) asksAgain(m *message) bool {
 	}
 	if q.Score < config.Hearing.Sure && phrase.Intents[q.Intent].Ask != "" {
 		e.Miss(p, m.text, q.Norm)
-		if !e.doubtful(m) {
+		if q.Learned || !e.doubtful(m) { // a phrase already confirmed is not asked elsewhere again
 			e.confirm(p, q)
 		}
 		return true
@@ -256,6 +259,7 @@ func (e *Engine) asksAgain(m *message) bool {
 func (e *Engine) confirm(p *model.Pilot, q nlu.Parsed) {
 	p.Confirm = &q
 	e.Say(p, "", "", "confirm %s", phrase.Intents[q.Intent].Ask)
+	q.Asked = p.Msgs
 }
 
 // unclear handles a message that was not understood. ATC stays silent while somebody else looks for its

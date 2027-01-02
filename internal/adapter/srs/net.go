@@ -88,6 +88,7 @@ type Net struct {
 	Clients map[string]*Peer
 	seen    map[string]time.Time
 	rx      map[string]*rxTalk
+	past    map[string]spoken // last message of each player that is over
 	err     string
 	Stop    chan struct{}
 	onMsg   func(Talk)
@@ -112,7 +113,7 @@ func withPort(addr string) string {
 
 func NewNet(addr string, on func(Talk)) *Net {
 	addr = withPort(addr)
-	n := &Net{addr: addr, Clients: map[string]*Peer{}, seen: map[string]time.Time{}, rx: map[string]*rxTalk{}, Stop: make(chan struct{}), onMsg: on, Queue: map[float64]chan func(){}}
+	n := &Net{addr: addr, Clients: map[string]*Peer{}, seen: map[string]time.Time{}, rx: map[string]*rxTalk{}, past: map[string]spoken{}, Stop: make(chan struct{}), onMsg: on, Queue: map[float64]chan func(){}}
 	n.Mu.Lock() // the first connection is already running
 	n.add(0)
 	n.link = &srsConn{net: n, guid: newGuid(), name: "Ogma, liaison", text: LinkText(online.Version, RoleBusy, "", "", "")}
@@ -355,6 +356,7 @@ func (n *Net) watch() {
 		for g, r := range n.rx {
 			if time.Since(r.last) > config.Srs.VoiceEnd {
 				l = append(l, Talk{g, r.pcm, r.on, r.at})
+				n.past[g] = spoken{r.on, r.last}
 				r.dec.Close()
 				delete(n.rx, g)
 			}
@@ -364,6 +366,25 @@ func (n *Net) watch() {
 			n.onMsg(x)
 		}
 	}
+}
+
+// spoken is a voice message that is over.
+type spoken struct {
+	on   []Tuning
+	last time.Time // last packet
+}
+
+// Spoke lists the frequencies on which a player has been heard since then.
+func (n *Net) Spoke(guid string, since time.Time) (l []Tuning) {
+	n.Mu.Lock()
+	defer n.Mu.Unlock()
+	if x := n.past[guid]; x.last.After(since) {
+		l = append(l, x.on...)
+	}
+	if r := n.rx[guid]; r != nil && r.last.After(since) {
+		l = append(l, r.on...)
+	}
+	return l
 }
 
 func near1k(a, b float64) bool { return math.Abs(a-b) < 12000 }

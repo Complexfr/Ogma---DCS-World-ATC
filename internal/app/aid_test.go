@@ -211,6 +211,56 @@ func TestAidKey(t *testing.T) {
 	}
 }
 
+// The key of the variable goes to Anthropic only, and is removed from the reports like the other one.
+func TestAidKeyVariable(t *testing.T) {
+	const key = "sk-test-gloubi-654321"
+	t.Setenv("OGMA_AI_KEY", key)
+	a := newApp(t.TempDir())
+	var given string
+	a.Aid.Make = func(_ core.Config, k string) (core.Interpreter, error) { given = k; return &thinker{}, nil }
+	for _, c := range []struct{ via, url, want string }{
+		{via: radio.AidAnthropic, want: key},
+		{via: radio.AidCustom, url: "https://example.com/v1"},
+		{via: radio.AidCustom, url: "http://127.0.0.1:11434/v1"},
+		{via: radio.AidCustom, url: "http://example.com/v1"},
+	} {
+		a.Under(func() {
+			a.Cfg.Aid, a.Cfg.AidVia, a.Cfg.AidURL = true, c.via, c.url
+			a.Aid.Connect()
+			if given != c.want || a.Aid.View().Key != (c.want != "") {
+				t.Errorf("%s %s: key %q, %+v", c.via, c.url, given, a.Aid.View())
+			}
+		})
+	}
+	os.WriteFile(filepath.Join(a.Dir, "ogma.log"), []byte("2026/12/28 01:52:58 aid: "+key+"\n"), 0o644)
+	if s := a.Reports.ReportText(); strings.Contains(s, key) || !strings.Contains(s, "aid: ") {
+		t.Error("the key is in the report, or its line is not")
+	}
+}
+
+// The copilot never accepts a proposal for the pilot.
+func TestAidCopilot(t *testing.T) {
+	for _, mode := range []string{radio.CopRead, radio.CopAll} {
+		a, x := aided(t)
+		a.Voices.Hear(unclear, "")
+		<-x.got
+		x.answer <- "taxi"
+		soon(t, "ATC asks to confirm", func() bool { return strings.Contains(a.lastOf("atc"), "confirm taxi") })
+		a.Under(func() {
+			a.Cfg.Copilot = mode
+			for len(a.Speech) > 0 {
+				<-a.Speech
+			}
+			for i := range 30 {
+				a.Crew.CopilotTick(time.Now().Add(time.Duration(i) * time.Second))
+			}
+			if a.Own().Confirm == nil {
+				t.Errorf("%s: the copilot answered", mode)
+			}
+		})
+	}
+}
+
 func TestMakeInterpreter(t *testing.T) {
 	c := core.Config{AidVia: radio.AidCustom, AidURL: "http://127.0.0.1:1/v1"}
 	if _, err := radio.MakeInterpreter(c, ""); llm.WhyOf(err) != "model" {

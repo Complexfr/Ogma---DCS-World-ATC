@@ -12,6 +12,7 @@ import (
 
 // How Concerns recognised that a message is for the controllers.
 const (
+	ByEmergency = "emergency" // it is a mayday or a pan pan, unless nobody listens to the radio used
 	ByQuestion  = "question"  // it answers the question ATC has just asked
 	ByName      = "name"      // it names an airfield or a position
 	ByReadback  = "readback"  // it reads back the last instruction
@@ -28,6 +29,8 @@ func (e *Engine) Concerns(p *model.Pilot, text string, tuned []float64, exact bo
 	text = e.English(text)
 	q := nlu.Parse(text, p.Accepted(), e.Prior(p), e.F)
 	switch {
+	case urgent(q) && e.mayHear(tuned):
+		return ByEmergency
 	case p.Confirm != nil && e.Now().Sub(p.LastAt) < config.Talk.Answer && answers(*p.Confirm, q, exact):
 		return ByQuestion
 	case namesUs(q, text, exact):
@@ -43,6 +46,14 @@ func (e *Engine) Concerns(p *model.Pilot, text string, tuned []float64, exact bo
 	}
 	return ""
 }
+
+// urgent tells whether a message is a mayday or a pan pan.
+func urgent(q nlu.Parsed) bool {
+	return oneOf(q.Intent, "mayday", "pan") && q.Score >= config.Hearing.Heard
+}
+
+// mayHear tells whether a position listens to one of these frequencies, or may do so if they are unknown.
+func (e *Engine) mayHear(tuned []float64) bool { return tuned == nil || len(e.Listeners(tuned)) > 0 }
 
 // answers tells whether a message answers "confirm ...?". exact: a plain yes or no only.
 func answers(c, q nlu.Parsed, exact bool) bool {

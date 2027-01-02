@@ -14,6 +14,7 @@ import (
 
 	"ogma/internal/adapter/dcs"
 	"ogma/internal/adapter/desktop"
+	"ogma/internal/adapter/srs"
 	"ogma/internal/adapter/store"
 	"ogma/internal/app/cockpit"
 	"ogma/internal/app/core"
@@ -122,7 +123,7 @@ func wire(s *core.State) *App {
 	e.Aid = &radio.Aid{Base: d, Recorder: e.Recorder, Crew: e.Crew, Make: radio.MakeInterpreter}
 	e.Coach = &radio.Coach{Base: d, Session: e.Session, Reviews: e.Reviews, Scores: e.Scores}
 	e.Updates = &update.Updates{Base: d}
-	e.Voices = &voices.Voices{Base: d, Open: voices.OpenPC, Pressed: desktop.Pressed, Scan: voices.ScanPC, Reviews: e.Reviews, Defects: e.Defects, Field: e.Field, Sharing: e.Sharing, Radio: e.Radio, Crew: e.Crew}
+	e.Voices = &voices.Voices{Base: d, Open: voices.OpenPC, Pressed: desktop.Pressed, Keys: func() (int, bool) { return core.Locked(d.State, d.SrsProfile).Keyed(srs.Down) }, Scan: voices.ScanPC, Reviews: e.Reviews, Defects: e.Defects, Field: e.Field, Sharing: e.Sharing, Radio: e.Radio, Crew: e.Crew}
 	e.Bridge = &voices.Bridge{Base: d, Voices: e.Voices}
 	e.Calibration = &voices.Calibration{Base: d, Voices: e.Voices}
 	e.Settings = &play.Settings{Base: d, Session: e.Session, Reviews: e.Reviews, Boards: e.Boards, Areas: e.Areas, Channels: e.Channels, Field: e.Field, Plans: e.Plans, Scores: e.Scores, Control: e.Control}

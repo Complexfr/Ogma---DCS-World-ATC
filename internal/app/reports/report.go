@@ -41,7 +41,8 @@ var (
 func (a *Reports) newScrubber(more []string) scrubber {
 	home, _ := os.UserHomeDir()
 	host, _ := os.Hostname()
-	l := []string{a.Player, a.Cfg.Pilot, phrase.RadioName(a.Player), phrase.RadioName(a.Cfg.Pilot), host, a.Cfg.GroupCode, a.Cfg.PhoneKey, a.Aid.Secret()}
+	l := []string{a.Player, a.Cfg.Pilot, phrase.RadioName(a.Player), phrase.RadioName(a.Cfg.Pilot), host, a.Cfg.GroupCode, a.Cfg.PhoneKey}
+	l = append(l, a.Aid.Secrets()...)
 	l = append(l, more...)
 	if home != "" {
 		l = append(l, filepath.Base(home))

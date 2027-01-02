@@ -2,6 +2,7 @@ package atc
 
 import (
 	"slices"
+	"strings"
 
 	"ogma/internal/config"
 	"ogma/internal/domain/atc/desk"
@@ -71,4 +72,46 @@ func (e *Engine) Settle(d desk.Doubt, in string) bool {
 		e.confirm(p, q)
 	}
 	return true
+}
+
+// rePlainYes accepts a proposal. "roger" does not: it may answer something else.
+var rePlainYes = phrase.RegexpMust(`\b(?:affirm\w*|confirm|confirmed|agreed?|yes|yeah|yep|correct)\b`)
+
+// proposed handles the answer to a proposal c of a language model. Only a plain yes, in answer to the
+// question, carries it out. False if there is still a request to handle: the one accepted, or what the
+// pilot has just said.
+func (e *Engine) proposed(m *message, c nlu.Parsed) bool {
+	p, q := m.p, m.q
+	if urgent(q) || e.Now().Sub(p.LastAt) >= config.Talk.Answer {
+		return false
+	}
+	yes, asked := acceptsPlainly(q), p.Msgs == c.Asked // ATC has said nothing else since
+	switch {
+	case yes && asked:
+		m.q = e.agreed(p, c, q.Intent)
+		return false
+	case refuses(q, c.Intent):
+		e.Learn(p, c.Norm, c.Intent, -config.Hearing.LessonSure)
+		e.Say(p, "", "", "roger, say your request")
+		return true
+	case p.Misses < 2 && (yes || asked && saysNothing(q)):
+		p.Misses++
+		e.confirm(p, c)
+		return true
+	}
+	return false
+}
+
+func acceptsPlainly(q nlu.Parsed) bool {
+	return !nlu.Refuses(q.Norm) && (q.Intent == "affirm" || len(strings.Fields(q.Norm)) < 5 && rePlainYes.MatchString(q.Norm))
+}
+
+// refuses tells whether a message turns down the request in, and asks for nothing else.
+func refuses(q nlu.Parsed, in string) bool {
+	return nlu.Refuses(q.Norm) && (oneOf(q.Intent, "negative", "unable", "disregard", in) || q.Score < config.Hearing.Heard)
+}
+
+// saysNothing: neither yes, nor no, nor a request.
+func saysNothing(q nlu.Parsed) bool {
+	return oneOf(q.Intent, "ack", "sayagain") || q.Score < config.Hearing.Heard && !q.Request
 }
