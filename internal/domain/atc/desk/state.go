@@ -335,11 +335,18 @@ func SeatKey(e *State, svc string) string {
 	return e.F.Main().Name + "|" + svc
 }
 
-// Sender is position svc, when it talks to this pilot.
+// Sender is position svc, when it talks to this pilot. Without a frequency it is the one the pilot called;
+// empty if nobody knows.
 func (e *State) Sender(p *model.Pilot, svc string) model.Sender {
+	if svc == "" {
+		svc = p.Hail
+	}
+	if svc == "" {
+		return model.Sender{}
+	}
 	s := model.Sender{Seat: SeatKey(e, svc)}
 	if station.EnRoute(svc) && p.Zone != nil {
-		s.Zone = p.Zone.Name
+		s.Zone = p.Zone.Key()
 	}
 	return s
 }

@@ -159,7 +159,11 @@ func (s *Shared) speak(side int, on srs.Tuning, text string, who int, begin, don
 		return voice.Resample(pcm, rate, srs.Rate)
 	}, func() {
 		if begin != nil {
-			a.Under(begin)
+			a.Under(func() {
+				if a.Sh == s { // not left while it waited for the lock
+					begin()
+				}
+			})
 		}
 	}, func() {
 		a.Under(done)

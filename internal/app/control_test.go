@@ -188,25 +188,57 @@ func TestControlWaits(t *testing.T) {
 	a.Cfg.RealFreq, a.Syn = false, nil
 	guest := &multi.Seat{Peer: srs.Peer{Name: "Bob"}, Eng: atc.New(geo.Batumi)}
 	for _, c := range []struct {
-		name string
-		x    *multi.Seat
-		e    *atc.Engine
-	}{{"text only", nil, a.E}, {"in a group", guest, guest.Eng}} {
+		name, svc string
+		x         *multi.Seat
+		e         *atc.Engine
+	}{
+		{"text only", station.Ground, nil, a.E},
+		{"text only, without frequencies", "", nil, a.E},
+		{"in a group", station.Ground, guest, guest.Eng},
+		{"in a group, without frequencies", "", guest, guest.Eng},
+	} {
 		if c.x != nil {
 			a.Sharing.Sh = &multi.Shared{A: a.Sharing, Net: &srs.Net{}, Grp: &srs.Friends{}, Seats: map[string]*multi.Seat{"bob": c.x}}
 		}
 		p := c.e.Pilot("own", "Colt 1-1")
-		p.Svc = station.Ground
+		p.Svc, p.Hail = c.svc, station.Ground
 		c.e.Air.Held = map[string]bool{desk.SeatKey(c.e.State, station.Ground): true}
 		c.e.Out = func(p *model.Pilot, text string) { a.Control.Propose(c.x, c.e, p, text) }
 		a.Control.Forget()
 		c.e.Say(p, "taxi", "13", "taxi to holding point runway 13")
-		p.Replied = true // "roger", to something else
+		if c.e.Hear(p, "Roger, Colt 1-1"); !p.Replied || len(a.Control.Desk.Asks) != 1 {
+			t.Fatalf("%s: %d suggestions", c.name, len(a.Control.Desk.Asks))
+		}
 		if err := a.Control.ControlCmd(fmt.Sprintf(`{"do":"say","id":%d}`, a.Control.Desk.Asks[0].Id)); err != nil {
 			t.Fatal(err)
 		}
 		if !p.Due(time.Now()) {
 			t.Errorf("%s: no readback is expected", c.name)
+		}
+	}
+}
+
+// A sector drawn again while its suggestion waits is the same one: the order still asks for a readback.
+func TestControlRedrawn(t *testing.T) {
+	a := newApp(t.TempDir())
+	a.Cfg.RealFreq, a.Syn = false, nil
+	p := a.Own()
+	sector := func(name string) *geo.Zone {
+		return &geo.Zone{Map: "Caucase", Name: name, Drawn: true, FreqC: []float64{133.1}}
+	}
+	for name, due := range map[string]bool{"North": true, "South": false} {
+		p.Svc, p.Zone = station.Civil, sector("North")
+		a.E.Air.Held = map[string]bool{desk.SeatKey(a.E.State, station.Civil): true}
+		a.E.Say(p, "climb", "", "climb flight level 200")
+		p.Zone = sector(name)
+		if a.E.Hear(p, "Roger, Colt 1-1"); !p.Replied || len(a.Control.Desk.Asks) != 1 { // to something else
+			t.Fatalf("sector %s: %d suggestions", name, len(a.Control.Desk.Asks))
+		}
+		if err := a.Control.ControlCmd(fmt.Sprintf(`{"do":"say","id":%d}`, a.Control.Desk.Asks[0].Id)); err != nil {
+			t.Fatal(err)
+		}
+		if p.Due(time.Now()) != due {
+			t.Errorf("sector %s: readback expected: %v", name, !due)
 		}
 	}
 }
@@ -251,7 +283,7 @@ func TestControlElsewhere(t *testing.T) {
 	for _, c := range []struct {
 		rwy  string
 		left int
-	}{{dhafra.RwyA, 0}, {"", 1}, {"07", 1}} { // the last one: a runway to cross, not the one in use
+	}{{dhafra.RwyA, 0}, {"", 1}, {"07", 0}} { // the last one: a runway to cross, on a route forgotten with the strip
 		a.E.SetField(dhafra)
 		a.E.Strips.SetStrip(dhafra.Strips[0])
 		a.Control.Forget()

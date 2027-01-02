@@ -5,9 +5,11 @@ import (
 	"testing"
 	"time"
 
+	"ogma/internal/domain/atc"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
 	"ogma/internal/domain/station"
+	"ogma/internal/testkit/simkit"
 )
 
 // A wrong readback belongs to the controller who heard it: the first call to another one is a new message.
@@ -56,6 +58,38 @@ func TestCorrectionEndsWithRegion(t *testing.T) {
 		}
 	}
 	t.Fatal("a single region")
+}
+
+// The position called by its name is the one that answers, even while the radios of the cockpit are unknown.
+func TestCorrectionWithoutRadios(t *testing.T) {
+	r := simkit.NewRig(t, "parking")
+	r.Hear("Batumi Ground, Colt 1-1, request taxi")
+	r.Want("QNH 1015")
+	r.Now, r.Last = r.Now.Add(6*time.Second), ""
+	if why := r.E.Receive(r.P, "QNH one zero one three, Colt 1-1", geo.Batumi.Freqs(station.Ground)[:1]); why != "" {
+		t.Fatal(why)
+	}
+	r.Want("negative, QNH 1015")
+}
+
+// A sector drawn by the player may have the name of a country, and stays itself when it is drawn again.
+func TestSenderOfSector(t *testing.T) {
+	e := atc.New(geo.Batumi)
+	p := e.Pilot("own", "Colt 1-1")
+	p.Svc, p.Zone = station.Civil, &geo.Zone{Name: "Georgia", Map: "Caucase"}
+	p.Telling(e.Sender(p, p.Svc))
+	if !e.SaidHere(p) {
+		t.Error("not the same position")
+	}
+	p.Zone = &geo.Zone{Name: "Georgia", Map: "Caucase", Drawn: true}
+	if e.SaidHere(p) {
+		t.Error("the sector is taken for the country")
+	}
+	p.Telling(e.Sender(p, p.Svc))
+	p.Zone = &geo.Zone{Name: "Georgia", Map: "Caucase", Drawn: true}
+	if !e.SaidHere(p) {
+		t.Error("the sector drawn again is taken for another one")
+	}
 }
 
 // An instruction is read back once. The pilot may answer before its end, or while it waits behind another

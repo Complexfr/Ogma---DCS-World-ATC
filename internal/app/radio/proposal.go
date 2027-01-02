@@ -8,6 +8,7 @@ import (
 	"ogma/internal/domain/atc/desk"
 	"ogma/internal/domain/atc/model"
 	"ogma/internal/domain/geo"
+	"ogma/internal/domain/station"
 )
 
 // Controller screen: a person holds one or more positions, Ogma keeps the others.
@@ -33,15 +34,17 @@ type proposal struct {
 	strip *geo.Airfield // the strip in use
 }
 
-// stale: the message makes no sense any more. The pilot is with another airfield, or ATC now uses another
-// strip, without the runway it is about; a runway to cross was not on the former one either.
+// stale: the message makes no sense any more. The pilot is with another airfield, or the message
+// is about a runway and ATC now uses another strip: the runway has changed, or the route that crossed it is
+// forgotten.
 func (k *proposal) stale() bool {
-	return desk.SeatKey(k.e.State, k.Svc) != k.seat || k.zone == nil && k.strip.Runway(k.rwy) != "" && k.e.F.Runway(k.rwy) == ""
+	return desk.SeatKey(k.e.State, k.Svc) != k.seat || k.rwy != "" && k.e.F != k.strip && !station.EnRoute(k.Svc) && !station.IsSide(k.Svc)
 }
 
-// last: it is still the last message to the pilot, on the position they talk to.
+// last: it is still the last message to the pilot, on the position they talk to. A pilot without a frequency
+// has not left it, and a sector may have been drawn again.
 func (k *proposal) last() bool {
-	return k.nth == k.p.Msgs && k.Svc == pilotSvc(k.p) && (k.zone == nil || k.e.Zone(k.p) == k.zone)
+	return k.nth == k.p.Msgs && (k.p.Svc == "" || k.p.Svc == k.Svc) && (k.zone == nil || k.e.Zone(k.p).Key() == k.zone.Key())
 }
 
 // pilot is who to say it to: as they were on the position it comes from, if they have left it or were told

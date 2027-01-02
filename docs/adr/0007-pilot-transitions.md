@@ -16,15 +16,16 @@ A pilot is one object for as long as they are followed by the same Ogma. Each ch
 again (`Shared.Begin`).
 
 Who keeps a pilot for later keeps with it what it was about. A suggestion of the controller screen notes its
-airfield, runway, en-route region and message number: it is dropped with the airfield or the runway, and goes
-out on the frequency of its own region. What waits for an answer, a question, a correction or a readback, ends
+airfield, strip, runway, en-route region and message number: it is dropped with the airfield, or with the strip
+if it is about a runway, and goes out on the frequency of its own region. What waits for an answer, a question, a correction or a readback, ends
 with the position that asked (`Engine.tuneTo`).
 
 Two things that `LastAt` used to mean are apart. `LastAt` is when the controller last stopped talking, whatever
 the message: the timers of a quiet radio read it. `Pilot.Replied` is whether the pilot has answered the last
 message: a new one clears it, and so does the moment when that message starts to be heard or shown
 (`Pilot.Airing`). Every way to say a message calls it. `Pilot.LastBy` is the position that said it: a readback
-is compared only with what the position called has said, even before the first call.
+is compared only with what the position called has said, even before the first call. While the frequency of the
+pilot is unknown, that position is the one they called by its name (`State.Sender`).
 
 ## Diagram
 
